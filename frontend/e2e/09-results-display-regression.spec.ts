@@ -42,14 +42,12 @@ function allResultCards(page: Page): Locator {
   )
 }
 
-function favoriteModelName(label: string | null): string {
+function bestResponseModelName(label: string | null): string {
   if (!label) return ''
-  if (label.startsWith('Clear favorite ')) return label.slice('Clear favorite '.length)
-  const prefix = 'Pick '
-  const suffix = ' as your favorite'
-  if (label.startsWith(prefix) && label.endsWith(suffix)) {
-    return label.slice(prefix.length, -suffix.length)
-  }
+  const clearPrefix = 'Clear Best Response for '
+  if (label.startsWith(clearPrefix)) return label.slice(clearPrefix.length)
+  const prefix = 'Best Response for '
+  if (label.startsWith(prefix)) return label.slice(prefix.length)
   return label
 }
 
@@ -87,22 +85,22 @@ async function pickSecondFavorite(page: Page, projectName: string): Promise<stri
     if (successIndexes.length < 2) return null
 
     await tabs.nth(successIndexes[0]).click()
-    const first = page.getByTestId('favorite-button')
+    const first = page.getByTestId('best-response-button')
     await expect(first).toHaveCount(1)
     await first.click()
 
     await tabs.nth(successIndexes[1]).click()
-    const second = page.getByTestId('favorite-button')
+    const second = page.getByTestId('best-response-button')
     await expect(second).toHaveCount(1)
-    const name = favoriteModelName(await second.getAttribute('aria-label'))
+    const name = bestResponseModelName(await second.getAttribute('aria-label'))
     await second.click()
     return name
   }
 
-  const buttons = page.getByTestId('favorite-button')
+  const buttons = page.getByTestId('best-response-button')
   if ((await buttons.count()) < 2) return null
   await buttons.nth(0).click()
-  const name = favoriteModelName(await buttons.nth(1).getAttribute('aria-label'))
+  const name = bestResponseModelName(await buttons.nth(1).getAttribute('aria-label'))
   await buttons.nth(1).click()
   return name
 }
@@ -130,7 +128,21 @@ async function expectVerdictButtonFlow(page: Page, projectName: string): Promise
   const button = page.getByTestId('verdict-button')
   await expect(button).toBeVisible()
   const secondName = await pickSecondFavorite(page, projectName)
-  expect(secondName, 'two successful models expose favorite buttons').toBeTruthy()
+  expect(secondName, 'two successful models expose best-response buttons').toBeTruthy()
+
+  const pressed = page.locator('[data-testid="best-response-button"][aria-pressed="true"]')
+  await expect(pressed).toHaveCount(1)
+  await expect(pressed).toContainText('Best Response')
+  const selectedCard = pressed.locator('xpath=ancestor::*[contains(@class,"result-card")][1]')
+  await expect(selectedCard.getByTestId('logo-expand-flash')).toHaveClass(/logo-expand-flash/)
+  await expect(selectedCard.getByTestId('logo-expand-flash')).toHaveClass(/active/)
+  const buttonFollowsBody = await selectedCard.evaluate(card => {
+    const content = card.querySelector('.conversation-content')
+    const button = card.querySelector('[data-testid="best-response-button"]')
+    if (!content || !button) return false
+    return (content.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+  })
+  expect(buttonFollowsBody).toBe(true)
 
   const before = await resultsSectionHeight(page)
   await button.click()
@@ -514,14 +526,30 @@ test.describe('Results Display Regression Tests', () => {
         await expect(failedTab).toHaveCount(1)
         await failedTab.click()
         await expect(page.locator('.result-card .status.error')).toHaveText('Failed')
-        await expect(page.getByTestId('favorite-button')).toHaveCount(0)
+        await expect(page.getByTestId('best-response-button')).toHaveCount(0)
       } else {
         const failedCard = page.locator('.result-card').filter({
           has: page.locator('.status.error'),
         })
         await expect(failedCard).toHaveCount(1)
-        await expect(failedCard.getByTestId('favorite-button')).toHaveCount(0)
-        await expect(page.getByTestId('favorite-button')).toHaveCount(2)
+        await expect(failedCard.getByTestId('best-response-button')).toHaveCount(0)
+        await expect(page.getByTestId('best-response-button')).toHaveCount(2)
+        await expect(
+          page.locator('.header-buttons-container').getByTestId('best-response-button')
+        ).toHaveCount(0)
+        const belowBody = await page.locator('.result-card').evaluateAll(cards =>
+          cards
+            .filter(card => card.querySelector('[data-testid="best-response-button"]'))
+            .every(card => {
+              const content = card.querySelector('.conversation-content')
+              const button = card.querySelector('[data-testid="best-response-button"]')
+              if (!content || !button) return false
+              return (
+                (content.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+              )
+            })
+        )
+        expect(belowBody).toBe(true)
       }
 
       await expectVerdictButtonFlow(page, testInfo.project.name)

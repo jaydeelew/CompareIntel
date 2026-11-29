@@ -44,14 +44,14 @@ export const VerdictMethodology: React.FC = () => {
           <section className="seo-section" id="your-verdict">
             <h2>Your verdict</h2>
             <p>
-              Your verdict is the favorite you mark on a successful result card for this turn. One
-              model can be selected at a time. Choosing it again clears the pick. The choice stays
-              in the browser for this turn only: it is not saved, not sent to CompareIntel, and a
-              follow-up prompt starts with no favorite.
+              Your verdict is the Best Response you mark under a successful result card for this
+              turn. One model can be selected at a time. Choosing it again clears the pick. The
+              choice stays in the browser for this turn only: it is not saved, not sent to
+              CompareIntel, and a follow-up prompt starts with no pick.
             </p>
             <p>
-              If you have not picked one yet, <strong>Pick a favorite</strong> scrolls to the result
-              cards. The label is your choice for this turn. It is not a quality score.
+              If you have not picked one yet, <strong>Pick a best response</strong> scrolls to the
+              result cards. The label is your choice for this turn. It is not a quality score.
             </p>
           </section>
 
@@ -105,7 +105,7 @@ export const VerdictMethodology: React.FC = () => {
             <h2>What it claims — and does not</h2>
             <p>Verdict claims only:</p>
             <ul className="seo-list">
-              <li>which successful reply you marked as your favorite for this turn</li>
+              <li>which successful reply you marked as the best response for this turn</li>
               <li>
                 the top Help Me Choose model for a keyword-matched category, with its source and
                 as-of date
