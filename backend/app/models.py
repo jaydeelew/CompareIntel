@@ -5,7 +5,8 @@ This module defines all database models including users, preferences,
 conversations, and usage tracking.
 """
 
-from datetime import UTC
+import uuid
+from datetime import UTC, datetime
 
 from sqlalchemy import (
     DECIMAL,
@@ -23,6 +24,7 @@ from sqlalchemy import (
     UniqueConstraint,
     event,
     select,
+    text,
     update,
 )
 from sqlalchemy.orm import object_session, relationship
@@ -555,6 +557,13 @@ class ComparisonVerdict(Base):
         Index("ix_verdicts_winner_model_id", "winner_model_id"),
         Index("ix_verdicts_voter_created", "voter_key", "created_at"),
         Index("ix_verdicts_conversation_voter", "conversation_id", "voter_key"),
+        Index(
+            "uq_verdict_one_anon_comparison",
+            "comparison_id",
+            unique=True,
+            sqlite_where=text("is_anonymous = 1"),
+            postgresql_where=text("is_anonymous IS TRUE"),
+        ),
     )
 
     id = Column(Integer, primary_key=True, index=True)
@@ -586,6 +595,20 @@ def _rewrite_verdict_voter(row_id: int) -> str:
     return f"deleted:{row_id}"
 
 
+def _start_of_day(value: datetime | str | None) -> datetime | None:
+    """Drop the clock time so a stored vote cannot be matched to a request log."""
+    if value is None:
+        return None
+    if isinstance(value, str):
+        try:
+            value = datetime.fromisoformat(value.replace("Z", ""))
+        except ValueError:
+            return None
+    if not isinstance(value, datetime):
+        return None
+    return value.replace(hour=0, minute=0, second=0, microsecond=0)
+
+
 @event.listens_for(User, "before_delete")
 def _anonymize_comparison_verdicts(_mapper, connection, target) -> None:
     """Keep Best Response rows, drop the link to the deleted account.
@@ -599,10 +622,14 @@ def _anonymize_comparison_verdicts(_mapper, connection, target) -> None:
     # before_delete are not included in the flush that is already running, so
     # they are discarded when the delete commits. The raw UPDATE runs in the
     # same transaction, before the user row is removed.
-    verdict_ids = connection.execute(
-        select(ComparisonVerdict.id).where(ComparisonVerdict.user_id == target.id)
+    rows = connection.execute(
+        select(
+            ComparisonVerdict.id,
+            ComparisonVerdict.created_at,
+            ComparisonVerdict.updated_at,
+        ).where(ComparisonVerdict.user_id == target.id)
     ).fetchall()
-    for (verdict_id,) in verdict_ids:
+    for verdict_id, created_at, updated_at in rows:
         connection.execute(
             update(ComparisonVerdict)
             .where(ComparisonVerdict.id == verdict_id)
@@ -610,6 +637,9 @@ def _anonymize_comparison_verdicts(_mapper, connection, target) -> None:
                 user_id=None,
                 anon_key=None,
                 voter_key=_rewrite_verdict_voter(int(verdict_id)),
+                comparison_id=str(uuid.uuid4()),
+                created_at=_start_of_day(created_at),
+                updated_at=_start_of_day(updated_at),
             )
         )
 

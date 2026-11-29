@@ -206,13 +206,25 @@ class TestGetClientIp:
     """Tests for get_client_ip request utility."""
 
     def test_get_client_ip_from_forwarded_for(self):
-        """Test IP extraction from X-Forwarded-For header (uses first IP)."""
+        """Without X-Real-IP, use the rightmost hop a proxy appended."""
         from app.utils.request import get_client_ip
 
         request = MagicMock()
         request.headers = {"X-Forwarded-For": " 192.168.1.1, 10.0.0.1 "}
         request.client = None
-        assert get_client_ip(request) == "192.168.1.1"
+        assert get_client_ip(request) == "10.0.0.1"
+
+    def test_get_client_ip_prefers_real_ip_over_forwarded_for(self):
+        """X-Real-IP is set from $remote_addr and beats a spoofed forwarded list."""
+        from app.utils.request import get_client_ip
+
+        request = MagicMock()
+        request.headers = {
+            "X-Forwarded-For": "203.0.113.9, 10.0.0.1",
+            "X-Real-IP": " 198.51.100.20 ",
+        }
+        request.client = None
+        assert get_client_ip(request) == "198.51.100.20"
 
     def test_get_client_ip_from_real_ip(self):
         """Test IP extraction from X-Real-IP header when X-Forwarded-For absent."""

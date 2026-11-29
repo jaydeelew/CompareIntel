@@ -175,6 +175,10 @@ async def lifespan(app: FastAPI):
                 )
                 init_redis_client(None)
 
+            from .services.verdict_tokens import warn_if_verdict_enabled_in_production
+
+            warn_if_verdict_enabled_in_production()
+
             preload_model_token_limits()
 
             from .search.rate_limiter import get_rate_limiter

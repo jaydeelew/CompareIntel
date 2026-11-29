@@ -9,9 +9,11 @@ import { getVerdict, putVerdict } from '../services/verdictApi'
 import type { ModelConversation } from '../types/conversation'
 import {
   comparisonIdFor,
+  comparisonIdFromVerdictToken,
   currentTurnIndex,
   getOrCreateAnonToken,
   parseServerConversationId,
+  verdictComparisonSessionKey,
 } from '../utils/verdictIds'
 import { toggleFavorite } from '../utils/verdictSession'
 
@@ -135,12 +137,10 @@ export function useVerdictPersistence({
           return
         }
         if (!verdictToken) return
+        const comparisonId = comparisonIdFromVerdictToken(verdictToken)
+        if (!comparisonId) return
         const anonToken = getOrCreateAnonToken()
-        const stored = sessionStorage.getItem(sessionKey(verdictToken))
-        if (!stored) return
-        const parsed = JSON.parse(stored) as { comparisonId?: string }
-        if (!parsed.comparisonId) return
-        const record = await getVerdict(parsed.comparisonId, anonToken)
+        const record = await getVerdict(comparisonId, anonToken)
         if (cancelled || pickedThisTurn.current || turnKeyRef.current !== turnAtStart) return
         setFavoriteModelId(record?.winner_model_id ?? null)
       } catch {
@@ -207,13 +207,12 @@ export function useVerdictPersistence({
   return { favoriteModelId, toggleFavorite: toggleFavoriteModel }
 }
 
-function sessionKey(token: string): string {
-  return `compareintel_verdict_token_pick:${token.slice(0, 32)}`
-}
-
-export function rememberAnonymousComparison(verdictToken: string, comparisonId: string): void {
+export function rememberAnonymousComparison(_verdictToken: string, comparisonId: string): void {
   try {
-    sessionStorage.setItem(sessionKey(verdictToken), JSON.stringify({ comparisonId }))
+    sessionStorage.setItem(
+      verdictComparisonSessionKey(comparisonId),
+      JSON.stringify({ comparisonId })
+    )
   } catch {
     // Session storage can be unavailable. The in-memory highlight still works.
   }

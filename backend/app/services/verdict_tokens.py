@@ -11,6 +11,7 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 import time
 import uuid
 from typing import Any
@@ -18,8 +19,12 @@ from typing import Any
 from ..config.settings import settings
 from .verdict_category import cheap_category
 
+logger = logging.getLogger(__name__)
+
 TOKEN_TTL_SECONDS = 24 * 60 * 60
 _TOKEN_VERSION = 1
+_MAX_DB_INT = 2_147_483_647
+_MAX_TURN_INDEX = 10_000
 
 
 class VerdictTokenError(Exception):
@@ -52,8 +57,22 @@ def _b64decode(data: str) -> bytes:
     return base64.urlsafe_b64decode(data + pad)
 
 
+def _verdict_token_key() -> bytes:
+    """HMAC key derived from the app secret so the two secrets are not the same."""
+    return hmac.new(settings.secret_key.encode(), b"verdict-token-v1", hashlib.sha256).digest()
+
+
+def warn_if_verdict_enabled_in_production() -> None:
+    """Log when the dev-only vote API is switched on in production. Do not crash."""
+    if settings.environment == "production" and settings.verdict_v2_enabled:
+        logger.error(
+            "VERDICT_V2_ENABLED is set while ENVIRONMENT is production. "
+            "Best Response vote storage is dev-only until launch."
+        )
+
+
 def _sign(body: str) -> str:
-    return hmac.new(settings.secret_key.encode(), body.encode(), hashlib.sha256).hexdigest()
+    return hmac.new(_verdict_token_key(), body.encode(), hashlib.sha256).hexdigest()
 
 
 def mint_verdict_token(
@@ -104,10 +123,12 @@ def decode_verdict_token(token: str) -> dict[str, Any]:
     if not isinstance(models, list) or not all(isinstance(item, str) for item in models):
         raise VerdictTokenError("Invalid verdict token")
     turn_index = payload.get("turn_index")
-    if not isinstance(turn_index, int) or turn_index < 0:
+    if not isinstance(turn_index, int) or turn_index < 0 or turn_index > _MAX_TURN_INDEX:
         raise VerdictTokenError("Invalid verdict token")
     conversation_id = payload.get("conversation_id")
-    if conversation_id is not None and not isinstance(conversation_id, int):
+    if conversation_id is not None and (
+        not isinstance(conversation_id, int) or conversation_id < 1 or conversation_id > _MAX_DB_INT
+    ):
         raise VerdictTokenError("Invalid verdict token")
     category = payload.get("category")
     if category is not None and not isinstance(category, str):

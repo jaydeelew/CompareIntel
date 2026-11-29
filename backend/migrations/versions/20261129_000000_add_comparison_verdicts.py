@@ -62,9 +62,18 @@ def upgrade() -> None:
         "comparison_verdicts",
         ["conversation_id", "voter_key"],
     )
+    op.create_index(
+        "uq_verdict_one_anon_comparison",
+        "comparison_verdicts",
+        ["comparison_id"],
+        unique=True,
+        sqlite_where=sa.text("is_anonymous = 1"),
+        postgresql_where=sa.text("is_anonymous IS TRUE"),
+    )
 
 
 def downgrade() -> None:
+    op.drop_index("uq_verdict_one_anon_comparison", table_name="comparison_verdicts")
     op.drop_index("ix_verdicts_conversation_voter", table_name="comparison_verdicts")
     op.drop_index("ix_verdicts_voter_created", table_name="comparison_verdicts")
     op.drop_index("ix_verdicts_winner_model_id", table_name="comparison_verdicts")

@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest'
 
 import { createMockConversationMessage, createMockModelConversation } from '../../__tests__/utils'
 import type { ModelConversation } from '../../types/conversation'
-import { comparisonIdFor, currentTurnIndex, parseServerConversationId } from '../verdictIds'
+import {
+  comparisonIdFor,
+  comparisonIdFromVerdictToken,
+  currentTurnIndex,
+  parseServerConversationId,
+  verdictComparisonSessionKey,
+} from '../verdictIds'
 
 function withUsers(modelId: string, userCount: number): ModelConversation {
   const messages = []
@@ -29,4 +35,25 @@ describe('verdict ids', () => {
     expect(parseServerConversationId(String(Date.now()))).toBeNull()
     expect(parseServerConversationId(null)).toBeNull()
   })
+
+  it('keys anonymous restore by comparison id, not a token prefix', () => {
+    const first = tokenFor('11111111-1111-4111-8111-111111111111')
+    const second = tokenFor('22222222-2222-4222-8222-222222222222')
+    expect(comparisonIdFromVerdictToken(first)).toBe('11111111-1111-4111-8111-111111111111')
+    expect(comparisonIdFromVerdictToken('not-a-token')).toBeNull()
+    expect(verdictComparisonSessionKey(comparisonIdFromVerdictToken(first) ?? '')).not.toBe(
+      verdictComparisonSessionKey(comparisonIdFromVerdictToken(second) ?? '')
+    )
+    expect(verdictComparisonSessionKey('11111111-1111-4111-8111-111111111111')).toBe(
+      'compareintel_verdict_comparison:11111111-1111-4111-8111-111111111111'
+    )
+  })
 })
+
+function tokenFor(comparisonId: string): string {
+  const body = btoa(JSON.stringify({ comparison_id: comparisonId }))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '')
+  return `${body}.signature`
+}

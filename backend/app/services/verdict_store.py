@@ -12,6 +12,8 @@ import json
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
+from sqlalchemy.exc import IntegrityError
+
 from ..models import ComparisonVerdict, Conversation, ConversationMessage, User
 
 if TYPE_CHECKING:
@@ -147,6 +149,31 @@ def _apply_category(row: ComparisonVerdict, category: str | None, source: str | 
     row.category_source = source
 
 
+def stored_turn_index(conversation_id: int) -> int:
+    """Turn index from stored user messages, not from client-sent history.
+
+    The stream used to count user roles in the request body. A client can pad
+    that list, so the id written on the complete event would not match the
+    turn ``successful_models_for_turn`` reads back. The saved transcript is
+    the source of truth: the new turn is the last user message.
+    """
+    from ..database import SessionLocal
+
+    db = SessionLocal()
+    try:
+        count = (
+            db.query(ConversationMessage)
+            .filter(
+                ConversationMessage.conversation_id == conversation_id,
+                ConversationMessage.role == "user",
+            )
+            .count()
+        )
+    finally:
+        db.close()
+    return max(0, count - 1)
+
+
 def refresh_ranking_flags(db: Session, conversation_id: int | None, voter_key: str) -> None:
     """Mark only the latest turn's current pick as the one that counts.
 
@@ -221,12 +248,14 @@ def _upsert_row(
             model_count=len(model_ids),
             selection_changes=0,
             client=client,
-            voter_weight=0.0 if is_anonymous else 1.0,
+            voter_weight=0.0 if is_anonymous or conversation_id is None else 1.0,
             counts_for_ranking=False,
             created_at=now,
             updated_at=now,
         )
         _apply_category(row, category, category_source)
+        if is_anonymous and _anonymous_comparison_taken(db, comparison_id, voter_key):
+            raise VerdictRequestError(409, "This comparison already has an anonymous vote")
         db.add(row)
     else:
         if row.winner_model_id != winner_model_id:
@@ -245,12 +274,104 @@ def _upsert_row(
 
     if is_anonymous or conversation_id is None:
         row.counts_for_ranking = False
-        row.voter_weight = 0.0 if is_anonymous else 1.0
+        row.voter_weight = 0.0
     else:
         refresh_ranking_flags(db, conversation_id, voter_key)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        return _retry_upsert_after_conflict(
+            db,
+            comparison_id=comparison_id,
+            conversation_id=conversation_id,
+            turn_index=turn_index,
+            user_id=user_id,
+            anon_key=anon_key,
+            voter_key=voter_key,
+            is_anonymous=is_anonymous,
+            winner_model_id=winner_model_id,
+            model_ids=model_ids,
+            category=category,
+            category_source=category_source,
+            client=client,
+        )
     db.refresh(row)
     return row
+
+
+def _anonymous_comparison_taken(db: Session, comparison_id: str, voter_key: str) -> bool:
+    """True when a different anonymous voter already claimed this comparison."""
+    taken = (
+        db.query(ComparisonVerdict.id)
+        .filter(
+            ComparisonVerdict.comparison_id == comparison_id,
+            ComparisonVerdict.is_anonymous.is_(True),
+            ComparisonVerdict.voter_key != voter_key,
+        )
+        .first()
+    )
+    return taken is not None
+
+
+def _retry_upsert_after_conflict(
+    db: Session,
+    *,
+    comparison_id: str,
+    conversation_id: int | None,
+    turn_index: int,
+    user_id: int | None,
+    anon_key: str | None,
+    voter_key: str,
+    is_anonymous: bool,
+    winner_model_id: str | None,
+    model_ids: list[str],
+    category: str | None,
+    category_source: str | None,
+    client: str,
+) -> ComparisonVerdict | None:
+    """Apply the write once more when two requests inserted the same voter.
+
+    A unique conflict for a different anonymous voter means the first claim
+    already won. That request is rejected instead of overwritten.
+    """
+    existing = (
+        db.query(ComparisonVerdict)
+        .filter(
+            ComparisonVerdict.comparison_id == comparison_id,
+            ComparisonVerdict.voter_key == voter_key,
+        )
+        .first()
+    )
+    if existing is None:
+        if is_anonymous:
+            raise VerdictRequestError(409, "This comparison already has an anonymous vote")
+        raise VerdictRequestError(409, "Could not save Best Response vote")
+    if existing.winner_model_id != winner_model_id:
+        existing.selection_changes = int(existing.selection_changes or 0) + 1
+    existing.winner_model_id = winner_model_id
+    existing.successful_model_ids = json.dumps(model_ids)
+    existing.model_count = len(model_ids)
+    existing.turn_index = turn_index
+    existing.conversation_id = conversation_id
+    existing.user_id = user_id
+    existing.anon_key = anon_key
+    existing.is_anonymous = is_anonymous
+    existing.client = client or existing.client
+    existing.updated_at = _utcnow()
+    _apply_category(existing, category, category_source)
+    if is_anonymous or conversation_id is None:
+        existing.counts_for_ranking = False
+        existing.voter_weight = 0.0
+    else:
+        refresh_ranking_flags(db, conversation_id, voter_key)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise VerdictRequestError(409, "Could not save Best Response vote") from exc
+    db.refresh(existing)
+    return existing
 
 
 def _require_winner_in_models(winner_model_id: str | None, model_ids: list[str]) -> None:
@@ -272,6 +393,7 @@ def upsert_registered_verdict(
     conversation = (
         db.query(Conversation)
         .filter(Conversation.id == conversation_id, Conversation.user_id == user.id)
+        .with_for_update()
         .first()
     )
     if conversation is None:

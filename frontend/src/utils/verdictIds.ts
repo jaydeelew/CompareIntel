@@ -35,6 +35,28 @@ export async function comparisonIdFor(conversationId: number, turnIndex: number)
   return `${raw.slice(0, 8)}-${raw.slice(8, 12)}-${raw.slice(12, 16)}-${raw.slice(16, 20)}-${raw.slice(20)}`
 }
 
+const COMPARISON_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** Read the comparison id out of a verdict token. The signature is not checked here. */
+export function comparisonIdFromVerdictToken(token: string): string | null {
+  const body = token.split('.')[0]
+  if (!body) return null
+  try {
+    const normalized = body.replace(/-/g, '+').replace(/_/g, '/')
+    const padded = normalized + '='.repeat((4 - (normalized.length % 4)) % 4)
+    const payload = JSON.parse(atob(padded)) as { comparison_id?: unknown }
+    const comparisonId = payload.comparison_id
+    if (typeof comparisonId !== 'string' || !COMPARISON_ID.test(comparisonId)) return null
+    return comparisonId
+  } catch {
+    return null
+  }
+}
+
+export function verdictComparisonSessionKey(comparisonId: string): string {
+  return `compareintel_verdict_comparison:${comparisonId}`
+}
+
 export function getOrCreateAnonToken(): string {
   try {
     const existing = localStorage.getItem(ANON_TOKEN_KEY)

@@ -6,6 +6,7 @@ import re
 from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi.routing import APIRoute
 from pydantic import BaseModel, Field
 
 from ...config.settings import settings
@@ -29,7 +30,30 @@ from ...services.verdict_store import (
 from ...services.verdict_tokens import VerdictTokenError, decode_verdict_token
 from ...utils.request import get_client_ip
 
-router = APIRouter(tags=["API"])
+
+def _require_enabled() -> None:
+    if not settings.verdict_v2_enabled:
+        raise HTTPException(status_code=404, detail="Not found")
+
+
+class _VerdictRoute(APIRoute):
+    """Reject the request before body parsing when the feature flag is off."""
+
+    def get_route_handler(self):
+        original = super().get_route_handler()
+
+        async def guarded(request: Request):
+            _require_enabled()
+            return await original(request)
+
+        return guarded
+
+
+router = APIRouter(
+    tags=["API"],
+    route_class=_VerdictRoute,
+    dependencies=[Depends(_require_enabled)],
+)
 
 _COMPARISON_ID = re.compile(
     r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
@@ -39,7 +63,7 @@ _ANON_TOKEN = re.compile(r"^[A-Za-z0-9_-]{16,80}$")
 
 
 class VerdictUpsertRequest(BaseModel):
-    conversation_id: int | None = Field(default=None, ge=1)
+    conversation_id: int | None = Field(default=None, ge=1, le=2_147_483_647)
     turn_index: int | None = Field(default=None, ge=0, le=10_000)
     winner_model_id: str | None = Field(default=None, max_length=255)
     verdict_token: str | None = Field(default=None, max_length=4000)
@@ -56,11 +80,6 @@ class VerdictUpsertRequest(BaseModel):
         if self.client in ("web", "extension"):
             return self.client
         return "web"
-
-
-def _require_enabled() -> None:
-    if not settings.verdict_v2_enabled:
-        raise HTTPException(status_code=404, detail="Not found")
 
 
 def _clean_anon_token(raw: str | None) -> str | None:

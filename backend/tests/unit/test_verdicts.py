@@ -2,23 +2,30 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
+import logging
 import re
 from pathlib import Path
 
 import pytest
 from fastapi import status
-from sqlalchemy import inspect, text
+from sqlalchemy import event, inspect, text
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from app.config.settings import Settings, settings
 from app.models import ComparisonVerdict, Conversation, ConversationMessage, User
-from app.services import verdict_rate_limit
+from app.services import verdict_rate_limit, verdict_store
 from app.services.verdict_category import cheap_category
 from app.services.verdict_tokens import (
+    VerdictTokenError,
     attach_verdict_metadata,
     comparison_id_for,
     decode_verdict_token,
     mint_verdict_token,
+    warn_if_verdict_enabled_in_production,
 )
 from tests.factories import DEFAULT_TEST_PASSWORD, create_free_user
 
@@ -108,6 +115,10 @@ class TestVerdictFlag:
         assert put.status_code == status.HTTP_404_NOT_FOUND
         get = client.get("/api/verdicts/abb24325-7889-c4c5-2b90-3281a08d102c")
         assert get.status_code == status.HTTP_404_NOT_FOUND
+
+    def test_invalid_body_is_404_when_flag_off(self, client):
+        response = client.put("/api/verdicts", json={"conversation_id": "not-an-int"})
+        assert response.status_code == status.HTTP_404_NOT_FOUND
 
     def test_setting_defaults_off(self):
         assert Settings.model_fields["verdict_v2_enabled"].default is False
@@ -513,6 +524,9 @@ class TestVerdictDeletion:
         assert row.user_id is None
         assert row.winner_model_id == MODEL_A
         assert row.voter_key == f"deleted:{verdict_id}"
+        assert row.comparison_id != comparison_id_for(conversation.id, 0)
+        assert row.created_at == row.created_at.replace(hour=0, minute=0, second=0, microsecond=0)
+        assert row.updated_at == row.updated_at.replace(hour=0, minute=0, second=0, microsecond=0)
         assert db_session.get(User, user_id) is None
 
     def test_conversation_delete_keeps_the_vote(
@@ -573,3 +587,280 @@ class TestVerdictCategoryAndProdGuard:
                 assert assignment.search(code) is None, (
                     f"{path}:{line_number} enables a verdict flag"
                 )
+
+
+class TestVerdictReviewFixes:
+    def test_only_the_first_anonymous_claim_is_stored(self, verdicts_on, client, db_session):
+        comparison_id = "11111111-1111-4111-8111-111111111111"
+        token = mint_verdict_token(
+            comparison_id=comparison_id,
+            conversation_id=None,
+            turn_index=0,
+            models=[MODEL_A, MODEL_B],
+            category="coding",
+        )
+        first = client.put(
+            "/api/verdicts",
+            json={
+                "verdict_token": token,
+                "winner_model_id": MODEL_A,
+                "anon_token": "anon-token-value-0001",
+            },
+        )
+        assert first.status_code == status.HTTP_200_OK
+        second = client.put(
+            "/api/verdicts",
+            json={
+                "verdict_token": token,
+                "winner_model_id": MODEL_B,
+                "anon_token": "anon-token-value-0002",
+            },
+        )
+        assert second.status_code == status.HTTP_409_CONFLICT
+        updated = client.put(
+            "/api/verdicts",
+            json={
+                "verdict_token": token,
+                "winner_model_id": MODEL_B,
+                "anon_token": "anon-token-value-0001",
+            },
+        )
+        assert updated.status_code == status.HTTP_200_OK
+        row = db_session.query(ComparisonVerdict).one()
+        assert row.winner_model_id == MODEL_B
+        assert row.is_anonymous is True
+
+    def test_partial_unique_index_rejects_a_second_anonymous_insert(self, db_session):
+        shared = "22222222-2222-4222-8222-222222222222"
+
+        def add(voter_key: str, *, anonymous: bool) -> None:
+            db_session.add(
+                ComparisonVerdict(
+                    comparison_id=shared,
+                    turn_index=0,
+                    voter_key=voter_key,
+                    is_anonymous=anonymous,
+                    successful_model_ids="[]",
+                    model_count=2,
+                    counts_for_ranking=False,
+                    voter_weight=0.0,
+                    selection_changes=0,
+                    client="web",
+                )
+            )
+
+        add("a:one", anonymous=True)
+        db_session.commit()
+        add("a:two", anonymous=True)
+        with pytest.raises(IntegrityError):
+            db_session.commit()
+        db_session.rollback()
+        add("u:1", anonymous=False)
+        add("u:2", anonymous=False)
+        db_session.commit()
+        stored = db_session.query(ComparisonVerdict).filter_by(comparison_id=shared).count()
+        assert stored == 3
+
+    def test_registered_upsert_locks_the_conversation(
+        self, verdicts_on, authenticated_client, db_session
+    ):
+        client, user, _access, _refresh = authenticated_client
+        conversation = _conversation(db_session, user)
+        _add_turn(db_session, conversation, "Write a python function", {MODEL_A: "A", MODEL_B: "B"})
+        locked: list[object] = []
+
+        def receive(orm_execute_state):
+            statement = orm_execute_state.statement
+            if getattr(statement, "_for_update_arg", None) is not None:
+                locked.append(statement)
+
+        event.listen(Session, "do_orm_execute", receive)
+        try:
+            assert _put(client, conversation.id, 0, MODEL_A).status_code == status.HTTP_200_OK
+        finally:
+            event.remove(Session, "do_orm_execute", receive)
+        assert locked
+
+    def test_conflict_retry_updates_the_same_voter_and_rejects_another_anon(
+        self, verdicts_on, client, db_session
+    ):
+        comparison_id = "33333333-3333-4333-8333-333333333333"
+        token = mint_verdict_token(
+            comparison_id=comparison_id,
+            conversation_id=None,
+            turn_index=0,
+            models=[MODEL_A, MODEL_B],
+            category=None,
+        )
+        anon = "anon-token-value-0001"
+        assert (
+            client.put(
+                "/api/verdicts",
+                json={"verdict_token": token, "winner_model_id": MODEL_A, "anon_token": anon},
+            ).status_code
+            == status.HTTP_200_OK
+        )
+        row = verdict_store._retry_upsert_after_conflict(
+            db_session,
+            comparison_id=comparison_id,
+            conversation_id=None,
+            turn_index=0,
+            user_id=None,
+            anon_key=verdict_store.anon_key_for(anon),
+            voter_key=verdict_store.voter_key_for_anon(anon),
+            is_anonymous=True,
+            winner_model_id=MODEL_B,
+            model_ids=[MODEL_A, MODEL_B],
+            category=None,
+            category_source=None,
+            client="web",
+        )
+        assert row is not None
+        assert row.winner_model_id == MODEL_B
+        assert row.selection_changes == 1
+        with pytest.raises(verdict_store.VerdictRequestError) as caught:
+            verdict_store._retry_upsert_after_conflict(
+                db_session,
+                comparison_id=comparison_id,
+                conversation_id=None,
+                turn_index=0,
+                user_id=None,
+                anon_key="f" * 64,
+                voter_key="a:" + ("e" * 64),
+                is_anonymous=True,
+                winner_model_id=MODEL_A,
+                model_ids=[MODEL_A, MODEL_B],
+                category=None,
+                category_source=None,
+                client="web",
+            )
+        assert caught.value.status_code == 409
+
+    def test_signed_in_vote_without_a_conversation_has_zero_weight(
+        self, verdicts_on, authenticated_client, db_session
+    ):
+        client, user, _access, _refresh = authenticated_client
+        token = mint_verdict_token(
+            comparison_id="44444444-4444-4444-8444-444444444444",
+            conversation_id=None,
+            turn_index=0,
+            models=[MODEL_A, MODEL_B],
+            category="coding",
+        )
+        saved = client.put(
+            "/api/verdicts",
+            json={"verdict_token": token, "winner_model_id": MODEL_A},
+        )
+        assert saved.status_code == status.HTTP_200_OK
+        row = db_session.query(ComparisonVerdict).one()
+        assert row.user_id == user.id
+        assert row.conversation_id is None
+        assert row.voter_weight == 0.0
+        assert row.counts_for_ranking is False
+
+    def test_conversation_id_above_postgres_integer_is_rejected(
+        self, verdicts_on, authenticated_client
+    ):
+        client, _user, _access, _refresh = authenticated_client
+        response = client.put(
+            "/api/verdicts",
+            json={
+                "conversation_id": 2_147_483_648,
+                "turn_index": 0,
+                "winner_model_id": MODEL_A,
+            },
+        )
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+
+    def test_token_uses_a_derived_key_and_rejects_oversized_ids(self):
+        token = mint_verdict_token(
+            comparison_id="55555555-5555-4555-8555-555555555555",
+            conversation_id=12,
+            turn_index=0,
+            models=[MODEL_A, MODEL_B],
+            category=None,
+        )
+        body, _signature = token.split(".", 1)
+        raw = hmac.new(settings.secret_key.encode(), body.encode(), hashlib.sha256).hexdigest()
+        assert f"{body}.{raw}" != token
+        assert decode_verdict_token(token)["conversation_id"] == 12
+        oversized = mint_verdict_token(
+            comparison_id="55555555-5555-4555-8555-555555555555",
+            conversation_id=2_147_483_648,
+            turn_index=0,
+            models=[MODEL_A, MODEL_B],
+            category=None,
+        )
+        with pytest.raises(VerdictTokenError):
+            decode_verdict_token(oversized)
+
+    def test_stored_turn_index_uses_saved_user_messages(self, authenticated_client, db_session):
+        _client, user, _access, _refresh = authenticated_client
+        conversation = _conversation(db_session, user)
+        _add_turn(db_session, conversation, "first", {MODEL_A: "A", MODEL_B: "B"})
+        _add_turn(db_session, conversation, "second", {MODEL_A: "A2", MODEL_B: "B2"})
+        assert verdict_store.stored_turn_index(conversation.id) == 1
+
+    def test_production_flag_logs_without_raising(self, monkeypatch, caplog):
+        monkeypatch.setattr(settings, "environment", "production")
+        monkeypatch.setattr(settings, "verdict_v2_enabled", True)
+        with caplog.at_level(logging.ERROR):
+            warn_if_verdict_enabled_in_production()
+        assert "VERDICT_V2_ENABLED" in caplog.text
+        monkeypatch.setattr(settings, "verdict_v2_enabled", False)
+        caplog.clear()
+        warn_if_verdict_enabled_in_production()
+        assert "VERDICT_V2_ENABLED" not in caplog.text
+
+    def test_redis_limiter_rejects_without_using_memory(self, monkeypatch):
+        class FakeConn:
+            def __init__(self):
+                self.calls = 0
+
+            def eval(self, _script, _numkeys, *_rest):
+                self.calls += 1
+                return 0
+
+        class FakeRedis:
+            is_available = True
+
+            def __init__(self, conn):
+                self.conn = conn
+
+            def get_sync_client(self):
+                return self.conn
+
+        conn = FakeConn()
+        monkeypatch.setattr(settings, "redis_enabled", True)
+        monkeypatch.setattr(
+            "app.redis_client.get_redis_client",
+            lambda: FakeRedis(conn),
+        )
+        verdict_rate_limit.reset_verdict_rate_limits()
+        with pytest.raises(ValueError, match="rate_limit"):
+            verdict_rate_limit.check_verdict_limit(["ip:1"], write=True)
+        assert conn.calls == 1
+        assert verdict_rate_limit._buckets == {}
+
+    def test_redis_failure_falls_back_to_memory(self, monkeypatch):
+        class FakeRedis:
+            is_available = True
+
+            def get_sync_client(self):
+                raise RuntimeError("redis down")
+
+        monkeypatch.setattr(settings, "redis_enabled", True)
+        monkeypatch.setattr("app.redis_client.get_redis_client", lambda: FakeRedis())
+        monkeypatch.setattr(verdict_rate_limit, "WRITES_PER_MINUTE", 1)
+        verdict_rate_limit.reset_verdict_rate_limits()
+        verdict_rate_limit.check_verdict_limit(["ip:fallback"], write=True)
+        with pytest.raises(ValueError, match="rate_limit"):
+            verdict_rate_limit.check_verdict_limit(["ip:fallback"], write=True)
+
+    def test_memory_buckets_are_capped(self, monkeypatch):
+        monkeypatch.setattr(settings, "redis_enabled", False)
+        monkeypatch.setattr(verdict_rate_limit, "_MAX_BUCKETS", 3)
+        verdict_rate_limit.reset_verdict_rate_limits()
+        for index in range(6):
+            verdict_rate_limit.check_verdict_limit([f"ip:{index}"], write=True)
+        assert len(verdict_rate_limit._buckets) <= 3

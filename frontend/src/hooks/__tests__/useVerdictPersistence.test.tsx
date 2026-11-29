@@ -226,5 +226,9 @@ describe('useVerdictPersistence', () => {
     expect(body.verdictToken).toBe('signed-token')
     expect(body.anonToken).toMatch(/^[A-Za-z0-9_-]{16,80}$/)
     expect(body.winnerModelId).toBe('openai/alpha')
+    await waitFor(() =>
+      expect(sessionStorage.getItem('compareintel_verdict_comparison:saved')).toContain('saved')
+    )
+    expect(sessionStorage.getItem('compareintel_verdict_token_pick:signed-token')).toBeNull()
   })
 })

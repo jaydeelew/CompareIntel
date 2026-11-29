@@ -1066,7 +1066,6 @@ async def generate_stream(ctx: StreamContext) -> Any:
             from .verdict_tokens import attach_verdict_metadata
 
             history = getattr(req, "conversation_history", None) or []
-            turn_index = sum(1 for msg in history if getattr(msg, "role", None) == "user")
             prompt = ""
             for msg in history:
                 if getattr(msg, "role", None) == "user" and getattr(msg, "content", None):
@@ -1075,13 +1074,20 @@ async def generate_stream(ctx: StreamContext) -> Any:
             if not prompt:
                 prompt = req.input_data or ""
             saved_conversation_id = metadata.get("conversation_id")
+            verdict_conversation_id = (
+                saved_conversation_id if isinstance(saved_conversation_id, int) else None
+            )
+            if verdict_conversation_id is None:
+                turn_index = 0
+            else:
+                from .verdict_store import stored_turn_index
+
+                turn_index = stored_turn_index(verdict_conversation_id)
             attach_verdict_metadata(
                 metadata,
                 results=results_dict,
                 images=images_dict,
-                conversation_id=saved_conversation_id
-                if isinstance(saved_conversation_id, int)
-                else None,
+                conversation_id=verdict_conversation_id,
                 turn_index=turn_index,
                 prompt=prompt,
             )
