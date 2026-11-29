@@ -466,8 +466,8 @@
         "codeBlockLanguages": []
       },
       "validation": {
-        "pass": false,
-        "status": "fail",
+        "pass": true,
+        "status": "pass",
         "assertions": [
           {
             "pass": true,
@@ -505,11 +505,11 @@
             "message": "explicit math environments rendered"
           },
           {
-            "pass": false,
-            "status": "fail",
+            "pass": true,
+            "status": "pass",
             "expected": "every reference KaTeX TeX source present in the DOM",
-            "actual": "missing 1 TeX source(s): |",
-            "message": "Source included TeX the reference rendered but rendered DOM lost it: |"
+            "actual": "every reference TeX source present",
+            "message": "reference KaTeX TeX sources are present in the DOM"
           }
         ],
         "coverage": {
@@ -528,7 +528,7 @@
           "hasUnsafeLinks": false
         }
       },
-      "validationStatus": "fail",
+      "validationStatus": "pass",
       "truncated": false,
       "emptyVisible": false,
       "finishReason": "stop",
@@ -860,7 +860,7 @@
     {
       "modelId": "xiaomi/mimo-v2.6-pro",
       "promptName": "04-mixed-markdown-latex",
-      "validationStatus": "fail",
+      "validationStatus": "pass",
       "truncated": false,
       "finishReason": "stop",
       "attempt": "original",

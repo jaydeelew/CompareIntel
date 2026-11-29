@@ -12,8 +12,10 @@
  * footnotes, CommonMark autolinks, safe inline HTML, backslash escapes) comes
  * from markdown-it plus plugins. TeX is an inline rule registered before
  * markdown-it's escape so `\,` / `\(` stay TeX while a leading backtick still
- * wins as a code span. Math in table rows is shielded before table parsing so
- * `|` inside `$...$` does not split cells.
+ * wins as a code span. `\$` is a literal dollar before `$` pairing. On GFM
+ * table rows, cells are split on unescaped `|` before that pairing (`\|`
+ * stays in the cell). Math is shielded only inside one cell, and only when
+ * the formula itself contains `\|`, so a `$` cannot pair across a cell pipe.
  */
 import katex from 'katex'
 import MarkdownIt from 'markdown-it'
@@ -183,6 +185,121 @@ function protectParenthesizedLabels(text: string): string {
     .replace(/\(\\\(\s*\\\)\)/g, match => match.replace('\\(', '(').replace('\\)', ')'))
 }
 
+/**
+ * `\$` is a literal dollar, not a math delimiter. `\\$` keeps a real `$`
+ * (escaped backslash, then a delimiter). `\\\$` is one visible backslash
+ * plus a literal dollar. Inline code is left alone: CommonMark does not
+ * treat backslashes inside a code span as escapes.
+ */
+function literalizeEscapedDollarSegment(segment: string): string {
+  return segment.replace(/\\\\\\\$/g, `\\${LITERAL}`).replace(/(?<!\\)\\\$/g, LITERAL)
+}
+
+function literalizeEscapedDollarsOutsideCode(text: string): string {
+  let out = ''
+  let i = 0
+  while (i < text.length) {
+    if (text[i] !== '`') {
+      const next = text.indexOf('`', i)
+      const end = next === -1 ? text.length : next
+      out += literalizeEscapedDollarSegment(text.slice(i, end))
+      i = end
+      continue
+    }
+    let n = 1
+    while (i + n < text.length && text[i + n] === '`') n += 1
+    const contentStart = i + n
+    let j = contentStart
+    let found = -1
+    while (j < text.length) {
+      if (text[j] !== '`') {
+        j += 1
+        continue
+      }
+      let m = 1
+      while (j + m < text.length && text[j + m] === '`') m += 1
+      if (m === n) {
+        found = j
+        break
+      }
+      j += m
+    }
+    if (found === -1) {
+      out += literalizeEscapedDollarSegment(text.slice(i, i + n))
+      i += n
+      continue
+    }
+    out += text.slice(i, found + n)
+    i = found + n
+  }
+  return out
+}
+
+/** A `|---|` delimiter row. Empty edge cells from a leading or trailing `|` are allowed. */
+function isGfmSeparatorLine(line: string): boolean {
+  const trimmed = line.trim()
+  if (!trimmed || /[^|\-:\s]/.test(trimmed)) return false
+  const parts = trimmed.split('|')
+  let count = 0
+  for (let i = 0; i < parts.length; i++) {
+    const cell = parts[i].trim()
+    if (!cell) {
+      if (i !== 0 && i !== parts.length - 1) return false
+      continue
+    }
+    if (!/^:?-+:?$/.test(cell)) return false
+    count += 1
+  }
+  return count > 0
+}
+
+/** Header, delimiter, and body lines of each GFM table. Cell pipes win over `$` pairing. */
+function gfmTableLineSet(lines: string[]): Set<number> {
+  const inTable = new Set<number>()
+  for (let i = 0; i < lines.length - 1; i++) {
+    if (!lines[i].includes('|') || isGfmSeparatorLine(lines[i])) continue
+    if (!isGfmSeparatorLine(lines[i + 1])) continue
+    inTable.add(i)
+    inTable.add(i + 1)
+    let j = i + 2
+    while (j < lines.length && lines[j].trim() !== '') {
+      const trimmed = lines[j].trim()
+      if (!trimmed.includes('|')) break
+      if (/^(?:#{1,6}(?:\s|$)|```|~~~|>|[-*+]\s|\d+\.\s)/.test(trimmed)) break
+      inTable.add(j)
+      j += 1
+    }
+    i = j - 1
+  }
+  return inTable
+}
+
+/**
+ * Split on cell `|`. `\|` stays in the cell (a literal pipe, not a boundary).
+ * A pipe whose preceding character is `\` is escaped, matching markdown-it.
+ */
+function mapCellsOnUnescapedPipes(line: string, mapCell: (cell: string) => string): string {
+  let out = ''
+  let start = 0
+  let i = 0
+  while (i < line.length) {
+    if (line[i] === '\\' && line[i + 1] === '|') {
+      i += 2
+      continue
+    }
+    if (line[i] === '|') {
+      out += mapCell(line.slice(start, i))
+      out += '|'
+      i += 1
+      start = i
+      continue
+    }
+    i += 1
+  }
+  out += mapCell(line.slice(start))
+  return out
+}
+
 /** Currency `$5 … $10` is not one `$...$` math span. `$5x+3$` is math. */
 function isCurrencyLikeSpan(segment: string, open: number, close: number): boolean {
   const content = segment.slice(open + 1, close)
@@ -243,8 +360,11 @@ function shieldMathInTableRows(text: string): ShieldedMath {
   }
 
   const lines = text.split('\n')
+  const tableLines = gfmTableLineSet(lines)
   for (let i = 0; i < lines.length; i++) {
-    if (/^\s*\|/.test(lines[i])) lines[i] = shieldSegment(lines[i])
+    if (!tableLines.has(i) || isGfmSeparatorLine(lines[i])) continue
+    // Pair `$` inside one cell. An unescaped `|` is already a cell boundary.
+    lines[i] = mapCellsOnUnescapedPipes(lines[i], shieldSegment)
   }
   return { text: lines.join('\n'), vault }
 }
@@ -403,6 +523,7 @@ export function renderReferenceHtml(markdown: string): string {
   const { text: fenced, fences } = extractFences(markdown)
   let text = protectParenthesizedLabels(fenced)
   text = literalizeLeftoverDollars(text)
+  text = literalizeEscapedDollarsOutsideCode(text)
   text = stripUnsafeHtmlTags(text)
   const shielded = shieldMathInTableRows(text)
   text = shielded.text

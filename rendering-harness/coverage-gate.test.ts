@@ -213,7 +213,6 @@ test('the current repo coverage gate passes', () => {
     'mistralai/mistral-large-4-0',
     'qwen/qwen4-max',
     'tencent/hy4-flash',
-    'xiaomi/mimo-v2.6-pro',
   ])
   expect(manifest.allowlist.every(entry => entry.reason.trim().length > 0)).toBe(true)
   expect(manifest.promptHashes['08-casual-prose']).toBeTruthy()
@@ -231,11 +230,12 @@ test('the current repo coverage gate passes', () => {
   expect(result.missingModels).toEqual([])
   expect(result.badCells).toEqual([])
   expect(result.ok).toBe(true)
-  // 21 renderer-fail cells remain on allowlisted models. The PR320 prompt-06
+  // 20 renderer-fail cells remain on allowlisted models. The PR320 prompt-06
   // mermaid/RTL fails, and the sol/sol-pro cells that never got a DOM result,
-  // are pass after the render-only remeasure. PR365 adds one fail:
-  // xiaomi/mimo-v2.6-pro 04-mixed-markdown-latex (reference-checker table pipe).
-  expect(manifest.totals.fail).toBe(21)
+  // are pass after the render-only remeasure. The PR365 mimo-v2.6-pro
+  // 04-mixed-markdown-latex cell was a reference-checker table-pipe false
+  // positive; that cell is pass, so the model is no longer allowlisted.
+  expect(manifest.totals.fail).toBe(20)
   const allow = new Set(manifest.allowlist.map(entry => entry.modelId))
   for (const [modelId, row] of Object.entries(manifest.models)) {
     if (allow.has(modelId)) continue
