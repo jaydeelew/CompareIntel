@@ -18,9 +18,9 @@ import {
 import { isErrorMessage } from '../../utils/error'
 import { humanizeModelId } from '../../utils/retiredConversationModels'
 import { MessageBubble } from '../conversation/MessageBubble'
-import { StyledTooltip } from '../shared'
+import { LogoExpandFlash, StyledTooltip } from '../shared'
 
-import { FavoriteButton } from './FavoriteButton'
+import { BestResponseButton } from './BestResponseButton'
 import { ReasoningCollapsible } from './ReasoningCollapsible'
 
 export interface Model {
@@ -56,7 +56,7 @@ export interface ResultCardProps {
   className?: string
   /** When true, disables card action buttons (screenshot, copy, close, breakout, hide others, copy message) - not formatted/raw tabs */
   isTutorialActive?: boolean
-  /** Show the per-turn favorite control. Failed, empty, and tutorial cards leave this false. */
+  /** Show the per-turn best-response control. Failed, empty, and tutorial cards leave this false. */
   showFavorite?: boolean
   favoriteSelected?: boolean
   onToggleFavorite?: () => void
@@ -73,28 +73,6 @@ export interface ResultCardProps {
    * outside the scrolling response.
    */
   swipeHint?: React.ReactNode
-}
-
-function FavoriteControl({
-  modelName,
-  selected,
-  onToggle,
-  useModalForTooltips,
-}: {
-  modelName: string
-  selected: boolean
-  onToggle: () => void
-  useModalForTooltips: boolean
-}) {
-  const button = <FavoriteButton modelName={modelName} selected={selected} onToggle={onToggle} />
-  // Touch layouts turn tooltips into a blocking "Got it" dialog. The star is the control,
-  // so a tap should only toggle the favorite.
-  if (useModalForTooltips) return button
-  return (
-    <StyledTooltip usePortal text={selected ? 'Clear favorite' : 'Pick as favorite'}>
-      {button}
-    </StyledTooltip>
-  )
 }
 
 // Single model result card with formatted/raw toggle
@@ -141,7 +119,8 @@ export const ResultCard: React.FC<ResultCardProps> = ({
   const statusText = isProcessing ? 'Process' : hasError ? 'Failed' : 'Success'
   const statusClass = isProcessing ? 'process' : hasError ? 'error' : 'success'
 
-  const { isSmallLayout, useModalForTooltips } = useResponsive()
+  const { isSmallLayout } = useResponsive()
+  const showBestResponse = Boolean(showFavorite && !isTutorialActive && onToggleFavorite)
   const [showTooltip, setShowTooltip] = useState(false)
   const contentRef = useRef<HTMLDivElement>(null)
   const userRound = safeMessages.reduce((count, message) => {
@@ -309,14 +288,6 @@ export const ResultCard: React.FC<ResultCardProps> = ({
                 </button>
               </StyledTooltip>
             )}
-            {showFavorite && !isTutorialActive && onToggleFavorite && (
-              <FavoriteControl
-                modelName={visibleName}
-                selected={favoriteSelected}
-                onToggle={onToggleFavorite}
-                useModalForTooltips={useModalForTooltips}
-              />
-            )}
             {onCopyResponse && (
               <StyledTooltip usePortal text="Copy raw chat history">
                 <button
@@ -464,55 +435,74 @@ export const ResultCard: React.FC<ResultCardProps> = ({
         </div>
       </div>
       {swipeHint}
-      <div
-        ref={contentRef}
-        className="conversation-content"
-        id={`conversation-content-${safeId}`}
-        data-model-id={modelId}
-      >
-        {safeMessages.map((message, index) => {
-          const messageId = message.id ? String(message.id) : `msg-${index}`
-          const uniqueKey = message.id ? `${String(message.id)}-${index}` : `msg-${index}`
-          const isLatestAssistant =
-            message.type === 'assistant' && index === lastAssistantIndex && lastAssistantIndex >= 0
-          const imgCount = message.images?.length ?? 0
-          const pendingGeneratedImage = Boolean(
-            isImageGenModel && isProcessing && isLatestAssistant && imgCount === 0 && !isError
-          )
-          const showReasoningBeforeBubble = isLatestAssistant && Boolean(streamingReasoning?.trim())
-          return (
-            <React.Fragment key={uniqueKey}>
-              {showReasoningBeforeBubble && (
-                <ReasoningCollapsible
-                  text={streamingReasoning}
-                  isProcessing={isProcessing}
-                  answerStarted={streamAnswerStarted}
-                />
-              )}
-              <MessageBubble
-                id={messageId}
-                type={message.type || 'assistant'}
-                content={message.content || ''}
-                images={message.images}
-                timestamp={message.timestamp || new Date().toISOString()}
-                activeTab={activeTab}
-                modelId={modelId}
-                modelName={model?.name}
-                pendingGeneratedImage={pendingGeneratedImage}
-                linkPreviewsEnabled={Boolean(
-                  showLinkPreviews && isLatestAssistant && activeTab === RESULT_TAB.FORMATTED
+      <div className="result-card-response">
+        {showBestResponse && favoriteSelected ? (
+          <LogoExpandFlash active className="result-card-logo-flash" testId="logo-expand-flash" />
+        ) : null}
+        <div
+          ref={contentRef}
+          className="conversation-content"
+          id={`conversation-content-${safeId}`}
+          data-model-id={modelId}
+        >
+          {safeMessages.map((message, index) => {
+            const messageId = message.id ? String(message.id) : `msg-${index}`
+            const uniqueKey = message.id ? `${String(message.id)}-${index}` : `msg-${index}`
+            const isLatestAssistant =
+              message.type === 'assistant' &&
+              index === lastAssistantIndex &&
+              lastAssistantIndex >= 0
+            const imgCount = message.images?.length ?? 0
+            const pendingGeneratedImage = Boolean(
+              isImageGenModel && isProcessing && isLatestAssistant && imgCount === 0 && !isError
+            )
+            const showReasoningBeforeBubble =
+              isLatestAssistant && Boolean(streamingReasoning?.trim())
+            return (
+              <React.Fragment key={uniqueKey}>
+                {showReasoningBeforeBubble && (
+                  <ReasoningCollapsible
+                    text={streamingReasoning}
+                    isProcessing={isProcessing}
+                    answerStarted={streamAnswerStarted}
+                  />
                 )}
-                deferLinkPreviews={isProcessing}
-                streaming={Boolean(isProcessing && isLatestAssistant)}
-                onCopyMessage={
-                  onCopyMessage ? content => onCopyMessage(modelId, messageId, content) : undefined
-                }
-                copyButtonDisabled={isTutorialActive}
-              />
-            </React.Fragment>
-          )
-        })}
+                <MessageBubble
+                  id={messageId}
+                  type={message.type || 'assistant'}
+                  content={message.content || ''}
+                  images={message.images}
+                  timestamp={message.timestamp || new Date().toISOString()}
+                  activeTab={activeTab}
+                  modelId={modelId}
+                  modelName={model?.name}
+                  pendingGeneratedImage={pendingGeneratedImage}
+                  linkPreviewsEnabled={Boolean(
+                    showLinkPreviews && isLatestAssistant && activeTab === RESULT_TAB.FORMATTED
+                  )}
+                  deferLinkPreviews={isProcessing}
+                  streaming={Boolean(isProcessing && isLatestAssistant)}
+                  onCopyMessage={
+                    onCopyMessage
+                      ? content => onCopyMessage(modelId, messageId, content)
+                      : undefined
+                  }
+                  copyButtonDisabled={isTutorialActive}
+                />
+              </React.Fragment>
+            )
+          })}
+        </div>
       </div>
+      {showBestResponse && onToggleFavorite ? (
+        <div className="best-response-footer">
+          <BestResponseButton
+            modelName={visibleName}
+            selected={favoriteSelected}
+            onToggle={onToggleFavorite}
+          />
+        </div>
+      ) : null}
     </div>
   )
 }

@@ -14,7 +14,7 @@ import { useAuth } from '../../contexts/AuthContext'
 import { useTheme } from '../../contexts/useTheme'
 import { useExpandFromOrigin } from '../../hooks/useExpandFromOrigin'
 import { useHideHeroUtilityTiles } from '../../hooks/useHideHeroUtilityTiles'
-import { StyledTooltip } from '../shared'
+import { LogoExpandFlash, StyledTooltip } from '../shared'
 
 import { ProviderCarousel } from './ProviderCarousel'
 
@@ -497,15 +497,12 @@ export function Hero({
           </p>
 
           <div className="hero-capabilities-wrap">
-            <div className={`hero-logo-flash ${showFlash ? 'active' : ''}`} aria-hidden="true">
-              <img
-                src="/brand/logo.svg"
-                alt=""
-                className="hero-flash-logo-img"
-                fetchpriority="high"
-                decoding="async"
-              />
-            </div>
+            <LogoExpandFlash
+              active={showFlash}
+              className="hero-logo-flash"
+              imgClassName="hero-flash-logo-img"
+              imgProps={{ fetchPriority: 'high', decoding: 'async' }}
+            />
             <div
               className={`hero-capabilities${enlargedImageSrc ? ' lightbox-open' : ''}`}
               aria-hidden={hideCards}

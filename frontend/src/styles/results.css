@@ -4880,30 +4880,136 @@ button.nav-button-primary {
   margin-bottom: 1rem;
 }
 
-.favorite-button {
-  outline: none;
-  border: none;
-  color: var(--text-muted);
-  cursor: pointer;
-  padding: var(--spacing-1, 0.25rem);
-  border-radius: var(--radius-md);
-  background: transparent;
-  width: 32px;
-  height: 32px;
+.result-card-response {
+  position: relative;
+  min-width: 0;
+}
+
+/* Card-sized mark. The expand/fade keyframes stay on .logo-expand-flash.
+   Max size leaves room for the phone scale (1.45) without leaving the response. */
+.result-card-logo-flash {
+  z-index: 2;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+}
+
+.result-card-logo-flash .logo-expand-flash-img {
+  width: min(62%, 14rem);
+  height: min(62%, 14rem);
+  max-width: 100%;
+  max-height: 100%;
+  opacity: 0.92;
+}
+
+/* Hero light-theme filter brightens a mark on the dark hero. Result cards are light surfaces. */
+[data-theme='light'] .result-card-logo-flash .logo-expand-flash-img {
+  opacity: 0.88;
+  filter: none;
+}
+
+.best-response-footer {
+  padding: 0.75rem 1rem 0.875rem;
+  border-top: 1px solid var(--border-glass, var(--border-color));
+}
+
+.best-response-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 0.55rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-secondary);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: var(--font-sm);
+  font-weight: var(--font-semibold);
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    color var(--transition-base),
+    background var(--transition-base),
+    border-color var(--transition-base),
+    box-shadow var(--transition-base);
+}
+
+.best-response-label {
+  pointer-events: none;
+}
+
+.best-response-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
   flex-shrink: 0;
+  border-radius: var(--radius-full, 9999px);
+  color: var(--text-subtle);
+  background: color-mix(in srgb, var(--text-muted) 22%, transparent);
+  transition:
+    color var(--transition-base),
+    background var(--transition-base),
+    transform var(--transition-base);
 }
 
-.favorite-button--selected {
+.best-response-check svg {
+  display: block;
+}
+
+.best-response-button--selected {
   color: var(--primary-color);
-  background: color-mix(in srgb, var(--primary-color) 16%, transparent);
+  border-color: color-mix(in srgb, var(--primary-color) 48%, var(--border-color));
+  background: color-mix(in srgb, var(--primary-color) 12%, var(--bg-secondary));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary-color) 22%, transparent);
 }
 
-.favorite-button:focus-visible {
+.best-response-button--selected .best-response-check {
+  color: var(--text-inverse);
+  background: var(--primary-color);
+  transform: scale(1.06);
+}
+
+.best-response-button--instant,
+.best-response-button--instant .best-response-check {
+  transition: none;
+}
+
+.best-response-button:focus-visible {
   outline: 2px solid var(--primary-color);
   outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .best-response-button:hover {
+    border-color: color-mix(in srgb, var(--primary-color) 40%, var(--border-color));
+    color: var(--text-primary);
+  }
+
+  .best-response-button--selected:hover {
+    color: var(--primary-color);
+  }
+}
+
+@media (max-width: 768px) {
+  .best-response-footer {
+    padding: 0.625rem 0.75rem 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .best-response-button,
+  .best-response-button .best-response-check {
+    transition: none;
+  }
+
+  .best-response-button--selected .best-response-check {
+    transform: none;
+  }
 }
 
 .verdict-metrics {

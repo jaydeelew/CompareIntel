@@ -105,33 +105,90 @@ function FavoriteCards({
   )
 }
 
-describe('favorite buttons', () => {
-  it('shows a single-select control only on successful cards when two succeeded', async () => {
+function cardOf(button: HTMLElement): HTMLElement {
+  const card = button.closest('.result-card')
+  if (!card) throw new Error('best response button is outside a result card')
+  return card as HTMLElement
+}
+
+describe('best response buttons', () => {
+  it('shows a single-select control under successful cards when two succeeded', async () => {
     const user = userEvent.setup()
     render(<FavoriteCards />)
 
-    const buttons = screen.getAllByTestId('favorite-button')
+    const buttons = screen.getAllByTestId('best-response-button')
     expect(buttons).toHaveLength(2)
-    expect(buttons[0]).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.queryByTestId('favorite-button')).not.toBeInTheDocument()
+    expect(
+      document.querySelector('.header-buttons-container [data-testid="best-response-button"]')
+    ).toBeNull()
 
-    await user.click(buttons[0])
+    for (const button of buttons) {
+      expect(button).toHaveAttribute('aria-pressed', 'false')
+      expect(button).toHaveTextContent('Best Response')
+      expect(button.querySelector('.best-response-check')).toBeTruthy()
+      const content = cardOf(button).querySelector('.conversation-content')
+      expect(content).toBeTruthy()
+      expect(
+        content!.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy()
+    }
+
+    buttons[0].focus()
+    await user.keyboard('{Enter}')
     expect(buttons[0]).toHaveAttribute('aria-pressed', 'true')
+    expect(buttons[0].getAttribute('aria-label')).toContain('Clear Best Response for')
     expect(buttons[1]).toHaveAttribute('aria-pressed', 'false')
+
+    const selectedFlash = cardOf(buttons[0]).querySelector('[data-testid="logo-expand-flash"]')
+    expect(selectedFlash).toHaveClass('logo-expand-flash', 'active', 'result-card-logo-flash')
+    expect(selectedFlash?.querySelector('img')).toHaveAttribute('src', '/brand/logo.svg')
+    expect(selectedFlash?.querySelector('img')).toHaveClass('logo-expand-flash-img')
+    expect(cardOf(buttons[1]).querySelector('[data-testid="logo-expand-flash"]')).toBeNull()
 
     await user.click(buttons[1])
     expect(buttons[0]).toHaveAttribute('aria-pressed', 'false')
     expect(buttons[1]).toHaveAttribute('aria-pressed', 'true')
+    expect(cardOf(buttons[0]).querySelector('[data-testid="logo-expand-flash"]')).toBeNull()
+    expect(cardOf(buttons[1]).querySelector('[data-testid="logo-expand-flash"]')).toHaveClass(
+      'active'
+    )
 
     await user.click(buttons[1])
     expect(buttons[0]).toHaveAttribute('aria-pressed', 'false')
     expect(buttons[1]).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.queryByTestId('logo-expand-flash')).not.toBeInTheDocument()
   })
 
-  it('hides favorites when fewer than two models succeeded or the tutorial is active', () => {
+  it('hides the control when fewer than two models succeeded or the tutorial is active', () => {
     const { rerender } = render(<FavoriteCards successCount={1} />)
-    expect(screen.queryByTestId('favorite-button')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('best-response-button')).not.toBeInTheDocument()
 
     rerender(<FavoriteCards tutorial />)
-    expect(screen.queryByTestId('favorite-button')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('best-response-button')).not.toBeInTheDocument()
+  })
+
+  it('skips the logo expand when motion is reduced', async () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation(query => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }))
+    const user = userEvent.setup()
+    render(<FavoriteCards />)
+    const button = screen.getAllByTestId('best-response-button')[0]
+    await user.click(button)
+    expect(button).toHaveClass('best-response-button--instant')
+    expect(button).toHaveClass('best-response-button--selected')
+    const flash = cardOf(button).querySelector('[data-testid="logo-expand-flash"]')
+    expect(flash).toBeTruthy()
+    expect(flash).not.toHaveClass('active')
+    expect(flash).toHaveClass('logo-expand-flash--reduced')
+    vi.restoreAllMocks()
   })
 })

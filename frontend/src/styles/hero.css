@@ -506,13 +506,14 @@
 }
 
 /* Hero logo flash — centered in .hero-capabilities-wrap; logo size is vw-capped, not 100% of row
-   (row height varies per flipped tile). Opacity animates on the overlay, scale on the img. */
+   (row height varies per flipped tile). Opacity animates on the overlay, scale on the img.
+   LogoExpandFlash shares these rules with the best-response card (size/position stay local). */
 .hero-capabilities-wrap {
   position: relative;
   width: 100%;
 }
 
-.hero-logo-flash {
+.logo-expand-flash {
   position: absolute;
   inset: 0;
   display: flex;
@@ -521,21 +522,22 @@
   z-index: 0;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.1s ease-out;
 }
 
-.hero-logo-flash.active {
+.logo-expand-flash.active {
   animation: logoFlashOpacity 0.8s ease-out;
 }
 
-.hero-logo-flash.active .hero-flash-logo-img {
+.logo-expand-flash.active .logo-expand-flash-img {
   animation: logoFlashScale 0.8s ease-out;
   transform-origin: center center;
 }
 
-.hero-flash-logo-img {
-  /* Wider than 480px: tablet / compact hero; mobile overrides in @media (max-width: 480px). */
-  width: min(560px, 90vw);
+.hero-logo-flash {
+  transition: opacity 0.1s ease-out;
+}
+
+.logo-expand-flash-img {
   height: auto;
   object-fit: contain;
   flex-shrink: 0;
@@ -543,8 +545,13 @@
   filter: brightness(1.5) contrast(1.2) hue-rotate(-10deg);
 }
 
-/* Light theme: lighter logo flash for better contrast against hero section */
-[data-theme='light'] .hero-flash-logo-img {
+.hero-flash-logo-img {
+  /* Wider than 480px: tablet / compact hero; mobile overrides in @media (max-width: 480px). */
+  width: min(560px, 90vw);
+}
+
+/* Light theme: lighter logo flash for better contrast against the dark hero section */
+[data-theme='light'] .logo-expand-flash-img {
   opacity: 0.35;
   filter: brightness(2) contrast(1.1) hue-rotate(-10deg);
 }
@@ -3678,11 +3685,11 @@ video.capability-tile-image-lightbox-img {
     bottom: -0.875rem;
   }
 
-  .hero-logo-flash.active {
+  .logo-expand-flash.active {
     animation: logoFlashMobileOpacity 0.8s ease-out;
   }
 
-  .hero-logo-flash.active .hero-flash-logo-img {
+  .logo-expand-flash.active .logo-expand-flash-img {
     animation: logoFlashMobileScale 0.8s ease-out;
     transform-origin: center center;
   }
@@ -3758,6 +3765,13 @@ video.capability-tile-image-lightbox-img {
 
   100% {
     transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-expand-flash.active,
+  .logo-expand-flash.active .logo-expand-flash-img {
+    animation: none;
   }
 }
 

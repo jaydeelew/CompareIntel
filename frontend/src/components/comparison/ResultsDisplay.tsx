@@ -246,7 +246,7 @@ export interface ResultsDisplayProps {
   isComparisonLoading?: boolean
   /** Web search was enabled for the active comparison session. */
   webSearchEnabled?: boolean
-  /** Model ids that show a favorite control. Empty while the tutorial is active or fewer than two succeeded. */
+  /** Model ids that show a best-response control. Empty while the tutorial is active or fewer than two succeeded. */
   favoriteModelIds?: ReadonlySet<string>
   favoriteModelId?: string | null
   onToggleFavorite?: (modelId: string) => void

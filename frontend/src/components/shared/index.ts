@@ -26,4 +26,7 @@ export { DismissibleErrorBanner } from './DismissibleErrorBanner'
 
 export { BackToMainCTA } from './BackToMainCTA'
 
+export { LogoExpandFlash } from './LogoExpandFlash'
+export type { LogoExpandFlashProps } from './LogoExpandFlash'
+
 export { StyledTooltip } from './StyledTooltip'

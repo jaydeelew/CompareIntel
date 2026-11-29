@@ -10,7 +10,7 @@ export const VERDICT_LATENCY_HEADER = 'Response time (this run)'
 export const VERDICT_CHEAPEST_PILL = 'Cheapest here'
 export const VERDICT_FASTEST_PILL = 'Fastest here'
 export const VERDICT_YOUR_VERDICT = 'Your verdict'
-export const VERDICT_PICK_FAVORITE = 'Pick a favorite'
+export const VERDICT_PICK_FAVORITE = 'Pick a best response'
 export const VERDICT_POPULAR_RATING = 'Popular rating sites'
 
 export const VERDICT_COST_TOOLTIP =

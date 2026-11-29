@@ -432,7 +432,8 @@
   animation: notificationSlideOut 0.25s ease-in forwards;
 }
 
-/* Hero logo flash — opacity on the overlay, scale on the img (fixed size) so tile row height
+/* Logo expand shared by the hero capability-tile click and LogoExpandFlash.
+   Opacity on the overlay, scale on the img (fixed size) so tile row height
    does not change the watermark’s apparent size when different cards flip. */
 @keyframes logoFlashOpacity {
   0% {

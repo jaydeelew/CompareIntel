@@ -5,7 +5,7 @@ import { VERDICT_METHODOLOGY_PATH } from '../utils/verdictCopy'
 import type { DeployEnvVars } from './deployEnv'
 
 /**
- * Verdict panel, favorite buttons, and /verdict-methodology.
+ * Verdict panel, best-response buttons, and /verdict-methodology.
  *
  * On only for the Vite dev server (`import.meta.env.DEV`). Production builds
  * and Cloudflare Pages preview builds leave `DEV` false and `MODE` as
