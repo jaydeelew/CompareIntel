@@ -23,7 +23,7 @@ import {
   verdictControlsVisible,
   verdictTurnKey,
 } from '../../utils/verdictSession'
-import { ResultsDisplay, ResultsSectionHeader, VerdictButton, VerdictPanel } from '../comparison'
+import { ResultsDisplay, ResultsSectionHeader, VerdictPanel } from '../comparison'
 import { ErrorBoundary } from '../shared'
 
 /** Breakout animation phase type */
@@ -146,18 +146,18 @@ export function ResultsArea({
   })
   const turnKey = useMemo(() => verdictTurnKey(conversations), [conversations])
   const [favoriteModelId, setFavoriteModelId] = useState<string | null>(null)
-  const [verdictOpen, setVerdictOpen] = useState(false)
+  const [verdictExpanded, setVerdictExpanded] = useState(false)
   const prevTurnKey = useRef(turnKey)
 
   useEffect(() => {
     if (prevTurnKey.current === turnKey) return
     prevTurnKey.current = turnKey
     setFavoriteModelId(null)
-    setVerdictOpen(false)
+    setVerdictExpanded(false)
   }, [turnKey])
 
   useEffect(() => {
-    if (!showVerdictControls) setVerdictOpen(false)
+    if (!showVerdictControls) setVerdictExpanded(false)
   }, [showVerdictControls])
 
   const favoriteModelName = favoriteModelId
@@ -173,98 +173,91 @@ export function ResultsArea({
       typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const target = document.querySelector('.results-display-host .result-card, .result-card')
     target?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' })
-    setVerdictOpen(false)
   }, [])
 
   const toggleVerdict = useCallback(() => {
-    setVerdictOpen(open => !open)
-  }, [])
-
-  const closeVerdict = useCallback(() => {
-    setVerdictOpen(false)
+    setVerdictExpanded(expanded => !expanded)
   }, [])
 
   const onToggleFavorite = useCallback((modelId: string) => {
     setFavoriteModelId(current => toggleFavorite(current, modelId))
+    setVerdictExpanded(false)
   }, [])
 
   const favoriteModelIds = useMemo(
     () => (showVerdictControls ? new Set(successIds) : new Set<string>()),
     [showVerdictControls, successIds]
   )
+  const showVerdictPanel = showVerdictControls && favoriteModelId != null
 
   return (
     <ErrorBoundary>
-      <section className="results-section">
-        <ResultsSectionHeader
-          conversationsCount={conversations.length}
-          isScrollLocked={isScrollLocked}
-          onToggleScrollLock={onToggleScrollLock}
-          showExportMenu={showExportMenu}
-          onToggleExportMenu={onToggleExportMenu}
-          exportMenuRef={exportMenuRef}
-          onExport={onExport}
-          onShare={onShare}
-          isSharing={isSharing}
-          canShare={canShare}
-          closedCardsCount={closedCards.size}
-          onShowAllResults={onShowAllResults}
-          isMobileLayout={isMobileLayout}
-          isTutorialActive={isTutorialActive}
-          verdictButton={
-            showVerdictControls ? (
-              <VerdictButton open={verdictOpen} onToggle={toggleVerdict} />
-            ) : null
-          }
-        />
+      <>
+        <section className="results-section">
+          <ResultsSectionHeader
+            conversationsCount={conversations.length}
+            isScrollLocked={isScrollLocked}
+            onToggleScrollLock={onToggleScrollLock}
+            showExportMenu={showExportMenu}
+            onToggleExportMenu={onToggleExportMenu}
+            exportMenuRef={exportMenuRef}
+            onExport={onExport}
+            onShare={onShare}
+            isSharing={isSharing}
+            canShare={canShare}
+            closedCardsCount={closedCards.size}
+            onShowAllResults={onShowAllResults}
+            isMobileLayout={isMobileLayout}
+            isTutorialActive={isTutorialActive}
+          />
 
-        {showVerdictControls && (
+          <div className="results-display-host">
+            <ResultsDisplay
+              conversations={conversations}
+              closedCards={closedCards}
+              allModels={allModels}
+              activeResultTabs={activeResultTabs}
+              modelProcessingStates={modelProcessingStates}
+              modelErrorStates={modelErrorStates}
+              breakoutPhase={breakoutPhase}
+              isComparisonLoading={isComparisonLoading}
+              onScreenshot={onScreenshot}
+              onCopyResponse={onCopyResponse}
+              onCloseCard={onCloseCard}
+              onSwitchTab={onSwitchTab}
+              onBreakout={onBreakout}
+              onHideOthers={onHideOthers}
+              onCopyMessage={onCopyMessage}
+              isTutorialActive={isTutorialActive}
+              streamingReasoningByModel={streamingReasoningByModel}
+              streamAnswerStartedByModel={streamAnswerStartedByModel}
+              highlightMobileCapabilityDemoModelTabs={highlightMobileCapabilityDemoModelTabs}
+              onDismissMobileCapabilityDemoModelTabsHighlight={
+                onDismissMobileCapabilityDemoModelTabsHighlight
+              }
+              tutorialSwipeHintNonce={tutorialSwipeHintNonce}
+              capabilitySwipeHintNonce={capabilitySwipeHintNonce}
+              webSearchEnabled={webSearchEnabled}
+              favoriteModelIds={favoriteModelIds}
+              favoriteModelId={showVerdictControls ? favoriteModelId : null}
+              onToggleFavorite={showVerdictControls ? onToggleFavorite : undefined}
+            />
+          </div>
+        </section>
+
+        {showVerdictPanel ? (
           <VerdictPanel
-            open={verdictOpen}
-            onClose={closeVerdict}
+            expanded={verdictExpanded}
+            onToggle={toggleVerdict}
             conversations={conversations}
             allModels={allModels}
             modelErrorStates={modelErrorStates}
-            favoriteModelName={favoriteModelId ? favoriteModelName : null}
+            favoriteModelName={favoriteModelName}
             onPickFavorite={scrollToResultCards}
-            variant={isMobileLayout ? 'sheet' : 'popover'}
             onOpenHelpMeChoose={onOpenHelpMeChoose}
           />
-        )}
-
-        <div className="results-display-host">
-          <ResultsDisplay
-            conversations={conversations}
-            closedCards={closedCards}
-            allModels={allModels}
-            activeResultTabs={activeResultTabs}
-            modelProcessingStates={modelProcessingStates}
-            modelErrorStates={modelErrorStates}
-            breakoutPhase={breakoutPhase}
-            isComparisonLoading={isComparisonLoading}
-            onScreenshot={onScreenshot}
-            onCopyResponse={onCopyResponse}
-            onCloseCard={onCloseCard}
-            onSwitchTab={onSwitchTab}
-            onBreakout={onBreakout}
-            onHideOthers={onHideOthers}
-            onCopyMessage={onCopyMessage}
-            isTutorialActive={isTutorialActive}
-            streamingReasoningByModel={streamingReasoningByModel}
-            streamAnswerStartedByModel={streamAnswerStartedByModel}
-            highlightMobileCapabilityDemoModelTabs={highlightMobileCapabilityDemoModelTabs}
-            onDismissMobileCapabilityDemoModelTabsHighlight={
-              onDismissMobileCapabilityDemoModelTabsHighlight
-            }
-            tutorialSwipeHintNonce={tutorialSwipeHintNonce}
-            capabilitySwipeHintNonce={capabilitySwipeHintNonce}
-            webSearchEnabled={webSearchEnabled}
-            favoriteModelIds={favoriteModelIds}
-            favoriteModelId={showVerdictControls ? favoriteModelId : null}
-            onToggleFavorite={showVerdictControls ? onToggleFavorite : undefined}
-          />
-        </div>
-      </section>
+        ) : null}
+      </>
     </ErrorBoundary>
   )
 }

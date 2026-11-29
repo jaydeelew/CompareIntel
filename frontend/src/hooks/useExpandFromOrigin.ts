@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 
 /**
- * Stacking window for the hero capability tile and the verdict logo.
+ * Stacking window for the hero capability tile.
  * Slightly longer than the 0.7s transform so z-index stays elevated until
  * the CSS transition finishes. The CSS custom property is the shared source
  * when styles are loaded; 750 matches the previous hero timer.

@@ -51,28 +51,6 @@ function bestResponseModelName(label: string | null): string {
   return label
 }
 
-async function countSuccessfulResultCards(page: Page): Promise<number> {
-  const tabs = page.locator('.results-section .results-tab-button')
-  const tabCount = await tabs.count()
-  if (tabCount > 0) {
-    let successes = 0
-    for (let index = 0; index < tabCount; index += 1) {
-      const failed = await tabs.nth(index).locator('.results-tab-error-indicator').count()
-      if (failed === 0) successes += 1
-    }
-    return successes
-  }
-
-  const statuses = page.locator('.results-section .result-card .status')
-  const statusCount = await statuses.count()
-  let successes = 0
-  for (let index = 0; index < statusCount; index += 1) {
-    const text = (await statuses.nth(index).innerText()).trim()
-    if (text === 'Success') successes += 1
-  }
-  return successes
-}
-
 async function pickSecondFavorite(page: Page, projectName: string): Promise<string | null> {
   if (isMobileE2eProject(projectName)) {
     const tabs = page.locator('.results-tab-button')
@@ -112,21 +90,13 @@ async function resultsSectionHeight(page: Page): Promise<number> {
     .evaluate(element => element.offsetHeight)
 }
 
-async function expectVerdictButtonOpens(page: Page): Promise<void> {
-  const button = page.getByTestId('verdict-button')
-  await expect(button).toBeVisible()
-  await button.click()
-  const panel = page.getByTestId('verdict-panel')
-  await expect(panel).toBeVisible()
-  await expect(panel.getByRole('heading', { name: 'Your verdict' })).toBeVisible()
-  await expect(panel.getByRole('heading', { name: 'Popular rating sites' })).toBeVisible()
-  await page.getByTestId('verdict-close').click()
-  await expect(panel).toBeHidden()
+async function expectNoVerdictUntilPick(page: Page): Promise<void> {
+  await expect(page.getByTestId('verdict-button')).toHaveCount(0)
+  await expect(page.getByTestId('verdict-panel')).toHaveCount(0)
 }
 
-async function expectVerdictButtonFlow(page: Page, projectName: string): Promise<void> {
-  const button = page.getByTestId('verdict-button')
-  await expect(button).toBeVisible()
+async function expectInlineVerdictPanel(page: Page, projectName: string): Promise<void> {
+  await expectNoVerdictUntilPick(page)
   const secondName = await pickSecondFavorite(page, projectName)
   expect(secondName, 'two successful models expose best-response buttons').toBeTruthy()
 
@@ -144,23 +114,41 @@ async function expectVerdictButtonFlow(page: Page, projectName: string): Promise
   })
   expect(buttonFollowsBody).toBe(true)
 
-  const before = await resultsSectionHeight(page)
-  await button.click()
   const panel = page.getByTestId('verdict-panel')
   await expect(panel).toBeVisible()
+  const belowResults = await panel.evaluate(element => {
+    const section = document.querySelector('.results-section')
+    if (!section) return false
+    if (section.contains(element)) return false
+    return (section.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+  })
+  expect(belowResults).toBe(true)
+
+  const toggle = page.getByTestId('verdict-toggle')
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await expect(panel.getByRole('heading', { name: 'Your verdict' })).toBeHidden()
+  const collapsed = await resultsSectionHeight(page)
+
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
   await expect(page.getByTestId('verdict-current-pick')).toHaveText(secondName ?? '')
   await expect(panel.getByRole('heading', { name: 'Your verdict' })).toBeVisible()
   await expect(panel.getByRole('heading', { name: 'Popular rating sites' })).toBeVisible()
+  const expanded = await resultsSectionHeight(page)
 
-  const during = await resultsSectionHeight(page)
-  await page.getByTestId('verdict-close').click()
-  await expect(panel).toBeHidden()
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await expect(panel.getByRole('heading', { name: 'Your verdict' })).toBeHidden()
   const after = await resultsSectionHeight(page)
 
-  // The popover and sheet are out of flow. WebKit may scroll the scaled logo
-  // into view; that changes scroll position without resizing the section.
-  expect(Math.abs(before - during)).toBeLessThan(2)
-  expect(Math.abs(before - after)).toBeLessThan(2)
+  await pressed.click()
+  await expect(page.getByTestId('verdict-panel')).toHaveCount(0)
+  const cleared = await resultsSectionHeight(page)
+
+  // The panel lives under the results card, so opening it does not resize that card.
+  expect(Math.abs(collapsed - expanded)).toBeLessThan(2)
+  expect(Math.abs(collapsed - after)).toBeLessThan(2)
+  expect(Math.abs(collapsed - cleared)).toBeLessThan(2)
 }
 
 function comparisonStreamWithLastModelFailed(models: string[]): string {
@@ -412,12 +400,7 @@ test.describe('Results Display Regression Tests', () => {
           .waitFor({ state: 'hidden', timeout: 30000 })
           .catch(() => {})
 
-        const successes = await countSuccessfulResultCards(authenticatedPage)
-        if (successes >= 2) {
-          await expectVerdictButtonOpens(authenticatedPage)
-        } else {
-          await expect(authenticatedPage.getByTestId('verdict-button')).toHaveCount(0)
-        }
+        await expectNoVerdictUntilPick(authenticatedPage)
       })
 
       await test.step('Verify result card structure', async () => {
@@ -439,7 +422,7 @@ test.describe('Results Display Regression Tests', () => {
       })
     })
 
-    test('verdict favorites and panel open without moving the results section', async ({
+    test('verdict panel appears under the results after a best response is picked', async ({
       page,
     }, testInfo) => {
       await page.addInitScript(() => {
@@ -517,7 +500,10 @@ test.describe('Results Display Regression Tests', () => {
       await dismissMobileBlockers(page)
       await page.getByTestId('comparison-submit-button').click()
 
-      await expect(page.getByTestId('verdict-button')).toBeVisible({ timeout: 20000 })
+      await expect(page.getByTestId('best-response-button').first()).toBeVisible({
+        timeout: 20000,
+      })
+      await expectNoVerdictUntilPick(page)
 
       if (isMobileE2eProject(testInfo.project.name)) {
         const failedTab = page.locator('.results-tab-button').filter({
@@ -552,7 +538,7 @@ test.describe('Results Display Regression Tests', () => {
         expect(belowBody).toBe(true)
       }
 
-      await expectVerdictButtonFlow(page, testInfo.project.name)
+      await expectInlineVerdictPanel(page, testInfo.project.name)
     })
 
     test('Result card shows formatted view by default', async ({ authenticatedPage }, testInfo) => {
