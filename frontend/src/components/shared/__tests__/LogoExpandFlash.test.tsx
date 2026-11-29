@@ -133,9 +133,7 @@ describe('LogoExpandFlash', () => {
     const cardOpacity = keyframes(results, 'resultCardLogoOpacity')
     expect(cardOpacity).toContain('opacity: 0.15')
     expect(cardOpacity).not.toContain('opacity: 0.28')
-    expect(results).toMatch(
-      /\.best-response-check\s*\{[^}]*color:\s*var\(--text-subtle\)/
-    )
+    expect(results).toMatch(/\.best-response-check\s*\{[^}]*color:\s*var\(--text-subtle\)/)
     expect(results).toMatch(
       /\.best-response-button--selected \.best-response-check\s*\{[^}]*background:\s*var\(--success-color\)/
     )
