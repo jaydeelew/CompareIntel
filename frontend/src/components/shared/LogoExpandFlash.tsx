@@ -14,6 +14,21 @@ export interface LogoExpandFlashProps {
 }
 
 /**
+ * React 18.2 warns on the camelCase `fetchPriority` prop and tells you to use
+ * the lowercase DOM attribute. @types/react still types the camelCase name.
+ */
+function toDomImgProps(
+  props: ImgHTMLAttributes<HTMLImageElement> | undefined
+): ImgHTMLAttributes<HTMLImageElement> | undefined {
+  if (!props) return undefined
+  const { fetchPriority, ...rest } = props
+  if (fetchPriority != null && rest.fetchpriority == null) {
+    return { ...rest, fetchpriority: fetchPriority }
+  }
+  return rest
+}
+
+/**
  * CompareIntel logo expand from a hero capability-tile click.
  * `.logo-expand-flash.active` runs `logoFlashOpacity` / `logoFlashScale`
  * (phone widths use the mobile keyframes). The result-card modifier replaces
@@ -43,7 +58,7 @@ export function LogoExpandFlash({
         src={LOGO_SRC}
         alt=""
         className={['logo-expand-flash-img', imgClassName].filter(Boolean).join(' ')}
-        {...imgProps}
+        {...toDomImgProps(imgProps)}
       />
     </div>
   )

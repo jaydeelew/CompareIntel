@@ -4896,11 +4896,11 @@ button.nav-button-primary {
 }
 
 .result-card-logo-flash.logo-expand-flash.active {
-  animation: resultCardLogoOpacity 1.6s ease-out;
+  animation: resultCardLogoOpacity 1s ease-out;
 }
 
 .result-card-logo-flash.logo-expand-flash.active .logo-expand-flash-img {
-  animation: resultCardLogoScale 1.6s ease-out;
+  animation: resultCardLogoScale 1s ease-out;
   transform-origin: center center;
 }
 
@@ -4922,15 +4922,15 @@ button.nav-button-primary {
   }
 
   20% {
-    opacity: 0.16;
+    opacity: 0.09;
   }
 
   50% {
-    opacity: 0.28;
+    opacity: 0.15;
   }
 
   80% {
-    opacity: 0.12;
+    opacity: 0.06;
   }
 
   100% {
@@ -5030,7 +5030,7 @@ button.nav-button-primary {
 
 .best-response-button--selected .best-response-check {
   color: var(--text-inverse);
-  background: var(--primary-color);
+  background: var(--success-color);
   transform: scale(1.06);
 }
 
