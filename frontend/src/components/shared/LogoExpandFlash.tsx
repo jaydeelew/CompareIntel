@@ -16,7 +16,8 @@ export interface LogoExpandFlashProps {
 /**
  * CompareIntel logo expand from a hero capability-tile click.
  * `.logo-expand-flash.active` runs `logoFlashOpacity` / `logoFlashScale`
- * (phone widths use the mobile keyframes). Callers only change size and position.
+ * (phone widths use the mobile keyframes). The result-card modifier replaces
+ * that timing and size in results.css without changing the hero rules.
  */
 export function LogoExpandFlash({
   active,

@@ -4885,26 +4885,86 @@ button.nav-button-primary {
   min-width: 0;
 }
 
-/* Card-sized mark. The expand/fade keyframes stay on .logo-expand-flash.
-   Max size leaves room for the phone scale (1.45) without leaving the response. */
+/* Card variant of the hero logo expand. Same grow-and-fade shape, scoped here so
+   the landing-page keyframes stay 0.8s. Peak scale is the response-body width
+   (not the header). Overflow stays inside this box; the overlay does not scroll. */
 .result-card-logo-flash {
   z-index: 2;
   overflow: hidden;
   border-radius: var(--radius-lg);
+  pointer-events: none;
+}
+
+.result-card-logo-flash.logo-expand-flash.active {
+  animation: resultCardLogoOpacity 1.6s ease-out;
+}
+
+.result-card-logo-flash.logo-expand-flash.active .logo-expand-flash-img {
+  animation: resultCardLogoScale 1.6s ease-out;
+  transform-origin: center center;
 }
 
 .result-card-logo-flash .logo-expand-flash-img {
-  width: min(62%, 14rem);
-  height: min(62%, 14rem);
+  width: 100%;
+  height: auto;
   max-width: 100%;
-  max-height: 100%;
-  opacity: 0.92;
+  max-height: none;
+  min-width: 0;
+  min-height: 0;
+  object-fit: contain;
+  opacity: 1;
+  filter: none;
 }
 
-/* Hero light-theme filter brightens a mark on the dark hero. Result cards are light surfaces. */
-[data-theme='light'] .result-card-logo-flash .logo-expand-flash-img {
-  opacity: 0.88;
-  filter: none;
+@keyframes resultCardLogoOpacity {
+  0% {
+    opacity: 0;
+  }
+
+  20% {
+    opacity: 0.16;
+  }
+
+  50% {
+    opacity: 0.28;
+  }
+
+  80% {
+    opacity: 0.12;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes resultCardLogoScale {
+  0% {
+    transform: scale(0.42);
+  }
+
+  20% {
+    transform: scale(0.82);
+  }
+
+  50% {
+    transform: scale(1);
+  }
+
+  80% {
+    transform: scale(0.94);
+  }
+
+  100% {
+    transform: scale(0.72);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .result-card-logo-flash.logo-expand-flash.active,
+  .result-card-logo-flash.logo-expand-flash.active .logo-expand-flash-img {
+    animation: none;
+  }
 }
 
 .best-response-footer {
