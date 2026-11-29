@@ -1062,6 +1062,32 @@ async def generate_stream(ctx: StreamContext) -> Any:
             if conversation_id:
                 metadata["conversation_id"] = conversation_id
 
+        try:
+            from .verdict_tokens import attach_verdict_metadata
+
+            history = getattr(req, "conversation_history", None) or []
+            turn_index = sum(1 for msg in history if getattr(msg, "role", None) == "user")
+            prompt = ""
+            for msg in history:
+                if getattr(msg, "role", None) == "user" and getattr(msg, "content", None):
+                    prompt = msg.content
+                    break
+            if not prompt:
+                prompt = req.input_data or ""
+            saved_conversation_id = metadata.get("conversation_id")
+            attach_verdict_metadata(
+                metadata,
+                results=results_dict,
+                images=images_dict,
+                conversation_id=saved_conversation_id
+                if isinstance(saved_conversation_id, int)
+                else None,
+                turn_index=turn_index,
+                prompt=prompt,
+            )
+        except Exception:
+            logger.warning("Skipping verdict metadata", exc_info=True)
+
         complete_event: dict[str, Any] = {"type": "complete", "metadata": metadata}
         if ctx.user_id and successful_models > 0 and metadata.get("conversation_id"):
             complete_event["conversation_id"] = metadata["conversation_id"]

@@ -12,6 +12,7 @@ from .geo import router as geo_router
 from .link_preview import router as link_preview_router
 from .preferences import router as preferences_router
 from .shares import router as shares_router
+from .verdicts import router as verdicts_router
 
 router = APIRouter(tags=["API"])
 
@@ -23,6 +24,7 @@ router.include_router(conversations_router, tags=["API"])
 router.include_router(credits_router, tags=["API"])
 router.include_router(preferences_router, tags=["API"])
 router.include_router(shares_router, tags=["API"])
+router.include_router(verdicts_router, tags=["API"])
 router.include_router(dev_router, tags=["API"])
 
 __all__ = ["router", "model_stats"]

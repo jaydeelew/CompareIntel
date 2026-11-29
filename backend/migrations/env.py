@@ -23,6 +23,7 @@ from app.database import Base, normalize_postgres_url
 # Import all models so Alembic can detect them for autogenerate
 # This ensures all models are included in migration generation
 from app.models import (  # noqa: F401
+    ComparisonVerdict,
     Conversation,
     ConversationMessage,
     SharedComparison,

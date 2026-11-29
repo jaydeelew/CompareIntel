@@ -201,6 +201,9 @@ export function useStreamCompletion(
           processing_time_ms: Date.now() - startTime,
           conversation_id: streamingMetadata?.conversation_id,
           per_model_usage: perModelUsage,
+          verdict_token: streamingMetadata?.verdict_token,
+          comparison_id: streamingMetadata?.comparison_id,
+          verdict_category: streamingMetadata?.verdict_category,
         },
       })
 

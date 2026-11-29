@@ -55,6 +55,10 @@ export interface ComparisonMetadata {
   conversation_id?: number
   /** Per-model tokens and reported USD cost from the comparison stream */
   per_model_usage?: Record<string, PerModelUsage>
+  /** Present on the complete event only when the API verdict flag is on. */
+  verdict_token?: string
+  comparison_id?: string
+  verdict_category?: string | null
 }
 
 /**
