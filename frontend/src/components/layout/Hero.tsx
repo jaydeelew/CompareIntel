@@ -501,7 +501,7 @@ export function Hero({
               active={showFlash}
               className="hero-logo-flash"
               imgClassName="hero-flash-logo-img"
-              imgProps={{ fetchPriority: 'high', decoding: 'async' }}
+              imgProps={{ fetchpriority: 'high', decoding: 'async' }}
             />
             <div
               className={`hero-capabilities${enlargedImageSrc ? ' lightbox-open' : ''}`}

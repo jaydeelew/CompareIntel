@@ -39,6 +39,35 @@ describe('LogoExpandFlash', () => {
     vi.restoreAllMocks()
   })
 
+  it('renders the logo without a fetchPriority unknown-prop warning', () => {
+    mockMotion(false)
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const unknownProp = () =>
+      error.mock.calls.some(args =>
+        args.some(arg => typeof arg === 'string' && arg.includes('does not recognize'))
+      )
+
+    const plain = render(<LogoExpandFlash active />)
+    expect(unknownProp()).toBe(false)
+    plain.unmount()
+
+    const hero = render(
+      <LogoExpandFlash active imgProps={{ fetchpriority: 'high', decoding: 'async' }} />
+    )
+    expect(hero.container.querySelector('img')).toHaveAttribute('fetchpriority', 'high')
+    expect(unknownProp()).toBe(false)
+    hero.unmount()
+
+    const { container } = render(
+      <LogoExpandFlash active imgProps={{ fetchPriority: 'high', decoding: 'async' }} />
+    )
+    const img = container.querySelector('img')
+    expect(img).toHaveAttribute('fetchpriority', 'high')
+    expect(img).toHaveAttribute('decoding', 'async')
+    expect(unknownProp()).toBe(false)
+    vi.restoreAllMocks()
+  })
+
   it('does not add the playing class when motion is reduced', () => {
     mockMotion(true)
     const { container } = render(<LogoExpandFlash active />)
@@ -53,25 +82,64 @@ describe('LogoExpandFlash', () => {
     const hero = readFileSync(join(stylesDir, 'hero.css'), 'utf8')
     const results = readFileSync(join(stylesDir, 'results.css'), 'utf8')
 
-    expect(animations).toMatch(/@keyframes logoFlashOpacity/)
-    expect(animations).toMatch(/@keyframes logoFlashScale/)
+    const keyframes = (css: string, name: string) => {
+      const header = `@keyframes ${name} {`
+      const start = css.indexOf(header)
+      expect(start, header).toBeGreaterThanOrEqual(0)
+      let depth = 1
+      let index = start + header.length
+      while (index < css.length && depth > 0) {
+        if (css[index] === '{') depth += 1
+        else if (css[index] === '}') depth -= 1
+        index += 1
+      }
+      return css.slice(start + header.length, index - 1)
+    }
+    const heroOpacity = keyframes(animations, 'logoFlashOpacity')
+    const heroScale = keyframes(animations, 'logoFlashScale')
+    expect(heroOpacity).toContain('opacity: 0.6')
+    expect(heroOpacity).toContain('opacity: 0.4')
+    expect(heroOpacity).toContain('opacity: 0.2')
+    expect(heroOpacity).not.toContain('opacity: 0.15')
+    expect(heroScale).toContain('transform: scale(0.8)')
+    expect(heroScale).toContain('transform: scale(1.05)')
+    expect(heroScale).toContain('transform: scale(0.9)')
+    const mobileOpacity = keyframes(hero, 'logoFlashMobileOpacity')
+    const mobileScale = keyframes(hero, 'logoFlashMobileScale')
+    expect(mobileOpacity).toContain('opacity: 0.7')
+    expect(mobileOpacity).toContain('opacity: 0.45')
+    expect(mobileOpacity).toContain('opacity: 0.24')
+    expect(mobileScale).toContain('transform: scale(1.45)')
     expect(hero).toMatch(/animation:\s*logoFlashOpacity 0\.8s ease-out/)
     expect(hero).toMatch(
       /\.logo-expand-flash\.active \.logo-expand-flash-img\s*\{[^}]*animation:\s*logoFlashScale 0\.8s ease-out/
     )
     expect(hero).toMatch(/animation:\s*logoFlashMobileOpacity 0\.8s ease-out/)
     expect(hero).toMatch(/animation:\s*logoFlashMobileScale 0\.8s ease-out/)
+    expect(hero).not.toMatch(/animation:\s*logoFlashOpacity 1s/)
+    expect(hero).not.toMatch(/animation:\s*logoFlashScale 1s/)
+    expect(hero).not.toMatch(/animation:\s*logoFlashMobileOpacity 1s/)
+    expect(hero).not.toMatch(/animation:\s*logoFlashMobileScale 1s/)
     expect(hero).not.toMatch(/\.hero-logo-flash\.active\s*\{[^}]*animation:/)
     expect(hero).toMatch(/\.logo-expand-flash\s*\{[^}]*pointer-events:\s*none/)
     expect(results).not.toMatch(/@keyframes logoFlash/)
 
     expect(results).toMatch(
-      /\.result-card-logo-flash\.logo-expand-flash\.active\s*\{[^}]*animation:\s*resultCardLogoOpacity 1\.6s ease-out/
+      /\.result-card-logo-flash\.logo-expand-flash\.active\s*\{[^}]*animation:\s*resultCardLogoOpacity 1s ease-out/
     )
     expect(results).toMatch(
-      /\.result-card-logo-flash\.logo-expand-flash\.active \.logo-expand-flash-img\s*\{[^}]*animation:\s*resultCardLogoScale 1\.6s ease-out/
+      /\.result-card-logo-flash\.logo-expand-flash\.active \.logo-expand-flash-img\s*\{[^}]*animation:\s*resultCardLogoScale 1s ease-out/
     )
-    expect(results).toMatch(/@keyframes resultCardLogoOpacity[\s\S]*opacity:\s*0\.28/)
+    const cardOpacity = keyframes(results, 'resultCardLogoOpacity')
+    expect(cardOpacity).toContain('opacity: 0.15')
+    expect(cardOpacity).not.toContain('opacity: 0.28')
+    expect(results).toMatch(/\.best-response-check\s*\{[^}]*color:\s*var\(--text-subtle\)/)
+    expect(results).toMatch(
+      /\.best-response-button--selected \.best-response-check\s*\{[^}]*background:\s*var\(--success-color\)/
+    )
+    expect(results).not.toMatch(
+      /\.best-response-button--selected \.best-response-check\s*\{[^}]*background:\s*var\(--primary-color\)/
+    )
     expect(results).toMatch(/@keyframes resultCardLogoScale[\s\S]*transform:\s*scale\(1\)/)
     expect(results).toMatch(
       /\.result-card-logo-flash \.logo-expand-flash-img\s*\{[^}]*width:\s*100%/
