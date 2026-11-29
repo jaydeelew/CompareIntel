@@ -4849,11 +4849,11 @@ button.nav-button-primary {
 }
 
 .result-card-logo-flash.logo-expand-flash.active {
-  animation: resultCardLogoOpacity 1s ease-out;
+  animation: resultCardLogoOpacity 0.7s ease-out;
 }
 
 .result-card-logo-flash.logo-expand-flash.active .logo-expand-flash-img {
-  animation: resultCardLogoScale 1s ease-out;
+  animation: resultCardLogoScale 0.7s ease-out;
   transform-origin: center center;
 }
 
