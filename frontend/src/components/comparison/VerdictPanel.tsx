@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useRef, type MouseEvent } from 'react'
+import { useMemo, type MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 
-import { usePrefersReducedMotion } from '../../hooks/useExpandFromOrigin'
 import type { PerModelUsage } from '../../types/comparison'
 import type { ModelConversation } from '../../types/conversation'
 import {
@@ -34,16 +33,15 @@ import {
 import { popularRatingForPrompt } from '../../utils/verdictPopularRating'
 
 export interface VerdictPanelProps {
-  open: boolean
-  onClose: () => void
+  /** Body is hidden until the header disclosure is expanded. */
+  expanded: boolean
+  onToggle: () => void
   conversations: ModelConversation[]
   allModels: Array<{ id: string; name: string }>
   modelErrorStates?: Record<string, boolean>
   perModelUsage?: Record<string, PerModelUsage>
   favoriteModelName: string | null
   onPickFavorite: () => void
-  /** Desktop popover anchored to the results section, or a mobile bottom sheet. */
-  variant?: 'popover' | 'sheet'
   onOpenHelpMeChoose?: (options?: { scrollToCategoryId?: string }) => void
 }
 
@@ -54,20 +52,16 @@ function costTitle(costUsd: number | null, listPrice: number | null): string | u
 }
 
 export function VerdictPanel({
-  open,
-  onClose,
+  expanded,
+  onToggle,
   conversations,
   allModels,
   modelErrorStates = {},
   perModelUsage,
   favoriteModelName,
   onPickFavorite,
-  variant = 'popover',
   onOpenHelpMeChoose,
 }: VerdictPanelProps) {
-  const reducedMotion = usePrefersReducedMotion()
-  const panelRef = useRef<HTMLDivElement>(null)
-
   const rows = useMemo(
     () => collectVerdictModelRows(conversations, allModels, modelErrorStates, perModelUsage),
     [conversations, allModels, modelErrorStates, perModelUsage]
@@ -80,86 +74,59 @@ export function VerdictPanel({
     ? `/#help-me-choose=${encodeURIComponent(popular.categoryId)}`
     : '/#help-me-choose'
 
-  useEffect(() => {
-    if (!open) return
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
-    const onPointer = (event: globalThis.MouseEvent) => {
-      const target = event.target
-      if (!(target instanceof Element)) return
-      if (panelRef.current?.contains(target)) return
-      if (target.closest('[data-testid="verdict-button"]')) return
-      if (target.closest('[data-testid="verdict-sheet-scrim"]')) return
-      onClose()
-    }
-    document.addEventListener('keydown', onKey)
-    document.addEventListener('mousedown', onPointer)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.removeEventListener('mousedown', onPointer)
-    }
-  }, [open, onClose])
-
   const handleChooseClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (!onOpenHelpMeChoose || !popular) return
     event.preventDefault()
     onOpenHelpMeChoose({ scrollToCategoryId: popular.categoryId })
   }
 
-  const className = [
-    'verdict-panel',
-    variant === 'sheet' ? 'verdict-panel--sheet' : 'verdict-panel--popover',
-    open ? 'verdict-panel--open' : '',
-    reducedMotion ? 'verdict-panel--instant' : '',
-  ]
+  const className = ['verdict-panel', expanded ? 'verdict-panel--expanded' : '']
     .filter(Boolean)
     .join(' ')
 
   return (
-    <>
-      {variant === 'sheet' && open ? (
+    <section
+      id="verdict-panel"
+      className={className}
+      aria-labelledby="verdict-heading"
+      data-testid="verdict-panel"
+    >
+      <h2 className="verdict-panel-toolbar" aria-labelledby="verdict-heading">
         <button
           type="button"
-          className="verdict-sheet-scrim"
-          data-testid="verdict-sheet-scrim"
-          aria-label="Close verdict"
-          onClick={onClose}
-        />
-      ) : null}
-      <div
-        ref={panelRef}
-        id="verdict-panel"
-        className={className}
-        role={open ? 'dialog' : undefined}
-        aria-modal={open && variant === 'sheet' ? true : undefined}
-        aria-labelledby="verdict-heading"
-        aria-hidden={!open}
-        data-testid="verdict-panel"
-      >
-        <div className="verdict-panel-toolbar">
-          <h2 id="verdict-heading" className="verdict-heading">
+          className="verdict-disclosure"
+          data-testid="verdict-toggle"
+          aria-expanded={expanded}
+          aria-controls="verdict-panel-body"
+          onClick={onToggle}
+        >
+          <span id="verdict-heading" className="verdict-heading">
             Verdict
-          </h2>
-          <button
-            type="button"
-            className="verdict-close"
-            data-testid="verdict-close"
-            onClick={onClose}
-            aria-label="Close verdict"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M6 6l12 12M18 6L6 18"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
+          </span>
+          <span className="verdict-disclosure-pick">
+            {!expanded && favoriteModelName ? favoriteModelName : ''}
+          </span>
+          <span className="verdict-disclosure-action">
+            {expanded ? 'Collapse' : 'Expand'}
+            <svg
+              className="verdict-chevron"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <polyline points="6 9 12 15 18 9" />
             </svg>
-          </button>
-        </div>
+          </span>
+        </button>
+      </h2>
 
+      <div id="verdict-panel-body" className="verdict-panel-body" hidden={!expanded}>
         <section className="verdict-section" data-testid="verdict-your-verdict">
           <h3>{VERDICT_YOUR_VERDICT}</h3>
           {favoriteModelName ? (
@@ -215,55 +182,57 @@ export function VerdictPanel({
         </section>
 
         <p className="verdict-metrics-help">{VERDICT_METRICS_HELP}</p>
-        <table className="verdict-metrics">
-          <caption className="sr-only">
-            {VERDICT_COST_HEADER} and {VERDICT_LATENCY_HEADER}
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Model</th>
-              <th scope="col" title={VERDICT_COST_TOOLTIP}>
-                <span className="verdict-th-main">Cost</span>
-                <span className="verdict-th-sub">this run, via OpenRouter</span>
-              </th>
-              <th scope="col" title={VERDICT_LATENCY_TOOLTIP}>
-                <span className="verdict-th-main">Response time</span>
-                <span className="verdict-th-sub">this run</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(row => {
-              const listPrice = lookupListPricePerMillion(row.modelId)
-              return (
-                <tr key={row.modelId}>
-                  <th scope="row">{row.modelName}</th>
-                  <td>
-                    <span title={costTitle(row.costUsd, listPrice)}>
-                      {formatVerdictCost(row.costUsd)}
-                    </span>
-                    {cheapestIds.has(row.modelId) && (
-                      <span className="verdict-pill">{VERDICT_CHEAPEST_PILL}</span>
-                    )}
-                    {listPrice != null && (
-                      <span className="verdict-list-price">
-                        List {formatListPricePerMillion(listPrice)}
+        <div className="verdict-metrics-scroll">
+          <table className="verdict-metrics">
+            <caption className="sr-only">
+              {VERDICT_COST_HEADER} and {VERDICT_LATENCY_HEADER}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Model</th>
+                <th scope="col" title={VERDICT_COST_TOOLTIP}>
+                  <span className="verdict-th-main">Cost</span>
+                  <span className="verdict-th-sub">this run, via OpenRouter</span>
+                </th>
+                <th scope="col" title={VERDICT_LATENCY_TOOLTIP}>
+                  <span className="verdict-th-main">Response time</span>
+                  <span className="verdict-th-sub">this run</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(row => {
+                const listPrice = lookupListPricePerMillion(row.modelId)
+                return (
+                  <tr key={row.modelId}>
+                    <th scope="row">{row.modelName}</th>
+                    <td>
+                      <span title={costTitle(row.costUsd, listPrice)}>
+                        {formatVerdictCost(row.costUsd)}
                       </span>
-                    )}
-                  </td>
-                  <td>
-                    <span title={VERDICT_LATENCY_TOOLTIP}>
-                      {formatVerdictLatency(row.latencyMs)}
-                    </span>
-                    {fastestIds.has(row.modelId) && (
-                      <span className="verdict-pill">{VERDICT_FASTEST_PILL}</span>
-                    )}
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
+                      {cheapestIds.has(row.modelId) && (
+                        <span className="verdict-pill">{VERDICT_CHEAPEST_PILL}</span>
+                      )}
+                      {listPrice != null && (
+                        <span className="verdict-list-price">
+                          List {formatListPricePerMillion(listPrice)}
+                        </span>
+                      )}
+                    </td>
+                    <td>
+                      <span title={VERDICT_LATENCY_TOOLTIP}>
+                        {formatVerdictLatency(row.latencyMs)}
+                      </span>
+                      {fastestIds.has(row.modelId) && (
+                        <span className="verdict-pill">{VERDICT_FASTEST_PILL}</span>
+                      )}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
 
         <p className="verdict-docs">
           <Link to={VERDICT_METHODOLOGY_PATH} data-testid="verdict-how-this-works">
@@ -271,6 +240,6 @@ export function VerdictPanel({
           </Link>
         </p>
       </div>
-    </>
+    </section>
   )
 }

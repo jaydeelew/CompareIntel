@@ -31,8 +31,8 @@ describe('VerdictPanel', () => {
 
     renderPanel(
       <VerdictPanel
-        open
-        onClose={vi.fn()}
+        expanded
+        onToggle={vi.fn()}
         favoriteModelName="GPT-4o mini"
         onPickFavorite={onPickFavorite}
         conversations={[
@@ -80,8 +80,10 @@ describe('VerdictPanel', () => {
     )
 
     const panel = screen.getByTestId('verdict-panel')
-    expect(panel).toHaveAttribute('role', 'dialog')
+    expect(panel).not.toHaveAttribute('role', 'dialog')
     expect(panel.tagName).not.toBe('ASIDE')
+    expect(panel).toHaveClass('verdict-panel--expanded')
+    expect(screen.getByTestId('verdict-toggle')).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('heading', { name: 'Verdict' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Your verdict' })).toBeInTheDocument()
     expect(screen.getByTestId('verdict-current-pick')).toHaveTextContent('GPT-4o mini')
@@ -117,8 +119,8 @@ describe('VerdictPanel', () => {
 
     renderPanel(
       <VerdictPanel
-        open
-        onClose={vi.fn()}
+        expanded
+        onToggle={vi.fn()}
         favoriteModelName={null}
         onPickFavorite={onPickFavorite}
         conversations={[
@@ -156,16 +158,15 @@ describe('VerdictPanel', () => {
     expect(screen.queryByText('Fastest here')).not.toBeInTheDocument()
   })
 
-  it('uses a bottom-sheet class on mobile and closes from the close control', async () => {
+  it('keeps the verdict collapsed until the header control is activated', async () => {
     const user = userEvent.setup()
-    const onClose = vi.fn()
+    const onToggle = vi.fn()
     const modelId = createModelId('openai/gpt-5')
-    renderPanel(
+    const panel = (
       <VerdictPanel
-        open
-        onClose={onClose}
-        variant="sheet"
-        favoriteModelName={null}
+        expanded={false}
+        onToggle={onToggle}
+        favoriteModelName="GPT-5"
         onPickFavorite={vi.fn()}
         conversations={[
           createMockModelConversation({
@@ -179,11 +180,44 @@ describe('VerdictPanel', () => {
         allModels={[{ id: modelId, name: 'GPT-5' }]}
       />
     )
+    const view = renderPanel(panel)
 
-    expect(screen.getByTestId('verdict-panel')).toHaveClass('verdict-panel--sheet')
-    expect(screen.getByTestId('verdict-panel')).toHaveClass('verdict-panel--open')
-    expect(screen.getByTestId('verdict-sheet-scrim')).toBeInTheDocument()
-    await user.click(screen.getByTestId('verdict-close'))
-    expect(onClose).toHaveBeenCalledTimes(1)
+    const toggle = screen.getByTestId('verdict-toggle')
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(toggle).toHaveAttribute('aria-controls', 'verdict-panel-body')
+    expect(screen.getByTestId('verdict-panel')).not.toHaveClass('verdict-panel--sheet')
+    expect(screen.getByTestId('verdict-panel')).not.toHaveClass('verdict-panel--popover')
+    expect(screen.queryByTestId('verdict-sheet-scrim')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('verdict-button')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Your verdict', hidden: true })).not.toBeVisible()
+    expect(screen.getByTestId('verdict-current-pick')).not.toBeVisible()
+
+    toggle.focus()
+    await user.keyboard('{Enter}')
+    expect(onToggle).toHaveBeenCalledTimes(1)
+
+    view.rerender(
+      <MemoryRouter>
+        <VerdictPanel
+          expanded
+          onToggle={onToggle}
+          favoriteModelName="GPT-5"
+          onPickFavorite={vi.fn()}
+          conversations={[
+            createMockModelConversation({
+              modelId,
+              messages: [
+                createMockConversationMessage({ type: 'user', content: 'hello there' }),
+                createMockConversationMessage({ type: 'assistant', content: 'Hi!' }),
+              ],
+            }),
+          ]}
+          allModels={[{ id: modelId, name: 'GPT-5' }]}
+        />
+      </MemoryRouter>
+    )
+    expect(screen.getByTestId('verdict-toggle')).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('heading', { name: 'Your verdict' })).toBeVisible()
+    expect(screen.getByTestId('verdict-current-pick')).toBeVisible()
   })
 })

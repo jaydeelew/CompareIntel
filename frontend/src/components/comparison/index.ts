@@ -52,6 +52,5 @@ export { LoadingSection } from './LoadingSection'
 
 export { ResultsSectionHeader } from './ResultsSectionHeader'
 export { VerdictPanel } from './VerdictPanel'
-export { VerdictButton } from './VerdictButton'
 export { BestResponseButton } from './BestResponseButton'
 export type { VerdictPanelProps } from './VerdictPanel'

@@ -14,7 +14,30 @@ vi.mock('../../../config/featureFlags', () => ({
 }))
 
 vi.mock('../../comparison/ResultsDisplay', () => ({
-  ResultsDisplay: () => <div data-testid="results-display-stub" />,
+  ResultsDisplay: ({
+    onToggleFavorite,
+    favoriteModelIds,
+    favoriteModelId,
+  }: {
+    onToggleFavorite?: (modelId: string) => void
+    favoriteModelIds?: ReadonlySet<string>
+    favoriteModelId?: string | null
+  }) => (
+    <div data-testid="results-display-stub">
+      <span data-testid="stub-favorite">{favoriteModelId ?? ''}</span>
+      {Array.from(favoriteModelIds ?? []).map(modelId => (
+        <button
+          key={modelId}
+          type="button"
+          data-testid="stub-best-response"
+          data-model-id={modelId}
+          onClick={() => onToggleFavorite?.(modelId)}
+        >
+          Best Response
+        </button>
+      ))}
+    </div>
+  ),
 }))
 
 const baseProps: ResultsAreaProps = {
@@ -61,6 +84,25 @@ const baseProps: ResultsAreaProps = {
   onCopyMessage: vi.fn(),
 }
 
+function readyProps(): ResultsAreaProps {
+  const alpha = createModelId('openai/alpha')
+  const beta = createModelId('openai/beta')
+  return {
+    ...baseProps,
+    allModels: [
+      { id: alpha, name: 'Alpha' },
+      { id: beta, name: 'Beta' },
+    ],
+    conversations: [alpha, beta].map(modelId => ({
+      modelId,
+      messages: [
+        createMockConversationMessage({ type: 'user', content: 'Hello' }),
+        createMockConversationMessage({ type: 'assistant', content: `${modelId} reply` }),
+      ],
+    })),
+  }
+}
+
 describe('ResultsArea verdict feature flag', () => {
   it('does not render the verdict panel when the flag is off', () => {
     vi.mocked(isVerdictPanelEnabled).mockReturnValue(false)
@@ -69,38 +111,48 @@ describe('ResultsArea verdict feature flag', () => {
 
     expect(screen.queryByTestId('verdict-panel')).not.toBeInTheDocument()
     expect(screen.queryByTestId('verdict-button')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('stub-best-response')).not.toBeInTheDocument()
   })
 
-  it('shows the logo button only after two models succeed and hides it in the tutorial', async () => {
+  it('shows a collapsed panel below the results only after a best response is selected', async () => {
     vi.mocked(isVerdictPanelEnabled).mockReturnValue(true)
     const user = userEvent.setup()
-    const alpha = createModelId('openai/alpha')
-    const beta = createModelId('openai/beta')
-    const ready: ResultsAreaProps = {
-      ...baseProps,
-      allModels: [
-        { id: alpha, name: 'Alpha' },
-        { id: beta, name: 'Beta' },
-      ],
-      conversations: [alpha, beta].map(modelId => ({
-        modelId,
-        messages: [
-          createMockConversationMessage({ type: 'user', content: 'Hello' }),
-          createMockConversationMessage({ type: 'assistant', content: `${modelId} reply` }),
-        ],
-      })),
-    }
+    const ready = readyProps()
 
     const view = render(
       <MemoryRouter>
         <ResultsArea {...ready} />
       </MemoryRouter>
     )
-    expect(screen.getByTestId('verdict-button')).toBeInTheDocument()
-    expect(screen.getByTestId('verdict-panel')).not.toHaveClass('verdict-panel--open')
 
-    await user.click(screen.getByTestId('verdict-button'))
-    expect(screen.getByTestId('verdict-panel')).toHaveClass('verdict-panel--open')
+    expect(screen.queryByTestId('verdict-button')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('verdict-panel')).not.toBeInTheDocument()
+    expect(screen.getAllByTestId('stub-best-response')).toHaveLength(2)
+
+    await user.click(screen.getAllByTestId('stub-best-response')[0])
+
+    const panel = screen.getByTestId('verdict-panel')
+    const results = screen.getByTestId('results-display-stub')
+    expect(panel.closest('.results-section')).toBeNull()
+    expect(results.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(panel).not.toHaveClass('verdict-panel--expanded')
+    expect(panel).not.toHaveClass('verdict-panel--sheet')
+    expect(panel).not.toHaveClass('verdict-panel--popover')
+
+    const toggle = screen.getByTestId('verdict-toggle')
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(toggle).toHaveAttribute('aria-controls', 'verdict-panel-body')
+    expect(screen.getByRole('heading', { name: 'Your verdict', hidden: true })).not.toBeVisible()
+    expect(screen.getByTestId('verdict-current-pick')).toHaveTextContent('Alpha')
+
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(panel).toHaveClass('verdict-panel--expanded')
+    expect(screen.getByRole('heading', { name: 'Your verdict' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Popular rating sites' })).toBeVisible()
+
+    await user.click(screen.getAllByTestId('stub-best-response')[0])
+    expect(screen.queryByTestId('verdict-panel')).not.toBeInTheDocument()
 
     view.rerender(
       <MemoryRouter>
@@ -109,9 +161,33 @@ describe('ResultsArea verdict feature flag', () => {
     )
     expect(screen.queryByTestId('verdict-button')).not.toBeInTheDocument()
     expect(screen.queryByTestId('verdict-panel')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('stub-best-response')).not.toBeInTheDocument()
   })
 
-  it('keeps the button hidden while a model is still running or only one succeeded', () => {
+  it('collapses again when the pick moves to another model and stays inline on mobile', async () => {
+    vi.mocked(isVerdictPanelEnabled).mockReturnValue(true)
+    const user = userEvent.setup()
+
+    render(
+      <MemoryRouter>
+        <ResultsArea {...readyProps()} isMobileLayout />
+      </MemoryRouter>
+    )
+
+    const picks = screen.getAllByTestId('stub-best-response')
+    await user.click(picks[0])
+    await user.click(screen.getByTestId('verdict-toggle'))
+    expect(screen.getByTestId('verdict-toggle')).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.queryByTestId('verdict-sheet-scrim')).not.toBeInTheDocument()
+
+    await user.click(picks[1])
+    expect(screen.getByTestId('verdict-panel')).toBeInTheDocument()
+    expect(screen.getByTestId('verdict-toggle')).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByTestId('verdict-current-pick')).toHaveTextContent('Beta')
+    expect(screen.getByRole('heading', { name: 'Your verdict', hidden: true })).not.toBeVisible()
+  })
+
+  it('keeps the panel hidden while a model is still running or only one succeeded', () => {
     vi.mocked(isVerdictPanelEnabled).mockReturnValue(true)
     const alpha = createModelId('openai/alpha')
     const one = {
@@ -132,6 +208,8 @@ describe('ResultsArea verdict feature flag', () => {
       </MemoryRouter>
     )
     expect(screen.queryByTestId('verdict-button')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('verdict-panel')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('stub-best-response')).not.toBeInTheDocument()
 
     rerender(
       <MemoryRouter>
@@ -152,5 +230,6 @@ describe('ResultsArea verdict feature flag', () => {
       </MemoryRouter>
     )
     expect(screen.queryByTestId('verdict-button')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('verdict-panel')).not.toBeInTheDocument()
   })
 })
