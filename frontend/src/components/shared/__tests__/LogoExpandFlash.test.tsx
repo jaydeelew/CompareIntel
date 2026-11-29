@@ -77,7 +77,7 @@ describe('LogoExpandFlash', () => {
     vi.restoreAllMocks()
   })
 
-  it('keeps the hero tile flash and scopes a slower full-width fade to the card', () => {
+  it('keeps the hero tile flash and scopes a 0.7s full-width fade to the card', () => {
     const animations = readFileSync(join(stylesDir, 'animations.css'), 'utf8')
     const hero = readFileSync(join(stylesDir, 'hero.css'), 'utf8')
     const results = readFileSync(join(stylesDir, 'results.css'), 'utf8')
@@ -125,11 +125,12 @@ describe('LogoExpandFlash', () => {
     expect(results).not.toMatch(/@keyframes logoFlash/)
 
     expect(results).toMatch(
-      /\.result-card-logo-flash\.logo-expand-flash\.active\s*\{[^}]*animation:\s*resultCardLogoOpacity 1s ease-out/
+      /\.result-card-logo-flash\.logo-expand-flash\.active\s*\{[^}]*animation:\s*resultCardLogoOpacity 0\.7s ease-out/
     )
     expect(results).toMatch(
-      /\.result-card-logo-flash\.logo-expand-flash\.active \.logo-expand-flash-img\s*\{[^}]*animation:\s*resultCardLogoScale 1s ease-out/
+      /\.result-card-logo-flash\.logo-expand-flash\.active \.logo-expand-flash-img\s*\{[^}]*animation:\s*resultCardLogoScale 0\.7s ease-out/
     )
+    expect(results).not.toMatch(/animation:\s*resultCardLogo(?:Opacity|Scale) (?!0\.7s)/)
     const cardOpacity = keyframes(results, 'resultCardLogoOpacity')
     expect(cardOpacity).toContain('opacity: 0.15')
     expect(cardOpacity).not.toContain('opacity: 0.28')
