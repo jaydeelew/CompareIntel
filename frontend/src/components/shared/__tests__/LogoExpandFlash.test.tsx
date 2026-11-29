@@ -48,21 +48,39 @@ describe('LogoExpandFlash', () => {
     vi.restoreAllMocks()
   })
 
-  it('reuses the hero capability-tile logo keyframes instead of a second animation', () => {
+  it('keeps the hero tile flash and scopes a slower full-width fade to the card', () => {
     const animations = readFileSync(join(stylesDir, 'animations.css'), 'utf8')
     const hero = readFileSync(join(stylesDir, 'hero.css'), 'utf8')
     const results = readFileSync(join(stylesDir, 'results.css'), 'utf8')
 
     expect(animations).toMatch(/@keyframes logoFlashOpacity/)
     expect(animations).toMatch(/@keyframes logoFlashScale/)
-    expect(hero).toMatch(/\.logo-expand-flash\.active\s*\{[^}]*animation:\s*logoFlashOpacity/)
+    expect(hero).toMatch(/animation:\s*logoFlashOpacity 0\.8s ease-out/)
     expect(hero).toMatch(
-      /\.logo-expand-flash\.active \.logo-expand-flash-img\s*\{[^}]*animation:\s*logoFlashScale/
+      /\.logo-expand-flash\.active \.logo-expand-flash-img\s*\{[^}]*animation:\s*logoFlashScale 0\.8s ease-out/
     )
-    expect(hero).toMatch(/animation:\s*logoFlashMobileOpacity/)
-    expect(hero).toMatch(/animation:\s*logoFlashMobileScale/)
+    expect(hero).toMatch(/animation:\s*logoFlashMobileOpacity 0\.8s ease-out/)
+    expect(hero).toMatch(/animation:\s*logoFlashMobileScale 0\.8s ease-out/)
     expect(hero).not.toMatch(/\.hero-logo-flash\.active\s*\{[^}]*animation:/)
+    expect(hero).toMatch(/\.logo-expand-flash\s*\{[^}]*pointer-events:\s*none/)
     expect(results).not.toMatch(/@keyframes logoFlash/)
+
+    expect(results).toMatch(
+      /\.result-card-logo-flash\.logo-expand-flash\.active\s*\{[^}]*animation:\s*resultCardLogoOpacity 1\.6s ease-out/
+    )
+    expect(results).toMatch(
+      /\.result-card-logo-flash\.logo-expand-flash\.active \.logo-expand-flash-img\s*\{[^}]*animation:\s*resultCardLogoScale 1\.6s ease-out/
+    )
+    expect(results).toMatch(/@keyframes resultCardLogoOpacity[\s\S]*opacity:\s*0\.28/)
+    expect(results).toMatch(/@keyframes resultCardLogoScale[\s\S]*transform:\s*scale\(1\)/)
+    expect(results).toMatch(
+      /\.result-card-logo-flash \.logo-expand-flash-img\s*\{[^}]*width:\s*100%/
+    )
+    expect(results).toMatch(/\.result-card-logo-flash\s*\{[^}]*overflow:\s*hidden/)
+    expect(results).toMatch(/\.result-card-logo-flash\s*\{[^}]*pointer-events:\s*none/)
+    expect(results).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)\s*\{[\s\S]*?\.result-card-logo-flash\.logo-expand-flash\.active[\s\S]*?animation:\s*none/
+    )
     expect(readFileSync(join(stylesDir, '../components/layout/Hero.tsx'), 'utf8')).toContain(
       '<LogoExpandFlash'
     )
