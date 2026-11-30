@@ -564,8 +564,9 @@
  * above the pager does not have: this shell's 1rem margin, the inner results
  * section's bottom padding, and the outer results card's bottom padding.
  * Drop the shell margin and the outer rim. ResultsDisplay then sets the inner
- * section's bottom padding so the pager sits halfway between the response box
- * and the card edge. Desktop keeps the section padding.
+ * section's bottom padding so the pager sits halfway between the visible card
+ * bottom (the Best Response button when it is showing, otherwise the response
+ * box) and the card edge. Desktop keeps the section padding.
  */
 @media (max-width: 768px) {
   .results-section-tabbed .results-tabs-container:has(.results-model-pager) {
