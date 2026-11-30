@@ -1,6 +1,8 @@
-import { useMemo, type MouseEvent } from 'react'
+import { lazy, Suspense, useMemo, type MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 
+import { HELP_ME_CHOOSE_CATEGORIES } from '../../data/helpMeChooseRecommendations'
+import type { VerdictCategoryRecord } from '../../services/verdictApi'
 import type { PerModelUsage } from '../../types/comparison'
 import type { ModelConversation } from '../../types/conversation'
 import {
@@ -30,7 +32,12 @@ import {
   formatVerdictLatency,
   highlightExtremes,
 } from '../../utils/verdictMetrics'
-import { popularRatingForPrompt } from '../../utils/verdictPopularRating'
+import {
+  popularRatingForCategoryId,
+  popularRatingForPrompt,
+} from '../../utils/verdictPopularRating'
+
+const VerdictCategoryChange = lazy(() => import('./VerdictCategoryChange'))
 
 export interface VerdictPanelProps {
   /** Body is hidden until the header disclosure is expanded. */
@@ -43,6 +50,12 @@ export interface VerdictPanelProps {
   favoriteModelName: string | null
   onPickFavorite: () => void
   onOpenHelpMeChoose?: (options?: { scrollToCategoryId?: string }) => void
+  /** Server category. The client keyword match is used only when this is empty. */
+  verdictCategory?: string | null
+  verdictCategorySource?: string | null
+  verdictCategoryConfidence?: number | null
+  verdictConversationId?: number | null
+  onVerdictCategory?: (record: VerdictCategoryRecord) => void
 }
 
 function costTitle(costUsd: number | null, listPrice: number | null): string | undefined {
@@ -61,6 +74,11 @@ export function VerdictPanel({
   favoriteModelName,
   onPickFavorite,
   onOpenHelpMeChoose,
+  verdictCategory = null,
+  verdictCategorySource = null,
+  verdictCategoryConfidence = null,
+  verdictConversationId = null,
+  onVerdictCategory,
 }: VerdictPanelProps) {
   const rows = useMemo(
     () => collectVerdictModelRows(conversations, allModels, modelErrorStates, perModelUsage),
@@ -68,7 +86,22 @@ export function VerdictPanel({
   )
   const { cheapestIds, fastestIds } = useMemo(() => highlightExtremes(rows), [rows])
   const prompt = useMemo(() => collectLatestPrompt(conversations), [conversations])
-  const popular = useMemo(() => popularRatingForPrompt(prompt, allModels), [prompt, allModels])
+  const backendPopular = useMemo(
+    () => popularRatingForCategoryId(verdictCategory, allModels),
+    [verdictCategory, allModels]
+  )
+  const clientPopular = useMemo(
+    () => popularRatingForPrompt(prompt, allModels),
+    [prompt, allModels]
+  )
+  const popular = backendPopular ?? clientPopular
+  const categoryOptions = useMemo(
+    () =>
+      HELP_ME_CHOOSE_CATEGORIES.filter(
+        item => item.id !== 'cost-effective' && item.id !== 'fast'
+      ).map(item => ({ id: item.id, label: item.label })),
+    []
+  )
 
   const chooseHref = popular
     ? `/#help-me-choose=${encodeURIComponent(popular.categoryId)}`
@@ -169,6 +202,18 @@ export function VerdictPanel({
                 >
                   {popular.categoryLabel}
                 </a>
+                {expanded && onVerdictCategory ? (
+                  <Suspense fallback={null}>
+                    <VerdictCategoryChange
+                      categoryId={popular.categoryId}
+                      conversationId={verdictConversationId}
+                      categorySource={verdictCategorySource}
+                      categoryConfidence={verdictCategoryConfidence}
+                      options={categoryOptions}
+                      onResolved={onVerdictCategory}
+                    />
+                  </Suspense>
+                ) : null}
               </p>
             </>
           ) : (

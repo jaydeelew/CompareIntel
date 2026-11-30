@@ -112,6 +112,11 @@ class Settings(BaseSettings):
     # Leave unset in production; the votes table is inert until a later launch.
     verdict_v2_enabled: bool = False
 
+    # Small-model category pass. Unused while VERDICT_V2_ENABLED is false.
+    # After the monthly cap, classification stays on the local heuristic.
+    verdict_classifier_model: str = "mistralai/mistral-small-3.2-24b-instruct"
+    verdict_classifier_monthly_usd_cap: float = 5.0
+
     # Performance Configuration
     # These can be overridden via environment variables.
     individual_model_timeout: int = 120

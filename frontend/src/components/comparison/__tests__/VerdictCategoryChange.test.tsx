@@ -1,0 +1,111 @@
+/**
+ * Backend category wins over the client keyword match, and Change can re-tag it.
+ */
+/// <reference types="@testing-library/jest-dom" />
+
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { ReactElement } from 'react'
+import { MemoryRouter } from 'react-router-dom'
+import { describe, expect, it, vi } from 'vitest'
+
+import {
+  createMockConversationMessage,
+  createMockModelConversation,
+} from '../../../__tests__/utils'
+import { createModelId } from '../../../types'
+import { VerdictPanel } from '../VerdictPanel'
+
+vi.mock('../../../services/verdictApi', () => ({
+  getConversationCategory: vi.fn().mockResolvedValue({
+    conversation_id: 12,
+    category: 'legal',
+    category_source: 'model',
+    category_confidence: 0.9,
+    classifier_version: 'phase3-v1',
+  }),
+  retagConversation: vi.fn().mockResolvedValue({
+    conversation_id: 12,
+    category: 'writing',
+    category_source: 'user',
+    category_confidence: 1,
+    classifier_version: 'phase3-v1',
+  }),
+}))
+
+function renderPanel(ui: ReactElement) {
+  return render(<MemoryRouter>{ui}</MemoryRouter>)
+}
+
+describe('Verdict category label', () => {
+  it('uses the backend category when the client heuristic would not match', () => {
+    const modelId = createModelId('openai/gpt-4o-mini')
+    renderPanel(
+      <VerdictPanel
+        expanded
+        onToggle={vi.fn()}
+        favoriteModelName={null}
+        onPickFavorite={vi.fn()}
+        verdictCategory="general"
+        conversations={[
+          createMockModelConversation({
+            modelId,
+            messages: [
+              createMockConversationMessage({ type: 'user', content: 'hello there' }),
+              createMockConversationMessage({ type: 'assistant', content: 'Hi!' }),
+            ],
+          }),
+        ]}
+        allModels={[{ id: modelId, name: 'GPT-4o mini' }]}
+      />
+    )
+
+    expect(screen.getByTestId('verdict-help-me-choose')).toHaveTextContent('General')
+    expect(screen.queryByText(/does not match a Help Me Choose category/i)).not.toBeInTheDocument()
+  })
+
+  it('shows Change and saves a new category for this conversation', async () => {
+    const user = userEvent.setup()
+    const onVerdictCategory = vi.fn()
+    const modelId = createModelId('openai/gpt-4o-mini')
+    const { retagConversation } = await import('../../../services/verdictApi')
+
+    renderPanel(
+      <VerdictPanel
+        expanded
+        onToggle={vi.fn()}
+        favoriteModelName={null}
+        onPickFavorite={vi.fn()}
+        verdictCategory="coding"
+        verdictCategorySource="heuristic"
+        verdictCategoryConfidence={0.8}
+        verdictConversationId={12}
+        onVerdictCategory={onVerdictCategory}
+        conversations={[
+          createMockModelConversation({
+            modelId,
+            messages: [
+              createMockConversationMessage({
+                type: 'user',
+                content: 'Write a Python function',
+              }),
+              createMockConversationMessage({ type: 'assistant', content: 'def f(): pass' }),
+            ],
+          }),
+        ]}
+        allModels={[{ id: modelId, name: 'GPT-4o mini' }]}
+      />
+    )
+
+    await user.click(await screen.findByTestId('verdict-category-change'))
+    await user.selectOptions(screen.getByTestId('verdict-category-select'), 'writing')
+    await user.click(screen.getByTestId('verdict-category-save'))
+
+    await waitFor(() => {
+      expect(retagConversation).toHaveBeenCalledWith(12, 'writing')
+    })
+    expect(onVerdictCategory).toHaveBeenCalledWith(
+      expect.objectContaining({ category: 'writing', category_source: 'user' })
+    )
+  })
+})

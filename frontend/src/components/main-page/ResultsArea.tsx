@@ -14,9 +14,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { isVerdictPanelEnabled } from '../../config/featureFlags'
 import type { ExportFormat } from '../../hooks/useExport'
 import { useVerdictPersistence } from '../../hooks/useVerdictPersistence'
+import type { VerdictCategoryRecord } from '../../services/verdictApi'
 import type { Model, ActiveResultTabs, ResultTab } from '../../types'
 import type { ModelConversation } from '../../types/conversation'
 import { modelDisplayLabel } from '../../utils/retiredConversationModels'
+import { parseServerConversationId } from '../../utils/verdictIds'
 import {
   comparisonFinishedForVerdict,
   successfulVerdictModelIds,
@@ -87,6 +89,9 @@ export interface ResultsAreaProps {
   verdictToken?: string | null
   /** Delay before a pick is written. Tests use 0. */
   verdictSaveDelayMs?: number
+  verdictCategory?: string | null
+  verdictCategorySource?: string | null
+  verdictCategoryConfidence?: number | null
 }
 
 export function ResultsArea({
@@ -138,6 +143,9 @@ export function ResultsArea({
   verdictServerConversationId = null,
   verdictToken = null,
   verdictSaveDelayMs,
+  verdictCategory = null,
+  verdictCategorySource = null,
+  verdictCategoryConfidence = null,
 }: ResultsAreaProps) {
   const verdictEnabled = isVerdictPanelEnabled()
   const finished = comparisonFinishedForVerdict(
@@ -157,6 +165,19 @@ export function ResultsArea({
   })
   const turnKey = useMemo(() => verdictTurnKey(conversations), [conversations])
   const [verdictExpanded, setVerdictExpanded] = useState(false)
+  const [categoryOverride, setCategoryOverride] = useState<VerdictCategoryRecord | null>(null)
+  useEffect(() => {
+    setCategoryOverride(null)
+  }, [turnKey])
+  const onVerdictCategory = useCallback((record: VerdictCategoryRecord) => {
+    setCategoryOverride(record)
+  }, [])
+  const shownCategory = categoryOverride?.category ?? verdictCategory
+  const shownSource = categoryOverride?.category_source ?? verdictCategorySource
+  const shownConfidence = categoryOverride?.category_confidence ?? verdictCategoryConfidence
+  const verdictConversationId = verdictAuthenticated
+    ? parseServerConversationId(verdictServerConversationId)
+    : null
   const prevTurnKey = useRef(turnKey)
   const { favoriteModelId, toggleFavorite: toggleFavoriteModel } = useVerdictPersistence({
     persist: verdictEnabled,
@@ -276,6 +297,11 @@ export function ResultsArea({
             favoriteModelName={favoriteModelName}
             onPickFavorite={scrollToResultCards}
             onOpenHelpMeChoose={onOpenHelpMeChoose}
+            verdictCategory={shownCategory}
+            verdictCategorySource={shownSource}
+            verdictCategoryConfidence={shownConfidence}
+            verdictConversationId={verdictConversationId}
+            onVerdictCategory={onVerdictCategory}
           />
         ) : null}
       </>

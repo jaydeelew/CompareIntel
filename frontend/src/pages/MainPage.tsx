@@ -3330,6 +3330,18 @@ export function MainPage() {
               typeof response?.metadata?.verdict_token === 'string'
                 ? response.metadata.verdict_token
                 : null,
+            verdictCategory:
+              typeof response?.metadata?.verdict_category === 'string'
+                ? response.metadata.verdict_category
+                : null,
+            verdictCategorySource:
+              typeof response?.metadata?.verdict_category_source === 'string'
+                ? response.metadata.verdict_category_source
+                : null,
+            verdictCategoryConfidence:
+              typeof response?.metadata?.verdict_category_confidence === 'number'
+                ? response.metadata.verdict_category_confidence
+                : null,
           }}
         />
 

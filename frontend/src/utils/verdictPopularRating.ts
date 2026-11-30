@@ -5,7 +5,10 @@
  * pool sizes.
  */
 
-import type { HelpMeChooseCategory } from '../data/helpMeChooseRecommendations'
+import {
+  HELP_ME_CHOOSE_CATEGORIES,
+  type HelpMeChooseCategory,
+} from '../data/helpMeChooseRecommendations'
 
 import { modelDisplayLabel } from './retiredConversationModels'
 import { mapPromptToHelpMeChooseCategory } from './verdictCategory'
@@ -33,6 +36,15 @@ export function ratingSourceAndDate(evidence: string): { source: string; asOf: s
     .trim()
     .replace(/[.\s]+$/, '')
   return { source, asOf }
+}
+
+export function popularRatingForCategoryId(
+  categoryId: string | null | undefined,
+  allModels: Array<{ id: string; name: string }>
+): PopularRating | null {
+  if (!categoryId || categoryId === 'cost-effective' || categoryId === 'fast') return null
+  const category = HELP_ME_CHOOSE_CATEGORIES.find(item => item.id === categoryId) ?? null
+  return popularRatingForCategory(category, allModels)
 }
 
 export function popularRatingForPrompt(

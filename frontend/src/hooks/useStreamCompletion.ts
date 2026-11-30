@@ -204,6 +204,8 @@ export function useStreamCompletion(
           verdict_token: streamingMetadata?.verdict_token,
           comparison_id: streamingMetadata?.comparison_id,
           verdict_category: streamingMetadata?.verdict_category,
+          verdict_category_source: streamingMetadata?.verdict_category_source,
+          verdict_category_confidence: streamingMetadata?.verdict_category_confidence,
         },
       })
 
