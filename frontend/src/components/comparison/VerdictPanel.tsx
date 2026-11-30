@@ -1,8 +1,6 @@
-import { lazy, Suspense, useMemo, type MouseEvent } from 'react'
+import { lazy, Suspense, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 
-import { HELP_ME_CHOOSE_CATEGORIES } from '../../data/helpMeChooseRecommendations'
-import type { VerdictCategoryRecord } from '../../services/verdictApi'
 import type { PerModelUsage } from '../../types/comparison'
 import type { ModelConversation } from '../../types/conversation'
 import {
@@ -26,18 +24,13 @@ import {
   lookupListPricePerMillion,
 } from '../../utils/verdictListPrice'
 import {
-  collectLatestPrompt,
   collectVerdictModelRows,
   formatVerdictCost,
   formatVerdictLatency,
   highlightExtremes,
 } from '../../utils/verdictMetrics'
-import {
-  popularRatingForCategoryId,
-  popularRatingForPrompt,
-} from '../../utils/verdictPopularRating'
 
-const VerdictCategoryChange = lazy(() => import('./VerdictCategoryChange'))
+const VerdictServerPopular = lazy(() => import('./VerdictCategoryChange'))
 
 export interface VerdictPanelProps {
   /** Body is hidden until the header disclosure is expanded. */
@@ -50,12 +43,9 @@ export interface VerdictPanelProps {
   favoriteModelName: string | null
   onPickFavorite: () => void
   onOpenHelpMeChoose?: (options?: { scrollToCategoryId?: string }) => void
-  /** Server category. The client keyword match is used only when this is empty. */
-  verdictCategory?: string | null
-  verdictCategorySource?: string | null
-  verdictCategoryConfidence?: number | null
-  verdictConversationId?: number | null
-  onVerdictCategory?: (record: VerdictCategoryRecord) => void
+  /** Signed verdict token. Its category is read only inside the expanded panel. */
+  verdictToken?: string | null
+  verdictConversationRaw?: string | number | null
 }
 
 function costTitle(costUsd: number | null, listPrice: number | null): string | undefined {
@@ -74,45 +64,14 @@ export function VerdictPanel({
   favoriteModelName,
   onPickFavorite,
   onOpenHelpMeChoose,
-  verdictCategory = null,
-  verdictCategorySource = null,
-  verdictCategoryConfidence = null,
-  verdictConversationId = null,
-  onVerdictCategory,
+  verdictToken = null,
+  verdictConversationRaw = null,
 }: VerdictPanelProps) {
   const rows = useMemo(
     () => collectVerdictModelRows(conversations, allModels, modelErrorStates, perModelUsage),
     [conversations, allModels, modelErrorStates, perModelUsage]
   )
   const { cheapestIds, fastestIds } = useMemo(() => highlightExtremes(rows), [rows])
-  const prompt = useMemo(() => collectLatestPrompt(conversations), [conversations])
-  const backendPopular = useMemo(
-    () => popularRatingForCategoryId(verdictCategory, allModels),
-    [verdictCategory, allModels]
-  )
-  const clientPopular = useMemo(
-    () => popularRatingForPrompt(prompt, allModels),
-    [prompt, allModels]
-  )
-  const popular = backendPopular ?? clientPopular
-  const categoryOptions = useMemo(
-    () =>
-      HELP_ME_CHOOSE_CATEGORIES.filter(
-        item => item.id !== 'cost-effective' && item.id !== 'fast'
-      ).map(item => ({ id: item.id, label: item.label })),
-    []
-  )
-
-  const chooseHref = popular
-    ? `/#help-me-choose=${encodeURIComponent(popular.categoryId)}`
-    : '/#help-me-choose'
-
-  const handleChooseClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (!onOpenHelpMeChoose || !popular) return
-    event.preventDefault()
-    onOpenHelpMeChoose({ scrollToCategoryId: popular.categoryId })
-  }
-
   const className = ['verdict-panel', expanded ? 'verdict-panel--expanded' : '']
     .filter(Boolean)
     .join(' ')
@@ -180,50 +139,17 @@ export function VerdictPanel({
 
         <section className="verdict-section" data-testid="verdict-popular-rating">
           <h3>{VERDICT_POPULAR_RATING}</h3>
-          {popular ? (
-            <>
-              <p className="verdict-popular-model" data-testid="verdict-popular-model">
-                {popular.modelName}
-              </p>
-              <p className="verdict-popular-meta" data-testid="verdict-popular-source">
-                Source: {popular.source}
-              </p>
-              {popular.asOf ? (
-                <p className="verdict-popular-meta" data-testid="verdict-popular-asof">
-                  As of {popular.asOf}
-                </p>
-              ) : null}
-              <p className="verdict-choose">
-                Help Me Choose ·{' '}
-                <a
-                  href={chooseHref}
-                  onClick={handleChooseClick}
-                  data-testid="verdict-help-me-choose"
-                >
-                  {popular.categoryLabel}
-                </a>
-                {expanded && onVerdictCategory ? (
-                  <Suspense fallback={null}>
-                    <VerdictCategoryChange
-                      categoryId={popular.categoryId}
-                      conversationId={verdictConversationId}
-                      categorySource={verdictCategorySource}
-                      categoryConfidence={verdictCategoryConfidence}
-                      options={categoryOptions}
-                      onResolved={onVerdictCategory}
-                    />
-                  </Suspense>
-                ) : null}
-              </p>
-            </>
-          ) : (
-            <p className="verdict-popular-meta">
-              This prompt does not match a Help Me Choose category.{' '}
-              <a href="/#help-me-choose" data-testid="verdict-help-me-choose">
-                Help Me Choose
-              </a>
-            </p>
-          )}
+          {expanded ? (
+            <Suspense fallback={null}>
+              <VerdictServerPopular
+                conversations={conversations}
+                allModels={allModels}
+                verdictToken={verdictToken}
+                conversationRaw={verdictConversationRaw}
+                onOpenHelpMeChoose={onOpenHelpMeChoose}
+              />
+            </Suspense>
+          ) : null}
         </section>
 
         <p className="verdict-metrics-help">{VERDICT_METRICS_HELP}</p>

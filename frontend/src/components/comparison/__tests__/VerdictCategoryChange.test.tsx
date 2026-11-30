@@ -16,7 +16,7 @@ import {
 import { createModelId } from '../../../types'
 import { VerdictPanel } from '../VerdictPanel'
 
-vi.mock('../../../services/verdictApi', () => ({
+vi.mock('../../../services/verdictCategoryApi', () => ({
   getConversationCategory: vi.fn().mockResolvedValue({
     conversation_id: 12,
     category: 'legal',
@@ -37,8 +37,19 @@ function renderPanel(ui: ReactElement) {
   return render(<MemoryRouter>{ui}</MemoryRouter>)
 }
 
+function verdictToken(category: string, source = 'heuristic', confidence = 0.9): string {
+  const body = btoa(
+    JSON.stringify({
+      category,
+      category_source: source,
+      category_confidence: confidence,
+    })
+  )
+  return `${body}.test`
+}
+
 describe('Verdict category label', () => {
-  it('uses the backend category when the client heuristic would not match', () => {
+  it('uses the backend category when the client heuristic would not match', async () => {
     const modelId = createModelId('openai/gpt-4o-mini')
     renderPanel(
       <VerdictPanel
@@ -46,7 +57,7 @@ describe('Verdict category label', () => {
         onToggle={vi.fn()}
         favoriteModelName={null}
         onPickFavorite={vi.fn()}
-        verdictCategory="general"
+        verdictToken={verdictToken('general')}
         conversations={[
           createMockModelConversation({
             modelId,
@@ -60,15 +71,16 @@ describe('Verdict category label', () => {
       />
     )
 
-    expect(screen.getByTestId('verdict-help-me-choose')).toHaveTextContent('General')
+    await waitFor(() => {
+      expect(screen.getByTestId('verdict-help-me-choose')).toHaveTextContent('General')
+    })
     expect(screen.queryByText(/does not match a Help Me Choose category/i)).not.toBeInTheDocument()
   })
 
   it('shows Change and saves a new category for this conversation', async () => {
     const user = userEvent.setup()
-    const onVerdictCategory = vi.fn()
     const modelId = createModelId('openai/gpt-4o-mini')
-    const { retagConversation } = await import('../../../services/verdictApi')
+    const { retagConversation } = await import('../../../services/verdictCategoryApi')
 
     renderPanel(
       <VerdictPanel
@@ -76,11 +88,8 @@ describe('Verdict category label', () => {
         onToggle={vi.fn()}
         favoriteModelName={null}
         onPickFavorite={vi.fn()}
-        verdictCategory="coding"
-        verdictCategorySource="heuristic"
-        verdictCategoryConfidence={0.8}
-        verdictConversationId={12}
-        onVerdictCategory={onVerdictCategory}
+        verdictToken={verdictToken('coding')}
+        verdictConversationRaw={12}
         conversations={[
           createMockModelConversation({
             modelId,
@@ -104,8 +113,6 @@ describe('Verdict category label', () => {
     await waitFor(() => {
       expect(retagConversation).toHaveBeenCalledWith(12, 'writing')
     })
-    expect(onVerdictCategory).toHaveBeenCalledWith(
-      expect.objectContaining({ category: 'writing', category_source: 'user' })
-    )
+    expect(screen.getByTestId('verdict-help-me-choose')).toHaveTextContent('Best for writing')
   })
 })

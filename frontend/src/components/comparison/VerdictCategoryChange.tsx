@@ -1,66 +1,198 @@
 /**
- * Change the stored Help Me Choose category for this conversation.
+ * Server category for the expanded verdict panel, plus the re-tag control.
  * Loaded only after Verdict is expanded so it stays out of the main chunk.
  */
 
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useMemo, useState, type MouseEvent } from 'react'
 
+import { HELP_ME_CHOOSE_CATEGORIES } from '../../data/helpMeChooseRecommendations'
 import {
   getConversationCategory,
   retagConversation,
   type VerdictCategoryRecord,
-} from '../../services/verdictApi'
+} from '../../services/verdictCategoryApi'
+import type { ModelConversation } from '../../types/conversation'
+import { collectLatestPrompt } from '../../utils/verdictMetrics'
+import {
+  popularRatingForCategory,
+  popularRatingForPrompt,
+  type PopularRating,
+} from '../../utils/verdictPopularRating'
 
-export interface VerdictCategoryOption {
-  id: string
-  label: string
+function ratingForId(
+  categoryId: string | null | undefined,
+  allModels: Array<{ id: string; name: string }>
+): PopularRating | null {
+  if (!categoryId || categoryId === 'cost-effective' || categoryId === 'fast') return null
+  const category = HELP_ME_CHOOSE_CATEGORIES.find(item => item.id === categoryId) ?? null
+  return popularRatingForCategory(category, allModels)
 }
 
-export interface VerdictCategoryChangeProps {
-  categoryId: string
-  conversationId: number | null
-  categorySource: string | null
-  categoryConfidence: number | null
-  options: VerdictCategoryOption[]
-  onResolved: (record: VerdictCategoryRecord) => void
+function parseConversationId(raw: string | number | null | undefined): number | null {
+  if (raw == null || raw === '') return null
+  const text = String(raw).trim()
+  if (!/^[1-9]\d{0,9}$/.test(text)) return null
+  return Number(text)
 }
 
-export default function VerdictCategoryChange({
-  categoryId,
-  conversationId,
-  categorySource,
-  categoryConfidence,
-  options,
-  onResolved,
-}: VerdictCategoryChangeProps) {
-  const selectId = useId()
-  const [open, setOpen] = useState(false)
-  const [value, setValue] = useState(categoryId)
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+function readTokenCategory(token: string | null | undefined): {
+  category: string | null
+  source: string | null
+  confidence: number | null
+} {
+  const empty = { category: null, source: null, confidence: null }
+  if (!token) return empty
+  const body = token.split('.')[0]
+  if (!body) return empty
+  try {
+    const normalized = body.replace(/-/g, '+').replace(/_/g, '/')
+    const padded = normalized + '='.repeat((4 - (normalized.length % 4)) % 4)
+    const payload = JSON.parse(atob(padded)) as {
+      category?: unknown
+      category_source?: unknown
+      category_confidence?: unknown
+    }
+    return {
+      category: typeof payload.category === 'string' ? payload.category : null,
+      source: typeof payload.category_source === 'string' ? payload.category_source : null,
+      confidence:
+        typeof payload.category_confidence === 'number' ? payload.category_confidence : null,
+    }
+  } catch {
+    return empty
+  }
+}
+
+export interface VerdictServerPopularProps {
+  conversations: ModelConversation[]
+  verdictToken?: string | null
+  conversationRaw: string | number | null
+  allModels: Array<{ id: string; name: string }>
+  onOpenHelpMeChoose?: (options?: { scrollToCategoryId?: string }) => void
+}
+
+export default function VerdictServerPopular({
+  conversations,
+  verdictToken = null,
+  conversationRaw,
+  allModels,
+  onOpenHelpMeChoose,
+}: VerdictServerPopularProps) {
+  const [override, setOverride] = useState<VerdictCategoryRecord | null>(null)
+  const fromToken = useMemo(() => readTokenCategory(verdictToken), [verdictToken])
+  const conversationId = parseConversationId(conversationRaw)
+  const categoryId = override?.category ?? fromToken.category
+  const source = override?.category_source ?? fromToken.source
+  const confidence = override?.category_confidence ?? fromToken.confidence
+  const prompt = useMemo(() => collectLatestPrompt(conversations), [conversations])
+  const clientPopular = useMemo(
+    () => popularRatingForPrompt(prompt, allModels),
+    [allModels, prompt]
+  )
+  const popular = useMemo(
+    () => ratingForId(categoryId, allModels) ?? clientPopular,
+    [allModels, categoryId, clientPopular]
+  )
+
+  const apply = (record: VerdictCategoryRecord) => {
+    setOverride(record)
+  }
 
   useEffect(() => {
-    setValue(categoryId)
-  }, [categoryId])
+    setOverride(null)
+  }, [verdictToken, conversationRaw])
 
   useEffect(() => {
-    if (conversationId == null) return
+    if (conversationId == null || source === 'user') return
     let cancelled = false
     const pull = () => {
       void getConversationCategory(conversationId)
         .then(record => {
-          if (!cancelled && record?.category) onResolved(record)
+          if (cancelled || !record?.category) return
+          setOverride(record)
         })
         .catch(() => undefined)
     }
     pull()
-    const unsure = categorySource === 'heuristic' && (categoryConfidence ?? 1) < 0.75
+    const unsure = source === 'heuristic' && (confidence ?? 1) < 0.75
     const timer = unsure ? window.setTimeout(pull, 4000) : null
     return () => {
       cancelled = true
       if (timer != null) window.clearTimeout(timer)
     }
-  }, [categoryConfidence, categorySource, conversationId, onResolved])
+  }, [confidence, conversationId, source])
+
+  if (!popular) {
+    return (
+      <p className="verdict-popular-meta">
+        This prompt does not match a Help Me Choose category.{' '}
+        <a href="/#help-me-choose" data-testid="verdict-help-me-choose">
+          Help Me Choose
+        </a>
+      </p>
+    )
+  }
+
+  const chooseHref = `/#help-me-choose=${encodeURIComponent(popular.categoryId)}`
+  const handleChooseClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!onOpenHelpMeChoose) return
+    event.preventDefault()
+    onOpenHelpMeChoose({ scrollToCategoryId: popular.categoryId })
+  }
+
+  return (
+    <>
+      <p className="verdict-popular-model" data-testid="verdict-popular-model">
+        {popular.modelName}
+      </p>
+      <p className="verdict-popular-meta" data-testid="verdict-popular-source">
+        Source: {popular.source}
+      </p>
+      {popular.asOf ? (
+        <p className="verdict-popular-meta" data-testid="verdict-popular-asof">
+          As of {popular.asOf}
+        </p>
+      ) : null}
+      <p className="verdict-choose">
+        Help Me Choose ·{' '}
+        <a href={chooseHref} onClick={handleChooseClick} data-testid="verdict-help-me-choose">
+          {popular.categoryLabel}
+        </a>
+        <CategoryChange
+          categoryId={popular.categoryId}
+          conversationId={conversationId}
+          onResolved={apply}
+        />
+      </p>
+    </>
+  )
+}
+
+function CategoryChange({
+  categoryId,
+  conversationId,
+  onResolved,
+}: {
+  categoryId: string
+  conversationId: number | null
+  onResolved: (record: VerdictCategoryRecord) => void
+}) {
+  const selectId = useId()
+  const [open, setOpen] = useState(false)
+  const [value, setValue] = useState(categoryId)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const options = useMemo(
+    () =>
+      HELP_ME_CHOOSE_CATEGORIES.filter(
+        item => item.id !== 'cost-effective' && item.id !== 'fast'
+      ).map(item => ({ id: item.id, label: item.label })),
+    []
+  )
+
+  useEffect(() => {
+    setValue(categoryId)
+  }, [categoryId])
 
   const save = async () => {
     if (value === categoryId) {
