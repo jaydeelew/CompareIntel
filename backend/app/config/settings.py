@@ -107,6 +107,11 @@ class Settings(BaseSettings):
     # Environment
     environment: str = "development"
 
+    # Best Response votes (Verdict v2 persistence). Off in every environment unless
+    # VERDICT_V2_ENABLED is explicitly true. Endpoints 404 while this is false.
+    # Leave unset in production; the votes table is inert until a later launch.
+    verdict_v2_enabled: bool = False
+
     # Performance Configuration
     # These can be overridden via environment variables.
     individual_model_timeout: int = 120

@@ -225,6 +225,11 @@ export const loggingErrorInterceptor: ErrorInterceptor = async (error, config) =
       return error
     }
 
+    // No stored Best Response yet, or the API flag is off. The highlight stays local.
+    if ((status === 404 || status === 401) && url.includes('/verdicts')) {
+      return error
+    }
+
     logger.error('[API Client Error]', {
       error: error.message,
       method: config.method || 'GET',

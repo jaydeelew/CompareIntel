@@ -13,13 +13,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { isVerdictPanelEnabled } from '../../config/featureFlags'
 import type { ExportFormat } from '../../hooks/useExport'
+import { useVerdictPersistence } from '../../hooks/useVerdictPersistence'
 import type { Model, ActiveResultTabs, ResultTab } from '../../types'
 import type { ModelConversation } from '../../types/conversation'
 import { modelDisplayLabel } from '../../utils/retiredConversationModels'
 import {
   comparisonFinishedForVerdict,
   successfulVerdictModelIds,
-  toggleFavorite,
   verdictControlsVisible,
   verdictTurnKey,
 } from '../../utils/verdictSession'
@@ -80,6 +80,13 @@ export interface ResultsAreaProps {
   /** Open Help Me Choose, optionally scrolled to a category */
   onOpenHelpMeChoose?: (options?: { scrollToCategoryId?: string }) => void
   webSearchEnabled?: boolean
+  /** Signed-in history id. Local timestamp ids are ignored. */
+  verdictAuthenticated?: boolean
+  verdictServerConversationId?: string | number | null
+  /** Stream token for an anonymous vote. Ignored while the verdict flag is off. */
+  verdictToken?: string | null
+  /** Delay before a pick is written. Tests use 0. */
+  verdictSaveDelayMs?: number
 }
 
 export function ResultsArea({
@@ -127,6 +134,10 @@ export function ResultsArea({
   capabilitySwipeHintNonce = 0,
   onOpenHelpMeChoose,
   webSearchEnabled = false,
+  verdictAuthenticated = false,
+  verdictServerConversationId = null,
+  verdictToken = null,
+  verdictSaveDelayMs,
 }: ResultsAreaProps) {
   const verdictEnabled = isVerdictPanelEnabled()
   const finished = comparisonFinishedForVerdict(
@@ -145,14 +156,21 @@ export function ResultsArea({
     successCount: successIds.length,
   })
   const turnKey = useMemo(() => verdictTurnKey(conversations), [conversations])
-  const [favoriteModelId, setFavoriteModelId] = useState<string | null>(null)
   const [verdictExpanded, setVerdictExpanded] = useState(false)
   const prevTurnKey = useRef(turnKey)
+  const { favoriteModelId, toggleFavorite: toggleFavoriteModel } = useVerdictPersistence({
+    persist: verdictEnabled,
+    conversations,
+    turnKey,
+    isAuthenticated: verdictAuthenticated,
+    serverConversationId: verdictServerConversationId,
+    verdictToken,
+    debounceMs: verdictSaveDelayMs,
+  })
 
   useEffect(() => {
     if (prevTurnKey.current === turnKey) return
     prevTurnKey.current = turnKey
-    setFavoriteModelId(null)
     setVerdictExpanded(false)
   }, [turnKey])
 
@@ -179,10 +197,13 @@ export function ResultsArea({
     setVerdictExpanded(expanded => !expanded)
   }, [])
 
-  const onToggleFavorite = useCallback((modelId: string) => {
-    setFavoriteModelId(current => toggleFavorite(current, modelId))
-    setVerdictExpanded(false)
-  }, [])
+  const onToggleFavorite = useCallback(
+    (modelId: string) => {
+      toggleFavoriteModel(modelId)
+      setVerdictExpanded(false)
+    },
+    [toggleFavoriteModel]
+  )
 
   const favoriteModelIds = useMemo(
     () => (showVerdictControls ? new Set(successIds) : new Set<string>()),

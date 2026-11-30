@@ -3324,6 +3324,12 @@ export function MainPage() {
             capabilitySwipeHintNonce,
             onOpenHelpMeChoose: openHelpMeChoose,
             webSearchEnabled,
+            verdictAuthenticated: isAuthenticated,
+            verdictServerConversationId: currentVisibleComparisonId,
+            verdictToken:
+              typeof response?.metadata?.verdict_token === 'string'
+                ? response.metadata.verdict_token
+                : null,
           }}
         />
 

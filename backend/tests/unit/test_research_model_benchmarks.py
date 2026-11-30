@@ -561,6 +561,35 @@ class TestRebuildCategoriesTs:
 class TestResearchAndUpdateIntegration:
     """Tests the full research_and_update flow with mocked external calls."""
 
+    @pytest.fixture(autouse=True)
+    def _no_live_leaderboard_calls(self):
+        """These tests stub the score fetchers they care about.
+
+        load_category_scores still calls the Arena, writing, image, and
+        OpenRouter helpers directly. A slow public board must not hang CI.
+        """
+        from scripts.benchmark_matching import LeaderboardSlice
+
+        with (
+            patch(
+                "scripts.research_model_benchmarks.fetch_lmarena_slice",
+                return_value=LeaderboardSlice(),
+            ),
+            patch(
+                "scripts.research_model_benchmarks.fetch_creative_writing_scores",
+                return_value={},
+            ),
+            patch(
+                "scripts.research_model_benchmarks.fetch_text_to_image_arena_scores",
+                return_value={},
+            ),
+            patch(
+                "scripts.research_model_benchmarks.fetch_openrouter_model",
+                return_value=None,
+            ),
+        ):
+            yield
+
     def test_model_with_swe_bench_pro_score_added_to_coding(self, tmp_path):
         """A model with SWE-Bench Pro score should be added to the coding category."""
         from scripts.research_model_benchmarks import research_and_update
