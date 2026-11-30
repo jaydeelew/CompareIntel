@@ -239,6 +239,50 @@ export const HelpMeChooseMethodology: React.FC = () => {
                     — human preference Arena Score. This is not a physician-graded exam.
                   </td>
                 </tr>
+                <tr>
+                  <td>Product Comparison</td>
+                  <td>
+                    No dedicated shopping or spec benchmark. We use the{' '}
+                    <a
+                      href="https://arena.ai/leaderboard/text/hard-prompts"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      LMArena hard-prompts
+                    </a>{' '}
+                    board (style-controlled text), the same public rating as Best for reasoning. The
+                    category header names that source and the board&apos;s as-of date.
+                  </td>
+                </tr>
+                <tr>
+                  <td>Web Research</td>
+                  <td>
+                    <a
+                      href="https://arena.ai/leaderboard/search"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      LMArena Search Arena
+                    </a>{' '}
+                    (style control) among models that can call web search. The search flag only
+                    decides who is eligible. If Search Arena, SimpleQA, and BrowseComp all return
+                    nothing, eligible models are listed with no rank.
+                  </td>
+                </tr>
+                <tr>
+                  <td>General</td>
+                  <td>
+                    <a
+                      href="https://arena.ai/leaderboard/text"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      LMArena text overall
+                    </a>{' '}
+                    with style control. Shown last. This is the catch-all when a prompt has no
+                    specialty.
+                  </td>
+                </tr>
               </tbody>
             </table>
           </section>
@@ -289,6 +333,21 @@ export const HelpMeChooseMethodology: React.FC = () => {
                 prompts from LMArena. This is not a physician-graded HealthBench score. OpenAI does
                 not publish a machine-readable HealthBench leaderboard we can fetch.
               </li>
+              <li>
+                <strong>Product Comparison</strong> — There is no public board for “which should I
+                buy” or spec sheets. The list is LMArena’s hard-prompts board, and the category says
+                so. It is not a shopping exam.
+              </li>
+              <li>
+                <strong>Web Research</strong> — LMArena Search Arena, style control, limited to
+                models that can use web search. SimpleQA and BrowseComp are only a fallback, and
+                only when they publish a score table we can read. Otherwise the models are listed
+                without a rank.
+              </li>
+              <li>
+                <strong>General</strong> — The style-controlled LMArena text overall board. It is
+                shown last.
+              </li>
             </ul>
           </section>
 
@@ -331,7 +390,7 @@ export const HelpMeChooseMethodology: React.FC = () => {
               All rankings today come from <strong>public benchmarks</strong>—independent
               evaluations conducted by research labs, universities, and benchmark organizations.
               Each model in "Help me choose" shows its source and score when you hover over it. The
-              twelve categories and their sources are documented in this repository's{' '}
+              fifteen categories and their sources are documented in this repository's{' '}
               <code>research_model_benchmarks.py</code> and{' '}
               <code>helpMeChooseRecommendations.ts</code> files.
             </p>
@@ -356,11 +415,13 @@ export const HelpMeChooseMethodology: React.FC = () => {
             </ul>
             <h3>Labeling and Transparency</h3>
             <p>
-              Every ranking will be labeled by its source type: <strong>Public benchmark</strong>,{' '}
-              <strong>CompareIntel evaluation</strong>, or <strong>User votes</strong>. We will
-              never present model-judged or synthetic results as user votes. When we transition a
-              category from benchmark data to user votes, we will update this page and show vote
-              counts alongside rankings so you can see what's behind each number.
+              Every ranking is labeled by its source type: <strong>Public benchmark</strong> (rating
+              site), <strong>CompareIntel evaluation</strong> (model-judged, not live yet), or{' '}
+              <strong>User votes</strong> (not live yet). Each category shows the source name and an
+              as-of date. We will never present model-judged or synthetic results as user votes.
+              Until a category has enough CompareIntel votes, the verdict view uses these public
+              rankings and labels them benchmark-based. When user votes take over, we will update
+              this page and show the vote count next to the rank.
             </p>
           </section>
 

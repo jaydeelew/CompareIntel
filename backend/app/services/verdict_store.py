@@ -14,27 +14,17 @@ from typing import TYPE_CHECKING, Any
 
 from sqlalchemy.exc import IntegrityError
 
+from ..config.verdict_categories import CLASSIFIER_CATEGORY_IDS
 from ..models import ComparisonVerdict, Conversation, ConversationMessage, User
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
+
 from .verdict_category import cheap_category
 from .verdict_tokens import anon_key_for, comparison_id_for
 
-_ALLOWED_CATEGORIES = frozenset(
-    {
-        "coding",
-        "math",
-        "legal",
-        "medical",
-        "image-generation",
-        "images",
-        "writing",
-        "multilingual",
-        "long-context",
-        "reasoning",
-    }
-)
+# Subject categories only. cost-effective and fast stay out of stored votes.
+_ALLOWED_CATEGORIES = CLASSIFIER_CATEGORY_IDS
 
 
 class VerdictRequestError(Exception):

@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import re
 
+from app.config.verdict_categories import ATTRIBUTE_CATEGORY_IDS
+
 # More specific categories are listed first so equal hit counts prefer them.
 # ``cost-effective`` and ``fast`` are intentionally absent.
 _RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
@@ -97,7 +99,8 @@ _RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ),
 )
 
-_EXCLUDED = frozenset({"cost-effective", "fast"})
+# Price and speed are attributes, not prompt subjects. Shared with the fixed enum.
+_EXCLUDED = ATTRIBUTE_CATEGORY_IDS
 
 
 def _keyword_hits(haystack: str, keyword: str) -> int:
