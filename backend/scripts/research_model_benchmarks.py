@@ -18,11 +18,19 @@ Single-model mode:
 Refresh-all mode (--refresh-all):
   Re-evaluates ALL registry models against ALL data-driven categories
   (cost-effective, fast, coding, math, reasoning, writing, long-context, legal,
-  multilingual, images/vision, medical). Coding uses LMArena Code Arena, with
-  SWE-Bench Pro public only for lineup models Code Arena does not list. Other
-  capability categories use the public LMArena leaderboard dataset. Legal keeps
-  VALS LegalBench as the exam and fills newer models from LMArena. Vision uses
+  multilingual, images/vision, medical, product-comparison, web-research,
+  general). Coding uses LMArena Code Arena, with SWE-Bench Pro public only for
+  lineup models Code Arena does not list. Other capability categories use the
+  public LMArena leaderboard dataset. Product Comparison uses the hard-prompts
+  text slice because LMArena has no shopping board. Web Research uses Search
+  Arena and keeps only models with supports_web_search. General uses the
+  style-controlled text overall board and is listed last. Legal keeps VALS
+  LegalBench as the exam and fills newer models from LMArena. Vision uses
   LMArena Vision Arena scores. Run periodically to keep categories current.
+
+  Each category and row is written with source_type (rating_site, user_votes,
+  or model_judged), source_name, and as_of. This script only writes
+  rating_site. Phase 4 reads those fields as the benchmark-based fallback.
 
   Source-health guard: if a source returns 0 rows, or far fewer than the existing
   category, keep the previous entries, mark them stale, and log loudly. Do not
@@ -85,7 +93,146 @@ CATEGORY_IDS = [
     "medical",
     "images",
     "image-generation",
+    "product-comparison",
+    "web-research",
+    "general",
 ]
+
+# Left-to-right order in Help Me Choose. General is always last.
+CATEGORY_DISPLAY_ORDER = [
+    "cost-effective",
+    "fast",
+    "coding",
+    "writing",
+    "images",
+    "image-generation",
+    "math",
+    "reasoning",
+    "long-context",
+    "multilingual",
+    "legal",
+    "medical",
+    "product-comparison",
+    "web-research",
+    "general",
+]
+
+SOURCE_TYPES = ("rating_site", "user_votes", "model_judged")
+
+# Short names shown on the category. Row source_name is the board named in evidence.
+CATEGORY_SOURCE_META: dict[str, dict[str, str]] = {
+    "cost-effective": {
+        "source_type": "rating_site",
+        "source_name": "OpenRouter list prices",
+    },
+    "fast": {
+        "source_type": "rating_site",
+        "source_name": "LMSpeed",
+    },
+    "coding": {
+        "source_type": "rating_site",
+        "source_name": "LMArena Code Arena",
+    },
+    "writing": {
+        "source_type": "rating_site",
+        "source_name": "LMArena Creative Writing",
+    },
+    "images": {
+        "source_type": "rating_site",
+        "source_name": "LMArena Vision Arena",
+    },
+    "image-generation": {
+        "source_type": "rating_site",
+        "source_name": "LMArena Text-to-Image Arena",
+    },
+    "math": {
+        "source_type": "rating_site",
+        "source_name": "LMArena math prompts",
+    },
+    "reasoning": {
+        "source_type": "rating_site",
+        "source_name": "LMArena hard prompts",
+    },
+    "long-context": {
+        "source_type": "rating_site",
+        "source_name": "LMArena Document Arena",
+    },
+    "multilingual": {
+        "source_type": "rating_site",
+        "source_name": "LMArena non-English",
+    },
+    "legal": {
+        "source_type": "rating_site",
+        "source_name": "VALS LegalBench",
+    },
+    "medical": {
+        "source_type": "rating_site",
+        "source_name": "LMArena medicine and healthcare prompts",
+    },
+    "product-comparison": {
+        "source_type": "rating_site",
+        "source_name": "LMArena hard prompts",
+        "source_note": (
+            "No dedicated product benchmark. This is the LMArena hard-prompts board, "
+            "the same public rating as Best for reasoning."
+        ),
+    },
+    "web-research": {
+        "source_type": "rating_site",
+        "source_name": "LMArena Search Arena",
+    },
+    "general": {
+        "source_type": "rating_site",
+        "source_name": "LMArena text overall",
+    },
+}
+
+# Shells inserted when the data file does not have the category yet.
+CATEGORY_SHELLS: dict[str, dict[str, str]] = {
+    "product-comparison": {
+        "label": "Product Comparison",
+        "description": "Buy-which, specs, and pros and cons",
+    },
+    "web-research": {
+        "label": "Web Research",
+        "description": "Current facts, prices, and pages from web-search models",
+    },
+    "general": {
+        "label": "General",
+        "description": "Overall quality when the prompt has no specialty",
+    },
+}
+
+# Product Comparison has no shopping board. Hard prompts is the stand-in.
+# If that slice is empty, the style-controlled overall board is the fallback.
+PRODUCT_COMPARISON_SLICES = (
+    ("text_style_control", "hard_prompts", "Hard prompts (LMArena text, arena.ai)"),
+    ("text_style_control", "overall", "Overall (LMArena text, style control, arena.ai)"),
+)
+GENERAL_SLICE = (
+    "text_style_control",
+    "overall",
+    "Overall (LMArena text, style control, arena.ai)",
+)
+# Style control first. The plain search config is the fallback if that config 504s.
+SEARCH_ARENA_SLICES = (
+    (
+        "search_style_control",
+        "overall",
+        "Search Arena (LMArena search, style control, arena.ai)",
+    ),
+    ("search", "overall", "Search Arena (LMArena search, arena.ai)"),
+)
+# These pages are not score tables. The fetcher records that and returns nothing.
+SIMPLEQA_BROWSECOMP_URLS = (
+    "https://www.vals.ai/benchmarks/simpleqa",
+    "https://www.vals.ai/benchmarks/browsecomp",
+)
+UNRANKED_WEB_EVIDENCE = (
+    "Eligible because supports_web_search is true. "
+    "Search Arena, SimpleQA, and BrowseComp returned no public score on this fetch. "
+    "Listed unranked."
+)
 
 # Categories where lower score is better (e.g. cost-effective: cheaper first)
 SORT_ASCENDING_CATEGORIES = {"cost-effective"}
@@ -278,6 +425,9 @@ def is_plausible_score(category_id: str, score: float) -> bool:
         "medical",
         "images",
         "image-generation",
+        "product-comparison",
+        "web-research",
+        "general",
     }:
         # Arena Score (~1000–2000) or a legacy 0–100 exam percent.
         return (0 <= score <= 100) or (500 <= score <= 2500)
@@ -1561,6 +1711,9 @@ def determine_categories(
     math_scores: dict[str, tuple[float, str]] | None = None,
     vision_arena_scores: dict[str, tuple[float, str]] | None = None,
     medical_scores: dict[str, tuple[float, str]] | None = None,
+    product_comparison_scores: dict[str, tuple[float, str]] | None = None,
+    web_research_scores: dict[str, tuple[float, str]] | None = None,
+    general_scores: dict[str, tuple[float, str]] | None = None,
 ) -> list[dict]:
     """Determine which Help Me Choose categories this model qualifies for.
 
@@ -1615,12 +1768,214 @@ def determine_categories(
     if medical_scores and model_id in medical_scores:
         score, evidence = medical_scores[model_id]
         entries.append({"category_id": "medical", "evidence": evidence, "score": score})
+    if product_comparison_scores and model_id in product_comparison_scores:
+        score, evidence = product_comparison_scores[model_id]
+        entries.append({"category_id": "product-comparison", "evidence": evidence, "score": score})
+    is_image_model = (
+        registry_model.get("supports_image_generation") is True
+        or registry_model.get("category") == "Image"
+    )
+    if (
+        web_research_scores
+        and not is_image_model
+        and registry_model.get("supports_web_search") is True
+        and model_id in web_research_scores
+    ):
+        score, evidence = web_research_scores[model_id]
+        entries.append({"category_id": "web-research", "evidence": evidence, "score": score})
+    if general_scores and model_id in general_scores:
+        score, evidence = general_scores[model_id]
+        entries.append({"category_id": "general", "evidence": evidence, "score": score})
     return entries
 
 
 def _unescape_evidence(s: str) -> str:
     """Unescape JS/TS string escapes in parsed evidence."""
     return s.replace("\\'", "'").replace('\\"', '"').replace("\\n", "\n").replace("\\t", "\t")
+
+
+def _ts_string(value: str) -> str:
+    """Single-quoted TypeScript string with escapes the parser can read back."""
+    escaped = value.replace("\\", "\\\\").replace("'", "\\'").replace("\n", "\\n")
+    return f"'{escaped}'"
+
+
+_PUBLISHED_RE = re.compile(r"published\s+(\d{4}-\d{2}-\d{2})")
+_SOURCE_PREFIX_RE = re.compile(
+    r"^(?:Percentile\s+\d+\.?\d*\s*%\s+within this board\.\s+)?(.+?):\s",
+    re.IGNORECASE,
+)
+
+
+def infer_row_source(evidence: str) -> tuple[str | None, str | None]:
+    """Return (source_name, as_of) parsed from an evidence sentence.
+
+    as_of is the leaderboard publish date when the sentence has one, otherwise
+    the fetch date. source_name is the text before the first score colon.
+    """
+    published = _PUBLISHED_RE.search(evidence)
+    fetched = re.search(r"Fetched\s+(\d{4}-\d{2}-\d{2})", evidence)
+    if published:
+        as_of = published.group(1)
+    elif fetched:
+        as_of = fetched.group(1)
+    else:
+        as_of = None
+    prefix = _SOURCE_PREFIX_RE.match(evidence.strip())
+    source_name = prefix.group(1).strip() if prefix else None
+    if source_name and source_name.lower().startswith("avg."):
+        source_name = None
+    return source_name, as_of
+
+
+def order_categories(categories: list[dict]) -> None:
+    """Sort in display order. Unknown ids stay after the known list. General is last."""
+    rank = {cat_id: index for index, cat_id in enumerate(CATEGORY_DISPLAY_ORDER)}
+    categories.sort(key=lambda cat: (rank.get(cat["id"], len(rank)), cat["id"]))
+
+
+def ensure_category_shells(categories: list[dict]) -> None:
+    """Add Product Comparison, Web Research, and General when the file lacks them."""
+    present = {cat["id"] for cat in categories}
+    for cat_id, shell in CATEGORY_SHELLS.items():
+        if cat_id in present:
+            continue
+        categories.append(
+            {
+                "id": cat_id,
+                "label": shell["label"],
+                "description": shell["description"],
+                "models": [],
+            }
+        )
+
+
+def apply_source_metadata(categories: list[dict]) -> None:
+    """Write source_type, source_name, and as_of on every category and row.
+
+    This script only writes rating_site. An unranked Web Research list keeps
+    the lineup note instead of claiming a Search Arena score.
+    """
+    for cat in categories:
+        meta = CATEGORY_SOURCE_META.get(cat["id"], {})
+        unranked = bool(cat.get("unranked"))
+        if unranked:
+            cat["source_type"] = "rating_site"
+            cat["source_name"] = (
+                cat.get("source_name") or "CompareIntel lineup (supports_web_search)"
+            )
+        else:
+            cat["source_type"] = meta.get("source_type", "rating_site")
+            cat["source_name"] = meta.get("source_name", cat["id"])
+            if meta.get("source_note"):
+                cat["source_note"] = meta["source_note"]
+        for model in cat.get("models", []):
+            inferred_name, inferred_as_of = infer_row_source(model.get("evidence", ""))
+            model["source_type"] = "rating_site"
+            model["source_name"] = inferred_name or model.get("source_name") or cat["source_name"]
+            model["as_of"] = inferred_as_of or model.get("as_of") or ""
+        dated = [model["as_of"] for model in cat.get("models", []) if model.get("as_of")]
+        cat["as_of"] = max(dated) if dated else cat.get("as_of") or _today_iso()
+
+
+def lineup_web_search_ids(registry: dict | None = None) -> set[str]:
+    """Lineup models that may appear in Web Research. Image models are excluded."""
+    registry = registry if registry is not None else load_registry()
+    ids: set[str] = set()
+    for models in registry.get("models_by_provider", {}).values():
+        for model in models:
+            model_id = model.get("id")
+            if not model_id or model.get("supports_web_search") is not True:
+                continue
+            if model.get("supports_image_generation") is True or model.get("category") == "Image":
+                continue
+            ids.add(model_id)
+    return ids
+
+
+def fetch_first_arena_slice(
+    slices: tuple[tuple[str, str, str], ...] | tuple[tuple[str, str, str]],
+) -> dict[str, tuple[float, str]]:
+    """Return the first LMArena slice that matches at least one lineup model."""
+    names = get_model_id_to_name_map()
+    for config, category, label in slices:
+        fetched = fetch_lmarena_slice(config, category, label, names)
+        if fetched.scores:
+            return fetched.scores
+    return {}
+
+
+def fetch_search_arena_scores() -> dict[str, tuple[float, str]]:
+    """LMArena Search Arena. Style control first, then the plain search board."""
+    return fetch_first_arena_slice(SEARCH_ARENA_SLICES)
+
+
+def fetch_simpleqa_browsecomp_scores() -> dict[str, tuple[float, str]]:
+    """Fallback after Search Arena. Do not invent scores from marketing pages.
+
+    VALS does not publish a machine-readable SimpleQA or BrowseComp table at
+    the URLs below. A non-table response is logged and ignored.
+    """
+    for url in SIMPLEQA_BROWSECOMP_URLS:
+        try:
+            resp = _http_get(url, timeout=15.0)
+        except Exception as exc:
+            print(f"Warning: {url} unavailable ({exc}).", file=sys.stderr)
+            continue
+        if resp.status_code != 200:
+            print(f"Warning: {url} returned HTTP {resp.status_code}.", file=sys.stderr)
+            continue
+        print(
+            f"Warning: {url} is not a machine-readable score table. No scores copied.",
+            file=sys.stderr,
+        )
+    return {}
+
+
+def fetch_web_research_scores(registry: dict | None = None) -> dict[str, tuple[float, str]]:
+    """Search Arena rows limited to models with supports_web_search.
+
+    SimpleQA and BrowseComp are tried only when Search Arena returns nothing.
+    """
+    allowed = lineup_web_search_ids(registry)
+    raw = fetch_search_arena_scores()
+    if not raw:
+        print(
+            "Warning: Search Arena returned no lineup rows. Trying SimpleQA and BrowseComp.",
+            file=sys.stderr,
+        )
+        raw = fetch_simpleqa_browsecomp_scores()
+    return {model_id: pair for model_id, pair in raw.items() if model_id in allowed}
+
+
+def web_research_unranked_models(registry: dict | None = None) -> list[dict]:
+    """Eligible web-search models with no public score. Alphabetical, not a rank."""
+    registry = registry if registry is not None else load_registry()
+    today = _today_iso()
+    evidence = with_fetch_date(UNRANKED_WEB_EVIDENCE, today)
+    models: list[dict] = []
+    allowed = lineup_web_search_ids(registry)
+    for model_id in sorted(allowed):
+        models.append(
+            {
+                "modelId": model_id,
+                "evidence": evidence,
+                "source_type": "rating_site",
+                "source_name": "CompareIntel lineup (supports_web_search)",
+                "as_of": today,
+            }
+        )
+    return models
+
+
+def fetch_product_comparison_scores() -> dict[str, tuple[float, str]]:
+    """Hard-prompts text board, then the style-controlled overall board."""
+    return fetch_first_arena_slice(PRODUCT_COMPARISON_SLICES)
+
+
+def fetch_general_scores() -> dict[str, tuple[float, str]]:
+    """Style-controlled LMArena text overall board."""
+    return fetch_first_arena_slice((GENERAL_SLICE,))
 
 
 def parse_recommendations_ts(content: str) -> list[dict]:
@@ -1643,31 +1998,43 @@ def parse_recommendations_ts(content: str) -> list[dict]:
     # and may contain escaped quotes. Trailing comma before } is optional.
     model_pattern = re.compile(
         r"\{\s*modelId:\s*'([^']+)',\s*evidence:\s*"
-        r"(?:'((?:[^'\\]|\\.)*)'|\"((?:[^\"\\]|\\.)*)\")\s*,?\s*\}",
+        r"(?:'((?:[^'\\]|\\.)*)'|\"((?:[^\"\\]|\\.)*)\")"
+        r"(?P<rest>.*?)\s*\}",
         re.DOTALL,
     )
+
+    def _field(block: str, name: str) -> str | None:
+        match = re.search(rf"{name}:\s*'((?:[^'\\]|\\.)*)'", block)
+        if not match:
+            return None
+        return _unescape_evidence(match.group(1))
 
     for cat_match in cat_block_pattern.finditer(parse_content):
         cat_id = cat_match.group(1)
         models_block = cat_match.group(2)
+        header = cat_match.group(0).split("models:", 1)[0]
 
-        label_match = re.search(r"label:\s*'([^']+)'", cat_match.group(0))
-        desc_match = re.search(r"description:\s*'([^']+)'", cat_match.group(0))
+        label_match = re.search(r"label:\s*'([^']+)'", header)
+        desc_match = re.search(r"description:\s*'([^']+)'", header)
         info_match = re.search(
-            r"categoryInfoTooltip:\s*['\"]([^'\"]*(?:\\.[^'\"]*)*)['\"]",
-            cat_match.group(0),
+            r"categoryInfoTooltip:\s*'((?:[^'\\]|\\.)*)'",
+            header,
         )
         category_info = _unescape_evidence(info_match.group(1)) if info_match else None
 
         models = []
         for m_match in model_pattern.finditer(models_block):
             evidence = m_match.group(2) or m_match.group(3) or ""
-            models.append(
-                {
-                    "modelId": m_match.group(1),
-                    "evidence": _unescape_evidence(evidence),
-                }
-            )
+            rest = m_match.group("rest") or ""
+            row: dict = {
+                "modelId": m_match.group(1),
+                "evidence": _unescape_evidence(evidence),
+            }
+            for field_name in ("source_type", "source_name", "as_of"):
+                value = _field(rest, field_name)
+                if value:
+                    row[field_name] = value
+            models.append(row)
 
         cat_dict: dict = {
             "id": cat_id,
@@ -1677,6 +2044,12 @@ def parse_recommendations_ts(content: str) -> list[dict]:
         }
         if category_info:
             cat_dict["categoryInfoTooltip"] = category_info
+        for field_name in ("source_type", "source_name", "as_of", "source_note"):
+            value = _field(header, field_name)
+            if value:
+                cat_dict[field_name] = value
+        if re.search(r"unranked:\s*true", header):
+            cat_dict["unranked"] = True
         categories.append(cat_dict)
 
     return categories
@@ -1713,15 +2086,33 @@ def rebuild_categories_ts(categories: list[dict]) -> str:
     for cat in categories:
         lines.append("  {")
         lines.append(f"    id: '{cat['id']}',")
-        lines.append(f"    label: '{cat['label']}',")
-        lines.append(f"    description: '{cat['description']}',")
+        lines.append(f"    label: {_ts_string(cat['label'])},")
+        lines.append(f"    description: {_ts_string(cat['description'])},")
+        if cat.get("source_type"):
+            lines.append(f"    source_type: '{cat['source_type']}',")
+        if cat.get("source_name"):
+            lines.append(f"    source_name: {_ts_string(cat['source_name'])},")
+        if cat.get("as_of"):
+            lines.append(f"    as_of: '{cat['as_of']}',")
+        if cat.get("source_note"):
+            lines.append(f"    source_note: {_ts_string(cat['source_note'])},")
+        if cat.get("unranked"):
+            lines.append("    unranked: true,")
         if cat.get("categoryInfoTooltip"):
-            tip_escaped = cat["categoryInfoTooltip"].replace("'", "\\'")
-            lines.append(f"    categoryInfoTooltip: '{tip_escaped}',")
+            lines.append(f"    categoryInfoTooltip: {_ts_string(cat['categoryInfoTooltip'])},")
         lines.append("    models: [")
-        for m in cat["models"]:
-            evidence_escaped = m["evidence"].replace("'", "\\'")
-            lines.append(f"      {{ modelId: '{m['modelId']}', evidence: '{evidence_escaped}' }},")
+        for model in cat["models"]:
+            parts = [
+                f"modelId: '{model['modelId']}'",
+                f"evidence: {_ts_string(model['evidence'])}",
+            ]
+            if model.get("source_type"):
+                parts.append(f"source_type: '{model['source_type']}'")
+            if model.get("source_name"):
+                parts.append(f"source_name: {_ts_string(model['source_name'])}")
+            if model.get("as_of"):
+                parts.append(f"as_of: '{model['as_of']}'")
+            lines.append("      { " + ", ".join(parts) + " },")
         lines.append("    ],")
         lines.append("  },")
     return "\n".join(lines)
@@ -1779,6 +2170,20 @@ CATEGORY_TOOLTIPS: dict[str, str] = {
         "Ranked by LMArena medicine and healthcare prompt Arena Score (human preference). "
         "This is not a physician-graded HealthBench score. Higher is better."
     ),
+    "product-comparison": (
+        "No dedicated product-comparison benchmark. Ranked by LMArena hard-prompts "
+        "Arena Score (style-controlled text), the same public board as Best for reasoning. "
+        "This is a human-preference proxy for buy-which and spec questions, not a shopping exam."
+    ),
+    "web-research": (
+        "Ranked by LMArena Search Arena Score (style control) among models with "
+        "supports_web_search. The flag only decides who is eligible. The Arena Score "
+        "is the quality rating. Higher is better."
+    ),
+    "general": (
+        "Ranked by the LMArena overall text board with style control (human preference). "
+        "Shown last. Higher is better."
+    ),
 }
 
 
@@ -1791,7 +2196,10 @@ def apply_category_tooltips(categories: list[dict]) -> None:
 
 def update_recommendations_file(categories: list[dict]) -> None:
     """Write updated categories back to the TS file, preserving the file structure."""
+    ensure_category_shells(categories)
+    order_categories(categories)
     apply_category_tooltips(categories)
+    apply_source_metadata(categories)
     content = RECOMMENDATIONS_PATH.read_text(encoding="utf-8")
 
     array_start = content.find("export const HELP_ME_CHOOSE_CATEGORIES")
@@ -1912,6 +2320,9 @@ def research_and_update(model_id: str, dry_run: bool = False) -> dict:
     math_scores = loaded["math"]
     vision_arena_scores = loaded["images"]
     medical_scores = loaded["medical"]
+    product_comparison_scores = loaded["product-comparison"]
+    web_research_scores = loaded["web-research"]
+    general_scores = loaded["general"]
 
     print(
         f"PROGRESS:{json.dumps({'stage': 'researching', 'message': 'Determining category placements...', 'progress': 40})}"
@@ -1932,6 +2343,9 @@ def research_and_update(model_id: str, dry_run: bool = False) -> dict:
         math_scores,
         vision_arena_scores,
         medical_scores,
+        product_comparison_scores,
+        web_research_scores,
+        general_scores,
     )
 
     if not category_entries:
@@ -1972,6 +2386,7 @@ def research_and_update(model_id: str, dry_run: bool = False) -> dict:
             "skipped": True,
             "reason": "parse_error",
         }
+    ensure_category_shells(categories)
 
     added = []
     for entry in category_entries:
@@ -2008,6 +2423,16 @@ def research_and_update(model_id: str, dry_run: bool = False) -> dict:
             evidence = vision_arena_scores[model_id][1]
         if cat_id == "medical" and medical_scores and model_id in medical_scores:
             evidence = medical_scores[model_id][1]
+        if (
+            cat_id == "product-comparison"
+            and product_comparison_scores
+            and model_id in product_comparison_scores
+        ):
+            evidence = product_comparison_scores[model_id][1]
+        if cat_id == "web-research" and web_research_scores and model_id in web_research_scores:
+            evidence = web_research_scores[model_id][1]
+        if cat_id == "general" and general_scores and model_id in general_scores:
+            evidence = general_scores[model_id][1]
         evidence = with_fetch_date(evidence)
         if add_model_to_category(categories, cat_id, model_id, evidence):
             added.append(cat_id)
@@ -2039,6 +2464,12 @@ def research_and_update(model_id: str, dry_run: bool = False) -> dict:
         fetched_by_cat["images"] = vision_arena_scores
     if medical_scores:
         fetched_by_cat["medical"] = medical_scores
+    if product_comparison_scores:
+        fetched_by_cat["product-comparison"] = product_comparison_scores
+    if web_research_scores:
+        fetched_by_cat["web-research"] = web_research_scores
+    if general_scores:
+        fetched_by_cat["general"] = general_scores
     for cat in categories:
         if cat["id"] in added:
             fetched = fetched_by_cat.get(cat["id"])
@@ -2216,6 +2647,9 @@ def load_category_scores() -> dict[str, dict[str, tuple[float, str]]]:
         "image-generation": fetch_text_to_image_arena_scores(),
         "cost-effective": fetch_openrouter_pricing(),
         "fast": fetch_lmspeed_scores(),
+        "product-comparison": fetch_product_comparison_scores(),
+        "web-research": fetch_web_research_scores(),
+        "general": fetch_general_scores(),
     }
     for cat_id, scores in loaded.items():
         print(f"  {cat_id}: {len(scores)} lineup models")
@@ -2254,6 +2688,9 @@ def refresh_all_categories(dry_run: bool = False) -> dict:
     math_scores = loaded["math"]
     vision_arena_scores = loaded["images"]
     medical_scores = loaded["medical"]
+    product_comparison_scores = loaded["product-comparison"]
+    web_research_scores = loaded["web-research"]
+    general_scores = loaded["general"]
 
     if not RECOMMENDATIONS_PATH.exists():
         print(f"Error: {RECOMMENDATIONS_PATH} not found", file=sys.stderr)
@@ -2265,6 +2702,7 @@ def refresh_all_categories(dry_run: bool = False) -> dict:
         print("Error: could not parse categories", file=sys.stderr)
         return {"added": {}, "updated": {}, "removed": {}, "stale": {}, "total_changes": 0}
 
+    ensure_category_shells(categories)
     lineup_removed = drop_rankings_not_in_lineup(categories, lineup_ids)
 
     raw_fetched: dict[str, dict[str, tuple[float, str]]] = {
@@ -2280,7 +2718,28 @@ def refresh_all_categories(dry_run: bool = False) -> dict:
         "images": vision_arena_scores,
         "long-context": long_context_scores,
         "medical": medical_scores,
+        "product-comparison": product_comparison_scores,
+        "general": general_scores,
     }
+    if web_research_scores:
+        raw_fetched["web-research"] = web_research_scores
+        for cat in categories:
+            if cat["id"] == "web-research":
+                cat.pop("unranked", None)
+                cat.pop("source_note", None)
+    else:
+        web_cat = next(cat for cat in categories if cat["id"] == "web-research")
+        if web_cat.get("models"):
+            # A live board that comes back empty must not wipe the previous ranks.
+            raw_fetched["web-research"] = {}
+        else:
+            web_cat["models"] = web_research_unranked_models(registry)
+            web_cat["unranked"] = True
+            web_cat["source_name"] = "CompareIntel lineup (supports_web_search)"
+            web_cat["source_note"] = (
+                "Search Arena, SimpleQA, and BrowseComp did not return a public score. "
+                "These models can use web search. They are listed without a rank."
+            )
     # Always register every source (including 0-row fetches) so the guard can fire.
     dated_fetched = {
         cat_id: attach_fetch_dates(filter_plausible_scores(cat_id, scores))
@@ -2303,6 +2762,9 @@ def refresh_all_categories(dry_run: bool = False) -> dict:
     vision_arena_scores = fetched_by_cat.get("images", {})
     long_context_scores = fetched_by_cat.get("long-context", {})
     medical_scores = fetched_by_cat.get("medical", {})
+    product_comparison_scores = fetched_by_cat.get("product-comparison", {})
+    web_research_scores = fetched_by_cat.get("web-research", {})
+    general_scores = fetched_by_cat.get("general", {})
 
     # Step 1: Sync evidence and prune models that no longer qualify
     ev_updated, ev_removed = _sync_evidence_and_prune(categories, fetched_by_cat)
@@ -2346,6 +2808,9 @@ def refresh_all_categories(dry_run: bool = False) -> dict:
             math_scores,
             vision_arena_scores,
             medical_scores,
+            product_comparison_scores,
+            web_research_scores,
+            general_scores,
         )
         for entry in entries:
             cat_id = entry["category_id"]

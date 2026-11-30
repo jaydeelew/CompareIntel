@@ -26,6 +26,7 @@ import {
   HELP_ME_CHOOSE_CATEGORIES,
   HELP_ME_CHOOSE_CATEGORY_IMAGE_GENERATION_ID,
   HELP_ME_CHOOSE_CATEGORY_IMAGES_ID,
+  helpMeChooseCategoriesWithGeneralLast,
   type HelpMeChooseCategory,
 } from '../../data/helpMeChooseRecommendations'
 import { useResponsive } from '../../hooks'
@@ -363,7 +364,7 @@ export function HelpMeChoose({
         }))
         .filter(cat => cat.models.length > 0)
     }
-    return cats
+    return helpMeChooseCategoriesWithGeneralLast(cats)
   }, [modelMode, hasAttachedImages, lookupModels, hidePremiumModels, isPaidTier, userTier])
 
   const modelRestrictedByModelId = useMemo(() => {
@@ -1051,27 +1052,44 @@ export function HelpMeChoose({
                               </button>
                             )}
                           </h3>
-                          {onApplyCategoryPreset && !isRestrictedTier && topIds.length > 0 && (
-                            <button
-                              type="button"
-                              className="help-me-choose-preset-btn"
-                              onClick={() => handleApplyPreset(cat)}
-                              disabled={disabled || isFollowUpMode}
-                              title={
-                                isFollowUpMode
-                                  ? 'Cannot change models during follow-up'
-                                  : allTopSelected
-                                    ? `Deselect top ${HELP_ME_CHOOSE_PRESET_COUNT} from this category`
-                                    : `Select top ${HELP_ME_CHOOSE_PRESET_COUNT} from this category`
-                              }
-                            >
-                              {allTopSelected
-                                ? `Deselect top ${HELP_ME_CHOOSE_PRESET_COUNT}`
-                                : `Select top ${HELP_ME_CHOOSE_PRESET_COUNT}`}
-                            </button>
-                          )}
+                          {onApplyCategoryPreset &&
+                            !isRestrictedTier &&
+                            !cat.unranked &&
+                            topIds.length > 0 && (
+                              <button
+                                type="button"
+                                className="help-me-choose-preset-btn"
+                                onClick={() => handleApplyPreset(cat)}
+                                disabled={disabled || isFollowUpMode}
+                                title={
+                                  isFollowUpMode
+                                    ? 'Cannot change models during follow-up'
+                                    : allTopSelected
+                                      ? `Deselect top ${HELP_ME_CHOOSE_PRESET_COUNT} from this category`
+                                      : `Select top ${HELP_ME_CHOOSE_PRESET_COUNT} from this category`
+                                }
+                              >
+                                {allTopSelected
+                                  ? `Deselect top ${HELP_ME_CHOOSE_PRESET_COUNT}`
+                                  : `Select top ${HELP_ME_CHOOSE_PRESET_COUNT}`}
+                              </button>
+                            )}
                         </div>
                         <p className="help-me-choose-category-desc">{cat.description}</p>
+                        <p
+                          className="help-me-choose-category-source"
+                          data-testid={`hmc-source-${cat.id}`}
+                        >
+                          {cat.source_name} · as of {cat.as_of}
+                        </p>
+                        {cat.source_note && (
+                          <p className="help-me-choose-category-source-note">{cat.source_note}</p>
+                        )}
+                        {cat.unranked && (
+                          <p className="help-me-choose-category-source-note">
+                            Listed without a rank. No public score was available.
+                          </p>
+                        )}
                         <div
                           className={`help-me-choose-models-scroll-outer${hmcListShowDownScrollHint[cat.id] ? ' help-me-choose-models-scroll-outer--down-hint' : ''}`}
                         >

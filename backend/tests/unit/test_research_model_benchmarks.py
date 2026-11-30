@@ -17,6 +17,7 @@ pytestmark = pytest.mark.unit
 
 
 import json
+import re
 import sys
 import textwrap
 from pathlib import Path
@@ -587,6 +588,10 @@ class TestResearchAndUpdateIntegration:
                 "scripts.research_model_benchmarks.fetch_openrouter_model",
                 return_value=None,
             ),
+            patch(
+                "scripts.research_model_benchmarks.fetch_simpleqa_browsecomp_scores",
+                return_value={},
+            ),
         ):
             yield
 
@@ -791,9 +796,13 @@ class TestActualRecommendationsFile:
             "legal",
             "medical",
             "images",
+            "product-comparison",
+            "web-research",
+            "general",
         ]
         for cat_id in expected:
             assert cat_id in cat_ids, f"Missing category: {cat_id}"
+        assert [c["id"] for c in cats][-1] == "general"
 
     def test_each_category_has_models(self, real_ts_content):
         cats = parse_recommendations_ts(real_ts_content)
@@ -843,6 +852,8 @@ class TestActualRecommendationsFile:
 
         cats = parse_recommendations_ts(real_ts_content)
         for cat in cats:
+            if cat.get("unranked"):
+                continue
             for m in cat["models"]:
                 score = extract_primary_score(cat["id"], m["evidence"])
                 assert score is not None, (
@@ -1333,3 +1344,205 @@ class TestStrictVersionAliases:
             "Creative Writing (LMArena text, arena.ai): Arena Score 1525 (published 2026-11-22)."
         )
         assert extract_primary_score("writing", arena) == 1525.0
+
+
+class TestPhase2CategorySources:
+    """New categories and source fields. Network fetchers are stubbed."""
+
+    def test_product_comparison_prefers_hard_prompts(self):
+        from scripts.benchmark_matching import LeaderboardSlice
+        from scripts.research_model_benchmarks import fetch_product_comparison_scores
+
+        calls: list[tuple[str, str]] = []
+
+        def fake(config, category, label, names, timeout=30.0):
+            calls.append((config, category))
+            if category == "hard_prompts":
+                return LeaderboardSlice(
+                    scores={"openai/gpt-5": (1500.0, f"{label}: Arena Score 1500.")}
+                )
+            return LeaderboardSlice()
+
+        with patch("scripts.research_model_benchmarks.fetch_lmarena_slice", side_effect=fake):
+            scores = fetch_product_comparison_scores()
+
+        assert calls == [("text_style_control", "hard_prompts")]
+        assert "openai/gpt-5" in scores
+
+    def test_product_comparison_falls_back_to_overall_text(self):
+        from scripts.benchmark_matching import LeaderboardSlice
+        from scripts.research_model_benchmarks import fetch_product_comparison_scores
+
+        calls: list[str] = []
+
+        def fake(config, category, label, names, timeout=30.0):
+            calls.append(category)
+            if category == "overall":
+                return LeaderboardSlice(
+                    scores={"openai/gpt-5": (1400.0, f"{label}: Arena Score 1400.")}
+                )
+            return LeaderboardSlice()
+
+        with patch("scripts.research_model_benchmarks.fetch_lmarena_slice", side_effect=fake):
+            scores = fetch_product_comparison_scores()
+
+        assert calls == ["hard_prompts", "overall"]
+        assert set(scores) == {"openai/gpt-5"}
+
+    def test_general_uses_style_controlled_overall(self):
+        from scripts.benchmark_matching import LeaderboardSlice
+        from scripts.research_model_benchmarks import fetch_general_scores
+
+        calls: list[tuple[str, str]] = []
+
+        def fake(config, category, label, names, timeout=30.0):
+            calls.append((config, category))
+            return LeaderboardSlice(scores={"openai/gpt-5": (1400.0, label)})
+
+        with patch("scripts.research_model_benchmarks.fetch_lmarena_slice", side_effect=fake):
+            fetch_general_scores()
+
+        assert calls == [("text_style_control", "overall")]
+
+    def test_web_research_drops_models_without_web_search_and_image_models(self):
+        from scripts.benchmark_matching import LeaderboardSlice
+        from scripts.research_model_benchmarks import fetch_web_research_scores
+
+        registry = {
+            "models_by_provider": {
+                "A": [
+                    {"id": "a/web", "name": "Web", "supports_web_search": True},
+                    {"id": "a/plain", "name": "Plain", "supports_web_search": False},
+                    {
+                        "id": "a/image",
+                        "name": "Image",
+                        "supports_web_search": True,
+                        "supports_image_generation": True,
+                        "category": "Image",
+                    },
+                ]
+            }
+        }
+
+        def fake(config, category, label, names, timeout=30.0):
+            return LeaderboardSlice(
+                scores={
+                    "a/web": (
+                        1200.0,
+                        f"{label}: Arena Score 1200 (published 2026-11-19, 10 votes).",
+                    ),
+                    "a/plain": (1300.0, f"{label}: Arena Score 1300 (published 2026-11-19)."),
+                    "a/image": (1400.0, f"{label}: Arena Score 1400 (published 2026-11-19)."),
+                }
+            )
+
+        simpleqa = patch(
+            "scripts.research_model_benchmarks.fetch_simpleqa_browsecomp_scores",
+            side_effect=AssertionError("SimpleQA must not be called when Search Arena has rows"),
+        )
+        with (
+            patch("scripts.research_model_benchmarks.fetch_lmarena_slice", side_effect=fake),
+            simpleqa,
+        ):
+            scores = fetch_web_research_scores(registry)
+
+        assert set(scores) == {"a/web"}
+
+    def test_web_research_unranked_list_when_every_board_is_empty(self):
+        from scripts.benchmark_matching import LeaderboardSlice
+        from scripts.research_model_benchmarks import (
+            fetch_web_research_scores,
+            web_research_unranked_models,
+        )
+
+        registry = {
+            "models_by_provider": {
+                "A": [
+                    {"id": "a/web", "name": "Web", "supports_web_search": True},
+                    {"id": "a/plain", "name": "Plain", "supports_web_search": False},
+                ]
+            }
+        }
+        with (
+            patch(
+                "scripts.research_model_benchmarks.fetch_lmarena_slice",
+                return_value=LeaderboardSlice(),
+            ),
+            patch(
+                "scripts.research_model_benchmarks.fetch_simpleqa_browsecomp_scores",
+                return_value={},
+            ) as simpleqa,
+        ):
+            assert fetch_web_research_scores(registry) == {}
+        assert simpleqa.called
+        rows = web_research_unranked_models(registry)
+        assert [row["modelId"] for row in rows] == ["a/web"]
+        assert rows[0]["source_type"] == "rating_site"
+        assert "Listed unranked" in rows[0]["evidence"]
+        assert "Fetched" in rows[0]["evidence"]
+
+    def test_source_metadata_round_trip(self):
+        from scripts.research_model_benchmarks import (
+            apply_source_metadata,
+            parse_recommendations_ts,
+            rebuild_categories_ts,
+        )
+
+        categories = [
+            {
+                "id": "general",
+                "label": "General",
+                "description": "Overall",
+                "models": [
+                    {
+                        "modelId": "openai/gpt-5",
+                        "evidence": (
+                            "Overall (LMArena text, style control, arena.ai): "
+                            "Arena Score 1500 (published 2026-11-22, 10 votes). "
+                            "Fetched 2026-11-30."
+                        ),
+                    }
+                ],
+            }
+        ]
+        apply_source_metadata(categories)
+        assert categories[0]["source_type"] == "rating_site"
+        assert categories[0]["source_name"] == "LMArena text overall"
+        assert categories[0]["as_of"] == "2026-11-22"
+        assert categories[0]["models"][0]["as_of"] == "2026-11-22"
+        assert categories[0]["models"][0]["source_type"] == "rating_site"
+        rebuilt = rebuild_categories_ts(categories)
+        wrapped = (
+            f"export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [\n{rebuilt}\n]"
+        )
+        again = parse_recommendations_ts(wrapped)
+        assert again[0]["source_name"] == "LMArena text overall"
+        assert again[0]["models"][0]["source_name"].startswith("Overall (LMArena")
+        assert again[0]["models"][0]["as_of"] == "2026-11-22"
+
+    def test_real_file_rows_carry_rating_site_metadata(self, real_ts_content=None):
+        from scripts.research_model_benchmarks import parse_recommendations_ts
+
+        path = (
+            Path(__file__).resolve().parent.parent.parent.parent
+            / "frontend"
+            / "src"
+            / "data"
+            / "helpMeChooseRecommendations.ts"
+        )
+        cats = parse_recommendations_ts(path.read_text(encoding="utf-8"))
+        by_id = {cat["id"]: cat for cat in cats}
+        for cat_id in ("product-comparison", "web-research", "general"):
+            assert cat_id in by_id
+            assert len(by_id[cat_id]["models"]) >= 2
+        assert by_id["product-comparison"]["source_note"]
+        assert "no dedicated" in by_id["product-comparison"]["source_note"].lower()
+        assert cats[-1]["id"] == "general"
+        for cat in cats:
+            assert cat["source_type"] == "rating_site"
+            assert cat["source_name"]
+            assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", cat["as_of"])
+            for model in cat["models"]:
+                assert model["source_type"] == "rating_site"
+                assert model["source_name"]
+                assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", model["as_of"])

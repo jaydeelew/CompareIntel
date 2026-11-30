@@ -4,9 +4,9 @@ The "Help me choose" feature provides decision support for model selection. User
 
 ## Overview
 
-A "Help me choose" button sits next to the Advanced button in the model selection area. Clicking it opens a dropdown with twelve categories displayed horizontally (stacking vertically on mobile). Each category lists models ranked by benchmark score (highest first). All models shown are strong in their category. Users can check individual models or use "Select top 3" per category; selections apply immediately and respect tier restrictions and `maxModelsLimit`.
+A "Help me choose" button sits next to the Advanced button in the model selection area. Clicking it opens a dropdown with fifteen categories displayed horizontally (they stay in a sideways row on a phone, too). Each category lists models ranked by benchmark score (highest first). All models shown are strong in their category. Users can check individual models or use "Select top 3" per category; selections apply immediately and respect tier restrictions and `maxModelsLimit`. General is always last. An unranked category does not offer "Select top 3".
 
-**Categories:** Best for coding, Best for writing, Best for math, Best for reasoning, Best for long context, Best value (cost-effective), Fastest responses, Best for multilingual, Best for legal, Best for vision, Best for image generation, Best for medical.
+**Categories:** Best for coding, Best for writing, Best for math, Best for reasoning, Best for long context, Best value (cost-effective), Fastest responses, Best for multilingual, Best for legal, Best for vision, Best for image generation, Best for medical, Product Comparison, Web Research, General.
 
 **Inclusion rule:** Only models with numeric benchmark scores from well-respected, publicly available sources are included. Models without benchmark scores are not added. Each category has at least two models. Model IDs must exist in the active CompareIntel lineup: `models_by_provider` in `backend/data/models_registry.json` (the same catalog the frontend loads via `GET /models`). Tier allow-lists are subsets of that lineup, not a second catalog.
 
@@ -14,6 +14,7 @@ A "Help me choose" button sits next to the Advanced button in the model selectio
 
 - **Immediate selection:** Checkboxes toggle models directly; no Apply button. Same behavior as the main model selection area.
 - **Evidence tooltips:** Hover over any model to see the board, the raw score, and the fetch date. Blended categories lead with a within-board percentile (e.g. "Percentile 99.4% within this board. Code Arena (LMArena webdev overall, arena.ai): Arena Score 1820 (published 2026-11-23, 5121 votes). Fetched 2026-11-27.").
+- **Source line:** Each category header shows `source_name` and `as_of` (for example `LMArena text overall · as of 2026-11-22`). The same three fields are stored on every row: `source_type` (`rating_site`, `user_votes`, or `model_judged`), `source_name`, and `as_of`. Today's lists are all `rating_site`. Phase 4 of the verdict panel reads these rows as the labeled benchmark-based fallback until user votes clear the thresholds.
 - **Tier restrictions:** Models unavailable to the user's tier are disabled with a lock icon and tooltip.
 - **Visual feedback:** Selected models use primary-tinted styling; category headers containing selected models are highlighted. On open, the dropdown scrolls to the first selected model.
 - **Mutual exclusivity:** Only one of Help me choose or Advanced can be open at a time.
@@ -28,7 +29,7 @@ CompareIntel's long-term vision is a ranking system based on real user votes fro
 
 ### Current Data Sources (Live)
 
-All rankings today come from **public benchmarks**—independent evaluations conducted by research labs, universities, and benchmark organizations. Each model shows its source and score in the tooltip. The twelve categories and their sources are documented in `backend/scripts/research_model_benchmarks.py` and `frontend/src/data/helpMeChooseRecommendations.ts`.
+All rankings today come from **public benchmarks**—independent evaluations conducted by research labs, universities, and benchmark organizations. Each model shows its source and score in the tooltip. The fifteen categories and their sources are documented in `backend/scripts/research_model_benchmarks.py` and `frontend/src/data/helpMeChooseRecommendations.ts`. `cost-effective` and `fast` are attribute categories (price and speed). The verdict classifier must never assign them. That rule lives in `backend/app/config/verdict_categories.py`.
 
 ### Planned Data Sources (Not Yet Live)
 
@@ -58,6 +59,9 @@ Every ranking is labeled by its source type: **Public benchmark**, **CompareInte
 | **Best for vision** | [Vision Arena](https://lmarena.ai/leaderboard/vision) (HF `vision_style_control` / `overall`) | None | Arena Score | Yes |
 | **Image generation** | [Text-to-Image Arena](https://lmarena.ai/leaderboard/text-to-image) (HF `text_to_image` / `overall`) | KEAR blog table if HF returns nothing | Arena Score | Yes |
 | **Medical** | LMArena medicine and healthcare prompts (`industry_medicine_and_healthcare`) | None | Arena Score | Yes |
+| **Product Comparison** | LMArena hard prompts (`text_style_control` / `hard_prompts`) | Style-controlled text overall if hard prompts is empty | Arena Score | Yes |
+| **Web Research** | [LMArena Search Arena](https://arena.ai/leaderboard/search) (`search_style_control` / `overall`), models with `supports_web_search` only | Plain `search` config, then SimpleQA/BrowseComp only if they return a score table. Otherwise eligible models are listed unranked | Arena Score | Yes |
+| **General** | LMArena text overall with style control (`text_style_control` / `overall`). Shown last | None | Arena Score | Yes |
 
 Machine-readable LMArena rows come from the public dataset [`lmarena-ai/leaderboard-dataset`](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset) via the datasets-server filter API. Only the latest `leaderboard_publish_date` in the `latest` split is used. Arena categories are human-preference ratings published by LMArena. They are not CompareIntel user votes and not exam percents.
 
@@ -139,12 +143,15 @@ Data-driven categories apply qualification thresholds to maintain quality:
 | Legal | Every matched percentile | — |
 | Multilingual | Every matched Arena Score | — |
 | Medical | Every matched Arena Score. Not a HealthBench percent. | — |
+| Product Comparison | Every matched hard-prompts Arena Score. Not a shopping exam. | — |
+| Web Research | Every matched Search Arena score for a model with `supports_web_search: true`. Image models are excluded. | — |
+| General | Every matched style-controlled overall Arena Score. | — |
 
 ### Scraper notes
 
 - **Source-health guard:** `--refresh-all` never wipes a category when the live fetch is empty or collapses to far fewer rows than the current list. Existing rows stay, evidence is marked `[stale as of YYYY-MM-DD]`, and the script prints `ERROR: SOURCE UNHEALTHY [...]` on stderr.
 - **Sanity check:** `is_plausible_score` rejects scrape artifacts. Fastest-responses drops values above `FAST_MAX_THROUGHPUT` (2500 t/s). The old weekly LMSpeed board mixed unofficial proxy endpoints and produced Sonnet 4.6 at 13,496 t/s.
-- **Fetch date:** successful evidence updates append `Fetched YYYY-MM-DD.` The date lives on the evidence string so we do not need a new TypeScript field.
+- **Fetch date:** successful evidence updates append `Fetched YYYY-MM-DD.` The script also writes `source_type`, `source_name`, and `as_of` on the category and on each row. `as_of` is the board publish date when the evidence has one, otherwise the fetch date. Existing categories stay `rating_site` and keep the source and date already in their evidence.
 - **LMSpeed:** `lmspeed.net/leaderboard/best-throughput-models-weekly` (and monthly) currently render "No leaderboard data yet" and are Cloudflare-protected (bare clients often get 403). The current public equivalent is [`/leaderboard/model-speed`](https://lmspeed.net/leaderboard/model-speed) (Benchize / Artificial Analysis, one row per model, sane t/s). A free LMSpeed JSON API exists but requires an API key we do not ship. When the HTML fetch 403s, the guard keeps the previous Fastest list and marks it stale.
 - **LMArena boards** are read from `lmarena-ai/leaderboard-dataset` (datasets-server filter, `latest` split, newest `leaderboard_publish_date` only). The arena.ai HTML pages are JavaScript and are not scraped. Vision uses `vision_style_control`, not the older unstyled `vision` config.
 - **Version matching** lives in `backend/scripts/benchmark_matching.py`. A leaderboard row is stored on a lineup model only when the version tokens match. `4.6` is not `4.7`, `5` is not `5.5`, `2.1` is not `2.5`, and release code `2405` is not `2508`. Effort tags and snapshot dates (`20251001`) are the same version. Explicit alias dicts are rejected by unit test when they point at a different version.
@@ -154,6 +161,9 @@ Data-driven categories apply qualification thresholds to maintain quality:
 - **SWE-Bench Pro** is the coding fallback, parsed from the Scale Labs page, with a static HTML fallback at [scaleapi.github.io/SWE-bench_Pro-os](https://scaleapi.github.io/SWE-bench_Pro-os/). Code Arena wins when a model is on both.
 - **Long context** no longer uses the sparse llmdb MRCR table. Document Arena is primary; longer-query fills models that snapshot does not list.
 - **Medical** uses LMArena medicine and healthcare prompts. HealthBench is not fetched: the OpenAI page returns 403 and there is no public leaderboard JSON. Do not copy blog numbers into this category by hand.
+- **Product Comparison** uses the hard-prompts slice because LMArena has no product board. The methodology page says so. The overall text board is only the fallback when hard prompts returns nothing.
+- **Web Research** reads Search Arena (`search_style_control`, then `search`). Rows are kept only when `supports_web_search` is true. Image models are dropped even if that flag were ever set. SimpleQA and BrowseComp are requested only when Search Arena returns no rows, and a page that is not a score table contributes nothing. If every board is empty and the category has no previous ranks, eligible models are listed unranked.
+- **General** is the style-controlled text overall board and is ordered last.
 
 ### Registry / lineup sync
 

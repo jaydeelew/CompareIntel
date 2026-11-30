@@ -12,7 +12,10 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, it, expect } from 'vitest'
 
-import { HELP_ME_CHOOSE_CATEGORIES } from '../helpMeChooseRecommendations'
+import {
+  HELP_ME_CHOOSE_CATEGORIES,
+  helpMeChooseCategoriesWithGeneralLast,
+} from '../helpMeChooseRecommendations'
 
 /** Active lineup: models_registry.json models_by_provider (same catalog as GET /models). */
 function loadActiveLineupIds(): Set<string> {
@@ -177,7 +180,7 @@ describe('helpMeChooseRecommendations', () => {
 
     it('only includes models with numeric benchmark scores', () => {
       for (const cat of HELP_ME_CHOOSE_CATEGORIES) {
-        if (CAPABILITY_CATEGORIES.has(cat.id)) continue
+        if (CAPABILITY_CATEGORIES.has(cat.id) || cat.unranked) continue
         for (const m of cat.models) {
           expect(
             hasBenchmarkScore(cat.id, m.evidence),
@@ -202,6 +205,66 @@ describe('helpMeChooseRecommendations', () => {
         'Help Me Choose ranks models that are not in the active lineup ' +
           `(backend/data/models_registry.json models_by_provider): ${notInLineup.join(', ')}`
       ).toEqual([])
+    })
+
+    it('keeps General last and records a rating-site source on every category and row', () => {
+      expect(HELP_ME_CHOOSE_CATEGORIES.at(-1)?.id).toBe('general')
+      expect(helpMeChooseCategoriesWithGeneralLast(HELP_ME_CHOOSE_CATEGORIES).at(-1)?.id).toBe(
+        'general'
+      )
+      const isoDate = /^\d{4}-\d{2}-\d{2}$/
+      for (const cat of HELP_ME_CHOOSE_CATEGORIES) {
+        expect(cat.source_type, cat.id).toBe('rating_site')
+        expect(cat.source_name.length, cat.id).toBeGreaterThan(0)
+        expect(cat.as_of, cat.id).toMatch(isoDate)
+        for (const model of cat.models) {
+          expect(model.source_type, `${cat.id}/${model.modelId}`).toBe('rating_site')
+          expect(model.source_name.length, `${cat.id}/${model.modelId}`).toBeGreaterThan(0)
+          expect(model.as_of, `${cat.id}/${model.modelId}`).toMatch(isoDate)
+        }
+      }
+    })
+
+    it('says product comparison has no dedicated benchmark', () => {
+      const product = HELP_ME_CHOOSE_CATEGORIES.find(cat => cat.id === 'product-comparison')
+      expect(product?.source_note?.toLowerCase()).toContain('no dedicated')
+    })
+
+    it('limits web research to models that can search the web', () => {
+      const here = dirname(fileURLToPath(import.meta.url))
+      const registryPath = [
+        join(here, '../../../../backend/data/models_registry.json'),
+        '/data/models_registry.json',
+      ].find(candidate => existsSync(candidate))
+      if (!registryPath) throw new Error('models_registry.json not found')
+      const registry = JSON.parse(readFileSync(registryPath, 'utf-8')) as {
+        models_by_provider?: Record<
+          string,
+          Array<{
+            id?: string
+            supports_web_search?: boolean
+            supports_image_generation?: boolean
+            category?: string
+          }>
+        >
+      }
+      const byId = new Map<string, { web: boolean; image: boolean }>()
+      for (const models of Object.values(registry.models_by_provider ?? {})) {
+        for (const model of models) {
+          if (!model.id) continue
+          byId.set(model.id, {
+            web: model.supports_web_search === true,
+            image: model.supports_image_generation === true || model.category === 'Image',
+          })
+        }
+      }
+      const web = HELP_ME_CHOOSE_CATEGORIES.find(cat => cat.id === 'web-research')
+      expect(web?.models.length).toBeGreaterThanOrEqual(2)
+      for (const model of web?.models ?? []) {
+        const row = byId.get(model.modelId)
+        expect(row?.web, model.modelId).toBe(true)
+        expect(row?.image, model.modelId).toBe(false)
+      }
     })
   })
 })

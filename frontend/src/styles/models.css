@@ -3423,6 +3423,18 @@ html:not([data-theme]) .help-me-choose-category.has-match {
   line-height: 1.3;
 }
 
+.help-me-choose-category-source,
+.help-me-choose-category-source-note {
+  margin: 0;
+  font-size: 0.6875rem;
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+
+.help-me-choose-category-source {
+  font-weight: var(--font-medium);
+}
+
 .help-me-choose-models-list {
   list-style: none;
   margin: 0;

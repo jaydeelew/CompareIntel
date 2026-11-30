@@ -12,6 +12,11 @@ Usage:
     Default: Validate only; exit 1 if any models are missing
     --fix     Remove models not in registry; apply alias replacements
     --dry-run With --fix: show changes without writing
+
+source_type, source_name, and as_of are kept on every row. A source_type that
+is not rating_site, user_votes, or model_judged fails the check. Writing the
+file (via --fix) goes through update_recommendations_file, which fills any
+missing rating_site metadata. General stays last.
 """
 
 import argparse
@@ -31,6 +36,22 @@ REGISTRY_PATH = PROJECT_ROOT / "backend" / "data" / "models_registry.json"
 # Model ID aliases: old_id -> new_id (for renamed/deprecated models)
 # Add entries when providers rename models; sync will replace old IDs with new ones
 MODEL_ID_ALIASES: dict[str, str] = {}
+
+VALID_SOURCE_TYPES = {"rating_site", "user_votes", "model_judged"}
+
+
+def invalid_source_types(categories: list[dict]) -> list[str]:
+    """Return category or model ids whose source_type is not one of the three."""
+    bad: list[str] = []
+    for cat in categories:
+        source_type = cat.get("source_type")
+        if source_type is not None and source_type not in VALID_SOURCE_TYPES:
+            bad.append(cat["id"])
+        for model in cat.get("models", []):
+            row_type = model.get("source_type")
+            if row_type is not None and row_type not in VALID_SOURCE_TYPES:
+                bad.append(f"{cat['id']}:{model['modelId']}")
+    return bad
 
 
 def load_registry() -> dict:
@@ -91,6 +112,13 @@ def run_sync(check_only: bool = True, fix: bool = False, dry_run: bool = False) 
 
     if not categories:
         print("Error: Could not parse recommendations TS file.", file=sys.stderr)
+        return 1
+
+    bad_sources = invalid_source_types(categories)
+    if bad_sources:
+        print("Invalid source_type values:", file=sys.stderr)
+        for item in bad_sources:
+            print(f"  - {item}", file=sys.stderr)
         return 1
 
     # Collect issues: (category_id, model_id, resolution)

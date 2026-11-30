@@ -363,10 +363,15 @@ def fetch_lmarena_slice(
 
     scores: dict[str, tuple[float, str]] = {}
     for model_id, (rating, votes, published) in best.items():
-        vote_bit = f", {votes} votes" if votes else ""
-        evidence = f"{source_label}: Arena Score {rating:.0f} (published {published}{vote_bit})."
+        evidence = format_arena_evidence(source_label, rating, published, votes)
         scores[model_id] = (rating, evidence)
     return LeaderboardSlice(scores=scores, reference=reference)
+
+
+def format_arena_evidence(source_label: str, rating: float, published: str, votes: int) -> str:
+    """Evidence sentence shared by every LMArena row the research script writes."""
+    vote_bit = f", {votes} votes" if votes else ""
+    return f"{source_label}: Arena Score {rating:.0f} (published {published}{vote_bit})."
 
 
 def blend_by_percentile(

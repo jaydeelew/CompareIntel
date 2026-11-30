@@ -235,6 +235,27 @@ class TestCatalogLineup:
             assert model["knowledge_cutoff"] is None
             assert "supports_vision_probed" not in model
 
+    def test_image_models_never_have_web_search_and_the_field_is_present(self):
+        """Image models are not web-search models. Every lineup model names the flag."""
+        data = registry.load_registry()
+        seen = 0
+        image_models = 0
+        for models in data["models_by_provider"].values():
+            for model in models:
+                seen += 1
+                model_id = model["id"]
+                assert "supports_web_search" in model, model_id
+                assert isinstance(model["supports_web_search"], bool), model_id
+                is_image_model = (
+                    model.get("supports_image_generation") is True
+                    or model.get("category") == "Image"
+                )
+                if is_image_model:
+                    image_models += 1
+                    assert model["supports_web_search"] is False, model_id
+        assert seen > 0
+        assert image_models > 0
+
     def test_qwen_image_model_is_image_only_and_text_qwen_is_not(self):
         """Qwen text and image models share a prefix, so image-only comes from metadata."""
         from app.llm.registry import (
