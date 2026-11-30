@@ -93,7 +93,7 @@ describe('VerdictPanel', () => {
     expect(screen.getByTestId('verdict-popular-model')).toHaveTextContent('Claude Fable 5.2')
     expect(screen.getByTestId('verdict-popular-source')).toHaveTextContent(/Code Arena/i)
     expect(screen.getByTestId('verdict-popular-source')).not.toHaveTextContent(/votes/i)
-    expect(screen.getByTestId('verdict-popular-asof')).toHaveTextContent('As of 2026-11-27')
+    expect(screen.getByTestId('verdict-popular-asof')).toHaveTextContent('As of 2026-11-30')
     expect(screen.queryByText(/not enough votes/i)).not.toBeInTheDocument()
 
     expect(screen.getByText('this run, via OpenRouter')).toBeInTheDocument()
