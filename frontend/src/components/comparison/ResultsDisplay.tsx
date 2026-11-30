@@ -68,7 +68,10 @@ function modelTabIsStillStreaming(
 /** Duration aligned with `.results-tab-content-slide--*` CSS in results.css (fallback if `animationend` does not fire). */
 const MODEL_TAB_SLIDE_ANIM_MS = 480
 
-const pagerGapSize = new WeakMap<HTMLElement, { message: number; conversation: number }>()
+const pagerGapSize = new WeakMap<
+  HTMLElement,
+  { message: number; conversation: number; anchor: number }
+>()
 
 /**
  * Bottom of the response box the reader can see, ignoring transforms that
@@ -103,23 +106,61 @@ function clearMobilePagerGap(inner: HTMLElement): void {
 }
 
 /**
- * The gap above the pager is whatever sits between the response box and the
- * buttons (conversation padding plus the pager's top margin). Chrome and
- * WebKit resolve that flex padding differently, so a fixed bottom padding
- * cannot match both. Measure it and give the inner card the same amount
- * under the pager, after the stacked mobile spacers are removed.
+ * Bottom of whatever the reader sees directly above the pager.
+ *
+ * The Best Response control sits under the reply, outside `.message-content`.
+ * Measuring from the bubble counts that control as empty space and copies it
+ * below the pager. Once the control is on screen, the gap starts at the
+ * button. Before it mounts (still streaming, or no pick control), the gap
+ * starts at the reply box.
+ */
+function pagerGapAnchor(inner: HTMLElement): {
+  bottom: number
+  message: number
+  conversation: number
+  anchor: number
+} | null {
+  const messages = inner.querySelectorAll('.message-content')
+  const message = messages[messages.length - 1]
+  if (!(message instanceof HTMLElement)) return null
+  const conversation = message.closest('.conversation-content')
+  const messageHeight = message.getBoundingClientRect().height
+  const conversationHeight =
+    conversation instanceof HTMLElement ? conversation.getBoundingClientRect().height : 0
+  const button = inner.querySelector('.best-response-button')
+  if (button instanceof HTMLElement) {
+    const rect = button.getBoundingClientRect()
+    return {
+      bottom: rect.bottom,
+      message: messageHeight,
+      conversation: conversationHeight,
+      anchor: rect.height,
+    }
+  }
+  return {
+    bottom: visibleResponseBottom(message, inner),
+    message: messageHeight,
+    conversation: conversationHeight,
+    anchor: 0,
+  }
+}
+
+/**
+ * The gap above the pager is the empty space under the visible card bottom.
+ * Chrome and WebKit resolve the flex padding in that space differently, so a
+ * fixed bottom padding cannot match both. Measure it and give the inner card
+ * the same amount under the pager, after the stacked mobile spacers are removed.
  */
 function equalizeMobilePagerGap(inner: HTMLElement): void {
   const outer = inner.parentElement?.closest('.results-section')
   const tabs = inner.querySelector('.results-tabs-container')
   const pager = inner.querySelector('.results-model-pager')
-  const messages = inner.querySelectorAll('.message-content')
-  const message = messages[messages.length - 1]
+  const anchor = pagerGapAnchor(inner)
   if (
     !(outer instanceof HTMLElement) ||
     outer === inner ||
     !(pager instanceof HTMLElement) ||
-    !(message instanceof HTMLElement)
+    !anchor
   ) {
     clearMobilePagerGap(inner)
     return
@@ -128,39 +169,42 @@ function equalizeMobilePagerGap(inner: HTMLElement): void {
   if (tabs instanceof HTMLElement) tabs.style.marginBottom = '0px'
   outer.style.paddingBottom = '0px'
 
-  const conversation = message.closest('.conversation-content')
-  const messageHeight = message.getBoundingClientRect().height
-  const conversationHeight =
-    conversation instanceof HTMLElement ? conversation.getBoundingClientRect().height : 0
   const previous = pagerGapSize.get(inner)
   // Scrolling the page does not change these heights, but it does change the
   // rects. Rewriting padding from that noise moves the composer while a
-  // tutorial cutout is mid-scroll.
+  // tutorial cutout is mid-scroll. The anchor height changes when the Best
+  // Response button mounts, which the bubble and scroller heights do not.
   if (
     previous &&
-    Math.abs(previous.message - messageHeight) < 1 &&
-    Math.abs(previous.conversation - conversationHeight) < 1
+    Math.abs(previous.message - anchor.message) < 1 &&
+    Math.abs(previous.conversation - anchor.conversation) < 1 &&
+    Math.abs(previous.anchor - anchor.anchor) < 1
   ) {
     return
   }
 
-  const above = pager.getBoundingClientRect().top - visibleResponseBottom(message, inner)
+  const above = pager.getBoundingClientRect().top - anchor.bottom
   const below = outer.getBoundingClientRect().bottom - pager.getBoundingClientRect().bottom
   const delta = below - above
   if (!Number.isFinite(delta)) return
+  const size = {
+    message: anchor.message,
+    conversation: anchor.conversation,
+    anchor: anchor.anchor,
+  }
   if (Math.abs(delta) <= 0.5) {
-    pagerGapSize.set(inner, { message: messageHeight, conversation: conversationHeight })
+    pagerGapSize.set(inner, size)
     return
   }
 
   const current = parseFloat(getComputedStyle(inner).paddingBottom) || 0
   const next = Math.max(0, current - delta)
   if (Math.abs(next - current) <= 0.5) {
-    pagerGapSize.set(inner, { message: messageHeight, conversation: conversationHeight })
+    pagerGapSize.set(inner, size)
     return
   }
   inner.style.paddingBottom = `${Math.round(next * 100) / 100}px`
-  pagerGapSize.set(inner, { message: messageHeight, conversation: conversationHeight })
+  pagerGapSize.set(inner, size)
 }
 
 /** Min horizontal swipe (px); scales slightly with viewport. */
@@ -749,9 +793,11 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
     const observer = new ResizeObserver(run)
     const watch = () => {
       observer.observe(inner)
-      inner.querySelectorAll('.conversation-content, .message-content').forEach(node => {
-        observer.observe(node)
-      })
+      inner
+        .querySelectorAll('.conversation-content, .message-content, .best-response-button')
+        .forEach(node => {
+          observer.observe(node)
+        })
     }
     watch()
     run()
