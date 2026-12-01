@@ -3,7 +3,7 @@
  * Loaded only after Verdict is expanded so the ranking tables stay out of app-main.
  */
 
-import { useMemo, type MouseEvent } from 'react'
+import { useId, useMemo, useState, type MouseEvent } from 'react'
 
 import type { ModelConversation } from '../../types/conversation'
 import { BENCHMARK_BASED_LABEL } from '../../utils/verdictBenchmarkFallback'
@@ -16,11 +16,77 @@ import { collectLatestPrompt } from '../../utils/verdictMetrics'
 import { popularRatingForPrompt } from '../../utils/verdictPopularRating'
 import { verdictNoRankingData, verdictPartialDataNote } from '../../utils/verdictRankingNote'
 import {
+  formatVerdictAsOf,
+  verdictSourceLead,
+  type VerdictSourceLine,
+} from '../../utils/verdictSourceLines'
+import {
   communityVoteCoverage,
   communityWinnerFromCategory,
   devPreviewCommunityVotes,
   type CommunityVoteRanking,
 } from '../../utils/verdictUserVotes'
+
+function PopularSources({
+  categoryLabel,
+  sources,
+}: {
+  categoryLabel: string
+  sources: readonly VerdictSourceLine[]
+}) {
+  const listId = useId()
+  const [open, setOpen] = useState(true)
+  if (sources.length === 0) return null
+  return (
+    <div className="verdict-sources">
+      <p className="verdict-sources-lead" data-testid="verdict-popular-source-lead">
+        {verdictSourceLead(categoryLabel)}
+      </p>
+      <button
+        type="button"
+        className="verdict-sources-toggle"
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={() => setOpen(value => !value)}
+      >
+        Sources
+      </button>
+      <ul
+        id={listId}
+        className="verdict-sources-list"
+        data-testid="verdict-popular-source"
+        hidden={!open}
+      >
+        {sources.map(source => {
+          const asOf = formatVerdictAsOf(source.asOf)
+          return (
+            <li key={`${source.name}-${source.asOf ?? ''}`} className="verdict-source">
+              {source.href ? (
+                <a
+                  className="verdict-source-link"
+                  href={source.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {source.name}
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              ) : (
+                <span className="verdict-source-name">{source.name}</span>
+              )}
+              <span className="verdict-source-measures">{source.measures}</span>
+              {asOf ? (
+                <span className="verdict-source-date" data-testid="verdict-popular-asof">
+                  As of {asOf}
+                </span>
+              ) : null}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
 
 export interface VerdictRankingsProps {
   conversations: ModelConversation[]
@@ -143,14 +209,7 @@ export default function VerdictRankings({
                 {popular.categoryLabel}
               </span>
             </p>
-            <p className="verdict-popular-meta" data-testid="verdict-popular-source">
-              Source: {popular.source}
-            </p>
-            {popular.asOf ? (
-              <p className="verdict-popular-meta" data-testid="verdict-popular-asof">
-                As of {popular.asOf}
-              </p>
-            ) : null}
+            <PopularSources categoryLabel={popular.categoryLabel} sources={popular.sources} />
             {popularNote ? (
               <p className="verdict-popular-meta" data-testid="verdict-popular-partial">
                 {popularNote}

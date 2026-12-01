@@ -85,6 +85,14 @@ describe('popularRatingForPrompt', () => {
     expect(resolution.rating?.modelId).toBe('openai/gpt-5')
     expect(resolution.rating?.modelName).toBe('GPT-5')
     expect(resolution.rating?.categoryLabel).toBe('Best for coding')
+    expect(resolution.rating?.sources).toEqual([
+      {
+        name: 'LM Arena Code Arena',
+        measures: 'How people prefer coding answers',
+        href: 'https://arena.ai',
+        asOf: '2026-11-23',
+      },
+    ])
   })
 
   it('picks a different winner on the legal board than on the coding board', () => {
@@ -103,6 +111,8 @@ describe('popularRatingForPrompt', () => {
     expect(legal.rating?.modelId).toBe('openai/gpt-5')
     expect(legal.rating?.categoryLabel).toBe('Best for legal')
     expect(legal.rating?.categoryId).not.toBe('general')
+    expect(legal.rating?.sources[0]?.name).toBe('VALS LegalBench')
+    expect(legal.rating?.sources[0]?.href).toBe('https://www.vals.ai')
   })
 
   it('uses the writing and vision boards instead of the general board', () => {

@@ -12,6 +12,7 @@ import type { HelpMeChooseCategory } from '../data/helpMeChooseRecommendations'
 
 import { modelDisplayLabel } from './retiredConversationModels'
 import { mapPromptToHelpMeChooseCategory } from './verdictCategory'
+import { verdictSourceLines, type VerdictSourceLine } from './verdictSourceLines'
 
 export interface PopularRating {
   categoryId: string
@@ -20,6 +21,8 @@ export interface PopularRating {
   modelName: string
   source: string
   asOf: string | null
+  /** Readable attribution for the board that ranked this winner. */
+  sources: VerdictSourceLine[]
 }
 
 export interface PopularRatingResolution {
@@ -118,5 +121,6 @@ export function popularRatingForCategory(
     modelName: modelDisplayLabel(top.modelId, allModels),
     source,
     asOf,
+    sources: verdictSourceLines(top.source_name, top.as_of || asOf),
   }
 }
