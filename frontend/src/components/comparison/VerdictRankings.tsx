@@ -30,9 +30,11 @@ import {
 function PopularSources({
   categoryLabel,
   sources,
+  sourceNote,
 }: {
   categoryLabel: string
   sources: readonly VerdictSourceLine[]
+  sourceNote?: string | null
 }) {
   const listId = useId()
   const [open, setOpen] = useState(true)
@@ -40,8 +42,13 @@ function PopularSources({
   return (
     <div className="verdict-sources">
       <p className="verdict-sources-lead" data-testid="verdict-popular-source-lead">
-        {verdictSourceLead(categoryLabel)}
+        {sourceNote ? 'Highest among the models you compared.' : verdictSourceLead(categoryLabel)}
       </p>
+      {sourceNote ? (
+        <p className="verdict-sources-note" data-testid="verdict-popular-source-note">
+          {sourceNote}
+        </p>
+      ) : null}
       <button
         type="button"
         className="verdict-sources-toggle"
@@ -209,7 +216,11 @@ export default function VerdictRankings({
                 {popular.categoryLabel}
               </span>
             </p>
-            <PopularSources categoryLabel={popular.categoryLabel} sources={popular.sources} />
+            <PopularSources
+              categoryLabel={popular.categoryLabel}
+              sources={popular.sources}
+              sourceNote={popularResolution.category?.source_note}
+            />
             {popularNote ? (
               <p className="verdict-popular-meta" data-testid="verdict-popular-partial">
                 {popularNote}

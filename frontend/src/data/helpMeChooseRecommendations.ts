@@ -2501,7 +2501,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
     label: 'Best for long context',
     description: 'Large context windows (128K–1M+ tokens)',
     source_type: 'rating_site',
-    source_name: 'LMArena Document Arena',
+    source_name: 'LMArena Document Arena + Longer queries',
     as_of: '2026-11-22',
     categoryInfoTooltip:
       'Ranked by percentile within each board. Primary: LMArena Document Arena. Models missing from that snapshot are filled from the LMArena longer-query category. These are human preference scores, not a 1M-token recall exam. The note names the board.',
@@ -3357,7 +3357,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
     label: 'Best for legal',
     description: 'Legal reasoning, contract analysis, statutory interpretation',
     source_type: 'rating_site',
-    source_name: 'VALS LegalBench',
+    source_name: 'VALS LegalBench + LMArena legal prompts',
     as_of: '2026-11-27',
     categoryInfoTooltip:
       'Ranked by percentile within each board. Primary: VALS LegalBench (legal tasks). Models missing there are filled from LMArena legal and government prompts. The note names the board and the raw score.',
@@ -4304,7 +4304,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
     source_name: 'LMArena hard prompts',
     as_of: '2026-11-22',
     source_note:
-      'No dedicated product benchmark. This is the LMArena hard-prompts board, the same public rating as Best for reasoning.',
+      'Product Comparison has no dedicated public leaderboard and uses the same LMArena hard-prompts board as Best for reasoning.',
     categoryInfoTooltip:
       'No dedicated product-comparison benchmark. Ranked by LMArena hard-prompts Arena Score (style-controlled text), the same public board as Best for reasoning. This is a human-preference proxy for buy-which and spec questions, not a shopping exam.',
     models: [

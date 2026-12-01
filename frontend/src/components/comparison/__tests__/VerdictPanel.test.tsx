@@ -502,6 +502,88 @@ describe('VerdictPanel', () => {
     expect(screen.getByTestId('verdict-popular-category')).toHaveTextContent('Best for legal')
     expect(screen.getByTestId('verdict-popular-model')).not.toHaveTextContent('Grok 4.7')
     expect(screen.queryByTestId('verdict-popular-category')).not.toHaveTextContent('General')
+    expect(screen.getByTestId('verdict-popular-source')).toHaveTextContent('VALS LegalBench')
+    expect(screen.getByTestId('verdict-popular-source')).not.toHaveTextContent('LM Arena text')
+    expect(screen.queryByTestId('verdict-popular-source-note')).not.toBeInTheDocument()
+  })
+
+  it('names the longer-queries board for a long-context winner', async () => {
+    const gpt = createModelId('openai/gpt-5')
+    const grok = createModelId('x-ai/grok-4.7')
+
+    renderPanel(
+      <VerdictPanel
+        expanded
+        onToggle={vi.fn()}
+        favoriteModelName="Grok 4.7"
+        onPickFavorite={vi.fn()}
+        conversations={[grok, gpt].map(modelId =>
+          createMockModelConversation({
+            modelId,
+            messages: [
+              createMockConversationMessage({
+                type: 'user',
+                content: 'Summarize this long document',
+              }),
+              createMockConversationMessage({ type: 'assistant', content: 'Summary.' }),
+            ],
+          })
+        )}
+        allModels={[
+          { id: gpt, name: 'GPT-5' },
+          { id: grok, name: 'Grok 4.7' },
+        ]}
+      />
+    )
+
+    expect(await screen.findByTestId('verdict-popular-model')).toHaveTextContent('Grok 4.7')
+    expect(screen.getByTestId('verdict-popular-category')).toHaveTextContent(
+      'Best for long context'
+    )
+    expect(screen.getByTestId('verdict-popular-source')).toHaveTextContent(
+      'LM Arena longer queries'
+    )
+    expect(screen.getByTestId('verdict-popular-source')).not.toHaveTextContent(
+      'How people prefer general text answers'
+    )
+  })
+
+  it('says product comparison uses the reasoning board', async () => {
+    const gpt = createModelId('openai/gpt-5')
+    const grok = createModelId('x-ai/grok-4.7')
+
+    renderPanel(
+      <VerdictPanel
+        expanded
+        onToggle={vi.fn()}
+        favoriteModelName="Grok 4.7"
+        onPickFavorite={vi.fn()}
+        conversations={[grok, gpt].map(modelId =>
+          createMockModelConversation({
+            modelId,
+            messages: [
+              createMockConversationMessage({
+                type: 'user',
+                content: 'Which should I buy between these two phones?',
+              }),
+              createMockConversationMessage({ type: 'assistant', content: 'Compare the specs.' }),
+            ],
+          })
+        )}
+        allModels={[
+          { id: gpt, name: 'GPT-5' },
+          { id: grok, name: 'Grok 4.7' },
+        ]}
+      />
+    )
+
+    expect(await screen.findByTestId('verdict-popular-category')).toHaveTextContent(
+      'Product Comparison'
+    )
+    expect(screen.getByTestId('verdict-popular-source-note')).toHaveTextContent(
+      'Product Comparison has no dedicated public leaderboard and uses the same LMArena hard-prompts board as Best for reasoning.'
+    )
+    expect(screen.getByTestId('verdict-popular-source')).toHaveTextContent('LM Arena hard prompts')
   })
 
   it('labels the community section benchmark-based when votes have not qualified', async () => {

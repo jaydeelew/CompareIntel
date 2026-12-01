@@ -80,6 +80,11 @@ const SOURCE_GUIDES: readonly SourceGuide[] = [
     measures: 'How people prefer answers to difficult prompts',
   },
   {
+    match: /longer quer/i,
+    name: 'LM Arena longer queries',
+    measures: 'How people prefer answers to longer prompts',
+  },
+  {
     match: /legal and government/i,
     name: 'LM Arena legal prompts',
     measures: 'How people prefer answers to legal prompts',

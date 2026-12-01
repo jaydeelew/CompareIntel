@@ -34,6 +34,16 @@ describe('verdictSourceLines', () => {
     expect(line?.href).toBe('https://www.vals.ai')
   })
 
+  it('names longer queries instead of the overall text board', () => {
+    const [line] = verdictSourceLines('Longer queries (LMArena text, arena.ai)', '2026-11-22')
+    expect(line?.name).toBe('LM Arena longer queries')
+    expect(line?.measures).toBe('How people prefer answers to longer prompts')
+    expect(line?.href).toBe('https://arena.ai')
+    expect(verdictSourceLines('Document Arena (LMArena, arena.ai)', '2026-11-09')[0]?.name).toBe(
+      'LM Arena documents'
+    )
+  })
+
   it('keeps creative writing distinct from the overall text board', () => {
     const writing = verdictSourceLines('Creative Writing (LMArena text, arena.ai)', '2026-11-22')
     const overall = verdictSourceLines(
