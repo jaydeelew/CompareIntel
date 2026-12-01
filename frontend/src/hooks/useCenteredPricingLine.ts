@@ -3,8 +3,11 @@ import { useLayoutEffect, type RefObject } from 'react'
 import { computeHeroPricingLineTop } from './computeHeroPricingLineTop'
 
 /**
- * Vertically places the hero pricing line in the band between the credits/icon stack
- * and the bottom of `.hero-section` without overlapping either.
+ * Places the hero pricing line without overlapping the credits line or selected-model icons.
+ *
+ * With icons showing, the space under the icon discs matches the space above them (the
+ * pricing line moves up; the credits-to-icon gap stays put). With icons hidden, the line
+ * stays centered between the credits line and the bottom of `.hero-section`.
  *
  * CSS alone can't reserve this band: the line's containing block is the transformed
  * `.hero-input-section`, and the hero's viewport-driven min-height sets the band size.
@@ -26,24 +29,40 @@ export function useCenteredPricingLine(
     let frame = 0
     let mutationFrame = 0
 
-    const measureStackTop = () => {
+    const measureStack = () => {
       const credits = container.querySelector<HTMLElement>('.credits-remaining-wrapper')
       if (!credits) return null
-      const creditsBottom = credits.getBoundingClientRect().bottom
+      const creditsRect = credits.getBoundingClientRect()
       const icons = container.querySelector<HTMLElement>('[data-testid="selected-model-icons"]')
-      const iconsBottom = icons?.getBoundingClientRect().bottom
-      return Math.max(creditsBottom, iconsBottom ?? creditsBottom)
+      const discs = [...container.querySelectorAll<HTMLElement>('.selected-model-icon-inner')]
+      const discRects = discs.map(disc => disc.getBoundingClientRect())
+      const iconsTop =
+        discRects.length > 0 ? Math.min(...discRects.map(rect => rect.top)) : undefined
+      const iconsBottom =
+        discRects.length > 0 ? Math.max(...discRects.map(rect => rect.bottom)) : undefined
+      const iconsHitBottom = icons?.getBoundingClientRect().bottom
+      const stackTop = Math.max(
+        creditsRect.bottom,
+        iconsHitBottom ?? iconsBottom ?? creditsRect.bottom
+      )
+      return {
+        stackTop,
+        creditsBottom: creditsRect.bottom,
+        iconsTop,
+        iconsBottom,
+        iconsHitBottom,
+      }
     }
 
     const applyPosition = () => {
-      const stackTop = measureStackTop()
-      if (stackTop == null) return
+      const measured = measureStack()
+      if (measured == null) return
 
       const heroBottom = hero.getBoundingClientRect().bottom
       const lineHeight = line.getBoundingClientRect().height
       const containerTop = container.getBoundingClientRect().top
       const topPx = computeHeroPricingLineTop({
-        stackTop,
+        ...measured,
         heroBottom,
         lineHeight,
         containerTop,
