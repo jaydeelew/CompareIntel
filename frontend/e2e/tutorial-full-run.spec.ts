@@ -38,7 +38,7 @@ const MOCK_MODELS = {
   OpenAI: [mockModel('openai/gpt-5.2', 'GPT-5.2', 'OpenAI')],
   Google: [
     mockModel('google/gemma-4-31b-it', 'Gemma 4 31B It', 'Google'),
-    mockModel('google/gemini-2.5-flash', 'Gemini 2.5 Flash', 'Google'),
+    mockModel('google/gemini-3.8-flash', 'Gemini 3.8 Flash', 'Google'),
   ],
   DeepSeek: [
     mockModel('deepseek/deepseek-v4.1-flash-1017', 'DeepSeek V4.1 Flash', 'DeepSeek'),

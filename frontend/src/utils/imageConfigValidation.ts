@@ -33,6 +33,8 @@ const KNOWN_MODEL_IMAGE_CAPABILITIES: Record<
   },
   'google/gemini-3-pro-image': { image_sizes: ['1K'] },
   'google/gemini-3.1-flash-image': { image_sizes: ['1K', '2K', '4K'] },
+  // Copied from Gemini 3.1 Flash Image sizes, without 4K. Not probe-validated.
+  'google/gemini-3.1-flash-lite-image': { image_sizes: ['1K', '2K'] },
   'google/gemini-nano-banana-2.1': { image_sizes: ['1K', '2K'] },
 
   // Black Forest Labs - Flux 3
@@ -43,10 +45,12 @@ const KNOWN_MODEL_IMAGE_CAPABILITIES: Record<
 
   // OpenAI - 1:1 @ 1K only
   'openai/gpt-5-image': { image_aspect_ratios: ['1:1'], image_sizes: ['1K'] },
-  'openai/gpt-5-image-mini': { image_aspect_ratios: ['1:1'], image_sizes: ['1K'] },
   'openai/gpt-image-2.6-sunburst': { image_sizes: ['1K', '2K'] },
   // Copied from GPT Image 2.6 Sunburst (1K and 2K). Not probe-validated.
   'openai/gpt-image-2.6-flare': { image_sizes: ['1K', '2K'] },
+  'openai/gpt-image-2': { image_sizes: ['1K', '2K'] },
+  'openai/gpt-image-2.5-sunburst': { image_sizes: ['1K', '2K'] },
+  'openai/gpt-image-2.5-flare': { image_sizes: ['1K', '2K'] },
 
   // Sourceful - Riverflow V2
   'sourceful/riverflow-v2.6-pro': { image_sizes: ['1K', '2K'] },

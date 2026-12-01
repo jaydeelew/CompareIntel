@@ -61,7 +61,6 @@ const MOCK_MODELS = {
   Google: [
     mockModel('google/gemma-4-31b-it', 'Gemma 4 31B It', 'Google'),
     mockModel('google/gemini-3.8-flash', 'Gemini 3.8 Flash', 'Google'),
-    mockModel('google/gemini-2.5-flash', 'Gemini 2.5 Flash', 'Google'),
   ],
   DeepSeek: [
     mockModel('deepseek/deepseek-v4.1-flash-1017', 'DeepSeek V4.1 Flash', 'DeepSeek'),
@@ -86,9 +85,7 @@ async function dismissOnboarding(page: import('@playwright/test').Page) {
 }
 
 async function countCheckedModels(page: import('@playwright/test').Page): Promise<number> {
-  return page.evaluate(
-    () => document.querySelectorAll('input.model-checkbox:checked').length
-  )
+  return page.evaluate(() => document.querySelectorAll('input.model-checkbox:checked').length)
 }
 
 async function getCheckedModelIds(page: import('@playwright/test').Page): Promise<string[]> {
@@ -113,7 +110,9 @@ function providerForModelId(modelId: string): string {
 
 async function expandProvider(page: import('@playwright/test').Page, provider: string) {
   await dismissTutorialOverlay(page)
-  const header = page.locator(`.provider-dropdown[data-provider-name="${provider}"] .provider-header`)
+  const header = page.locator(
+    `.provider-dropdown[data-provider-name="${provider}"] .provider-header`
+  )
   await expect(header).toBeVisible({ timeout: 15000 })
   if ((await header.getAttribute('aria-expanded')) !== 'true') {
     await header.click({ timeout: 15000, force: true })
@@ -131,7 +130,11 @@ test.describe('Starter Selection session behavior', () => {
     await dismissOnboarding(page)
     await page.route('**/api/models', route => route.fulfill({ json: MOCK_MODELS_RESPONSE }))
     await page.route('**/api/auth/me', route =>
-      route.fulfill({ status: 401, contentType: 'application/json', body: '{"detail":"Not authenticated"}' })
+      route.fulfill({
+        status: 401,
+        contentType: 'application/json',
+        body: '{"detail":"Not authenticated"}',
+      })
     )
   })
 
@@ -151,9 +154,7 @@ test.describe('Starter Selection session behavior', () => {
       await expect(firstStarter).not.toBeChecked({ timeout: 1500 })
     }).toPass({ timeout: 20000 })
 
-    await expect
-      .poll(async () => countCheckedModels(page), { timeout: 10000 })
-      .toBe(1)
+    await expect.poll(async () => countCheckedModels(page), { timeout: 10000 }).toBe(1)
 
     await navigateToAboutViaFooter(page)
     await navigateHomeViaBreadcrumb(page)
@@ -161,9 +162,7 @@ test.describe('Starter Selection session behavior', () => {
 
     const firstAfterNav = await starterCheckbox(page, starterToClear)
     await expect(firstAfterNav).not.toBeChecked({ timeout: 15000 })
-    await expect
-      .poll(async () => countCheckedModels(page), { timeout: 15000 })
-      .toBeLessThan(2)
+    await expect.poll(async () => countCheckedModels(page), { timeout: 15000 }).toBeLessThan(2)
   })
 
   test('full page reload restores Starter Selection models', async ({ page }) => {
@@ -181,9 +180,7 @@ test.describe('Starter Selection session behavior', () => {
       await expect(firstStarter).not.toBeChecked({ timeout: 1500 })
     }).toPass({ timeout: 20000 })
 
-    await expect
-      .poll(async () => countCheckedModels(page), { timeout: 10000 })
-      .toBe(1)
+    await expect.poll(async () => countCheckedModels(page), { timeout: 10000 }).toBe(1)
 
     await page.reload({ waitUntil: 'domcontentloaded' })
     await dismissTutorialOverlay(page)
@@ -199,7 +196,7 @@ test.describe('Starter Selection session behavior', () => {
   test('user default saved selection overrides Starter on load', async ({ page }) => {
     const anonId = 'e2e_starter_session_anon'
     const userDefaultId = 'user-default-pick'
-    const userModelIds = ['google/gemini-2.5-flash', 'google/gemini-3.8-flash']
+    const userModelIds = ['google/gemini-3.8-flash', 'google/gemma-4-31b-it']
 
     await page.addInitScript(
       ({ anon, defaultId, starterModels, userModels }) => {
@@ -242,8 +239,7 @@ test.describe('Starter Selection session behavior', () => {
         async () => {
           const checked = await getCheckedModelIds(page)
           return (
-            checked.length === userModelIds.length &&
-            userModelIds.every(id => checked.includes(id))
+            checked.length === userModelIds.length && userModelIds.every(id => checked.includes(id))
           )
         },
         { timeout: 20000 }
