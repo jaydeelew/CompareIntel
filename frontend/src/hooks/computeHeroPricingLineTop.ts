@@ -1,8 +1,11 @@
-/** Minimum vertical gap (px) between stacked hero meta lines and the pricing block. */
+/** Minimum vertical gap (px) between the credits line and the pricing block. */
 export const HERO_PRICING_STACK_GAP_PX = 2
 
 export interface HeroPricingLineLayoutInput {
-  /** Bottom of credits line and/or selected-model icon row (viewport px). */
+  /**
+   * Bottom of the credits line (viewport px). Selected-model icons are centered inside
+   * the band below this edge and must not move it.
+   */
   stackTop: number
   /** Bottom of `.hero-section` (viewport px). */
   heroBottom: number
@@ -10,53 +13,21 @@ export interface HeroPricingLineLayoutInput {
   lineHeight: number
   /** Top of the pricing line's offset parent (viewport px). */
   containerTop: number
-  /**
-   * Bottom of the "N models selected" line. With `iconsTop` / `iconsBottom`, the pricing
-   * line is placed so the gap under the icons matches this gap, instead of centering
-   * in the leftover hero band.
-   */
-  creditsBottom?: number
-  /** Top of the visible selected-model icon discs (viewport px). */
-  iconsTop?: number
-  /** Bottom of the visible selected-model icon discs (viewport px). */
-  iconsBottom?: number
-  /**
-   * Bottom of the icon hit targets. The pricing line stays at or below this edge so
-   * equal visual gaps cannot cover the icon buttons.
-   */
-  iconsHitBottom?: number
 }
 
 /**
- * Place the pricing line in the credits→hero-bottom band without overlapping content above.
+ * Place the pricing line in the credits→hero-bottom band.
  *
- * When selected-model icons are visible, the gap from those icons down to the pricing
- * line matches the gap from the credits line down to the icons (the lower gap is reduced;
- * the upper gap is left alone). When no icons are showing, the line stays centered in the
- * band down to the hero bottom. If that band is shorter than the line, anchor from the
- * hero bottom instead of centering through the credits line.
+ * The line is anchored to the credits line only. Showing or hiding selected-model
+ * icons must not move it or change the hero height. When the band is shorter than
+ * the line, anchor from the hero bottom instead of centering through the credits line.
  */
 export function computeHeroPricingLineTop({
   stackTop,
   heroBottom,
   lineHeight,
   containerTop,
-  creditsBottom,
-  iconsTop,
-  iconsBottom,
-  iconsHitBottom,
 }: HeroPricingLineLayoutInput): number {
-  const balanced = balancedIconGapTop({
-    heroBottom,
-    lineHeight,
-    containerTop,
-    creditsBottom,
-    iconsTop,
-    iconsBottom,
-    iconsHitBottom,
-  })
-  if (balanced != null) return balanced
-
   const gap = heroBottom - stackTop
   const minGap = HERO_PRICING_STACK_GAP_PX
 
@@ -75,36 +46,31 @@ export function computeHeroPricingLineTop({
   return topInViewport - containerTop
 }
 
+export interface SelectedModelIconShiftInput {
+  /** Bottom of the credits line (viewport px). */
+  creditsBottom: number
+  /** Top of the pricing line (viewport px). */
+  pricingTop: number
+  /** Top of the visible icon discs, including any shift already applied. */
+  iconTop: number
+  /** Bottom of the visible icon discs, including any shift already applied. */
+  iconBottom: number
+}
+
 /**
- * Pricing-line top (relative to the offset parent) that equalizes the gaps around the
- * icon discs. Returns null when icons are hidden or the line cannot sit below them.
+ * Pixel delta that centers the icon discs in the fixed credits→pricing band.
+ * Positive moves the icons down. The pricing line is not an input that this may change.
+ * A band tighter than the icons still centers them; the gaps are then small or negative.
  */
-function balancedIconGapTop({
-  heroBottom,
-  lineHeight,
-  containerTop,
+export function computeSelectedModelIconShiftPx({
   creditsBottom,
-  iconsTop,
-  iconsBottom,
-  iconsHitBottom,
-}: Pick<
-  HeroPricingLineLayoutInput,
-  | 'heroBottom'
-  | 'lineHeight'
-  | 'containerTop'
-  | 'creditsBottom'
-  | 'iconsTop'
-  | 'iconsBottom'
-  | 'iconsHitBottom'
->): number | null {
-  if (creditsBottom == null || iconsTop == null || iconsBottom == null) return null
-
-  const gapAbove = iconsTop - creditsBottom
-  const balancedGap = Math.max(0, gapAbove)
-  const minTop = Math.max(iconsBottom, iconsHitBottom ?? iconsBottom)
-  const maxTop = heroBottom - lineHeight
-  if (maxTop < minTop) return null
-
-  const topInViewport = Math.min(Math.max(iconsBottom + balancedGap, minTop), maxTop)
-  return topInViewport - containerTop
+  pricingTop,
+  iconTop,
+  iconBottom,
+}: SelectedModelIconShiftInput): number {
+  const iconHeight = iconBottom - iconTop
+  const band = pricingTop - creditsBottom
+  if (!(iconHeight > 0) || !(band > 0)) return 0
+  const desiredTop = creditsBottom + (band - iconHeight) / 2
+  return desiredTop - iconTop
 }

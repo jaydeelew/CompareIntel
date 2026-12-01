@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { computeHeroPricingLineTop } from '../computeHeroPricingLineTop'
+import {
+  computeHeroPricingLineTop,
+  computeSelectedModelIconShiftPx,
+} from '../computeHeroPricingLineTop'
 
 describe('computeHeroPricingLineTop', () => {
   it('centers the line when it fits in the band below the stack', () => {
@@ -35,79 +38,51 @@ describe('computeHeroPricingLineTop', () => {
     const topInViewport = top + 0
     expect(topInViewport).toBeGreaterThanOrEqual(480 + 2)
   })
+})
 
-  it('matches the gap below the icons to the gap above them', () => {
-    const top = computeHeroPricingLineTop({
-      stackTop: 140,
-      heroBottom: 500,
-      lineHeight: 20,
-      containerTop: 50,
+describe('computeSelectedModelIconShiftPx', () => {
+  it('centers the discs in the credits-to-pricing band', () => {
+    // Band is 96px, discs are 22px tall and currently 13px below the credits line.
+    // Each side should be (96 - 22) / 2 = 37, so the discs move down by 24.
+    const shift = computeSelectedModelIconShiftPx({
+      creditsBottom: 600,
+      pricingTop: 696,
+      iconTop: 613,
+      iconBottom: 635,
+    })
+    expect(shift).toBe(24)
+  })
+
+  it('returns the remaining delta when a shift is already applied', () => {
+    const shift = computeSelectedModelIconShiftPx({
       creditsBottom: 100,
-      iconsTop: 112,
-      iconsBottom: 134,
-      iconsHitBottom: 140,
+      pricingTop: 148,
+      iconTop: 111,
+      iconBottom: 137,
     })
-    // Gap above discs is 12px. Pricing top in the viewport is 134 + 12 = 146,
-    // which is still below the 140px hit target. Relative to the container: 96.
-    expect(top).toBe(96)
+    // Band 48, height 26, desired top 111. Already there.
+    expect(shift).toBe(0)
   })
 
-  it('keeps the pricing line below the icon hit targets when the visual gap is smaller', () => {
-    const top = computeHeroPricingLineTop({
-      stackTop: 150,
-      heroBottom: 500,
-      lineHeight: 20,
-      containerTop: 0,
+  it('still centers when the band is tighter than a comfortable gap', () => {
+    const shift = computeSelectedModelIconShiftPx({
       creditsBottom: 100,
-      iconsTop: 104,
-      iconsBottom: 126,
-      iconsHitBottom: 150,
+      pricingTop: 147,
+      iconTop: 112,
+      iconBottom: 138,
     })
-    // Visual gap above is 4px, which would put the line at 130 and cover the buttons.
-    expect(top).toBe(150)
+    // Band 47, height 26, desired top 110.5, currently 112, so move up 1.5.
+    expect(shift).toBeCloseTo(-1.5)
   })
 
-  it('does not use a negative gap when the icons overlap the credits line', () => {
-    const top = computeHeroPricingLineTop({
-      stackTop: 140,
-      heroBottom: 500,
-      lineHeight: 20,
-      containerTop: 0,
-      creditsBottom: 120,
-      iconsTop: 110,
-      iconsBottom: 132,
-      iconsHitBottom: 140,
-    })
-    expect(top).toBe(140)
-  })
-
-  it('keeps a balanced line inside the hero when the equal gap would overflow', () => {
-    const top = computeHeroPricingLineTop({
-      stackTop: 230,
-      heroBottom: 360,
-      lineHeight: 40,
-      containerTop: 0,
-      creditsBottom: 100,
-      iconsTop: 200,
-      iconsBottom: 230,
-      iconsHitBottom: 230,
-    })
-    // Equal gap would start the line at 330; the hero only allows 320.
-    expect(top).toBe(320)
-  })
-
-  it('falls back to centering when the line cannot sit below the icons', () => {
-    const top = computeHeroPricingLineTop({
-      stackTop: 480,
-      heroBottom: 500,
-      lineHeight: 40,
-      containerTop: 0,
-      creditsBottom: 450,
-      iconsTop: 460,
-      iconsBottom: 480,
-      iconsHitBottom: 480,
-    })
-    // Band is 20px and the line is 40px, so the short-band rule applies.
-    expect(top).toBeGreaterThanOrEqual(482)
+  it('returns 0 when there is no band to center in', () => {
+    expect(
+      computeSelectedModelIconShiftPx({
+        creditsBottom: 200,
+        pricingTop: 200,
+        iconTop: 180,
+        iconBottom: 200,
+      })
+    ).toBe(0)
   })
 })

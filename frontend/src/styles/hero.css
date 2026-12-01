@@ -2114,8 +2114,8 @@ video.capability-tile-image-lightbox-img {
 }
 
 /* Hero pricing line. Absolutely positioned inside the hero's existing bottom padding
-   (useCenteredPricingLine places it below credits, matching the gap above any
-   selected-model icons), so it adds no hero height.
+   (useCenteredPricingLine anchors it to the credits line, not the icons), so showing
+   icons does not move it or add hero height.
    The hero is a blue gradient in both themes, so the text is always light. */
 .hero-pricing-line {
   position: absolute;

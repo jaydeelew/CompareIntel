@@ -1,13 +1,18 @@
 import { useLayoutEffect, type RefObject } from 'react'
 
-import { computeHeroPricingLineTop } from './computeHeroPricingLineTop'
+import {
+  computeHeroPricingLineTop,
+  computeSelectedModelIconShiftPx,
+} from './computeHeroPricingLineTop'
 
 /**
- * Places the hero pricing line without overlapping the credits line or selected-model icons.
+ * Places the hero pricing line in the band under the credits line, and centers any
+ * selected-model icons inside that band.
  *
- * With icons showing, the space under the icon discs matches the space above them (the
- * pricing line moves up; the credits-to-icon gap stays put). With icons hidden, the line
- * stays centered between the credits line and the bottom of `.hero-section`.
+ * The pricing line is anchored to the credits line only, so it stays put when icons
+ * appear or disappear and the hero height does not change. Icons are shifted with a
+ * transform (they are already absolutely positioned) until the gap above the discs
+ * equals the gap below them.
  *
  * CSS alone can't reserve this band: the line's containing block is the transformed
  * `.hero-input-section`, and the hero's viewport-driven min-height sets the band size.
@@ -29,46 +34,44 @@ export function useCenteredPricingLine(
     let frame = 0
     let mutationFrame = 0
 
-    const measureStack = () => {
-      const credits = container.querySelector<HTMLElement>('.credits-remaining-wrapper')
-      if (!credits) return null
-      const creditsRect = credits.getBoundingClientRect()
-      const icons = container.querySelector<HTMLElement>('[data-testid="selected-model-icons"]')
-      const discs = [...container.querySelectorAll<HTMLElement>('.selected-model-icon-inner')]
-      const discRects = discs.map(disc => disc.getBoundingClientRect())
-      const iconsTop =
-        discRects.length > 0 ? Math.min(...discRects.map(rect => rect.top)) : undefined
-      const iconsBottom =
-        discRects.length > 0 ? Math.max(...discRects.map(rect => rect.bottom)) : undefined
-      const iconsHitBottom = icons?.getBoundingClientRect().bottom
-      const stackTop = Math.max(
-        creditsRect.bottom,
-        iconsHitBottom ?? iconsBottom ?? creditsRect.bottom
-      )
-      return {
-        stackTop,
-        creditsBottom: creditsRect.bottom,
-        iconsTop,
-        iconsBottom,
-        iconsHitBottom,
-      }
+    const centerIcons = (creditsBottom: number, pricingTop: number) => {
+      const row = container.querySelector<HTMLElement>('[data-testid="selected-model-icons"]')
+      if (!row) return
+      const discs = [...row.querySelectorAll<HTMLElement>('.selected-model-icon-inner')]
+      if (discs.length === 0) return
+      const rects = discs.map(disc => disc.getBoundingClientRect())
+      const iconTop = Math.min(...rects.map(rect => rect.top))
+      const iconBottom = Math.max(...rects.map(rect => rect.bottom))
+      const delta = computeSelectedModelIconShiftPx({
+        creditsBottom,
+        pricingTop,
+        iconTop,
+        iconBottom,
+      })
+      if (Math.abs(delta) < 0.25) return
+      const previous = Number(row.dataset.iconShiftPx || '0')
+      const next = previous + delta
+      row.dataset.iconShiftPx = String(next)
+      row.style.transform = `translateY(${next}px)`
     }
 
     const applyPosition = () => {
-      const measured = measureStack()
-      if (measured == null) return
+      const credits = container.querySelector<HTMLElement>('.credits-remaining-wrapper')
+      if (!credits) return
 
+      const creditsBottom = credits.getBoundingClientRect().bottom
       const heroBottom = hero.getBoundingClientRect().bottom
       const lineHeight = line.getBoundingClientRect().height
       const containerTop = container.getBoundingClientRect().top
       const topPx = computeHeroPricingLineTop({
-        ...measured,
+        stackTop: creditsBottom,
         heroBottom,
         lineHeight,
         containerTop,
       })
       line.style.top = `${topPx}px`
       line.style.bottom = 'auto'
+      centerIcons(creditsBottom, line.getBoundingClientRect().top)
     }
 
     const update = () => {

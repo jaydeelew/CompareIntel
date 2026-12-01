@@ -367,7 +367,7 @@ test.describe('Layout Regression Tests', () => {
 
     for (const { name: vpName, size: viewport } of viewports) {
       for (const theme of themes) {
-        test(`should balance pricing under selected icons, or center it when none are selected, at ${vpName} in ${theme} mode`, async ({
+        test(`should keep pricing anchored to credits and center selected icons at ${vpName} in ${theme} mode`, async ({
           page,
         }) => {
           // Set viewport
@@ -412,13 +412,13 @@ test.describe('Layout Regression Tests', () => {
                     : null
                 const pricing = rect(heroEl.querySelector('.hero-pricing-line'))
                 if (!hero || !credits || !pricing) return null
-                const stackTop = Math.max(credits.bottom, icons?.bottom ?? credits.bottom)
                 const heroBottom = hero.bottom
                 const gapAboveIcons = discBox ? discBox.top - credits.bottom : null
                 const gapBelowIcons = discBox ? pricing.top - discBox.bottom : null
+                const iconBottom = icons?.bottom ?? discBox?.bottom ?? credits.bottom
                 return {
                   creditsBottom: credits.bottom,
-                  stackTop,
+                  iconBottom,
                   heroBottom,
                   pricingTop: pricing.top,
                   pricingBottom: pricing.bottom,
@@ -428,7 +428,7 @@ test.describe('Layout Regression Tests', () => {
                       ? Math.abs(gapBelowIcons - gapAboveIcons)
                       : null,
                   centeringError: Math.abs(
-                    pricing.top + pricing.height / 2 - (stackTop + heroBottom) / 2
+                    pricing.top + pricing.height / 2 - (credits.bottom + heroBottom) / 2
                   ),
                 }
               })
@@ -437,29 +437,30 @@ test.describe('Layout Regression Tests', () => {
               const m = await measure()
               expect(m, 'Hero, credits and pricing lines should have bounding boxes').not.toBeNull()
 
+              expect(
+                m!.centeringError,
+                `Pricing line should stay centered between the credits line and hero bottom ` +
+                  `at ${vpName} (${theme}), including when icons are showing ` +
+                  `(tolerance: ±${CENTERING_TOLERANCE}px). ` +
+                  `Credits bottom: ${m!.creditsBottom.toFixed(1)}px, ` +
+                  `Hero bottom: ${m!.heroBottom.toFixed(1)}px`
+              ).toBeLessThanOrEqual(CENTERING_TOLERANCE)
+
               if (m!.hasIcons) {
                 expect(
                   m!.iconGapError,
-                  `Gap below the selected-model icons should match the gap above them ` +
+                  `Selected-model icons should be centered between the credits line and the pricing line ` +
                     `at ${vpName} (${theme}) (tolerance: ±${CENTERING_TOLERANCE}px). ` +
                     `Credits bottom: ${m!.creditsBottom.toFixed(1)}px, ` +
                     `Pricing top: ${m!.pricingTop.toFixed(1)}px`
                 ).not.toBeNull()
                 expect(m!.iconGapError!).toBeLessThanOrEqual(CENTERING_TOLERANCE)
-              } else {
-                expect(
-                  m!.centeringError,
-                  `Pricing line should be vertically centered between the credits line and hero bottom ` +
-                    `at ${vpName} (${theme}) (tolerance: ±${CENTERING_TOLERANCE}px). ` +
-                    `Stack top: ${m!.stackTop.toFixed(1)}px, ` +
-                    `Hero bottom: ${m!.heroBottom.toFixed(1)}px`
-                ).toBeLessThanOrEqual(CENTERING_TOLERANCE)
               }
 
               expect(
                 m!.pricingTop,
                 `Pricing line at ${vpName} (${theme}) should be below credits and icons`
-              ).toBeGreaterThanOrEqual(m!.stackTop - 1)
+              ).toBeGreaterThanOrEqual(m!.iconBottom - 1)
 
               expect(
                 m!.pricingBottom,
