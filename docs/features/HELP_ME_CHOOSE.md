@@ -29,7 +29,7 @@ CompareIntel's long-term vision is a ranking system based on real user votes fro
 
 ### Current Data Sources (Live)
 
-All rankings today come from **public benchmarks**—independent evaluations conducted by research labs, universities, and benchmark organizations. Each model shows its source and score in the tooltip. The fifteen categories and their sources are documented in `backend/scripts/research_model_benchmarks.py` and `frontend/src/data/helpMeChooseRecommendations.ts`. `cost-effective` and `fast` are attribute categories (price and speed). The verdict classifier must never assign them. That rule lives in `backend/app/config/verdict_categories.py`.
+All rankings today come from **public benchmarks**—independent evaluations conducted by research labs, universities, and benchmark organizations. Each model shows its source and score in the tooltip. The fifteen categories and their sources are documented in `backend/scripts/research_model_benchmarks.py` and `frontend/src/data/helpMeChooseRecommendations.ts`. `cost-effective` and `fast` are attribute categories (price and speed). The verdict classifier must never assign them. That rule lives in `backend/app/config/verdict_categories.py`. Phase 3 assigns the other categories on the server: a local check first, then a small model when that check is unsure. See `docs/features/VERDICT_CLASSIFIER.md`.
 
 ### Planned Data Sources (Not Yet Live)
 

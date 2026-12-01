@@ -34,10 +34,10 @@ export const VerdictMethodology: React.FC = () => {
           <section className="seo-section">
             <h2>What Verdict is</h2>
             <p>
-              Verdict opens from the CompareIntel logo next to export and share, once at least two
-              models have finished successfully. It uses data this comparison already produced:
-              replies on the page, OpenRouter usage when the provider sent it, and client
-              timestamps. There is no extra model call and no paid judge.
+              Verdict opens under the results once at least two models have finished successfully
+              and you mark a Best Response. It uses data this comparison already produced: replies
+              on the page, OpenRouter usage when the provider sent it, and client timestamps. It
+              does not call another model to decide which reply is better.
             </p>
           </section>
 
@@ -58,14 +58,24 @@ export const VerdictMethodology: React.FC = () => {
           <section className="seo-section" id="popular-rating-sites">
             <h2>Popular rating sites</h2>
             <p>
-              When the prompt matches a Help Me Choose category by keyword, Verdict shows that
-              category&apos;s top model from the static catalog, plus the published source and the
-              date the catalog was fetched. That snapshot is someone else&apos;s public benchmark,
-              not a CompareIntel ranking and not a count of people using CompareIntel.
+              Verdict shows a Help Me Choose category for the prompt, then that category&apos;s top
+              model from the static catalog, plus the published source and the date the catalog was
+              fetched. That snapshot is someone else&apos;s public benchmark, not a CompareIntel
+              ranking and not a count of people using CompareIntel.
             </p>
             <p>
-              Prompts that do not match a category do not invent a top model. They point at Help Me
-              Choose instead.
+              The server chooses the category when Verdict storage is on. A local check reads the
+              prompt: code, a product comparison, current-events wording when web search can run,
+              math notation, the script of the text, an attached image, or an image-generation
+              request. It never assigns price or speed. If that check is unsure, a small model
+              labels a short excerpt after the replies finish. That call does not score the answers.
+              Change, next to the category name, lets you pick a different one. Your choice is kept
+              for that conversation.
+            </p>
+            <p>
+              If the server has not sent a category, the page falls back to a keyword match in the
+              browser. Prompts that still do not match do not invent a top model. They point at Help
+              Me Choose instead.
             </p>
           </section>
 
@@ -107,8 +117,8 @@ export const VerdictMethodology: React.FC = () => {
             <ul className="seo-list">
               <li>which successful reply you marked as the best response for this turn</li>
               <li>
-                the top Help Me Choose model for a keyword-matched category, with its source and
-                as-of date
+                the top Help Me Choose model for the category chosen for this prompt, with its
+                source and as-of date
               </li>
               <li>this-run cost as OpenRouter reported it</li>
               <li>this-run response time through CompareIntel and OpenRouter</li>

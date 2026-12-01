@@ -10,8 +10,9 @@ from fastapi.routing import APIRoute
 from pydantic import BaseModel, Field
 
 from ...config.settings import settings
+from ...config.verdict_categories import is_classifier_assignable
 from ...database import get_db
-from ...dependencies import get_current_user
+from ...dependencies import get_current_user, get_current_user_required
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
@@ -20,8 +21,10 @@ if TYPE_CHECKING:
 from ...services.verdict_rate_limit import check_verdict_limit
 from ...services.verdict_store import (
     VerdictRequestError,
+    category_payload,
     empty_verdict_payload,
     get_own_verdict,
+    retag_conversation,
     upsert_anonymous_verdict,
     upsert_authenticated_token_verdict,
     upsert_registered_verdict,
@@ -222,3 +225,59 @@ async def get_verdict(
     if row is None:
         raise HTTPException(status_code=404, detail="Not found")
     return verdict_payload(row)
+
+
+class VerdictCategoryUpdate(BaseModel):
+    category: str = Field(max_length=64)
+
+
+@router.get("/verdicts/conversations/{conversation_id}/category")
+async def get_conversation_category(
+    conversation_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user_required),
+):
+    """Return the stored category for a conversation the caller owns."""
+    _require_enabled()
+    if conversation_id < 1 or conversation_id > 2_147_483_647:
+        raise HTTPException(status_code=404, detail="Not found")
+    _enforce_limit(request, current_user, None, write=False)
+    from ...models import Conversation
+
+    conversation = (
+        db.query(Conversation)
+        .filter(Conversation.id == conversation_id, Conversation.user_id == current_user.id)
+        .first()
+    )
+    if conversation is None:
+        raise HTTPException(status_code=404, detail="Not found")
+    return category_payload(conversation)
+
+
+@router.patch("/verdicts/conversations/{conversation_id}/category")
+async def patch_conversation_category(
+    conversation_id: int,
+    body: VerdictCategoryUpdate,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user_required),
+):
+    """Re-tag a conversation. The user's choice wins over the classifier."""
+    _require_enabled()
+    if conversation_id < 1 or conversation_id > 2_147_483_647:
+        raise HTTPException(status_code=404, detail="Not found")
+    _enforce_limit(request, current_user, None, write=True)
+    category = body.category.strip()
+    if not is_classifier_assignable(category):
+        raise HTTPException(status_code=422, detail="Unknown category")
+    try:
+        conversation = retag_conversation(
+            db,
+            current_user,
+            conversation_id=conversation_id,
+            category=category,
+        )
+    except VerdictRequestError as exc:
+        raise _http_error(db, exc) from exc
+    return category_payload(conversation)

@@ -1,4 +1,4 @@
-import { useMemo, type MouseEvent } from 'react'
+import { lazy, Suspense, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 
 import type { PerModelUsage } from '../../types/comparison'
@@ -24,13 +24,13 @@ import {
   lookupListPricePerMillion,
 } from '../../utils/verdictListPrice'
 import {
-  collectLatestPrompt,
   collectVerdictModelRows,
   formatVerdictCost,
   formatVerdictLatency,
   highlightExtremes,
 } from '../../utils/verdictMetrics'
-import { popularRatingForPrompt } from '../../utils/verdictPopularRating'
+
+const VerdictServerPopular = lazy(() => import('./VerdictCategoryChange'))
 
 export interface VerdictPanelProps {
   /** Body is hidden until the header disclosure is expanded. */
@@ -43,6 +43,9 @@ export interface VerdictPanelProps {
   favoriteModelName: string | null
   onPickFavorite: () => void
   onOpenHelpMeChoose?: (options?: { scrollToCategoryId?: string }) => void
+  /** Signed verdict token. Its category is read only inside the expanded panel. */
+  verdictToken?: string | null
+  verdictConversationRaw?: string | number | null
 }
 
 function costTitle(costUsd: number | null, listPrice: number | null): string | undefined {
@@ -61,25 +64,14 @@ export function VerdictPanel({
   favoriteModelName,
   onPickFavorite,
   onOpenHelpMeChoose,
+  verdictToken = null,
+  verdictConversationRaw = null,
 }: VerdictPanelProps) {
   const rows = useMemo(
     () => collectVerdictModelRows(conversations, allModels, modelErrorStates, perModelUsage),
     [conversations, allModels, modelErrorStates, perModelUsage]
   )
   const { cheapestIds, fastestIds } = useMemo(() => highlightExtremes(rows), [rows])
-  const prompt = useMemo(() => collectLatestPrompt(conversations), [conversations])
-  const popular = useMemo(() => popularRatingForPrompt(prompt, allModels), [prompt, allModels])
-
-  const chooseHref = popular
-    ? `/#help-me-choose=${encodeURIComponent(popular.categoryId)}`
-    : '/#help-me-choose'
-
-  const handleChooseClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (!onOpenHelpMeChoose || !popular) return
-    event.preventDefault()
-    onOpenHelpMeChoose({ scrollToCategoryId: popular.categoryId })
-  }
-
   const className = ['verdict-panel', expanded ? 'verdict-panel--expanded' : '']
     .filter(Boolean)
     .join(' ')
@@ -147,38 +139,17 @@ export function VerdictPanel({
 
         <section className="verdict-section" data-testid="verdict-popular-rating">
           <h3>{VERDICT_POPULAR_RATING}</h3>
-          {popular ? (
-            <>
-              <p className="verdict-popular-model" data-testid="verdict-popular-model">
-                {popular.modelName}
-              </p>
-              <p className="verdict-popular-meta" data-testid="verdict-popular-source">
-                Source: {popular.source}
-              </p>
-              {popular.asOf ? (
-                <p className="verdict-popular-meta" data-testid="verdict-popular-asof">
-                  As of {popular.asOf}
-                </p>
-              ) : null}
-              <p className="verdict-choose">
-                Help Me Choose ·{' '}
-                <a
-                  href={chooseHref}
-                  onClick={handleChooseClick}
-                  data-testid="verdict-help-me-choose"
-                >
-                  {popular.categoryLabel}
-                </a>
-              </p>
-            </>
-          ) : (
-            <p className="verdict-popular-meta">
-              This prompt does not match a Help Me Choose category.{' '}
-              <a href="/#help-me-choose" data-testid="verdict-help-me-choose">
-                Help Me Choose
-              </a>
-            </p>
-          )}
+          {expanded ? (
+            <Suspense fallback={null}>
+              <VerdictServerPopular
+                conversations={conversations}
+                allModels={allModels}
+                verdictToken={verdictToken}
+                conversationRaw={verdictConversationRaw}
+                onOpenHelpMeChoose={onOpenHelpMeChoose}
+              />
+            </Suspense>
+          ) : null}
         </section>
 
         <p className="verdict-metrics-help">{VERDICT_METRICS_HELP}</p>
