@@ -54,62 +54,59 @@ describe('computeHeroPricingLineTop', () => {
     expect(topInViewport + lineHeight).toBe(viewportBottom - HERO_PRICING_VIEWPORT_MARGIN_PX)
   })
 
-  it('stays on screen when the credits line is already at the bottom', () => {
-    const lineHeight = 34
-    const viewportBottom = 640
+  it('stays below the credits line when that line is already at the bottom of the screen', () => {
     const top = computeHeroPricingLineTop({
       stackTop: 620,
       heroBottom: 734,
-      lineHeight,
+      lineHeight: 34,
       containerTop: 0,
-      viewportBottom,
+      viewportBottom: 640,
     })
-    expect(top + lineHeight).toBe(viewportBottom - HERO_PRICING_VIEWPORT_MARGIN_PX)
+    expect(top).toBe(622)
   })
 })
 
 describe('computeSelectedModelIconShiftPx', () => {
-  it('centers the discs in the credits-to-pricing band', () => {
-    // Band is 96px, discs are 22px tall and currently 13px below the credits line.
-    // Each side should be (96 - 22) / 2 = 37, so the discs move down by 24.
+  it('parks the discs one disc-height below the credits line', () => {
+    // Discs are 22px tall and currently 13px below the credits line.
+    // They should sit 22px below it, so they move down by 9.
     const shift = computeSelectedModelIconShiftPx({
       creditsBottom: 600,
-      pricingTop: 696,
+      pricingTop: 800,
       iconTop: 613,
       iconBottom: 635,
     })
-    expect(shift).toBe(24)
+    expect(shift).toBe(9)
   })
 
-  it('returns the remaining delta when a shift is already applied', () => {
+  it('returns 0 when the discs are already one height below the credits line', () => {
     const shift = computeSelectedModelIconShiftPx({
       creditsBottom: 100,
-      pricingTop: 148,
-      iconTop: 111,
-      iconBottom: 137,
+      pricingTop: 220,
+      iconTop: 126,
+      iconBottom: 152,
     })
-    // Band 48, height 26, desired top 111. Already there.
     expect(shift).toBe(0)
   })
 
-  it('still centers when the band is tighter than a comfortable gap', () => {
+  it('stops above the pricing line when one icon height would overlap it', () => {
     const shift = computeSelectedModelIconShiftPx({
       creditsBottom: 100,
-      pricingTop: 147,
-      iconTop: 112,
-      iconBottom: 138,
+      pricingTop: 150,
+      iconTop: 130,
+      iconBottom: 156,
     })
-    // Band 47, height 26, desired top 110.5, currently 112, so move up 1.5.
-    expect(shift).toBeCloseTo(-1.5)
+    // Height 26. Preferred top is 126, but the pricing line only leaves room to 122.
+    expect(shift).toBe(-8)
   })
 
-  it('returns 0 when there is no band to center in', () => {
+  it('returns 0 when the discs have no height', () => {
     expect(
       computeSelectedModelIconShiftPx({
         creditsBottom: 200,
-        pricingTop: 200,
+        pricingTop: 260,
         iconTop: 180,
-        iconBottom: 200,
+        iconBottom: 180,
       })
     ).toBe(0)
   })

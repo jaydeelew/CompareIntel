@@ -22,14 +22,13 @@ function readSafeAreaBottom(): number {
 }
 
 /**
- * Places the hero pricing line in the band under the credits line, and centers any
- * selected-model icons inside that band.
+ * Pins the hero pricing line to the bottom of the first screen, and parks any
+ * selected-model icons one disc-height below the credits line.
  *
- * On phones the line is pinned to the visual viewport so its bottom edge stays on the
- * first screen, with or without icons. Icons are shifted with a transform until the
- * gap above the discs equals the gap below them. Desktop keeps the line centered
- * between the credits line and the hero bottom. The line stays absolutely positioned
- * so hero height does not change when icons appear.
+ * The line uses the visual viewport (plus the safe-area inset) so it stays fully
+ * visible with or without icons. Icons are shifted with a transform and do not
+ * change that position. The line stays absolutely positioned so hero height does
+ * not change when icons appear.
  *
  * CSS alone can't reserve this band: the line's containing block is the transformed
  * `.hero-input-section`, and the hero's viewport-driven min-height sets the band size.
@@ -51,7 +50,7 @@ export function useCenteredPricingLine(
     let frame = 0
     let mutationFrame = 0
 
-    const centerIcons = (creditsBottom: number, pricingTop: number) => {
+    const placeIcons = (creditsBottom: number, pricingTop: number) => {
       const row = container.querySelector<HTMLElement>('[data-testid="selected-model-icons"]')
       if (!row) return
       const discs = [...row.querySelectorAll<HTMLElement>('.selected-model-icon-inner')]
@@ -77,29 +76,39 @@ export function useCenteredPricingLine(
       if (!credits) return
 
       const creditsBottom = credits.getBoundingClientRect().bottom
+      const bounds = (selector: string) => {
+        const rects = [...container.querySelectorAll<HTMLElement>(selector)].map(el =>
+          el.getBoundingClientRect()
+        )
+        if (rects.length === 0) return 0
+        return (
+          Math.max(...rects.map(rect => rect.bottom)) - Math.min(...rects.map(rect => rect.top))
+        )
+      }
+      const iconHeight = bounds('.selected-model-icon-inner')
+      const buttonHeight = bounds('.selected-model-icon-button')
+      // The hit target is taller than the visible disc and hangs past it.
+      const buttonExtension = Math.max(0, (buttonHeight - iconHeight) / 2)
+      // Keep a slot for the icons under the credits line so a short window does
+      // not pull the pricing line up onto the composer.
+      const stackTop =
+        iconHeight > 0 ? creditsBottom + iconHeight * 2 + buttonExtension : creditsBottom
       const heroBottom = hero.getBoundingClientRect().bottom
       const lineHeight = line.getBoundingClientRect().height
       const containerTop = container.getBoundingClientRect().top
-      const pinToViewport = window.matchMedia('(max-width: 480px)').matches
       const visual = window.visualViewport
-      const viewportBottom = pinToViewport
-        ? visual
-          ? visual.offsetTop + visual.height
-          : window.innerHeight
-        : undefined
+      const viewportBottom = visual ? visual.offsetTop + visual.height : window.innerHeight
       const topPx = computeHeroPricingLineTop({
-        stackTop: creditsBottom,
+        stackTop,
         heroBottom,
         lineHeight,
         containerTop,
         viewportBottom,
-        viewportMargin: pinToViewport
-          ? HERO_PRICING_VIEWPORT_MARGIN_PX + readSafeAreaBottom()
-          : undefined,
+        viewportMargin: HERO_PRICING_VIEWPORT_MARGIN_PX + readSafeAreaBottom(),
       })
       line.style.top = `${topPx}px`
       line.style.bottom = 'auto'
-      centerIcons(creditsBottom, line.getBoundingClientRect().top)
+      placeIcons(creditsBottom, line.getBoundingClientRect().top)
     }
 
     const update = () => {

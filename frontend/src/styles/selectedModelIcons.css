@@ -3,8 +3,8 @@
  *
  * Must not add in-flow height: the row is absolutely positioned at the bottom
  * of `.usage-preview-container` and paints into that container’s margin-bottom.
- * useCenteredPricingLine then translates the row so the discs are centered in the
- * fixed gap between the credits line and the pricing line.
+ * useCenteredPricingLine then translates the row so the discs sit about one
+ * disc-height below the credits line. The pricing line stays pinned to the viewport.
  */
 
 .selected-model-icons,

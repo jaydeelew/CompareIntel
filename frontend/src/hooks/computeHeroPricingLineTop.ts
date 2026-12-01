@@ -18,8 +18,8 @@ export interface HeroPricingLineLayoutInput {
   containerTop: number
   /**
    * Bottom of the visual viewport (layout px). When set, the line is pinned so its
-   * bottom edge stays this margin above the first screen instead of centering in the
-   * hero. Omitted on desktop, which keeps the centered placement.
+   * bottom edge stays this margin above the first screen. Omitted only by tests
+   * that still check the older credits-to-hero centering.
    */
   viewportBottom?: number
   viewportMargin?: number
@@ -45,12 +45,10 @@ export function computeHeroPricingLineTop({
     const visibleBottom = Math.min(heroBottom, viewportBottom)
     let topInViewport = visibleBottom - margin - lineHeight
     const minTop = stackTop + HERO_PRICING_STACK_GAP_PX
-    const onScreenTop = viewportBottom - margin - lineHeight
     if (topInViewport < minTop) {
-      topInViewport =
-        minTop + lineHeight + margin <= viewportBottom
-          ? Math.max(topInViewport, minTop)
-          : onScreenTop
+      // The viewport bottom is already above the credits line. Stay below that
+      // line instead of jumping up onto the composer.
+      topInViewport = minTop
     }
     return topInViewport - containerTop
   }
@@ -85,9 +83,9 @@ export interface SelectedModelIconShiftInput {
 }
 
 /**
- * Pixel delta that centers the icon discs in the fixed credits→pricing band.
- * Positive moves the icons down. The pricing line is not an input that this may change.
- * A band tighter than the icons still centers them; the gaps are then small or negative.
+ * Pixel delta that parks the icon discs one disc-height below the credits line.
+ * Positive moves the icons down. The pricing line stays where it is. When that
+ * offset would run into the pricing line, the discs stop just above it.
  */
 export function computeSelectedModelIconShiftPx({
   creditsBottom,
@@ -96,8 +94,11 @@ export function computeSelectedModelIconShiftPx({
   iconBottom,
 }: SelectedModelIconShiftInput): number {
   const iconHeight = iconBottom - iconTop
-  const band = pricingTop - creditsBottom
-  if (!(iconHeight > 0) || !(band > 0)) return 0
-  const desiredTop = creditsBottom + (band - iconHeight) / 2
+  if (!(iconHeight > 0)) return 0
+  let desiredTop = creditsBottom + iconHeight
+  const lowestTop = pricingTop - iconHeight - HERO_PRICING_STACK_GAP_PX
+  if (lowestTop >= creditsBottom) {
+    desiredTop = Math.min(desiredTop, lowestTop)
+  }
   return desiredTop - iconTop
 }

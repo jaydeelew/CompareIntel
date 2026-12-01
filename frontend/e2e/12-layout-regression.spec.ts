@@ -177,7 +177,7 @@ async function waitForStableLayout(page: Page): Promise<void> {
  * Wait for the hero's finite CSS animations (the fade/slide-up entrance) to finish.
  * The pricing line lives inside the slide-up container, so while that transform is animating the
  * credits line and the pricing line move together but the hero bottom does not; the line is only
- * centered between them once the animation has ended (useCenteredPricingLine re-centers on
+ * pinned to the first screen once the animation has ended (useCenteredPricingLine re-pins on
  * `animationend`). Under CI load the animation can still be running well after `load`.
  */
 async function waitForHeroEntranceAnimations(page: Page): Promise<void> {
@@ -367,7 +367,7 @@ test.describe('Layout Regression Tests', () => {
 
     for (const { name: vpName, size: viewport } of viewports) {
       for (const theme of themes) {
-        test(`should keep pricing anchored to credits and center selected icons at ${vpName} in ${theme} mode`, async ({
+        test(`should pin pricing to the first screen and park icons below the credits line at ${vpName} in ${theme} mode`, async ({
           page,
         }) => {
           // Set viewport
@@ -414,7 +414,7 @@ test.describe('Layout Regression Tests', () => {
                 if (!hero || !credits || !pricing) return null
                 const heroBottom = hero.bottom
                 const gapAboveIcons = discBox ? discBox.top - credits.bottom : null
-                const gapBelowIcons = discBox ? pricing.top - discBox.bottom : null
+                const iconHeight = discBox ? discBox.bottom - discBox.top : null
                 const iconBottom = icons?.bottom ?? discBox?.bottom ?? credits.bottom
                 return {
                   creditsBottom: credits.bottom,
@@ -423,13 +423,11 @@ test.describe('Layout Regression Tests', () => {
                   pricingTop: pricing.top,
                   pricingBottom: pricing.bottom,
                   hasIcons: discBox != null,
-                  iconGapError:
-                    gapAboveIcons != null && gapBelowIcons != null
-                      ? Math.abs(gapBelowIcons - gapAboveIcons)
+                  iconHeight,
+                  iconOffsetError:
+                    gapAboveIcons != null && iconHeight != null
+                      ? Math.abs(gapAboveIcons - iconHeight)
                       : null,
-                  centeringError: Math.abs(
-                    pricing.top + pricing.height / 2 - (credits.bottom + heroBottom) / 2
-                  ),
                 }
               })
 
@@ -437,35 +435,33 @@ test.describe('Layout Regression Tests', () => {
               const m = await measure()
               expect(m, 'Hero, credits and pricing lines should have bounding boxes').not.toBeNull()
 
-              if (viewport.width <= 480) {
-                const marginUnder = viewport.height - m!.pricingBottom
+              const visibleBottom = Math.min(viewport.height, m!.heroBottom)
+              const marginUnder = visibleBottom - m!.pricingBottom
+              const lineHeight = m!.pricingBottom - m!.pricingTop
+              const iconSlot = m!.iconHeight != null ? m!.iconHeight * 2 : 0
+              const roomToPin = m!.creditsBottom + iconSlot + lineHeight + 16 <= visibleBottom
+              if (roomToPin) {
                 expect(
                   marginUnder,
-                  `Pricing line bottom should sit inside the first screen at ${vpName} (${theme}) ` +
-                    `with a small margin. Viewport: ${viewport.height}px, ` +
+                  `Pricing line bottom should sit at the bottom of the first screen at ${vpName} (${theme}) ` +
+                    `with a small margin. Visible bottom: ${visibleBottom.toFixed(1)}px, ` +
                     `pricing bottom: ${m!.pricingBottom.toFixed(1)}px`
                 ).toBeGreaterThanOrEqual(8)
                 expect(marginUnder).toBeLessThanOrEqual(28)
-              } else {
-                expect(
-                  m!.centeringError,
-                  `Pricing line should stay centered between the credits line and hero bottom ` +
-                    `at ${vpName} (${theme}), including when icons are showing ` +
-                    `(tolerance: ±${CENTERING_TOLERANCE}px). ` +
-                    `Credits bottom: ${m!.creditsBottom.toFixed(1)}px, ` +
-                    `Hero bottom: ${m!.heroBottom.toFixed(1)}px`
-                ).toBeLessThanOrEqual(CENTERING_TOLERANCE)
               }
 
-              if (m!.hasIcons) {
-                expect(
-                  m!.iconGapError,
-                  `Selected-model icons should be centered between the credits line and the pricing line ` +
-                    `at ${vpName} (${theme}) (tolerance: ±${CENTERING_TOLERANCE}px). ` +
-                    `Credits bottom: ${m!.creditsBottom.toFixed(1)}px, ` +
-                    `Pricing top: ${m!.pricingTop.toFixed(1)}px`
-                ).not.toBeNull()
-                expect(m!.iconGapError!).toBeLessThanOrEqual(CENTERING_TOLERANCE)
+              if (m!.hasIcons && m!.iconHeight != null) {
+                const band = m!.pricingTop - m!.creditsBottom
+                if (band >= m!.iconHeight * 2) {
+                  expect(
+                    m!.iconOffsetError,
+                    `Selected-model icons should sit about one icon height below the credits line ` +
+                      `at ${vpName} (${theme}) (tolerance: ±${CENTERING_TOLERANCE}px). ` +
+                      `Credits bottom: ${m!.creditsBottom.toFixed(1)}px, ` +
+                      `Pricing top: ${m!.pricingTop.toFixed(1)}px`
+                  ).not.toBeNull()
+                  expect(m!.iconOffsetError!).toBeLessThanOrEqual(CENTERING_TOLERANCE)
+                }
               }
 
               expect(

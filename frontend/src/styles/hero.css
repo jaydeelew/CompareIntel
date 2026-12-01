@@ -137,12 +137,14 @@
   .hero-section {
     min-height: calc(100vh - var(--navbar-height, 64px));
     min-height: calc(100svh - var(--navbar-height, 64px));
+    min-height: calc(100dvh - var(--navbar-height, 64px));
   }
 
   /* Folded navbar (max-height: 0) takes no flow space; subtracting navbar here left a ~64px gap. */
   .app:has(.app-header-shell--folded) .hero-section {
     min-height: 100vh;
     min-height: 100svh;
+    min-height: 100dvh;
   }
 }
 
@@ -2114,9 +2116,9 @@ video.capability-tile-image-lightbox-img {
 }
 
 /* Hero pricing line. Absolutely positioned, so showing selected-model icons does not
-   move it or add hero height. On phones useCenteredPricingLine pins its bottom edge
-   to the visual viewport; on wider screens it stays centered between the credits line
-   and the hero bottom. The hero is a blue gradient in both themes, so the text is always light. */
+   move it or add hero height. useCenteredPricingLine pins its bottom edge to the
+   visual viewport on every screen size. The hero is a blue gradient in both themes,
+   so the text is always light. */
 .hero-pricing-line {
   position: absolute;
   left: 50%;
