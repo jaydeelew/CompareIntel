@@ -90,7 +90,7 @@ describe('VerdictPanel', () => {
     expect(screen.queryByTestId('verdict-pick-favorite')).not.toBeInTheDocument()
 
     expect(screen.getByRole('heading', { name: 'Popular rating sites' })).toBeInTheDocument()
-    expect(screen.getByTestId('verdict-popular-model')).toHaveTextContent('Claude Fable 5.2')
+    expect(await screen.findByTestId('verdict-popular-model')).toHaveTextContent('Claude Fable 5.2')
     expect(screen.getByTestId('verdict-popular-source')).toHaveTextContent(/Code Arena/i)
     expect(screen.getByTestId('verdict-popular-source')).not.toHaveTextContent(/votes/i)
     expect(screen.getByTestId('verdict-popular-asof')).toHaveTextContent('As of 2026-11-27')
@@ -106,6 +106,7 @@ describe('VerdictPanel', () => {
     expect(docsLink).toHaveTextContent('How this works')
     expect(docsLink).toHaveAttribute('href', VERDICT_METHODOLOGY_PATH)
 
+    await screen.findByTestId('verdict-category-change')
     const chooseLink = screen.getByTestId('verdict-help-me-choose')
     expect(chooseLink).toHaveTextContent('Best for coding')
     await user.click(chooseLink)
@@ -149,7 +150,7 @@ describe('VerdictPanel', () => {
     expect(screen.queryByTestId('verdict-current-pick')).not.toBeInTheDocument()
     await user.click(screen.getByTestId('verdict-pick-favorite'))
     expect(onPickFavorite).toHaveBeenCalledTimes(1)
-    expect(screen.getByTestId('verdict-popular-rating')).toHaveTextContent(
+    expect(await screen.findByTestId('verdict-popular-rating')).toHaveTextContent(
       /does not match a Help Me Choose category/i
     )
     expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(1)

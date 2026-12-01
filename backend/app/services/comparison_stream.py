@@ -1083,6 +1083,19 @@ async def generate_stream(ctx: StreamContext) -> Any:
                 from .verdict_store import stored_turn_index
 
                 turn_index = stored_turn_index(verdict_conversation_id)
+            web_search_available = bool(req.enable_web_search)
+            if not web_search_available and req.models:
+                support: dict[str, bool] = {}
+                for provider_models in MODELS_BY_PROVIDER.values():
+                    for model in provider_models:
+                        model_id = model.get("id")
+                        if isinstance(model_id, str):
+                            support[model_id] = model.get("supports_web_search") is True
+                web_search_available = all(support.get(model_id, False) for model_id in req.models)
+            has_image_attachment = bool(getattr(req, "attached_images", None))
+            image_generation_mode = getattr(req, "image_config", None) is not None or any(
+                get_model_supports_image_generation(model_id) for model_id in req.models
+            )
             attach_verdict_metadata(
                 metadata,
                 results=results_dict,
@@ -1090,7 +1103,22 @@ async def generate_stream(ctx: StreamContext) -> Any:
                 conversation_id=verdict_conversation_id,
                 turn_index=turn_index,
                 prompt=prompt,
+                web_search_available=web_search_available,
+                has_image_attachment=has_image_attachment,
+                image_generation_mode=image_generation_mode,
             )
+            if metadata.get("verdict_token"):
+                from .verdict_classifier import begin_after_stream
+
+                comparison_id = metadata.get("comparison_id")
+                begin_after_stream(
+                    prompt=prompt,
+                    conversation_id=verdict_conversation_id,
+                    comparison_id=comparison_id if isinstance(comparison_id, str) else None,
+                    web_search_available=web_search_available,
+                    has_image_attachment=has_image_attachment,
+                    image_generation_mode=image_generation_mode,
+                )
         except Exception:
             logger.warning("Skipping verdict metadata", exc_info=True)
 

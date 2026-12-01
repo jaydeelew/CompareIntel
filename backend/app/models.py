@@ -228,6 +228,12 @@ class Conversation(Base):
     # Web search toggle at first prompt; fixed for follow-ups
     composer_web_search_enabled = Column(Boolean, nullable=True)
 
+    # Verdict category for the first prompt. User re-tag wins over the classifier.
+    category = Column(String(64), nullable=True)
+    category_source = Column(String(32), nullable=True)  # heuristic, model, or user
+    category_confidence = Column(Float, nullable=True)
+    classifier_version = Column(String(32), nullable=True)
+
     # Image composer Advanced (aspect ratio / image size); updated when compare-stream sends image_config
     composer_aspect_ratio = Column(String(32), nullable=True)
     composer_image_size = Column(String(32), nullable=True)
@@ -580,6 +586,7 @@ class ComparisonVerdict(Base):
     is_anonymous = Column(Boolean, nullable=False, default=False)
     category = Column(String(64), nullable=True)
     category_source = Column(String(32), nullable=True)
+    category_confidence = Column(Float, nullable=True)
     winner_model_id = Column(String(255), nullable=True)
     successful_model_ids = Column(Text, nullable=False, default="[]")
     model_count = Column(Integer, nullable=False, default=0)

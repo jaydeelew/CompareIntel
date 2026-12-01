@@ -276,6 +276,8 @@ export function ResultsArea({
             favoriteModelName={favoriteModelName}
             onPickFavorite={scrollToResultCards}
             onOpenHelpMeChoose={onOpenHelpMeChoose}
+            verdictToken={verdictToken}
+            verdictConversationRaw={verdictAuthenticated ? verdictServerConversationId : null}
           />
         ) : null}
       </>

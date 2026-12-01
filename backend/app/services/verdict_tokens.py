@@ -17,7 +17,7 @@ import uuid
 from typing import Any
 
 from ..config.settings import settings
-from .verdict_category import cheap_category
+from .verdict_category import classify_heuristic
 
 logger = logging.getLogger(__name__)
 
@@ -82,8 +82,17 @@ def mint_verdict_token(
     turn_index: int,
     models: list[str],
     category: str | None,
+    category_source: str | None = None,
+    category_confidence: float | None = None,
     ttl_seconds: int = TOKEN_TTL_SECONDS,
 ) -> str:
+    if category_source is None and category is not None:
+        category_source = "heuristic"
+    confidence: float | None
+    if category_confidence is None or isinstance(category_confidence, bool):
+        confidence = None
+    else:
+        confidence = round(float(category_confidence), 4)
     payload = {
         "v": _TOKEN_VERSION,
         "comparison_id": comparison_id,
@@ -91,6 +100,8 @@ def mint_verdict_token(
         "turn_index": turn_index,
         "models": models,
         "category": category,
+        "category_source": category_source,
+        "category_confidence": confidence,
         "exp": int(time.time()) + ttl_seconds,
     }
     body = _b64encode(json.dumps(payload, separators=(",", ":"), sort_keys=True).encode())
@@ -133,6 +144,16 @@ def decode_verdict_token(token: str) -> dict[str, Any]:
     category = payload.get("category")
     if category is not None and not isinstance(category, str):
         raise VerdictTokenError("Invalid verdict token")
+    source = payload.get("category_source")
+    if source is not None and source not in {"heuristic", "model", "user"}:
+        payload["category_source"] = None
+    confidence = payload.get("category_confidence")
+    if isinstance(confidence, bool) or (
+        confidence is not None and not isinstance(confidence, (int, float))
+    ):
+        raise VerdictTokenError("Invalid verdict token")
+    if isinstance(confidence, (int, float)) and not 0 <= float(confidence) <= 1:
+        payload["category_confidence"] = None
     return payload
 
 
@@ -158,27 +179,72 @@ def attach_verdict_metadata(
     conversation_id: int | None,
     turn_index: int,
     prompt: str,
+    web_search_available: bool = False,
+    has_image_attachment: bool = False,
+    image_generation_mode: bool = False,
 ) -> None:
     """Add comparison_id and verdict_token when the flag is on and 2+ models succeeded.
 
     No-op when the flag is off, so the complete event stays unchanged in production.
+    A stored conversation category wins over a fresh heuristic. Anonymous tokens
+    carry the heuristic (or a later model label, once that pass has finished and
+    the vote copies the cache).
     """
     if not settings.verdict_v2_enabled:
         return
     models = successful_model_ids(results, images)
     if len(models) < 2:
         return
-    category = cheap_category(prompt)
+    category, source, confidence = _category_for_token(
+        prompt,
+        conversation_id=conversation_id,
+        web_search_available=web_search_available,
+        has_image_attachment=has_image_attachment,
+        image_generation_mode=image_generation_mode,
+    )
     if conversation_id is not None:
         comparison_id = comparison_id_for(conversation_id, turn_index)
     else:
         comparison_id = str(uuid.uuid4())
     metadata["comparison_id"] = comparison_id
     metadata["verdict_category"] = category
+    metadata["verdict_category_source"] = source
+    metadata["verdict_category_confidence"] = confidence
     metadata["verdict_token"] = mint_verdict_token(
         comparison_id=comparison_id,
         conversation_id=conversation_id,
         turn_index=turn_index,
         models=models,
         category=category,
+        category_source=source,
+        category_confidence=confidence,
     )
+
+
+def _category_for_token(
+    prompt: str,
+    *,
+    conversation_id: int | None,
+    web_search_available: bool,
+    has_image_attachment: bool,
+    image_generation_mode: bool,
+) -> tuple[str | None, str | None, float | None]:
+    """Stored label when this conversation was already classified, else the heuristic."""
+    try:
+        from .verdict_classifier import load_conversation_category
+
+        stored = load_conversation_category(conversation_id)
+    except Exception:
+        logger.warning("Skipping stored verdict category", exc_info=True)
+        stored = None
+    if stored is not None:
+        return stored
+    if not prompt or not prompt.strip():
+        return None, None, None
+    guess = classify_heuristic(
+        prompt,
+        web_search_available=web_search_available,
+        has_image_attachment=has_image_attachment,
+        image_generation_mode=image_generation_mode,
+    )
+    return guess.category, "heuristic", guess.confidence
