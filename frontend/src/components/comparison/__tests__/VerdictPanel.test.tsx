@@ -139,6 +139,7 @@ describe('VerdictPanel', () => {
     expect(docsLink).toHaveTextContent('How this works')
     expect(docsLink).toHaveAttribute('href', VERDICT_METHODOLOGY_PATH)
 
+    await screen.findByTestId('verdict-category-change')
     const chooseLink = screen.getByTestId('verdict-help-me-choose')
     expect(chooseLink).toHaveTextContent('Best for coding')
     await user.click(chooseLink)
@@ -188,7 +189,7 @@ describe('VerdictPanel', () => {
     expect(screen.queryByTestId('verdict-community-votes')).not.toBeInTheDocument()
     await user.click(screen.getByTestId('verdict-pick-favorite'))
     expect(onPickFavorite).toHaveBeenCalledTimes(1)
-    expect(screen.getByTestId('verdict-popular-rating')).toHaveTextContent(
+    expect(await screen.findByTestId('verdict-popular-rating')).toHaveTextContent(
       /does not match a Help Me Choose category/i
     )
     expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(1)

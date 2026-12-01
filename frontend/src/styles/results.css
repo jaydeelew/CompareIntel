@@ -5316,6 +5316,36 @@ button.nav-button-primary {
   border: 1px solid color-mix(in srgb, var(--primary-color) 35%, transparent);
 }
 
+.verdict-category-change,
+.verdict-category-form button {
+  margin-left: 0.55rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.verdict-category-form {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: 0.35rem;
+  max-width: 100%;
+}
+
+.verdict-category-form select {
+  max-width: 100%;
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--bg-card);
+}
+
 .verdict-choose a,
 .verdict-docs a {
   color: var(--primary-light, var(--primary-color));
@@ -5343,6 +5373,18 @@ button.nav-button-primary {
 
   .verdict-panel-body {
     padding: 0.85rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .verdict-category-change {
+    display: inline-block;
+    margin-top: 0.35rem;
+    margin-left: 0.55rem;
+  }
+
+  .verdict-category-form {
+    display: flex;
+    margin-left: 0;
+    margin-top: 0.45rem;
   }
 
   .verdict-th-main,

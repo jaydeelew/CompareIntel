@@ -59,6 +59,9 @@ export interface ComparisonMetadata {
   verdict_token?: string
   comparison_id?: string
   verdict_category?: string | null
+  /** heuristic, model, or user. Present with verdict_category when the API flag is on. */
+  verdict_category_source?: string | null
+  verdict_category_confidence?: number | null
 }
 
 /**

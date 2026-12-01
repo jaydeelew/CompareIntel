@@ -49,6 +49,9 @@ export interface VerdictPanelProps {
    * published user_votes catalog, or the dev preview when that flag is set.
    */
   communityVotes?: CommunityVoteRanking | null
+  /** Signed verdict token. Its category is read only inside the expanded panel. */
+  verdictToken?: string | null
+  verdictConversationRaw?: string | number | null
 }
 
 function costTitle(costUsd: number | null, listPrice: number | null): string | undefined {
@@ -68,13 +71,14 @@ export function VerdictPanel({
   onPickFavorite,
   onOpenHelpMeChoose,
   communityVotes,
+  verdictToken = null,
+  verdictConversationRaw = null,
 }: VerdictPanelProps) {
   const rows = useMemo(
     () => collectVerdictModelRows(conversations, allModels, modelErrorStates, perModelUsage),
     [conversations, allModels, modelErrorStates, perModelUsage]
   )
   const { cheapestIds, fastestIds } = useMemo(() => highlightExtremes(rows), [rows])
-
   const className = ['verdict-panel', expanded ? 'verdict-panel--expanded' : '']
     .filter(Boolean)
     .join(' ')
@@ -153,6 +157,8 @@ export function VerdictPanel({
               allModels={allModels}
               onOpenHelpMeChoose={onOpenHelpMeChoose}
               communityVotes={communityVotes}
+              verdictToken={verdictToken}
+              verdictConversationRaw={verdictConversationRaw}
             />
           </Suspense>
         ) : (

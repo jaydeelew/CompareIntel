@@ -20,7 +20,7 @@ from ..models import ComparisonVerdict, Conversation, ConversationMessage, User
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
-from .verdict_category import cheap_category
+from .verdict_category import classify_heuristic
 from .verdict_tokens import anon_key_for, comparison_id_for
 
 # Subject categories only. cost-effective and fast stay out of stored votes.
@@ -54,6 +54,7 @@ def verdict_payload(row: ComparisonVerdict, *, persisted: bool = True) -> dict[s
         "winner_model_id": row.winner_model_id,
         "category": row.category,
         "category_source": row.category_source,
+        "category_confidence": row.category_confidence,
         "counts_for_ranking": bool(row.counts_for_ranking),
         "is_anonymous": bool(row.is_anonymous),
         "selection_changes": int(row.selection_changes or 0),
@@ -76,6 +77,7 @@ def empty_verdict_payload(
         "winner_model_id": None,
         "category": None,
         "category_source": None,
+        "category_confidence": None,
         "counts_for_ranking": False,
         "is_anonymous": is_anonymous,
         "selection_changes": 0,
@@ -132,11 +134,63 @@ def successful_models_for_turn(messages: list[ConversationMessage], turn_index: 
     return ids
 
 
-def _apply_category(row: ComparisonVerdict, category: str | None, source: str | None) -> None:
+def _apply_category(
+    row: ComparisonVerdict,
+    category: str | None,
+    source: str | None,
+    confidence: float | None = None,
+) -> None:
     if row.category or not category or category not in _ALLOWED_CATEGORIES:
         return
     row.category = category
     row.category_source = source
+    if confidence is not None:
+        row.category_confidence = float(confidence)
+
+
+def _category_from_conversation(
+    conversation: Conversation,
+) -> tuple[str | None, str | None, float | None]:
+    """Prefer the label stored on the conversation. User re-tag is already there."""
+    stored = conversation.category
+    if isinstance(stored, str) and stored in _ALLOWED_CATEGORIES:
+        source = conversation.category_source
+        if source not in {"heuristic", "model", "user"}:
+            source = "heuristic"
+        confidence = conversation.category_confidence
+        try:
+            confidence_value = None if confidence is None else float(confidence)
+        except (TypeError, ValueError):
+            confidence_value = None
+        return stored, source, confidence_value
+    text = conversation.input_data or ""
+    if not text.strip():
+        return None, None, None
+    guess = classify_heuristic(text)
+    return guess.category, "heuristic", guess.confidence
+
+
+def _category_from_token(payload: dict[str, Any]) -> tuple[str | None, str | None, float | None]:
+    """Copy the token label. A finished model pass wins over a heuristic token."""
+    category = payload.get("category")
+    if not isinstance(category, str) or category not in _ALLOWED_CATEGORIES:
+        category = None
+    source = payload.get("category_source")
+    if source not in {"heuristic", "model", "user"}:
+        source = "heuristic" if category else None
+    confidence = payload.get("category_confidence")
+    if isinstance(confidence, bool) or not isinstance(confidence, (int, float)):
+        confidence_value = None
+    else:
+        confidence_value = float(confidence)
+    comparison_id = payload.get("comparison_id")
+    if source == "heuristic" and isinstance(comparison_id, str):
+        from .verdict_classifier import cached_model_category
+
+        cached = cached_model_category(comparison_id)
+        if cached is not None and cached.category in _ALLOWED_CATEGORIES:
+            return cached.category, "model", cached.confidence
+    return category, source, confidence_value
 
 
 def stored_turn_index(conversation_id: int) -> int:
@@ -211,6 +265,7 @@ def _upsert_row(
     category: str | None,
     category_source: str | None,
     client: str,
+    category_confidence: float | None = None,
 ) -> ComparisonVerdict | None:
     row = (
         db.query(ComparisonVerdict)
@@ -243,7 +298,7 @@ def _upsert_row(
             created_at=now,
             updated_at=now,
         )
-        _apply_category(row, category, category_source)
+        _apply_category(row, category, category_source, category_confidence)
         if is_anonymous and _anonymous_comparison_taken(db, comparison_id, voter_key):
             raise VerdictRequestError(409, "This comparison already has an anonymous vote")
         db.add(row)
@@ -260,7 +315,7 @@ def _upsert_row(
         row.is_anonymous = is_anonymous
         row.client = client or row.client
         row.updated_at = now
-        _apply_category(row, category, category_source)
+        _apply_category(row, category, category_source, category_confidence)
 
     if is_anonymous or conversation_id is None:
         row.counts_for_ranking = False
@@ -284,6 +339,7 @@ def _upsert_row(
             model_ids=model_ids,
             category=category,
             category_source=category_source,
+            category_confidence=category_confidence,
             client=client,
         )
     db.refresh(row)
@@ -319,6 +375,7 @@ def _retry_upsert_after_conflict(
     category: str | None,
     category_source: str | None,
     client: str,
+    category_confidence: float | None = None,
 ) -> ComparisonVerdict | None:
     """Apply the write once more when two requests inserted the same voter.
 
@@ -349,7 +406,7 @@ def _retry_upsert_after_conflict(
     existing.is_anonymous = is_anonymous
     existing.client = client or existing.client
     existing.updated_at = _utcnow()
-    _apply_category(existing, category, category_source)
+    _apply_category(existing, category, category_source, category_confidence)
     if is_anonymous or conversation_id is None:
         existing.counts_for_ranking = False
         existing.voter_weight = 0.0
@@ -402,6 +459,7 @@ def upsert_registered_verdict(
     elif len(model_ids) < 2:
         raise VerdictRequestError(422, "Best Response needs at least two successful models")
 
+    category, source, confidence = _category_from_conversation(conversation)
     return _upsert_row(
         db,
         comparison_id=comparison_id_for(conversation.id, turn_index),
@@ -413,8 +471,9 @@ def upsert_registered_verdict(
         is_anonymous=False,
         winner_model_id=winner_model_id,
         model_ids=model_ids,
-        category=cheap_category(conversation.input_data),
-        category_source="heuristic",
+        category=category,
+        category_source=source,
+        category_confidence=confidence,
         client=client,
     )
 
@@ -450,9 +509,7 @@ def upsert_authenticated_token_verdict(
         _require_winner_in_models(winner_model_id, models)
     elif len(models) < 2:
         raise VerdictRequestError(422, "Best Response needs at least two successful models")
-    category = payload.get("category")
-    if not isinstance(category, str) or category not in _ALLOWED_CATEGORIES:
-        category = None
+    category, source, confidence = _category_from_token(payload)
     return _upsert_row(
         db,
         comparison_id=payload["comparison_id"],
@@ -465,7 +522,8 @@ def upsert_authenticated_token_verdict(
         winner_model_id=winner_model_id,
         model_ids=models,
         category=category,
-        category_source="heuristic" if category else None,
+        category_source=source,
+        category_confidence=confidence,
         client=client,
     )
 
@@ -485,9 +543,7 @@ def upsert_anonymous_verdict(
     elif len(models) < 2:
         raise VerdictRequestError(422, "Best Response needs at least two successful models")
 
-    category = payload.get("category")
-    if not isinstance(category, str) or category not in _ALLOWED_CATEGORIES:
-        category = None
+    category, source, confidence = _category_from_token(payload)
     conversation_id = payload.get("conversation_id")
     if conversation_id is not None:
         # Anonymous callers have no conversation row. Ignore any id in the token.
@@ -505,7 +561,8 @@ def upsert_anonymous_verdict(
         winner_model_id=winner_model_id,
         model_ids=models,
         category=category,
-        category_source="heuristic" if category else None,
+        category_source=source,
+        category_confidence=confidence,
         client=client,
     )
 
@@ -528,3 +585,53 @@ def get_own_verdict(
     else:
         return None
     return query.first()
+
+
+def category_payload(conversation: Conversation) -> dict[str, Any]:
+    return {
+        "conversation_id": conversation.id,
+        "category": conversation.category,
+        "category_source": conversation.category_source,
+        "category_confidence": conversation.category_confidence,
+        "classifier_version": conversation.classifier_version,
+    }
+
+
+def retag_conversation(
+    db: Session,
+    user: User,
+    *,
+    conversation_id: int,
+    category: str,
+) -> Conversation:
+    """User re-tag wins over heuristic and model labels."""
+    if category not in _ALLOWED_CATEGORIES:
+        raise VerdictRequestError(422, "Unknown category")
+    conversation = (
+        db.query(Conversation)
+        .filter(Conversation.id == conversation_id, Conversation.user_id == user.id)
+        .first()
+    )
+    if conversation is None:
+        raise VerdictRequestError(404, "Conversation not found")
+    from .verdict_classifier import CLASSIFIER_VERSION
+
+    conversation.category = category
+    conversation.category_source = "user"
+    conversation.category_confidence = 1.0
+    conversation.classifier_version = CLASSIFIER_VERSION
+    rows = (
+        db.query(ComparisonVerdict)
+        .filter(
+            ComparisonVerdict.conversation_id == conversation.id,
+            ComparisonVerdict.user_id == user.id,
+        )
+        .all()
+    )
+    for row in rows:
+        row.category = category
+        row.category_source = "user"
+        row.category_confidence = 1.0
+    db.commit()
+    db.refresh(conversation)
+    return conversation

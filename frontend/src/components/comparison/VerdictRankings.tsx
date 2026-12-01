@@ -13,7 +13,10 @@ import {
   VERDICT_POPULAR_RATING,
 } from '../../utils/verdictCopy'
 import { collectLatestPrompt } from '../../utils/verdictMetrics'
-import { popularRatingForPrompt } from '../../utils/verdictPopularRating'
+import {
+  popularRatingForCategoryId,
+  popularRatingForPrompt,
+} from '../../utils/verdictPopularRating'
 import { verdictNoRankingData, verdictPartialDataNote } from '../../utils/verdictRankingNote'
 import {
   formatVerdictAsOf,
@@ -27,6 +30,9 @@ import {
   devPreviewCommunityVotes,
   type CommunityVoteRanking,
 } from '../../utils/verdictUserVotes'
+
+import { useVerdictServerCategory } from './useVerdictServerCategory'
+import { CategoryChange } from './VerdictCategoryChange'
 
 function PopularSources({
   categoryLabel,
@@ -113,6 +119,9 @@ export interface VerdictRankingsProps {
    * A ranking that has not qualified keeps the benchmark-based label.
    */
   communityVotes?: CommunityVoteRanking | null
+  /** Signed verdict token. Its category wins over the keyword match. */
+  verdictToken?: string | null
+  verdictConversationRaw?: string | number | null
 }
 
 export default function VerdictRankings({
@@ -120,6 +129,8 @@ export default function VerdictRankings({
   allModels,
   onOpenHelpMeChoose,
   communityVotes,
+  verdictToken = null,
+  verdictConversationRaw = null,
 }: VerdictRankingsProps) {
   const prompt = useMemo(() => collectLatestPrompt(conversations), [conversations])
   const selectedModelIds = useMemo(() => {
@@ -140,10 +151,15 @@ export default function VerdictRankings({
           typeof window === 'undefined' ? '' : window.location.search,
           selectedModelIds
         )
-  const popularResolution = useMemo(
-    () => popularRatingForPrompt(prompt, allModels, selectedModelIds),
-    [prompt, allModels, selectedModelIds]
-  )
+  const serverCategory = useVerdictServerCategory(verdictToken, verdictConversationRaw)
+  const popularResolution = useMemo(() => {
+    const fromServer = popularRatingForCategoryId(
+      serverCategory.categoryId,
+      allModels,
+      selectedModelIds
+    )
+    return fromServer ?? popularRatingForPrompt(prompt, allModels, selectedModelIds)
+  }, [allModels, prompt, selectedModelIds, serverCategory.categoryId])
   const popular = popularResolution.rating
   const categoryLabel = popularResolution.category?.label ?? null
   const popularNote = popular
@@ -202,15 +218,37 @@ export default function VerdictRankings({
     }
   }, [allModels, popularResolution, selectedModelIds, voteRanking])
 
-  const chooseHref = popular
-    ? `/#help-me-choose=${encodeURIComponent(popular.categoryId)}`
+  const category = popularResolution.category
+  const chooseHref = category
+    ? `/#help-me-choose=${encodeURIComponent(category.id)}`
     : '/#help-me-choose'
 
   const handleChooseClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (!onOpenHelpMeChoose || !popular) return
+    if (!onOpenHelpMeChoose || !category) return
     event.preventDefault()
-    onOpenHelpMeChoose({ scrollToCategoryId: popular.categoryId })
+    onOpenHelpMeChoose({ scrollToCategoryId: category.id })
   }
+
+  const chooseLine = category ? (
+    <p className="verdict-choose">
+      Help Me Choose ·{' '}
+      <a href={chooseHref} onClick={handleChooseClick} data-testid="verdict-help-me-choose">
+        {category.label}
+      </a>
+      <CategoryChange
+        categoryId={category.id}
+        conversationId={serverCategory.conversationId}
+        onResolved={serverCategory.apply}
+      />
+    </p>
+  ) : (
+    <p className="verdict-popular-meta">
+      This prompt does not match a Help Me Choose category.{' '}
+      <a href="/#help-me-choose" data-testid="verdict-help-me-choose">
+        Help Me Choose
+      </a>
+    </p>
+  )
 
   return (
     <>
@@ -234,24 +272,17 @@ export default function VerdictRankings({
                 {popularNote}
               </p>
             ) : null}
-            <p className="verdict-choose">
-              Help Me Choose ·{' '}
-              <a href={chooseHref} onClick={handleChooseClick} data-testid="verdict-help-me-choose">
-                {popular.categoryLabel}
-              </a>
-            </p>
+            {chooseLine}
           </>
         ) : popularResolution.category ? (
-          <p className="verdict-popular-meta" data-testid="verdict-popular-empty">
-            {noDataLine}
-          </p>
+          <>
+            <p className="verdict-popular-meta" data-testid="verdict-popular-empty">
+              {noDataLine}
+            </p>
+            {chooseLine}
+          </>
         ) : (
-          <p className="verdict-popular-meta">
-            This prompt does not match a Help Me Choose category.{' '}
-            <a href="/#help-me-choose" data-testid="verdict-help-me-choose">
-              Help Me Choose
-            </a>
-          </p>
+          chooseLine
         )}
       </section>
 

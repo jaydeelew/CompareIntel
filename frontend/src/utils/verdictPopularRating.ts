@@ -8,7 +8,10 @@
  * pool sizes.
  */
 
-import type { HelpMeChooseCategory } from '../data/helpMeChooseRecommendations'
+import {
+  HELP_ME_CHOOSE_CATEGORIES,
+  type HelpMeChooseCategory,
+} from '../data/helpMeChooseRecommendations'
 
 import { modelDisplayLabel } from './retiredConversationModels'
 import { mapPromptToHelpMeChooseCategory } from './verdictCategory'
@@ -99,6 +102,27 @@ export function popularRatingForPrompt(
   return {
     category: match.category,
     rating: popularRatingForCategory(match.category, allModels, selectedIds),
+    selectedCount: selectedIds.length,
+    coveredCount: selectedIds.length - missingIds.length,
+    missingNames: missingIds.map(modelId => modelDisplayLabel(modelId, allModels)),
+  }
+}
+
+/** Server or user category. Null when that id is not a rating-site board. */
+export function popularRatingForCategoryId(
+  categoryId: string | null | undefined,
+  allModels: Array<{ id: string; name: string }>,
+  selectedModelIds: readonly string[]
+): PopularRatingResolution | null {
+  if (!categoryId || categoryId === 'cost-effective' || categoryId === 'fast') return null
+  const category = HELP_ME_CHOOSE_CATEGORIES.find(item => item.id === categoryId) ?? null
+  if (!category) return null
+  const selectedIds = uniqueSelectedModelIds(selectedModelIds)
+  const ranked = new Set(category.models.map(row => row.modelId))
+  const missingIds = selectedIds.filter(modelId => !ranked.has(modelId))
+  return {
+    category,
+    rating: popularRatingForCategory(category, allModels, selectedIds),
     selectedCount: selectedIds.length,
     coveredCount: selectedIds.length - missingIds.length,
     missingNames: missingIds.map(modelId => modelDisplayLabel(modelId, allModels)),

@@ -34,10 +34,10 @@ export const VerdictMethodology: React.FC = () => {
           <section className="seo-section">
             <h2>What Verdict is</h2>
             <p>
-              Verdict opens from the CompareIntel logo next to export and share, once at least two
-              models have finished successfully. It uses data this comparison already produced:
-              replies on the page, OpenRouter usage when the provider sent it, and client
-              timestamps. There is no extra model call and no paid judge.
+              Verdict opens under the results once at least two models have finished successfully
+              and you mark a Best Response. It uses data this comparison already produced: replies
+              on the page, OpenRouter usage when the provider sent it, and client timestamps. It
+              does not call another model to decide which reply is better.
             </p>
           </section>
 
@@ -58,19 +58,29 @@ export const VerdictMethodology: React.FC = () => {
           <section className="seo-section" id="popular-rating-sites">
             <h2>Popular rating sites</h2>
             <p>
-              When the prompt matches a Help Me Choose category by keyword, Verdict names the
-              highest-ranked model among the models in this comparison, using that category&apos;s
-              public rating-site list. The line includes the published source and the date the
-              catalog was fetched. Models you did not compare are left out. That snapshot is someone
-              else&apos;s public benchmark, not a CompareIntel ranking and not a count of people
-              using CompareIntel.
+              Verdict names the highest-ranked model among the models in this comparison, on the
+              Help Me Choose category chosen for the prompt. The source line names that board, what
+              it measures, and the date the figure was current. Models you did not compare are left
+              out. That snapshot is someone else&apos;s public benchmark, not a CompareIntel ranking
+              and not a count of people using CompareIntel.
             </p>
             <p>
-              If none of the compared models are on that list, Verdict says there is no ranking data
-              for these models in that category. It does not switch to an overall ranking or to a
-              model you did not compare. If only some of the compared models are on the list,
-              Verdict names the best of those and notes which models had no data. Prompts that do
-              not match a category do not invent a top model. They point at Help Me Choose instead.
+              The server chooses the category when Verdict storage is on. A local check reads the
+              prompt: code, a product comparison, current-events wording when web search can run,
+              math notation, the script of the text, an attached image, or an image-generation
+              request. It never assigns price or speed. If that check is unsure, a small model
+              labels a short excerpt after the replies finish. That call does not score the answers.
+              Change, next to the category name, lets you pick a different one. Your choice is kept
+              for that conversation.
+            </p>
+            <p>
+              If the server has not sent a category, the page falls back to a keyword match in the
+              browser. If none of the compared models are on that list, Verdict says there is no
+              ranking data for these models in that category. It does not switch to an overall
+              ranking or to a model you did not compare. If only some of the compared models are on
+              the list, Verdict names the best of those and notes which models had no data. Prompts
+              that still do not match do not invent a top model. They point at Help Me Choose
+              instead.
             </p>
           </section>
 
@@ -125,8 +135,8 @@ export const VerdictMethodology: React.FC = () => {
             <ul className="seo-list">
               <li>which successful reply you marked as the best response for this turn</li>
               <li>
-                the highest-ranked Help Me Choose model among the models in this comparison, with
-                its source and as-of date
+                the highest-ranked model among the models in this comparison, on the category chosen
+                for this prompt, with its source and as-of date
               </li>
               <li>
                 when a category&apos;s Best Response votes have qualified, the top-voted model among
