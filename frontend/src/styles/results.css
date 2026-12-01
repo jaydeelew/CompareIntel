@@ -4811,9 +4811,20 @@ button.nav-button-primary {
 }
 
 .verdict-popular-model {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.55rem;
+  row-gap: 0.1rem;
   margin: 0 0 0.2rem;
   font-weight: 600;
   color: var(--text-primary);
+}
+
+.verdict-winner-category {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 
 .verdict-popular-meta,

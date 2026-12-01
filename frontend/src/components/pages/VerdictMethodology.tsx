@@ -58,14 +58,32 @@ export const VerdictMethodology: React.FC = () => {
           <section className="seo-section" id="popular-rating-sites">
             <h2>Popular rating sites</h2>
             <p>
-              When the prompt matches a Help Me Choose category by keyword, Verdict shows that
-              category&apos;s top model from the static catalog, plus the published source and the
-              date the catalog was fetched. That snapshot is someone else&apos;s public benchmark,
-              not a CompareIntel ranking and not a count of people using CompareIntel.
+              When the prompt matches a Help Me Choose category by keyword, Verdict names the
+              highest-ranked model among the models in this comparison, using that category&apos;s
+              public rating-site list. The line includes the published source and the date the
+              catalog was fetched. Models you did not compare are left out. That snapshot is someone
+              else&apos;s public benchmark, not a CompareIntel ranking and not a count of people
+              using CompareIntel.
             </p>
             <p>
-              Prompts that do not match a category do not invent a top model. They point at Help Me
-              Choose instead.
+              If none of the compared models are on that list, Verdict says there is no ranking data
+              for these models in that category. It does not switch to an overall ranking or to a
+              model you did not compare. If only some of the compared models are on the list,
+              Verdict names the best of those and notes which models had no data. Prompts that do
+              not match a category do not invent a top model. They point at Help Me Choose instead.
+            </p>
+          </section>
+
+          <section className="seo-section" id="compareintel-users">
+            <h2>CompareIntel users</h2>
+            <p>
+              When a category&apos;s Best Response votes have qualified, Verdict names the top-voted
+              model among the models in this comparison. Votes for models outside this comparison
+              are left out. A tie picks one model in a stable order. If only some of the compared
+              models have vote data, Verdict names the best of those and notes which models had no
+              data. Until that category qualifies, the section stays labeled benchmark-based and
+              uses the same category&apos;s public rating list. If that list also has no data for
+              the compared models, Verdict shows the same short no-data line.
             </p>
           </section>
 
@@ -107,8 +125,12 @@ export const VerdictMethodology: React.FC = () => {
             <ul className="seo-list">
               <li>which successful reply you marked as the best response for this turn</li>
               <li>
-                the top Help Me Choose model for a keyword-matched category, with its source and
-                as-of date
+                the highest-ranked Help Me Choose model among the models in this comparison, with
+                its source and as-of date
+              </li>
+              <li>
+                when a category&apos;s Best Response votes have qualified, the top-voted model among
+                the models in this comparison
               </li>
               <li>this-run cost as OpenRouter reported it</li>
               <li>this-run response time through CompareIntel and OpenRouter</li>

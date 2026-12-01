@@ -22,7 +22,7 @@ function renderPanel(ui: ReactElement) {
 }
 
 describe('VerdictPanel', () => {
-  it('shows your pick, the top rating-site model, and cheapest/fastest pills', async () => {
+  it('shows your pick, the best ranked selected model, and cheapest/fastest pills', async () => {
     const user = userEvent.setup()
     const gpt = createModelId('openai/gpt-5')
     const cheap = createModelId('openai/gpt-4o-mini')
@@ -90,11 +90,24 @@ describe('VerdictPanel', () => {
     expect(screen.queryByTestId('verdict-pick-favorite')).not.toBeInTheDocument()
 
     expect(screen.getByRole('heading', { name: 'Popular rating sites' })).toBeInTheDocument()
-    expect(screen.getByTestId('verdict-popular-model')).toHaveTextContent('Claude Fable 5.2')
+    expect(screen.getAllByTestId('verdict-popular-model')).toHaveLength(1)
+    expect(screen.getByTestId('verdict-popular-model')).toHaveTextContent('GPT-5')
+    expect(screen.getByTestId('verdict-popular-category')).toHaveTextContent('Best for coding')
+    expect(screen.queryByText('Claude Fable 5.2')).not.toBeInTheDocument()
     expect(screen.getByTestId('verdict-popular-source')).toHaveTextContent(/Code Arena/i)
     expect(screen.getByTestId('verdict-popular-source')).not.toHaveTextContent(/votes/i)
     expect(screen.getByTestId('verdict-popular-asof')).toHaveTextContent('As of 2026-11-27')
+    expect(screen.getByTestId('verdict-popular-partial')).toHaveTextContent(
+      'Based on 1 of 2 selected models (no data for GPT-4o mini)'
+    )
     expect(screen.queryByText(/not enough votes/i)).not.toBeInTheDocument()
+    expect(screen.getByTestId('verdict-community-fallback')).toHaveTextContent('benchmark-based')
+    expect(screen.getByTestId('verdict-community-model')).toHaveTextContent('GPT-5')
+    expect(screen.getByTestId('verdict-community-category')).toHaveTextContent('Best for coding')
+    expect(screen.getByTestId('verdict-community-partial')).toHaveTextContent(
+      'Based on 1 of 2 selected models (no data for GPT-4o mini)'
+    )
+    expect(screen.queryByTestId('verdict-community-source')).not.toBeInTheDocument()
 
     expect(screen.getByText('this run, via OpenRouter')).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: /response time/i })).toBeInTheDocument()
@@ -143,10 +156,15 @@ describe('VerdictPanel', () => {
           }),
         ]}
         allModels={[{ id: modelId, name: 'GPT-4o mini' }]}
+        communityVotes={{
+          qualified: true,
+          rows: [{ modelId, votes: 800, opponents: 8 }],
+        }}
       />
     )
 
     expect(screen.queryByTestId('verdict-current-pick')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('verdict-community-votes')).not.toBeInTheDocument()
     await user.click(screen.getByTestId('verdict-pick-favorite'))
     expect(onPickFavorite).toHaveBeenCalledTimes(1)
     expect(screen.getByTestId('verdict-popular-rating')).toHaveTextContent(
@@ -219,5 +237,295 @@ describe('VerdictPanel', () => {
     expect(screen.getByTestId('verdict-toggle')).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('heading', { name: 'Your verdict' })).toBeVisible()
     expect(screen.getByTestId('verdict-current-pick')).toBeVisible()
+  })
+
+  it('says when none of the compared models are on the rating list', () => {
+    const missing = createModelId('example/not-on-a-board')
+
+    renderPanel(
+      <VerdictPanel
+        expanded
+        onToggle={vi.fn()}
+        favoriteModelName="Missing"
+        onPickFavorite={vi.fn()}
+        conversations={[
+          createMockModelConversation({
+            modelId: missing,
+            messages: [
+              createMockConversationMessage({
+                type: 'user',
+                content: 'Write a Python function to parse JSON',
+              }),
+              createMockConversationMessage({ type: 'assistant', content: 'def parse(): pass' }),
+            ],
+          }),
+        ]}
+        allModels={[{ id: missing, name: 'Missing' }]}
+      />
+    )
+
+    expect(screen.getByTestId('verdict-popular-empty')).toHaveTextContent(
+      'No ranking data for these models in Best for coding yet.'
+    )
+    expect(screen.queryByTestId('verdict-popular-model')).not.toBeInTheDocument()
+    expect(screen.queryByText('Claude Fable 5.2')).not.toBeInTheDocument()
+    expect(screen.queryByText(/general/i)).not.toBeInTheDocument()
+    expect(screen.getByTestId('verdict-community-fallback')).toHaveTextContent('benchmark-based')
+    expect(screen.getByTestId('verdict-community-empty')).toHaveTextContent(
+      'No ranking data for these models in Best for coding yet.'
+    )
+    expect(screen.queryByTestId('verdict-community-model')).not.toBeInTheDocument()
+  })
+
+  it('shows one community winner among the selected models when votes have qualified', () => {
+    const gpt = createModelId('openai/gpt-5')
+    const grok = createModelId('x-ai/grok-4.7')
+
+    renderPanel(
+      <VerdictPanel
+        expanded
+        onToggle={vi.fn()}
+        favoriteModelName="GPT-5"
+        onPickFavorite={vi.fn()}
+        conversations={[
+          createMockModelConversation({
+            modelId: grok,
+            messages: [
+              createMockConversationMessage({
+                type: 'user',
+                content: 'Write a Python function to parse JSON',
+              }),
+              createMockConversationMessage({ type: 'assistant', content: 'ok' }),
+            ],
+          }),
+          createMockModelConversation({
+            modelId: gpt,
+            messages: [
+              createMockConversationMessage({
+                type: 'user',
+                content: 'Write a Python function to parse JSON',
+              }),
+              createMockConversationMessage({ type: 'assistant', content: 'ok' }),
+            ],
+          }),
+        ]}
+        allModels={[
+          { id: gpt, name: 'GPT-5' },
+          { id: grok, name: 'Grok 4.7' },
+        ]}
+        communityVotes={{
+          qualified: true,
+          rows: [
+            { modelId: 'anthropic/claude-fable-5.2', votes: 9000, opponents: 30 },
+            { modelId: gpt, votes: 250, opponents: 6 },
+            { modelId: grok, votes: 250, opponents: 8 },
+          ],
+        }}
+      />
+    )
+
+    expect(screen.getAllByTestId('verdict-popular-model')).toHaveLength(1)
+    expect(screen.getByTestId('verdict-popular-model')).toHaveTextContent('Grok 4.7')
+    expect(screen.getByTestId('verdict-popular-category')).toHaveTextContent('Best for coding')
+    expect(screen.getAllByTestId('verdict-community-model')).toHaveLength(1)
+    expect(screen.getByTestId('verdict-community-model')).toHaveTextContent('GPT-5')
+    expect(screen.getByTestId('verdict-community-category')).toHaveTextContent('Best for coding')
+    expect(screen.getByTestId('verdict-community-source')).toHaveTextContent('CompareIntel users')
+    expect(screen.queryByText('Claude Fable 5.2')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('verdict-popular-partial')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('verdict-community-partial')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('verdict-community-fallback')).not.toBeInTheDocument()
+  })
+
+  it('names the best model that has data and lists the models that do not', () => {
+    const gpt = createModelId('openai/gpt-5')
+    const grok = createModelId('x-ai/grok-4.7')
+    const mini = createModelId('openai/gpt-4o-mini')
+
+    renderPanel(
+      <VerdictPanel
+        expanded
+        onToggle={vi.fn()}
+        favoriteModelName="Grok 4.7"
+        onPickFavorite={vi.fn()}
+        conversations={[grok, gpt, mini].map(modelId =>
+          createMockModelConversation({
+            modelId,
+            messages: [
+              createMockConversationMessage({
+                type: 'user',
+                content: 'Write a Python function to parse JSON',
+              }),
+              createMockConversationMessage({ type: 'assistant', content: 'ok' }),
+            ],
+          })
+        )}
+        allModels={[
+          { id: gpt, name: 'GPT-5' },
+          { id: grok, name: 'Grok 4.7' },
+          { id: mini, name: 'GPT-4o mini' },
+        ]}
+      />
+    )
+
+    expect(screen.getByTestId('verdict-popular-model')).toHaveTextContent('Grok 4.7')
+    expect(screen.getByTestId('verdict-popular-model')).not.toHaveTextContent('GPT-4o mini')
+    expect(screen.getByTestId('verdict-popular-category')).toHaveTextContent('Best for coding')
+    expect(screen.getByTestId('verdict-popular-partial')).toHaveTextContent(
+      'Based on 2 of 3 selected models (no data for GPT-4o mini)'
+    )
+    expect(screen.getByTestId('verdict-community-fallback')).toHaveTextContent('benchmark-based')
+    expect(screen.getByTestId('verdict-community-model')).toHaveTextContent('Grok 4.7')
+    expect(screen.getByTestId('verdict-community-partial')).toHaveTextContent(
+      'Based on 2 of 3 selected models (no data for GPT-4o mini)'
+    )
+    expect(screen.queryByText('Claude Fable 5.2')).not.toBeInTheDocument()
+  })
+
+  it('lists every selected model that is missing vote data', () => {
+    const gpt = createModelId('openai/gpt-5')
+    const grok = createModelId('x-ai/grok-4.7')
+    const claude = createModelId('anthropic/claude-fable-5.2')
+
+    renderPanel(
+      <VerdictPanel
+        expanded
+        onToggle={vi.fn()}
+        favoriteModelName="GPT-5"
+        onPickFavorite={vi.fn()}
+        conversations={[claude, grok, gpt].map(modelId =>
+          createMockModelConversation({
+            modelId,
+            messages: [
+              createMockConversationMessage({
+                type: 'user',
+                content: 'Write a Python function to parse JSON',
+              }),
+              createMockConversationMessage({ type: 'assistant', content: 'ok' }),
+            ],
+          })
+        )}
+        allModels={[
+          { id: gpt, name: 'GPT-5' },
+          { id: grok, name: 'Grok 4.7' },
+          { id: claude, name: 'Claude Fable 5.2' },
+        ]}
+        communityVotes={{
+          qualified: true,
+          rows: [
+            { modelId: gpt, votes: 400, opponents: 6 },
+            { modelId: grok, votes: 300, opponents: 6 },
+          ],
+        }}
+      />
+    )
+
+    expect(screen.getByTestId('verdict-popular-model')).toHaveTextContent('Claude Fable 5.2')
+    expect(screen.queryByTestId('verdict-popular-partial')).not.toBeInTheDocument()
+    expect(screen.getByTestId('verdict-community-model')).toHaveTextContent('GPT-5')
+    expect(screen.getByTestId('verdict-community-model')).not.toHaveTextContent('Claude Fable 5.2')
+    expect(screen.getByTestId('verdict-community-source')).toHaveTextContent('CompareIntel users')
+    expect(screen.getByTestId('verdict-community-partial')).toHaveTextContent(
+      'Based on 2 of 3 selected models (no data for Claude Fable 5.2)'
+    )
+    expect(screen.queryByTestId('verdict-community-fallback')).not.toBeInTheDocument()
+  })
+
+  it('labels the legal-board winner and does not use the general ranking', () => {
+    const gpt = createModelId('openai/gpt-5')
+    const grok = createModelId('x-ai/grok-4.7')
+
+    renderPanel(
+      <VerdictPanel
+        expanded
+        onToggle={vi.fn()}
+        favoriteModelName="GPT-5"
+        onPickFavorite={vi.fn()}
+        conversations={[
+          createMockModelConversation({
+            modelId: grok,
+            messages: [
+              createMockConversationMessage({
+                type: 'user',
+                content: 'Review this contract clause for a lawsuit',
+              }),
+              createMockConversationMessage({
+                type: 'assistant',
+                content: 'The clause is narrow.',
+              }),
+            ],
+          }),
+          createMockModelConversation({
+            modelId: gpt,
+            messages: [
+              createMockConversationMessage({
+                type: 'user',
+                content: 'Review this contract clause for a lawsuit',
+              }),
+              createMockConversationMessage({
+                type: 'assistant',
+                content: 'The clause is narrow.',
+              }),
+            ],
+          }),
+        ]}
+        allModels={[
+          { id: gpt, name: 'GPT-5' },
+          { id: grok, name: 'Grok 4.7' },
+        ]}
+      />
+    )
+
+    expect(screen.getByTestId('verdict-popular-model')).toHaveTextContent('GPT-5')
+    expect(screen.getByTestId('verdict-popular-category')).toHaveTextContent('Best for legal')
+    expect(screen.getByTestId('verdict-popular-model')).not.toHaveTextContent('Grok 4.7')
+    expect(screen.queryByTestId('verdict-popular-category')).not.toHaveTextContent('General')
+  })
+
+  it('labels the community section benchmark-based when votes have not qualified', () => {
+    const gpt = createModelId('openai/gpt-5')
+    const grok = createModelId('x-ai/grok-4.7')
+
+    renderPanel(
+      <VerdictPanel
+        expanded
+        onToggle={vi.fn()}
+        favoriteModelName="Grok 4.7"
+        onPickFavorite={vi.fn()}
+        conversations={[grok, gpt].map(modelId =>
+          createMockModelConversation({
+            modelId,
+            messages: [
+              createMockConversationMessage({
+                type: 'user',
+                content: 'Write a Python function to parse JSON',
+              }),
+              createMockConversationMessage({ type: 'assistant', content: 'ok' }),
+            ],
+          })
+        )}
+        allModels={[
+          { id: gpt, name: 'GPT-5' },
+          { id: grok, name: 'Grok 4.7' },
+        ]}
+        communityVotes={{
+          qualified: false,
+          rows: [
+            { modelId: gpt, votes: 5000, opponents: 20 },
+            { modelId: grok, votes: 100, opponents: 4 },
+          ],
+        }}
+      />
+    )
+
+    expect(screen.getByTestId('verdict-popular-model')).toHaveTextContent('Grok 4.7')
+    expect(screen.getByTestId('verdict-popular-category')).toHaveTextContent('Best for coding')
+    expect(screen.getByTestId('verdict-community-model')).toHaveTextContent('Grok 4.7')
+    expect(screen.getByTestId('verdict-community-model')).not.toHaveTextContent('GPT-5')
+    expect(screen.getByTestId('verdict-community-category')).toHaveTextContent('Best for coding')
+    expect(screen.getByTestId('verdict-community-fallback')).toHaveTextContent('benchmark-based')
+    expect(screen.queryByTestId('verdict-community-source')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('verdict-community-partial')).not.toBeInTheDocument()
+    expect(screen.queryByText('Claude Fable 5.2')).not.toBeInTheDocument()
   })
 })
