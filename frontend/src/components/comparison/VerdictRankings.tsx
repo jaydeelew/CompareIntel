@@ -18,6 +18,7 @@ import { verdictNoRankingData, verdictPartialDataNote } from '../../utils/verdic
 import {
   formatVerdictAsOf,
   verdictSourceLead,
+  verdictSourceLinkLabel,
   type VerdictSourceLine,
 } from '../../utils/verdictSourceLines'
 import {
@@ -66,8 +67,10 @@ function PopularSources({
       >
         {sources.map(source => {
           const asOf = formatVerdictAsOf(source.asOf)
+          const linkLabel = verdictSourceLinkLabel(source.name, source.href)
           return (
             <li key={`${source.name}-${source.asOf ?? ''}`} className="verdict-source">
+              <span className="verdict-source-label">Source</span>
               {source.href ? (
                 <a
                   className="verdict-source-link"
@@ -75,17 +78,22 @@ function PopularSources({
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  {source.name}
+                  {linkLabel}
                   <span className="sr-only"> (opens in a new tab)</span>
                 </a>
               ) : (
                 <span className="verdict-source-name">{source.name}</span>
               )}
+              <span className="verdict-source-label">Measures</span>
               <span className="verdict-source-measures">{source.measures}</span>
               {asOf ? (
-                <span className="verdict-source-date" data-testid="verdict-popular-asof">
-                  As of {asOf}
-                </span>
+                <>
+                  <span className="verdict-source-label">As of</span>
+                  <span className="verdict-source-date" data-testid="verdict-popular-asof">
+                    <span className="verdict-source-date-prefix">As of </span>
+                    {asOf}
+                  </span>
+                </>
               ) : null}
             </li>
           )

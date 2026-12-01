@@ -105,7 +105,7 @@ describe('VerdictPanel', () => {
     expect(sources).not.toHaveTextContent(/votes/i)
     expect(sources).not.toHaveTextContent(/percentile/i)
     expect(screen.getByTestId('verdict-popular-asof')).toHaveTextContent('As of November 23, 2026')
-    const sourceLink = screen.getByRole('link', { name: /LM Arena Code Arena/i })
+    const sourceLink = screen.getByRole('link', { name: /LM Arena Code Arena on arena.ai/i })
     expect(sourceLink).toHaveAttribute('href', 'https://arena.ai')
     expect(sourceLink).toHaveAttribute('target', '_blank')
     expect(sourceLink.getAttribute('rel')).toContain('noopener')
@@ -541,7 +541,7 @@ describe('VerdictPanel', () => {
       'Best for long context'
     )
     expect(screen.getByTestId('verdict-popular-source')).toHaveTextContent(
-      'LM Arena longer queries'
+      'LM Arena longer queries on arena.ai'
     )
     expect(screen.getByTestId('verdict-popular-source')).not.toHaveTextContent(
       'How people prefer general text answers'
@@ -583,7 +583,9 @@ describe('VerdictPanel', () => {
     expect(screen.getByTestId('verdict-popular-source-note')).toHaveTextContent(
       'Product Comparison has no dedicated public leaderboard and uses the same LMArena hard-prompts board as Best for reasoning.'
     )
-    expect(screen.getByTestId('verdict-popular-source')).toHaveTextContent('LM Arena hard prompts')
+    expect(screen.getByTestId('verdict-popular-source')).toHaveTextContent(
+      'LM Arena hard prompts on arena.ai'
+    )
   })
 
   it('labels the community section benchmark-based when votes have not qualified', async () => {

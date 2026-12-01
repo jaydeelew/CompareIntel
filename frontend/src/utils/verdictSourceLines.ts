@@ -148,6 +148,17 @@ export function verdictSourceLead(categoryLabel: string): string {
   return `Highest on the ${categoryLabel} board among the models you compared. This ranking comes from public rating sites.`
 }
 
+/** Visible link text. Names the board and the site it opens. */
+export function verdictSourceLinkLabel(name: string, href: string | null): string {
+  if (!href) return name
+  try {
+    const host = new URL(href).hostname.replace(/^www\./, '')
+    return host ? `${name} on ${host}` : name
+  } catch {
+    return name
+  }
+}
+
 /**
  * One line per board that actually ranked this winner. Vote totals and raw
  * percentiles stay out of the label.

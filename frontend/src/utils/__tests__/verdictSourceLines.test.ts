@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatVerdictAsOf, verdictSourceLead, verdictSourceLines } from '../verdictSourceLines'
+import {
+  formatVerdictAsOf,
+  verdictSourceLead,
+  verdictSourceLines,
+  verdictSourceLinkLabel,
+} from '../verdictSourceLines'
 
 describe('verdictSourceLines', () => {
   it('turns a Code Arena citation into a readable source with the board date', () => {
@@ -84,5 +89,17 @@ describe('verdictSourceLead', () => {
     expect(verdictSourceLead('Best for coding')).toBe(
       'Highest on the Best for coding board among the models you compared. This ranking comes from public rating sites.'
     )
+  })
+})
+
+describe('verdictSourceLinkLabel', () => {
+  it('names the board and the site the link opens', () => {
+    expect(verdictSourceLinkLabel('LM Arena longer queries', 'https://arena.ai')).toBe(
+      'LM Arena longer queries on arena.ai'
+    )
+    expect(verdictSourceLinkLabel('VALS LegalBench', 'https://www.vals.ai')).toBe(
+      'VALS LegalBench on vals.ai'
+    )
+    expect(verdictSourceLinkLabel('SWE-Bench Pro', null)).toBe('SWE-Bench Pro')
   })
 })
