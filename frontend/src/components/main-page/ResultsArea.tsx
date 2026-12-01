@@ -23,7 +23,6 @@ import {
   verdictControlsVisible,
   verdictTurnKey,
 } from '../../utils/verdictSession'
-import { devPreviewCommunityVotes } from '../../utils/verdictUserVotes'
 import { ResultsDisplay, ResultsSectionHeader, VerdictPanel } from '../comparison'
 import { ErrorBoundary } from '../shared'
 
@@ -211,14 +210,6 @@ export function ResultsArea({
     [showVerdictControls, successIds]
   )
   const showVerdictPanel = showVerdictControls && favoriteModelId != null
-  const communityVotes = useMemo(
-    () =>
-      devPreviewCommunityVotes(
-        typeof window === 'undefined' ? '' : window.location.search,
-        conversations.map(conversation => conversation.modelId)
-      ),
-    [conversations]
-  )
 
   return (
     <ErrorBoundary>
@@ -285,7 +276,6 @@ export function ResultsArea({
             favoriteModelName={favoriteModelName}
             onPickFavorite={scrollToResultCards}
             onOpenHelpMeChoose={onOpenHelpMeChoose}
-            communityVotes={communityVotes}
           />
         ) : null}
       </>

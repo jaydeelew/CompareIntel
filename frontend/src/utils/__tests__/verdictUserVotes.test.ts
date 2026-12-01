@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { HelpMeChooseCategory } from '../../data/helpMeChooseRecommendations'
-import { verdictPartialDataNote } from '../verdictCopy'
+import { verdictPartialDataNote } from '../verdictRankingNote'
 import {
   COMMUNITY_VOTE_MIN_OPPONENTS,
   COMMUNITY_VOTE_MIN_VOTES,

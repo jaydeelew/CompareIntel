@@ -89,6 +89,7 @@ describe('VerdictPanel', () => {
     expect(screen.getByTestId('verdict-current-pick')).toHaveTextContent('GPT-4o mini')
     expect(screen.queryByTestId('verdict-pick-favorite')).not.toBeInTheDocument()
 
+    expect(await screen.findByTestId('verdict-popular-model')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Popular rating sites' })).toBeInTheDocument()
     expect(screen.getAllByTestId('verdict-popular-model')).toHaveLength(1)
     expect(screen.getByTestId('verdict-popular-model')).toHaveTextContent('GPT-5')
@@ -164,6 +165,7 @@ describe('VerdictPanel', () => {
     )
 
     expect(screen.queryByTestId('verdict-current-pick')).not.toBeInTheDocument()
+    expect(await screen.findByText(/does not match a Help Me Choose category/i)).toBeInTheDocument()
     expect(screen.queryByTestId('verdict-community-votes')).not.toBeInTheDocument()
     await user.click(screen.getByTestId('verdict-pick-favorite'))
     expect(onPickFavorite).toHaveBeenCalledTimes(1)
@@ -237,9 +239,10 @@ describe('VerdictPanel', () => {
     expect(screen.getByTestId('verdict-toggle')).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('heading', { name: 'Your verdict' })).toBeVisible()
     expect(screen.getByTestId('verdict-current-pick')).toBeVisible()
+    expect(await screen.findByText(/does not match a Help Me Choose category/i)).toBeInTheDocument()
   })
 
-  it('says when none of the compared models are on the rating list', () => {
+  it('says when none of the compared models are on the rating list', async () => {
     const missing = createModelId('example/not-on-a-board')
 
     renderPanel(
@@ -264,7 +267,7 @@ describe('VerdictPanel', () => {
       />
     )
 
-    expect(screen.getByTestId('verdict-popular-empty')).toHaveTextContent(
+    expect(await screen.findByTestId('verdict-popular-empty')).toHaveTextContent(
       'No ranking data for these models in Best for coding yet.'
     )
     expect(screen.queryByTestId('verdict-popular-model')).not.toBeInTheDocument()
@@ -277,7 +280,7 @@ describe('VerdictPanel', () => {
     expect(screen.queryByTestId('verdict-community-model')).not.toBeInTheDocument()
   })
 
-  it('shows one community winner among the selected models when votes have qualified', () => {
+  it('shows one community winner among the selected models when votes have qualified', async () => {
     const gpt = createModelId('openai/gpt-5')
     const grok = createModelId('x-ai/grok-4.7')
 
@@ -324,8 +327,8 @@ describe('VerdictPanel', () => {
       />
     )
 
+    expect(await screen.findByTestId('verdict-popular-model')).toHaveTextContent('Grok 4.7')
     expect(screen.getAllByTestId('verdict-popular-model')).toHaveLength(1)
-    expect(screen.getByTestId('verdict-popular-model')).toHaveTextContent('Grok 4.7')
     expect(screen.getByTestId('verdict-popular-category')).toHaveTextContent('Best for coding')
     expect(screen.getAllByTestId('verdict-community-model')).toHaveLength(1)
     expect(screen.getByTestId('verdict-community-model')).toHaveTextContent('GPT-5')
@@ -337,7 +340,7 @@ describe('VerdictPanel', () => {
     expect(screen.queryByTestId('verdict-community-fallback')).not.toBeInTheDocument()
   })
 
-  it('names the best model that has data and lists the models that do not', () => {
+  it('names the best model that has data and lists the models that do not', async () => {
     const gpt = createModelId('openai/gpt-5')
     const grok = createModelId('x-ai/grok-4.7')
     const mini = createModelId('openai/gpt-4o-mini')
@@ -368,7 +371,7 @@ describe('VerdictPanel', () => {
       />
     )
 
-    expect(screen.getByTestId('verdict-popular-model')).toHaveTextContent('Grok 4.7')
+    expect(await screen.findByTestId('verdict-popular-model')).toHaveTextContent('Grok 4.7')
     expect(screen.getByTestId('verdict-popular-model')).not.toHaveTextContent('GPT-4o mini')
     expect(screen.getByTestId('verdict-popular-category')).toHaveTextContent('Best for coding')
     expect(screen.getByTestId('verdict-popular-partial')).toHaveTextContent(
@@ -382,7 +385,7 @@ describe('VerdictPanel', () => {
     expect(screen.queryByText('Claude Fable 5.2')).not.toBeInTheDocument()
   })
 
-  it('lists every selected model that is missing vote data', () => {
+  it('lists every selected model that is missing vote data', async () => {
     const gpt = createModelId('openai/gpt-5')
     const grok = createModelId('x-ai/grok-4.7')
     const claude = createModelId('anthropic/claude-fable-5.2')
@@ -420,7 +423,7 @@ describe('VerdictPanel', () => {
       />
     )
 
-    expect(screen.getByTestId('verdict-popular-model')).toHaveTextContent('Claude Fable 5.2')
+    expect(await screen.findByTestId('verdict-popular-model')).toHaveTextContent('Claude Fable 5.2')
     expect(screen.queryByTestId('verdict-popular-partial')).not.toBeInTheDocument()
     expect(screen.getByTestId('verdict-community-model')).toHaveTextContent('GPT-5')
     expect(screen.getByTestId('verdict-community-model')).not.toHaveTextContent('Claude Fable 5.2')
@@ -431,7 +434,7 @@ describe('VerdictPanel', () => {
     expect(screen.queryByTestId('verdict-community-fallback')).not.toBeInTheDocument()
   })
 
-  it('labels the legal-board winner and does not use the general ranking', () => {
+  it('labels the legal-board winner and does not use the general ranking', async () => {
     const gpt = createModelId('openai/gpt-5')
     const grok = createModelId('x-ai/grok-4.7')
 
@@ -476,13 +479,13 @@ describe('VerdictPanel', () => {
       />
     )
 
-    expect(screen.getByTestId('verdict-popular-model')).toHaveTextContent('GPT-5')
+    expect(await screen.findByTestId('verdict-popular-model')).toHaveTextContent('GPT-5')
     expect(screen.getByTestId('verdict-popular-category')).toHaveTextContent('Best for legal')
     expect(screen.getByTestId('verdict-popular-model')).not.toHaveTextContent('Grok 4.7')
     expect(screen.queryByTestId('verdict-popular-category')).not.toHaveTextContent('General')
   })
 
-  it('labels the community section benchmark-based when votes have not qualified', () => {
+  it('labels the community section benchmark-based when votes have not qualified', async () => {
     const gpt = createModelId('openai/gpt-5')
     const grok = createModelId('x-ai/grok-4.7')
 
@@ -518,7 +521,7 @@ describe('VerdictPanel', () => {
       />
     )
 
-    expect(screen.getByTestId('verdict-popular-model')).toHaveTextContent('Grok 4.7')
+    expect(await screen.findByTestId('verdict-popular-model')).toHaveTextContent('Grok 4.7')
     expect(screen.getByTestId('verdict-popular-category')).toHaveTextContent('Best for coding')
     expect(screen.getByTestId('verdict-community-model')).toHaveTextContent('Grok 4.7')
     expect(screen.getByTestId('verdict-community-model')).not.toHaveTextContent('GPT-5')

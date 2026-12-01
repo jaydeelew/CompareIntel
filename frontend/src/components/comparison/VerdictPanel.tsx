@@ -1,13 +1,10 @@
-import { useMemo, type MouseEvent } from 'react'
+import { lazy, Suspense, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 
 import type { PerModelUsage } from '../../types/comparison'
 import type { ModelConversation } from '../../types/conversation'
-import { BENCHMARK_BASED_LABEL } from '../../utils/verdictBenchmarkFallback'
 import {
   VERDICT_CHEAPEST_PILL,
-  VERDICT_COMMUNITY_SOURCE,
-  VERDICT_COMMUNITY_VOTES,
   VERDICT_COST_HEADER,
   VERDICT_COST_MISSING,
   VERDICT_COST_TOOLTIP,
@@ -20,8 +17,6 @@ import {
   VERDICT_PICK_FAVORITE,
   VERDICT_POPULAR_RATING,
   VERDICT_YOUR_VERDICT,
-  verdictNoRankingData,
-  verdictPartialDataNote,
 } from '../../utils/verdictCopy'
 import {
   formatListPricePerMillion,
@@ -29,18 +24,14 @@ import {
   lookupListPricePerMillion,
 } from '../../utils/verdictListPrice'
 import {
-  collectLatestPrompt,
   collectVerdictModelRows,
   formatVerdictCost,
   formatVerdictLatency,
   highlightExtremes,
 } from '../../utils/verdictMetrics'
-import { popularRatingForPrompt } from '../../utils/verdictPopularRating'
-import {
-  communityVoteCoverage,
-  communityWinnerFromCategory,
-  type CommunityVoteRanking,
-} from '../../utils/verdictUserVotes'
+import type { CommunityVoteRanking } from '../../utils/verdictUserVotes'
+
+const VerdictRankings = lazy(() => import('./VerdictRankings'))
 
 export interface VerdictPanelProps {
   /** Body is hidden until the header disclosure is expanded. */
@@ -55,8 +46,7 @@ export interface VerdictPanelProps {
   onOpenHelpMeChoose?: (options?: { scrollToCategoryId?: string }) => void
   /**
    * Qualified CompareIntel vote rows for this category. Omit to use a
-   * user_votes catalog when one is published. A non-qualified ranking keeps
-   * the public rating-site section and hides CompareIntel users.
+   * published user_votes catalog, or the dev preview when that flag is set.
    */
   communityVotes?: CommunityVoteRanking | null
 }
@@ -84,89 +74,6 @@ export function VerdictPanel({
     [conversations, allModels, modelErrorStates, perModelUsage]
   )
   const { cheapestIds, fastestIds } = useMemo(() => highlightExtremes(rows), [rows])
-  const prompt = useMemo(() => collectLatestPrompt(conversations), [conversations])
-  const selectedModelIds = useMemo(() => {
-    const ids: string[] = []
-    const seen = new Set<string>()
-    for (const conversation of conversations) {
-      const modelId = conversation?.modelId
-      if (!modelId || seen.has(modelId)) continue
-      seen.add(modelId)
-      ids.push(modelId)
-    }
-    return ids
-  }, [conversations])
-  const popularResolution = useMemo(
-    () => popularRatingForPrompt(prompt, allModels, selectedModelIds),
-    [prompt, allModels, selectedModelIds]
-  )
-  const popular = popularResolution.rating
-  const categoryLabel = popularResolution.category?.label ?? null
-  const popularNote = popular
-    ? verdictPartialDataNote(
-        popularResolution.coveredCount,
-        popularResolution.selectedCount,
-        popularResolution.missingNames
-      )
-    : null
-  const noDataLine = categoryLabel ? verdictNoRankingData(categoryLabel) : null
-  const community = useMemo(() => {
-    // Vote rows belong to this prompt's category. With no category there is
-    // no overall board to substitute.
-    const category = popularResolution.category
-    if (!category) return null
-    const benchmarkNote = popularResolution.rating
-      ? verdictPartialDataNote(
-          popularResolution.coveredCount,
-          popularResolution.selectedCount,
-          popularResolution.missingNames
-        )
-      : null
-
-    if (communityVotes) {
-      const coverage = communityVoteCoverage(communityVotes, selectedModelIds, allModels)
-      if (coverage.winner) {
-        return {
-          mode: 'votes' as const,
-          modelName: coverage.winner.modelName,
-          note: verdictPartialDataNote(
-            coverage.coveredCount,
-            coverage.selectedCount,
-            coverage.missingNames
-          ),
-        }
-      }
-    } else if (category.source_type === 'user_votes') {
-      const catalogWinner = communityWinnerFromCategory(category, selectedModelIds, allModels)
-      if (catalogWinner) {
-        return {
-          mode: 'votes' as const,
-          modelName: catalogWinner.modelName,
-          note: benchmarkNote,
-        }
-      }
-      return { mode: 'votes' as const, modelName: null, note: null }
-    }
-
-    if (category.source_type !== 'rating_site') {
-      return { mode: 'votes' as const, modelName: null, note: null }
-    }
-    return {
-      mode: 'benchmark' as const,
-      modelName: popularResolution.rating?.modelName ?? null,
-      note: benchmarkNote,
-    }
-  }, [allModels, communityVotes, popularResolution, selectedModelIds])
-
-  const chooseHref = popular
-    ? `/#help-me-choose=${encodeURIComponent(popular.categoryId)}`
-    : '/#help-me-choose'
-
-  const handleChooseClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (!onOpenHelpMeChoose || !popular) return
-    event.preventDefault()
-    onOpenHelpMeChoose({ scrollToCategoryId: popular.categoryId })
-  }
 
   const className = ['verdict-panel', expanded ? 'verdict-panel--expanded' : '']
     .filter(Boolean)
@@ -233,91 +140,26 @@ export function VerdictPanel({
           )}
         </section>
 
-        <section className="verdict-section" data-testid="verdict-popular-rating">
-          <h3>{VERDICT_POPULAR_RATING}</h3>
-          {popular ? (
-            <>
-              <p className="verdict-popular-model" data-testid="verdict-popular-model">
-                <span className="verdict-winner-name">{popular.modelName}</span>
-                <span className="verdict-winner-category" data-testid="verdict-popular-category">
-                  {popular.categoryLabel}
-                </span>
-              </p>
-              <p className="verdict-popular-meta" data-testid="verdict-popular-source">
-                Source: {popular.source}
-              </p>
-              {popular.asOf ? (
-                <p className="verdict-popular-meta" data-testid="verdict-popular-asof">
-                  As of {popular.asOf}
-                </p>
-              ) : null}
-              {popularNote ? (
-                <p className="verdict-popular-meta" data-testid="verdict-popular-partial">
-                  {popularNote}
-                </p>
-              ) : null}
-              <p className="verdict-choose">
-                Help Me Choose ·{' '}
-                <a
-                  href={chooseHref}
-                  onClick={handleChooseClick}
-                  data-testid="verdict-help-me-choose"
-                >
-                  {popular.categoryLabel}
-                </a>
-              </p>
-            </>
-          ) : popularResolution.category ? (
-            <p className="verdict-popular-meta" data-testid="verdict-popular-empty">
-              {noDataLine}
-            </p>
-          ) : (
-            <p className="verdict-popular-meta">
-              This prompt does not match a Help Me Choose category.{' '}
-              <a href="/#help-me-choose" data-testid="verdict-help-me-choose">
-                Help Me Choose
-              </a>
-            </p>
-          )}
-        </section>
-
-        {community ? (
-          <section className="verdict-section" data-testid="verdict-community-votes">
-            <h3>{VERDICT_COMMUNITY_VOTES}</h3>
-            {community.mode === 'benchmark' ? (
-              <p className="verdict-popular-meta" data-testid="verdict-community-fallback">
-                {BENCHMARK_BASED_LABEL}
-              </p>
-            ) : null}
-            {community.modelName ? (
-              <p className="verdict-popular-model" data-testid="verdict-community-model">
-                <span className="verdict-winner-name">{community.modelName}</span>
-                {categoryLabel ? (
-                  <span
-                    className="verdict-winner-category"
-                    data-testid="verdict-community-category"
-                  >
-                    {categoryLabel}
-                  </span>
-                ) : null}
-              </p>
-            ) : (
-              <p className="verdict-popular-meta" data-testid="verdict-community-empty">
-                {noDataLine}
-              </p>
-            )}
-            {community.mode === 'votes' && community.modelName ? (
-              <p className="verdict-popular-meta" data-testid="verdict-community-source">
-                Source: {VERDICT_COMMUNITY_SOURCE}
-              </p>
-            ) : null}
-            {community.note ? (
-              <p className="verdict-popular-meta" data-testid="verdict-community-partial">
-                {community.note}
-              </p>
-            ) : null}
+        {expanded ? (
+          <Suspense
+            fallback={
+              <section className="verdict-section" data-testid="verdict-popular-rating">
+                <h3>{VERDICT_POPULAR_RATING}</h3>
+              </section>
+            }
+          >
+            <VerdictRankings
+              conversations={conversations}
+              allModels={allModels}
+              onOpenHelpMeChoose={onOpenHelpMeChoose}
+              communityVotes={communityVotes}
+            />
+          </Suspense>
+        ) : (
+          <section className="verdict-section" data-testid="verdict-popular-rating">
+            <h3>{VERDICT_POPULAR_RATING}</h3>
           </section>
-        ) : null}
+        )}
 
         <p className="verdict-metrics-help">{VERDICT_METRICS_HELP}</p>
         <div className="verdict-metrics-scroll">

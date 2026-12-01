@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import type { HelpMeChooseCategory } from '../../data/helpMeChooseRecommendations'
-import { verdictNoRankingData, verdictPartialDataNote } from '../verdictCopy'
 import {
   firstRankedAmongSelected,
   popularRatingForCategory,
   popularRatingForPrompt,
 } from '../verdictPopularRating'
+import { verdictNoRankingData, verdictPartialDataNote } from '../verdictRankingNote'
 
 const models = [
   { id: 'openai/gpt-5', name: 'GPT-5' },
