@@ -437,14 +437,25 @@ test.describe('Layout Regression Tests', () => {
               const m = await measure()
               expect(m, 'Hero, credits and pricing lines should have bounding boxes').not.toBeNull()
 
-              expect(
-                m!.centeringError,
-                `Pricing line should stay centered between the credits line and hero bottom ` +
-                  `at ${vpName} (${theme}), including when icons are showing ` +
-                  `(tolerance: ±${CENTERING_TOLERANCE}px). ` +
-                  `Credits bottom: ${m!.creditsBottom.toFixed(1)}px, ` +
-                  `Hero bottom: ${m!.heroBottom.toFixed(1)}px`
-              ).toBeLessThanOrEqual(CENTERING_TOLERANCE)
+              if (viewport.width <= 480) {
+                const marginUnder = viewport.height - m!.pricingBottom
+                expect(
+                  marginUnder,
+                  `Pricing line bottom should sit inside the first screen at ${vpName} (${theme}) ` +
+                    `with a small margin. Viewport: ${viewport.height}px, ` +
+                    `pricing bottom: ${m!.pricingBottom.toFixed(1)}px`
+                ).toBeGreaterThanOrEqual(8)
+                expect(marginUnder).toBeLessThanOrEqual(28)
+              } else {
+                expect(
+                  m!.centeringError,
+                  `Pricing line should stay centered between the credits line and hero bottom ` +
+                    `at ${vpName} (${theme}), including when icons are showing ` +
+                    `(tolerance: ±${CENTERING_TOLERANCE}px). ` +
+                    `Credits bottom: ${m!.creditsBottom.toFixed(1)}px, ` +
+                    `Hero bottom: ${m!.heroBottom.toFixed(1)}px`
+                ).toBeLessThanOrEqual(CENTERING_TOLERANCE)
+              }
 
               if (m!.hasIcons) {
                 expect(

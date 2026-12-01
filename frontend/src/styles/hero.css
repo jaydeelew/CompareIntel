@@ -2113,14 +2113,14 @@ video.capability-tile-image-lightbox-img {
   }
 }
 
-/* Hero pricing line. Absolutely positioned inside the hero's existing bottom padding
-   (useCenteredPricingLine anchors it to the credits line, not the icons), so showing
-   icons does not move it or add hero height.
-   The hero is a blue gradient in both themes, so the text is always light. */
+/* Hero pricing line. Absolutely positioned, so showing selected-model icons does not
+   move it or add hero height. On phones useCenteredPricingLine pins its bottom edge
+   to the visual viewport; on wider screens it stays centered between the credits line
+   and the hero bottom. The hero is a blue gradient in both themes, so the text is always light. */
 .hero-pricing-line {
   position: absolute;
   left: 50%;
-  bottom: 3rem; /* Fallback; useCenteredPricingLine sets top to center it below the credits line */
+  bottom: 3rem; /* Fallback until useCenteredPricingLine measures and sets top */
   transform: translateX(-50%);
   width: calc(100% - 3rem);
   max-width: 900px;
@@ -3629,8 +3629,11 @@ video.capability-tile-image-lightbox-img {
 @media (max-width: 480px) {
   .hero-section {
     box-sizing: border-box;
-    min-height: calc(100vh - var(--navbar-height, 64px));
+    /* svh fits while browser chrome is showing; dvh tracks the visible viewport
+       as the chrome shows and hides. 100vh is the large viewport and clips the
+       pricing line behind the address bar. */
     min-height: calc(100svh - var(--navbar-height, 64px));
+    min-height: calc(100dvh - var(--navbar-height, 64px));
     padding-top: 2rem;
     padding-bottom: 5rem;
   }
@@ -3799,6 +3802,50 @@ video.capability-tile-image-lightbox-img {
 
   .hero-subtitle {
     font-size: clamp(0.825rem, 4vw, 1.15rem);
+  }
+}
+
+/* Short phones: later than the 480px rules so these win. The pricing line is
+   pinned to the viewport, and the credits line has to stay high enough for the
+   selected-model icons to sit between the two without overlapping either. */
+@media (max-width: 480px) and (max-height: 740px) {
+  .hero-section {
+    padding-top: 0.5rem;
+    padding-bottom: 1rem;
+  }
+
+  .hero-title {
+    margin-top: 0;
+    margin-bottom: 0.25rem;
+  }
+
+  .hero-subtitle {
+    margin-bottom: 0.375rem;
+  }
+
+  /* The 480px wrap pulls the tiles up by 2.5rem, which lands them on the
+     subtitle once the tall min-height is gone. Keep the row in flow. */
+  .hero-capabilities-wrap {
+    margin-top: 0;
+  }
+
+  .hero-capabilities,
+  .hero-capabilities:has(.capability-tile.flipped) {
+    min-height: 5.75rem;
+    margin-bottom: 0.375rem;
+  }
+
+  .hero-capabilities > .capability-tile-wrapper {
+    transform: none;
+  }
+
+  .hero-input-section {
+    padding-top: 0.25rem;
+    gap: 0.25rem;
+  }
+
+  .usage-preview-container {
+    margin-bottom: 0.5rem;
   }
 }
 

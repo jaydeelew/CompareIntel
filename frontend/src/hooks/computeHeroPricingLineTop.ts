@@ -1,6 +1,9 @@
 /** Minimum vertical gap (px) between the credits line and the pricing block. */
 export const HERO_PRICING_STACK_GAP_PX = 2
 
+/** Space kept between the pricing line's bottom edge and the visible viewport. */
+export const HERO_PRICING_VIEWPORT_MARGIN_PX = 16
+
 export interface HeroPricingLineLayoutInput {
   /**
    * Bottom of the credits line (viewport px). Selected-model icons are centered inside
@@ -13,6 +16,13 @@ export interface HeroPricingLineLayoutInput {
   lineHeight: number
   /** Top of the pricing line's offset parent (viewport px). */
   containerTop: number
+  /**
+   * Bottom of the visual viewport (layout px). When set, the line is pinned so its
+   * bottom edge stays this margin above the first screen instead of centering in the
+   * hero. Omitted on desktop, which keeps the centered placement.
+   */
+  viewportBottom?: number
+  viewportMargin?: number
 }
 
 /**
@@ -27,7 +37,24 @@ export function computeHeroPricingLineTop({
   heroBottom,
   lineHeight,
   containerTop,
+  viewportBottom,
+  viewportMargin,
 }: HeroPricingLineLayoutInput): number {
+  if (viewportBottom != null) {
+    const margin = viewportMargin ?? HERO_PRICING_VIEWPORT_MARGIN_PX
+    const visibleBottom = Math.min(heroBottom, viewportBottom)
+    let topInViewport = visibleBottom - margin - lineHeight
+    const minTop = stackTop + HERO_PRICING_STACK_GAP_PX
+    const onScreenTop = viewportBottom - margin - lineHeight
+    if (topInViewport < minTop) {
+      topInViewport =
+        minTop + lineHeight + margin <= viewportBottom
+          ? Math.max(topInViewport, minTop)
+          : onScreenTop
+    }
+    return topInViewport - containerTop
+  }
+
   const gap = heroBottom - stackTop
   const minGap = HERO_PRICING_STACK_GAP_PX
 

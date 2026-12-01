@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   computeHeroPricingLineTop,
   computeSelectedModelIconShiftPx,
+  HERO_PRICING_VIEWPORT_MARGIN_PX,
 } from '../computeHeroPricingLineTop'
 
 describe('computeHeroPricingLineTop', () => {
@@ -37,6 +38,33 @@ describe('computeHeroPricingLineTop', () => {
     })
     const topInViewport = top + 0
     expect(topInViewport).toBeGreaterThanOrEqual(480 + 2)
+  })
+
+  it('pins the line to the visual viewport with a small margin', () => {
+    const lineHeight = 34
+    const viewportBottom = 640
+    const top = computeHeroPricingLineTop({
+      stackTop: 480,
+      heroBottom: 734,
+      lineHeight,
+      containerTop: 400,
+      viewportBottom,
+    })
+    const topInViewport = top + 400
+    expect(topInViewport + lineHeight).toBe(viewportBottom - HERO_PRICING_VIEWPORT_MARGIN_PX)
+  })
+
+  it('stays on screen when the credits line is already at the bottom', () => {
+    const lineHeight = 34
+    const viewportBottom = 640
+    const top = computeHeroPricingLineTop({
+      stackTop: 620,
+      heroBottom: 734,
+      lineHeight,
+      containerTop: 0,
+      viewportBottom,
+    })
+    expect(top + lineHeight).toBe(viewportBottom - HERO_PRICING_VIEWPORT_MARGIN_PX)
   })
 })
 
