@@ -50,6 +50,7 @@ jobs:
               - 'packages/compare-core/**'
               - '.github/workflows/ci.yml'
               - '.github/actions/**'
+              - '.github/scripts/**'
               - 'frontend/e2e/**'
               - 'frontend/playwright.config.*'
             backend:
@@ -69,6 +70,8 @@ jobs:
               - 'frontend/src/utils/__tests__/referenceCorpus.test.tsx'
               - 'frontend/src/utils/__tests__/renderingAudit/**'
               - '.github/workflows/ci.yml'
+              - '.github/actions/**'
+              - '.github/scripts/**'
             seo:
               - 'frontend/public/sitemap.xml'
               - 'frontend/index.html'
@@ -539,24 +542,13 @@ jobs:
           cd frontend
           npm ci
 
-      - name: Cache Playwright browsers
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-          restore-keys: |
-            playwright-${{ runner.os }}-
-      
       - name: Install Playwright browsers
-        # apt has hung in `playwright install --with-deps` until this job's
-        # 45 minute timeout cancelled the run, before any test started.
-        # Bound each attempt so a stalled apt is retried. The helper also
-        # drops a Microsoft apt source that 403s and fails apt-get update.
-        timeout-minutes: 28
-        run: |
-          cd frontend
-          # Critical flows run on Chromium only (see grep below).
-          bash ../.github/scripts/install-playwright-browsers.sh chromium
+        # Critical flows run on Chromium only (see grep below).
+        timeout-minutes: 40
+        uses: ./.github/actions/install-playwright-browsers
+        with:
+          working-directory: frontend
+          browsers: chromium
       
       - name: Initialize test database directory
         run: |
@@ -667,32 +659,32 @@ jobs:
           cd frontend
           npm ci
 
-      - name: Cache Playwright browsers
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-          restore-keys: |
-            playwright-${{ runner.os }}-
-      
-      - name: Install Playwright browsers
-        # Mobile Chrome (Pixel 5) died here on apt-get update exit 100:
-        # packages.microsoft.com noble InRelease returned 403 Forbidden and
-        # "is no longer signed", before any test. Same helper as critical flows.
-        timeout-minutes: 28
+      - name: Choose Playwright browser
+        id: playwright-browser
         run: |
-          cd frontend
-          # Install appropriate browser based on project
-          if [[ "${{ matrix.project }}" == "chromium" ]]; then
-            bash ../.github/scripts/install-playwright-browsers.sh chromium
-          elif [[ "${{ matrix.project }}" == "firefox" ]]; then
-            bash ../.github/scripts/install-playwright-browsers.sh firefox
-          elif [[ "${{ matrix.project }}" == "webkit" ]]; then
-            bash ../.github/scripts/install-playwright-browsers.sh webkit
-          else
-            # Mobile projects use chromium or webkit
-            bash ../.github/scripts/install-playwright-browsers.sh chromium webkit
-          fi
+          set -euo pipefail
+          # One engine per project. Pixel 5 is Chromium and Mobile Safari is
+          # WebKit; installing both made Pixel 5 download the WebKit apt set.
+          case "${{ matrix.project }}" in
+            firefox)
+              browsers=firefox
+              ;;
+            webkit | "Mobile Safari - iPhone 12")
+              browsers=webkit
+              ;;
+            *)
+              browsers=chromium
+              ;;
+          esac
+          echo "browsers=${browsers}" >> "$GITHUB_OUTPUT"
+          echo "Installing ${browsers} for ${{ matrix.project }}"
+
+      - name: Install Playwright browsers
+        timeout-minutes: 40
+        uses: ./.github/actions/install-playwright-browsers
+        with:
+          working-directory: frontend
+          browsers: ${{ steps.playwright-browser.outputs.browsers }}
       
       - name: Initialize test database directory
         run: |
@@ -778,19 +770,12 @@ jobs:
           cd frontend
           npm ci
 
-      - name: Cache Playwright browsers
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-          restore-keys: |
-            playwright-${{ runner.os }}-
-      
       - name: Install Playwright browsers
-        timeout-minutes: 28
-        run: |
-          cd frontend
-          bash ../.github/scripts/install-playwright-browsers.sh chromium
+        timeout-minutes: 40
+        uses: ./.github/actions/install-playwright-browsers
+        with:
+          working-directory: frontend
+          browsers: chromium
       
       - name: Initialize test database directory
         run: |
@@ -889,19 +874,12 @@ jobs:
           cd frontend
           npm ci
 
-      - name: Cache Playwright browsers
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-          restore-keys: |
-            playwright-${{ runner.os }}-
-      
       - name: Install Playwright browsers
-        timeout-minutes: 28
-        run: |
-          cd frontend
-          bash ../.github/scripts/install-playwright-browsers.sh chromium
+        timeout-minutes: 40
+        uses: ./.github/actions/install-playwright-browsers
+        with:
+          working-directory: frontend
+          browsers: chromium
       
       - name: Initialize test database directory
         run: |
@@ -1053,9 +1031,11 @@ jobs:
         run: npm ci
 
       - name: Install Playwright browsers
-        working-directory: rendering-harness
-        timeout-minutes: 28
-        run: bash ../.github/scripts/install-playwright-browsers.sh chromium
+        timeout-minutes: 40
+        uses: ./.github/actions/install-playwright-browsers
+        with:
+          working-directory: rendering-harness
+          browsers: chromium
 
       - name: TypeScript check (harness core)
         working-directory: rendering-harness
@@ -1158,9 +1138,11 @@ jobs:
         working-directory: frontend
         run: npm ci
       - name: Install Playwright browsers
-        working-directory: rendering-harness
-        timeout-minutes: 28
-        run: bash ../.github/scripts/install-playwright-browsers.sh chromium
+        timeout-minutes: 40
+        uses: ./.github/actions/install-playwright-browsers
+        with:
+          working-directory: rendering-harness
+          browsers: chromium
       - name: Phone and dark layout audit
         working-directory: rendering-harness
         run: npm run layout-audit
@@ -1230,17 +1212,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Cache Playwright browsers
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-          restore-keys: |
-            playwright-${{ runner.os }}-
-
       - name: Install Playwright browsers
-        timeout-minutes: 28
-        run: bash ../.github/scripts/install-playwright-browsers.sh chromium
+        timeout-minutes: 40
+        uses: ./.github/actions/install-playwright-browsers
+        with:
+          working-directory: frontend
+          browsers: chromium
 
       # Same build production ships, including prerendered HTML (frontend-build skips prerender).
       - name: Build with prerendering
