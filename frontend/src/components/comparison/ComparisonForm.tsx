@@ -35,6 +35,7 @@ import {
 } from './FileUpload'
 import { FormHeader } from './FormHeader'
 import { HistoryDropdown } from './HistoryDropdown'
+import { MicPermissionPanel } from './MicPermissionPanel'
 import { SavedSelectionsDropdown } from './SavedSelectionsDropdown'
 import { SelectedModelIcons } from './SelectedModelIcons'
 import { TokenUsageDisplay, type TokenUsageInfo } from './TokenUsageDisplay'
@@ -315,6 +316,9 @@ export const ComparisonForm = memo<ComparisonFormProps>(
       startListening: startSpeechListening,
       stopListening: stopSpeechListening,
       error: speechError,
+      micGuide,
+      micGuideBusy,
+      dismissMicGuide,
       browserSupport: speechBrowserSupport,
     } = useSpeechRecognition(handleSpeechResult)
 
@@ -1489,6 +1493,15 @@ export const ComparisonForm = memo<ComparisonFormProps>(
         ) : (
           stackedComposerUnit
         )}
+
+        {micGuide ? (
+          <MicPermissionPanel
+            guide={micGuide}
+            busy={micGuideBusy}
+            onDismiss={dismissMicGuide}
+            onRetry={startSpeechListening}
+          />
+        ) : null}
 
         <DisabledButtonInfoModal
           isOpen={disabledButtonInfo.button !== null}
