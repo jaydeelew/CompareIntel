@@ -14,11 +14,7 @@ vi.mock('../../hooks/useResponsive', () => ({
   useResponsive: () => mockUseResponsive(),
 }))
 
-function imageModel(
-  id: string,
-  name: string,
-  tier: 'unregistered' | 'free' | 'paid'
-): Model {
+function imageModel(id: string, name: string, tier: 'unregistered' | 'free' | 'paid'): Model {
   return {
     id: createModelId(id),
     name,
@@ -37,11 +33,7 @@ describe('ModelsSection signed-out image access', () => {
     'Gemini 3.1 Flash Lite Image',
     'unregistered'
   )
-  const nano = imageModel(
-    'google/gemini-2.5-flash-image',
-    'Gemini 2.5 Flash Image',
-    'unregistered'
-  )
+  const nano = imageModel('google/gemini-2.5-flash-image', 'Gemini 2.5 Flash Image', 'unregistered')
   const flash = imageModel('google/gemini-3.1-flash-image', 'Gemini 3.1 Flash Image', 'free')
   const pro = imageModel('google/gemini-3-pro-image', 'Gemini 3 Pro Image', 'paid')
   const modelsByProvider: ModelsByProvider = {

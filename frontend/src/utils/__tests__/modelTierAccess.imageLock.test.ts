@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  isImageModelLockedForSignedOutUser,
-  isModelRestrictedForUser,
-} from '../modelTierAccess'
+import { isImageModelLockedForSignedOutUser, isModelRestrictedForUser } from '../modelTierAccess'
 
 const lite = { tier_access: 'unregistered' as const }
 const freeImage = { tier_access: 'free' as const }
