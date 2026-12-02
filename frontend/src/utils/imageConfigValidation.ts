@@ -33,8 +33,8 @@ const KNOWN_MODEL_IMAGE_CAPABILITIES: Record<
   },
   'google/gemini-3-pro-image': { image_sizes: ['1K'] },
   'google/gemini-3.1-flash-image': { image_sizes: ['1K', '2K', '4K'] },
-  // Copied from Gemini 3.1 Flash Image sizes, without 4K. Not probe-validated.
-  'google/gemini-3.1-flash-lite-image': { image_sizes: ['1K', '2K'] },
+  // Live check: 1K validated. 2K and 4K are rejected by the provider.
+  'google/gemini-3.1-flash-lite-image': { image_sizes: ['1K'] },
   'google/gemini-nano-banana-2.1': { image_sizes: ['1K', '2K'] },
 
   // Black Forest Labs - Flux 3
@@ -48,9 +48,10 @@ const KNOWN_MODEL_IMAGE_CAPABILITIES: Record<
   'openai/gpt-image-2.6-sunburst': { image_sizes: ['1K', '2K'] },
   // Copied from GPT Image 2.6 Sunburst (1K and 2K). Not probe-validated.
   'openai/gpt-image-2.6-flare': { image_sizes: ['1K', '2K'] },
-  'openai/gpt-image-2': { image_sizes: ['1K', '2K'] },
-  'openai/gpt-image-2.5-sunburst': { image_sizes: ['1K', '2K'] },
-  'openai/gpt-image-2.5-flare': { image_sizes: ['1K', '2K'] },
+  // Live check: 1:1 at 1K validated. 2K and 4K requests stayed at 1024px.
+  'openai/gpt-image-2': { image_sizes: ['1K'] },
+  'openai/gpt-image-2.5-sunburst': { image_sizes: ['1K'] },
+  'openai/gpt-image-2.5-flare': { image_sizes: ['1K'] },
 
   // Sourceful - Riverflow V2
   'sourceful/riverflow-v2.6-pro': { image_sizes: ['1K', '2K'] },

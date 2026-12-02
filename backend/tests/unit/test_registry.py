@@ -281,6 +281,15 @@ class TestCatalogLineup:
         assert lite["supports_web_search"] is False
         assert lite["is_thinking_model"] is True
         assert lite["supports_image_generation"] is True
+        assert lite["image_sizes"] == ["1K"]
+        openai_models = {model["id"]: model for model in data["models_by_provider"]["OpenAI"]}
+        for model_id in (
+            "openai/gpt-image-2",
+            "openai/gpt-image-2.5-flare",
+            "openai/gpt-image-2.5-sunburst",
+        ):
+            assert openai_models[model_id]["image_sizes"] == ["1K"]
+            assert len(openai_models[model_id]["image_aspect_ratios"]) == 10
 
     def test_image_models_never_have_web_search_and_the_field_is_present(self):
         """Image models are not web-search models. Every lineup model names the flag."""
