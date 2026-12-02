@@ -36,8 +36,8 @@ export const CAPABILITY_DEMO_PRESETS: Record<string, CapabilityDemoPreset> = {
   },
   'formatted-math': {
     prompt:
-      "In one $$ block, write \\begin{aligned} with exactly three lines separated by \\\\, each a fraction step of the derivative of ln(x^2+1) using &=. Then a second $$ block for the integral from 0 to 1 of 2x/(x^2+1) dx, and a third $$ block with a 2 by 2 bmatrix of f and f' at 0 and 1. Two short sentences only, and no code fence.",
-    preferredModelIds: ['microsoft/phi-4', 'qwen/qwen3-coder-next'],
+      'A keeper rows 3 miles out and 3 miles back on each of 4 calm days, and stays ashore on 3 storm days. How many miles does the keeper row that week? In under 120 words, state the total first, then four numbered steps, then a two-column table of exactly two rows with one short phrase per cell.',
+    preferredModelIds: ['meta-llama/llama-4-scout', 'qwen/qwen3-coder-next'],
     buttonLabel: 'Try a comparison',
   },
   'image-creation': {

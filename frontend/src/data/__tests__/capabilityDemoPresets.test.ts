@@ -103,9 +103,10 @@ describe('pickTwoDemoModels', () => {
       'meta-llama/llama-4-scout',
     ])
     expect(CAPABILITY_DEMO_PRESETS['formatted-math'].preferredModelIds).toEqual([
-      'microsoft/phi-4',
+      'meta-llama/llama-4-scout',
       'qwen/qwen3-coder-next',
     ])
+    expect(CAPABILITY_DEMO_PRESETS['formatted-math'].prompt).not.toMatch(/[$\\]/)
     expect(pickTwoDemoModels('natural-language', FIXTURE, false, null)).toEqual([
       'meta-llama/llama-4-scout',
       'microsoft/phi-4',
@@ -115,7 +116,7 @@ describe('pickTwoDemoModels', () => {
       'meta-llama/llama-4-scout',
     ])
     expect(pickTwoDemoModels('formatted-math', FIXTURE, false, null)).toEqual([
-      'microsoft/phi-4',
+      'meta-llama/llama-4-scout',
       'qwen/qwen3-coder-next',
     ])
   })
