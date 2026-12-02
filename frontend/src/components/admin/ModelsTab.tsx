@@ -166,6 +166,7 @@ const ModelsTab: React.FC<ModelsTabProps> = ({
       addModelReaderRef.current = reader
 
       let buffer = ''
+      let checksPassed = false
       while (true) {
         const { done, value } = await reader.read()
         if (done) break
@@ -177,6 +178,7 @@ const ModelsTab: React.FC<ModelsTabProps> = ({
             try {
               const data = JSON.parse(line.slice(6))
               if (data.type === 'progress') {
+                if (data.stage === 'checks_passed') checksPassed = true
                 setModelProgress({
                   stage: data.stage || 'processing',
                   message: data.message || 'Processing...',
@@ -212,6 +214,20 @@ const ModelsTab: React.FC<ModelsTabProps> = ({
             }
           }
         }
+      }
+      if (checksPassed) {
+        setModelSuccess(
+          'The model files were written and the dev server restarted before the final summary arrived. Refresh the model list, then commit the changed files and open a pull request so CI runs.'
+        )
+        setNewModelId('')
+        setNewModelKnowledgeCutoff('')
+        setModelProgress(null)
+        setAddingModel(false)
+        addModelAbortControllerRef.current = null
+        addModelReaderRef.current = null
+        if (typeof window !== 'undefined') sessionStorage.setItem('adminPanel_activeTab', 'models')
+        setTimeout(() => restoreScrollPosition(), 50)
+        return
       }
       throw new Error('Stream ended unexpectedly')
     } catch (err) {
@@ -267,11 +283,12 @@ const ModelsTab: React.FC<ModelsTabProps> = ({
         throw new Error(errorData.detail || 'Failed to delete model')
       }
       const data = (await response.json()) as {
+        message?: string
         test_cleanup?: { warnings?: string[] }
       }
-      let msg = `Model ${modelToDelete.id} deleted successfully!`
+      let msg = data.message || `Model ${modelToDelete.id} deleted successfully!`
       const warns = data.test_cleanup?.warnings
-      if (warns?.length) {
+      if (!data.message && warns?.length) {
         const preview = warns.slice(0, 3).join(' · ')
         msg += ` Test cleanup: ${warns.length} warning(s) — ${preview}${warns.length > 3 ? ' …' : ''}`
       }
@@ -452,7 +469,12 @@ const ModelsTab: React.FC<ModelsTabProps> = ({
               </div>
               {modelError && (
                 <div
-                  style={{ marginTop: '0.5rem', color: 'var(--error-color)', fontSize: '0.875rem' }}
+                  style={{
+                    marginTop: '0.5rem',
+                    color: 'var(--error-color)',
+                    fontSize: '0.875rem',
+                    whiteSpace: 'pre-wrap',
+                  }}
                 >
                   {modelError}
                 </div>
@@ -463,6 +485,7 @@ const ModelsTab: React.FC<ModelsTabProps> = ({
                     marginTop: '0.5rem',
                     color: 'var(--success-color)',
                     fontSize: '0.875rem',
+                    whiteSpace: 'pre-wrap',
                   }}
                 >
                   {modelSuccess}
