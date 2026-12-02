@@ -25,19 +25,19 @@ export const CAPABILITY_DEMO_PRESETS: Record<string, CapabilityDemoPreset> = {
   'natural-language': {
     prompt:
       'What are three practical pros and three practical cons of working remotely full-time versus working in an office? Be concise and give real-world examples.',
-    preferredModelIds: ['google/gemini-2.5-flash', 'deepseek/deepseek-v4.1-flash-1017'],
+    preferredModelIds: ['google/gemini-3.8-flash', 'deepseek/deepseek-v4.1-flash-1017'],
     buttonLabel: 'Try a comparison',
   },
   'code-generation': {
     prompt:
       'Write a JavaScript function called `deepEqual(a, b)` that returns true if two values are deeply equal (handles objects, arrays, null, and primitives). Include brief inline comments and two example test cases.',
-    preferredModelIds: ['anthropic/claude-haiku-4.5', 'google/gemini-2.5-flash'],
+    preferredModelIds: ['anthropic/claude-haiku-4.5', 'google/gemini-3.8-flash'],
     buttonLabel: 'Try a comparison',
   },
   'formatted-math': {
     prompt:
       'Prove the identity: the sum from k=1 to n of k² equals n(n+1)(2n+1)/6. Show each step clearly using formatted mathematical notation (LaTeX).',
-    preferredModelIds: ['deepseek/deepseek-v4.1-flash-1017', 'google/gemini-2.5-flash'],
+    preferredModelIds: ['deepseek/deepseek-v4.1-flash-1017', 'google/gemini-3.8-flash'],
     buttonLabel: 'Try a comparison',
   },
   'image-creation': {

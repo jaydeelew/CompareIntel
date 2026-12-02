@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { ModelsByProvider } from '../../types'
 import {
+  DEFAULT_MODEL_PRIORITY,
   getProvidersForModelIds,
   resolveStarterSelectionModelIds,
   selectStarterSelectionModels,
@@ -35,6 +36,20 @@ describe('starterSelectionModels', () => {
       'anthropic/claude-sonnet-5.5',
       'openai/gpt-5.2',
     ])
+  })
+
+  it('uses Gemini 3.8 Flash as the third starter model', () => {
+    expect(DEFAULT_MODEL_PRIORITY[2]).toBe('google/gemini-3.8-flash')
+    expect(DEFAULT_MODEL_PRIORITY).not.toContain('google/gemini-2.5-flash')
+    expect(
+      selectStarterSelectionModels(
+        new Set([
+          'google/gemini-2.5-flash',
+          'google/gemini-3.8-flash',
+          'deepseek/deepseek-v4.1-flash-1017',
+        ])
+      )
+    ).toEqual(['google/gemini-3.8-flash', 'deepseek/deepseek-v4.1-flash-1017'])
   })
 
   it('falls back when fewer than two priority models exist', () => {

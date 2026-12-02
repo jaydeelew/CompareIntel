@@ -61,6 +61,17 @@ describe('CAPABILITY_DEMO_PRESETS', () => {
     }
   })
 
+  it('hints Gemini 3.8 Flash instead of the delisted Gemini 2.5 Flash text model', () => {
+    for (const preset of Object.values(CAPABILITY_DEMO_PRESETS)) {
+      if (preset.mode === 'image') {
+        expect(preset.preferredModelIds).not.toContain('google/gemini-2.5-flash')
+        continue
+      }
+      expect(preset.preferredModelIds).toContain('google/gemini-3.8-flash')
+      expect(preset.preferredModelIds).not.toContain('google/gemini-2.5-flash')
+    }
+  })
+
   it('uses a sensible delay before auto-submit after prefilling the composer', () => {
     expect(CAPABILITY_DEMO_SUBMIT_DELAY_MS).toBeGreaterThanOrEqual(1000)
     expect(CAPABILITY_DEMO_SUBMIT_DELAY_MS).toBeLessThanOrEqual(8000)
