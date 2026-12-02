@@ -90,10 +90,7 @@ function measureDefaultSelectionToolbarLayout(): DefaultSelectionToolbarLayout {
   const cr = composer.getBoundingClientRect()
   const sr = submit.getBoundingClientRect()
   const ok =
-    sr.right <= cr.right + 0.5 &&
-    sr.left >= cr.left - 0.5 &&
-    sr.width >= 30 &&
-    sr.height >= 30
+    sr.right <= cr.right + 0.5 && sr.left >= cr.left - 0.5 && sr.width >= 30 && sr.height >= 30
 
   let visibleInkGap = -1
   let visibleTrailingInkGap = -1
@@ -180,7 +177,7 @@ async function waitForStableLayout(page: Page): Promise<void> {
  * Wait for the hero's finite CSS animations (the fade/slide-up entrance) to finish.
  * The pricing line lives inside the slide-up container, so while that transform is animating the
  * credits line and the pricing line move together but the hero bottom does not; the line is only
- * centered between them once the animation has ended (useCenteredPricingLine re-centers on
+ * pinned to the first screen once the animation has ended (useCenteredPricingLine re-pins on
  * `animationend`). Under CI load the animation can still be running well after `load`.
  */
 async function waitForHeroEntranceAnimations(page: Page): Promise<void> {
@@ -370,7 +367,7 @@ test.describe('Layout Regression Tests', () => {
 
     for (const { name: vpName, size: viewport } of viewports) {
       for (const theme of themes) {
-        test(`should center pricing line between credits and hero bottom at ${vpName} in ${theme} mode`, async ({
+        test(`should pin pricing to the first screen and park icons below the credits line at ${vpName} in ${theme} mode`, async ({
           page,
         }) => {
           // Set viewport
@@ -403,19 +400,35 @@ test.describe('Layout Regression Tests', () => {
                 const hero = rect(heroEl)
                 const credits = rect(heroEl.querySelector('.credits-remaining-wrapper'))
                 const icons = rect(heroEl.querySelector('[data-testid="selected-model-icons"]'))
+                const discs = [...heroEl.querySelectorAll('.selected-model-icon-inner')].map(el =>
+                  el.getBoundingClientRect()
+                )
+                const discBox =
+                  discs.length > 0
+                    ? {
+                        top: Math.min(...discs.map(r => r.top)),
+                        bottom: Math.max(...discs.map(r => r.bottom)),
+                      }
+                    : null
                 const pricing = rect(heroEl.querySelector('.hero-pricing-line'))
                 if (!hero || !credits || !pricing) return null
-                const stackTop = Math.max(credits.bottom, icons?.bottom ?? credits.bottom)
                 const heroBottom = hero.bottom
+                const gapAboveIcons = discBox ? discBox.top - credits.bottom : null
+                const iconHeight = discBox ? discBox.bottom - discBox.top : null
+                const iconBottom = icons?.bottom ?? discBox?.bottom ?? credits.bottom
                 return {
                   creditsBottom: credits.bottom,
-                  stackTop,
+                  iconTop: discBox?.top ?? null,
+                  iconBottom,
                   heroBottom,
                   pricingTop: pricing.top,
                   pricingBottom: pricing.bottom,
-                  centeringError: Math.abs(
-                    pricing.top + pricing.height / 2 - (stackTop + heroBottom) / 2
-                  ),
+                  hasIcons: discBox != null,
+                  iconHeight,
+                  iconOffsetError:
+                    gapAboveIcons != null && iconHeight != null
+                      ? Math.abs(gapAboveIcons - iconHeight)
+                      : null,
                 }
               })
 
@@ -423,18 +436,48 @@ test.describe('Layout Regression Tests', () => {
               const m = await measure()
               expect(m, 'Hero, credits and pricing lines should have bounding boxes').not.toBeNull()
 
-              expect(
-                m!.centeringError,
-                `Pricing line should be vertically centered between the credits/icon stack and hero bottom ` +
-                  `at ${vpName} (${theme}) (tolerance: ±${CENTERING_TOLERANCE}px). ` +
-                  `Stack top: ${m!.stackTop.toFixed(1)}px, ` +
-                  `Hero bottom: ${m!.heroBottom.toFixed(1)}px`
-              ).toBeLessThanOrEqual(CENTERING_TOLERANCE)
+              const visibleBottom = Math.min(viewport.height, m!.heroBottom)
+              const marginUnder = visibleBottom - m!.pricingBottom
+              const lineHeight = m!.pricingBottom - m!.pricingTop
+              const iconSlot = m!.iconHeight != null ? m!.iconHeight * 2 : 0
+              const roomToPin = m!.creditsBottom + iconSlot + lineHeight + 16 <= visibleBottom
+              if (roomToPin) {
+                expect(
+                  marginUnder,
+                  `Pricing line bottom should sit at the bottom of the first screen at ${vpName} (${theme}) ` +
+                    `with a small margin. Visible bottom: ${visibleBottom.toFixed(1)}px, ` +
+                    `pricing bottom: ${m!.pricingBottom.toFixed(1)}px`
+                ).toBeGreaterThanOrEqual(8)
+                expect(marginUnder).toBeLessThanOrEqual(28)
+              }
+
+              if (m!.hasIcons && m!.iconHeight != null) {
+                const band = m!.pricingTop - m!.creditsBottom
+                if (band >= m!.iconHeight * 2) {
+                  expect(
+                    m!.iconOffsetError,
+                    `Selected-model icons should sit about one icon height below the credits line ` +
+                      `at ${vpName} (${theme}) (tolerance: ±${CENTERING_TOLERANCE}px). ` +
+                      `Credits bottom: ${m!.creditsBottom.toFixed(1)}px, ` +
+                      `Pricing top: ${m!.pricingTop.toFixed(1)}px`
+                  ).not.toBeNull()
+                  expect(m!.iconOffsetError!).toBeLessThanOrEqual(CENTERING_TOLERANCE)
+                }
+              }
+
+              if (m!.hasIcons && m!.iconTop != null) {
+                const overlapsIcons =
+                  m!.pricingTop < m!.iconBottom - 1 && m!.pricingBottom > m!.iconTop + 1
+                expect(
+                  overlapsIcons,
+                  `Pricing line at ${vpName} (${theme}) should not cover the selected-model icons`
+                ).toBe(false)
+              }
 
               expect(
-                m!.pricingTop,
-                `Pricing line at ${vpName} (${theme}) should be below credits and icons`
-              ).toBeGreaterThanOrEqual(m!.stackTop - 1)
+                m!.pricingBottom,
+                `Pricing line at ${vpName} (${theme}) should be inside the viewport with a 16px margin`
+              ).toBeLessThanOrEqual(viewport.height - 16 + 0.5)
 
               expect(
                 m!.pricingBottom,
@@ -891,5 +934,153 @@ test.describe('Layout Regression Tests', () => {
         }
       })
     }
+  })
+})
+
+test.describe('Hero pricing line stays fully on the first screen', () => {
+  const viewports: Array<{ name: string; size: Viewport; wraps: boolean }> = [
+    { name: '320x568', size: { width: 320, height: 568 }, wraps: true },
+    { name: '360x640', size: { width: 360, height: 640 }, wraps: true },
+    { name: '360x780', size: { width: 360, height: 780 }, wraps: true },
+    { name: '375x667', size: { width: 375, height: 667 }, wraps: true },
+    { name: '390x844', size: { width: 390, height: 844 }, wraps: true },
+    { name: '393x873', size: { width: 393, height: 873 }, wraps: true },
+    { name: '412x915', size: { width: 412, height: 915 }, wraps: true },
+    { name: '800x900', size: { width: 800, height: 900 }, wraps: false },
+    { name: '850x800', size: { width: 850, height: 800 }, wraps: false },
+    { name: '1280x800', size: { width: 1280, height: 800 }, wraps: false },
+    { name: '1440x900', size: { width: 1440, height: 900 }, wraps: false },
+    { name: '1920x1080', size: { width: 1920, height: 1080 }, wraps: false },
+  ]
+
+  for (const { name, size, wraps } of viewports) {
+    test(`pricing box is inside the viewport at ${name}`, async ({ page }) => {
+      await page.setViewportSize(size)
+      await gotoStable(page, '/')
+      await setTheme(page, 'light')
+      await page.evaluate(() => window.scrollTo(0, 0))
+
+      await expect(async () => {
+        const measured = await page.evaluate(() => {
+          const line = document.querySelector<HTMLElement>('.hero-section .hero-pricing-line')
+          const credits = document.querySelector<HTMLElement>(
+            '.hero-section .credits-remaining-wrapper'
+          )
+          if (!line || !credits) return null
+          const rect = line.getBoundingClientRect()
+          const creditsRect = credits.getBoundingClientRect()
+          const range = document.createRange()
+          range.selectNodeContents(line)
+          const lineTops = new Set([...range.getClientRects()].map(item => Math.round(item.top)))
+          const discs = [
+            ...document.querySelectorAll('.hero-section .selected-model-icon-inner'),
+          ].map(el => el.getBoundingClientRect())
+          const visual = window.visualViewport
+          const viewportBottom = visual ? visual.offsetTop + visual.height : window.innerHeight
+          let clippedBy: string | null = null
+          let node: HTMLElement | null = line.parentElement
+          while (node && node !== document.documentElement && node !== document.body) {
+            const overflowY = getComputedStyle(node).overflowY
+            if (overflowY === 'hidden' || overflowY === 'clip') {
+              const bounds = node.getBoundingClientRect()
+              if (rect.bottom > bounds.bottom + 0.5 || rect.top < bounds.top - 0.5) {
+                clippedBy = typeof node.className === 'string' ? node.className : node.tagName
+                break
+              }
+            }
+            node = node.parentElement
+          }
+          const iconTop = discs.length ? Math.min(...discs.map(item => item.top)) : null
+          const iconBottom = discs.length ? Math.max(...discs.map(item => item.bottom)) : null
+          const iconHeight = discs.length ? discs[0].height : null
+          return {
+            lines: lineTops.size,
+            bottom: rect.bottom,
+            top: rect.top,
+            height: rect.height,
+            viewportBottom,
+            clippedBy,
+            creditsBottom: creditsRect.bottom,
+            iconTop,
+            iconBottom,
+            iconHeight,
+            overlapsCredits: rect.top < creditsRect.bottom - 1 && rect.bottom > creditsRect.top + 1,
+            overlapsIcons:
+              iconTop != null &&
+              iconBottom != null &&
+              rect.top < iconBottom - 1 &&
+              rect.bottom > iconTop + 1,
+          }
+        })
+
+        expect(measured, 'pricing line should be measurable').not.toBeNull()
+        expect(
+          measured!.bottom,
+          `${name}: pricing bottom ${measured!.bottom.toFixed(1)} should be <= viewport ${measured!.viewportBottom} - 16`
+        ).toBeLessThanOrEqual(measured!.viewportBottom - 16 + 0.5)
+        expect(
+          measured!.clippedBy,
+          `${name}: pricing line clipped by ${measured!.clippedBy}`
+        ).toBeNull()
+        expect(
+          measured!.overlapsCredits,
+          `${name}: pricing line covers the models-selected line`
+        ).toBe(false)
+        expect(measured!.overlapsIcons, `${name}: pricing line covers the provider icons`).toBe(
+          false
+        )
+        if (wraps) {
+          expect(measured!.lines, `${name}: pricing text should wrap`).toBeGreaterThanOrEqual(2)
+        }
+        if (
+          measured!.iconHeight != null &&
+          measured!.iconTop != null &&
+          measured!.top - measured!.creditsBottom >= measured!.iconHeight * 2
+        ) {
+          expect(
+            Math.abs(measured!.iconTop - measured!.creditsBottom - measured!.iconHeight)
+          ).toBeLessThanOrEqual(CENTERING_TOLERANCE)
+        }
+      }).toPass({ timeout: 5000, intervals: [50, 100, 250] })
+    })
+  }
+
+  test('pricing box stays inside the viewport at 390x844 with a larger root font', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.addInitScript(() => {
+      document.documentElement.style.fontSize = '18.4px'
+    })
+    await gotoStable(page, '/')
+    await page.evaluate(() => window.scrollTo(0, 0))
+
+    await expect(async () => {
+      const measured = await page.evaluate(() => {
+        const line = document.querySelector<HTMLElement>('.hero-section .hero-pricing-line')
+        if (!line) return null
+        const rect = line.getBoundingClientRect()
+        const range = document.createRange()
+        range.selectNodeContents(line)
+        const lines = new Set([...range.getClientRects()].map(item => Math.round(item.top))).size
+        const visual = window.visualViewport
+        const viewportBottom = visual ? visual.offsetTop + visual.height : window.innerHeight
+        let clipped = false
+        let node: HTMLElement | null = line.parentElement
+        while (node && node !== document.documentElement && node !== document.body) {
+          const overflowY = getComputedStyle(node).overflowY
+          if (overflowY === 'hidden' || overflowY === 'clip') {
+            const bounds = node.getBoundingClientRect()
+            if (rect.bottom > bounds.bottom + 0.5 || rect.top < bounds.top - 0.5) clipped = true
+          }
+          node = node.parentElement
+        }
+        return { lines, bottom: rect.bottom, viewportBottom, clipped }
+      })
+      expect(measured).not.toBeNull()
+      expect(measured!.lines).toBeGreaterThanOrEqual(2)
+      expect(measured!.clipped).toBe(false)
+      expect(measured!.bottom).toBeLessThanOrEqual(measured!.viewportBottom - 16 + 0.5)
+    }).toPass({ timeout: 5000, intervals: [50, 100, 250] })
   })
 })
