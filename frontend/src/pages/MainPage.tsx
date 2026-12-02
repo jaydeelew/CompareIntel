@@ -1306,6 +1306,8 @@ export function MainPage() {
    * or clear entirely, snap to defaults compatible with the current selection. Skips pure “add
    * only” updates so manual image config isn’t reset when adding another model.
    */
+  const imageConfigUserTier = isAuthenticated ? user?.subscription_tier || 'free' : 'unregistered'
+
   const prevSelectedModelsForAdvancedRef = useRef<string[] | null>(null)
   useEffect(() => {
     const prev = prevSelectedModelsForAdvancedRef.current
@@ -1322,12 +1324,13 @@ export function MainPage() {
 
     const { aspectRatio: r, imageSize: s } = getDefaultCompatibleConfig(
       selectedModels,
-      modelsByProvider
+      modelsByProvider,
+      imageConfigUserTier
     )
     setAspectRatio(r)
     setImageSize(s)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refs read for history-load guard only
-  }, [selectedModels, modelsByProvider])
+  }, [selectedModels, modelsByProvider, imageConfigUserTier])
 
   // Effective max tokens cap: minimum of selected models' limits (matches backend logic)
   const effectiveMaxTokens = useMemo(() => {
@@ -1368,7 +1371,7 @@ export function MainPage() {
 
     const selectionKey = [...selectedModels].sort().join(',')
 
-    if (!hasCommonImageConfig(selectedModels, modelsByProvider)) {
+    if (!hasCommonImageConfig(selectedModels, modelsByProvider, imageConfigUserTier)) {
       setModelsDropdownOpen('advanced')
       if (imageConflictImpossibleDismissedKeyRef.current !== selectionKey) {
         setImageConfigConflict({
@@ -1385,7 +1388,8 @@ export function MainPage() {
       selectedModels,
       aspectRatio,
       imageSize,
-      modelsByProvider
+      modelsByProvider,
+      imageConfigUserTier
     )
 
     if (incompatible.length === 0) {
@@ -1399,7 +1403,8 @@ export function MainPage() {
 
     const { aspectRatio: r, imageSize: s } = getDefaultCompatibleConfig(
       selectedModels,
-      modelsByProvider
+      modelsByProvider,
+      imageConfigUserTier
     )
     if (r !== aspectRatio || s !== imageSize) {
       setAspectRatio(r)
@@ -1417,29 +1422,34 @@ export function MainPage() {
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- justLoadedFromHistoryRef / isScrollingToTopFromHistoryRef
-  }, [selectedModels, modelsByProvider, aspectRatio, imageSize, imageModelIds])
+  }, [selectedModels, modelsByProvider, aspectRatio, imageSize, imageModelIds, imageConfigUserTier])
 
   const imageGenerationNoSharedImageOptions = useMemo(() => {
     const imageIds = selectedModels.filter(id => modelSupportsImageGeneration(id, modelsByProvider))
     if (imageIds.length === 0) return false
-    return !hasCommonImageConfig(selectedModels, modelsByProvider)
-  }, [selectedModels, modelsByProvider])
+    return !hasCommonImageConfig(selectedModels, modelsByProvider, imageConfigUserTier)
+  }, [selectedModels, modelsByProvider, imageConfigUserTier])
 
   const isImageGenerationConfigBlocked = useMemo(() => {
     const imageIds = selectedModels.filter(id => modelSupportsImageGeneration(id, modelsByProvider))
     if (imageIds.length === 0) return false
-    if (!hasCommonImageConfig(selectedModels, modelsByProvider)) return true
+    if (!hasCommonImageConfig(selectedModels, modelsByProvider, imageConfigUserTier)) return true
     return (
-      getIncompatibleModelsForConfig(selectedModels, aspectRatio, imageSize, modelsByProvider)
-        .length > 0
+      getIncompatibleModelsForConfig(
+        selectedModels,
+        aspectRatio,
+        imageSize,
+        modelsByProvider,
+        imageConfigUserTier
+      ).length > 0
     )
-  }, [selectedModels, modelsByProvider, aspectRatio, imageSize])
+  }, [selectedModels, modelsByProvider, aspectRatio, imageSize, imageConfigUserTier])
 
   const revealImageConfigConflict = useCallback(() => {
     const imageIds = selectedModels.filter(id => modelSupportsImageGeneration(id, modelsByProvider))
     setModelsDropdownOpen('advanced')
     if (imageIds.length === 0) return
-    if (!hasCommonImageConfig(selectedModels, modelsByProvider)) {
+    if (!hasCommonImageConfig(selectedModels, modelsByProvider, imageConfigUserTier)) {
       setImageConfigConflict({
         conflictType: 'no-common-config',
         incompatibleModelIds: imageIds,
@@ -1450,7 +1460,8 @@ export function MainPage() {
       selectedModels,
       aspectRatio,
       imageSize,
-      modelsByProvider
+      modelsByProvider,
+      imageConfigUserTier
     )
     if (incompatible.length > 0) {
       setImageConfigConflict({
@@ -1458,7 +1469,7 @@ export function MainPage() {
         incompatibleModelIds: incompatible,
       })
     }
-  }, [selectedModels, modelsByProvider, aspectRatio, imageSize])
+  }, [selectedModels, modelsByProvider, aspectRatio, imageSize, imageConfigUserTier])
 
   // Image config options: derived from registry; unsupported options are disabled in UI.
   // Use allModelsByProvider (full model set) for capability lookup so we have complete
@@ -1466,10 +1477,18 @@ export function MainPage() {
   const allModelsByProvider = modelsByProvider
   const imageConfigOptions = useMemo(() => {
     const supportedRatios = getSupportedAspectRatiosForModels(selectedModels, allModelsByProvider)
-    const supportedSizes = getSupportedImageSizesForModels(selectedModels, allModelsByProvider)
+    const supportedSizes = getSupportedImageSizesForModels(
+      selectedModels,
+      allModelsByProvider,
+      imageConfigUserTier
+    )
     const allRatios = getAllKnownAspectRatios(allModelsByProvider)
     const allSizes = getAllKnownImageSizes(allModelsByProvider)
-    const defaults = getDefaultCompatibleConfig(selectedModels, allModelsByProvider)
+    const defaults = getDefaultCompatibleConfig(
+      selectedModels,
+      allModelsByProvider,
+      imageConfigUserTier
+    )
     return {
       supportedAspectRatios: supportedRatios,
       supportedImageSizes: supportedSizes,
@@ -1478,7 +1497,7 @@ export function MainPage() {
       defaultAspectRatio: defaults.aspectRatio,
       defaultImageSize: defaults.imageSize,
     }
-  }, [selectedModels, allModelsByProvider])
+  }, [selectedModels, allModelsByProvider, imageConfigUserTier])
 
   const handleAspectRatioChange = useCallback((newRatio: string) => {
     setAspectRatio(newRatio)

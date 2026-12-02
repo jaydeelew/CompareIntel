@@ -590,6 +590,17 @@ async def compare_stream(
             f"You selected {len(req.models)} models.{upgrade_message}",
         )
 
+    from ...llm.registry import enforce_unregistered_image_resolution
+
+    image_config, resolution_error = enforce_unregistered_image_resolution(
+        req.models,
+        req.image_config if isinstance(req.image_config, dict) else None,
+        normalized_tier_name,
+    )
+    if resolution_error:
+        raise HTTPException(status_code=400, detail=resolution_error)
+    req.image_config = image_config
+
     num_models = len(req.models)
     client_ip = get_client_ip(request)
     user_timezone = get_timezone_from_request(req.timezone, current_user, db)
