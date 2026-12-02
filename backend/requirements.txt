@@ -16,7 +16,7 @@ annotated-types==0.8.0
     # via
     #   -r requirements.in
     #   pydantic
-anthropic==2.12.0
+anthropic==2.14.0
     # via -r requirements.in
 anyio==4.16.0
     # via
@@ -74,7 +74,7 @@ fastapi-mail==1.6.8
     # via -r requirements.in
 greenlet==3.3.1
     # via sqlalchemy
-gunicorn==25.1.0
+gunicorn==27.0.1
     # via -r requirements.in
 h11==0.16.0
     # via
@@ -88,7 +88,7 @@ httpcore2==2.16.0
     # via httpx2
 httptools==0.9.0
     # via -r requirements.in
-httpx==0.28.1
+httpx==0.29.0
     # via
     #   -r requirements.in
     #   fastapi-mail
@@ -121,8 +121,6 @@ opentelemetry-api==1.45.2
     # via
     #   anthropic
     #   fastapi
-packaging==26.0
-    # via gunicorn
 passlib[bcrypt]==1.9.5
     # via -r requirements.in
 pillow==13.0.0
@@ -159,7 +157,7 @@ pytz==2026.6
     # via -r requirements.in
 pyyaml==6.0.4
     # via -r requirements.in
-redis==8.1.0
+redis==8.2.0
     # via -r requirements.in
 regex==2025.11.3
     # via
