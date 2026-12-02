@@ -11,7 +11,11 @@ import {
   modelSearchScore,
   normalizeSearchString,
 } from '../../utils/modelSearchMatch'
-import { getUserTierInfo, isModelRestrictedForUser } from '../../utils/modelTierAccess'
+import {
+  getUserTierInfo,
+  isImageModelLockedForSignedOutUser,
+  isModelRestrictedForUser,
+} from '../../utils/modelTierAccess'
 
 const MAX_SUGGESTIONS = 40
 
@@ -125,7 +129,7 @@ export function ModelSearch({
 
       if (model.available === false) return
 
-      if (imageModelsDisabledForUnregistered) {
+      if (isImageModelLockedForSignedOutUser(model, imageModelsDisabledForUnregistered)) {
         if (!isTutorialActive && onShowDisabledModelModal) {
           onShowDisabledModelModal({
             userTier: 'unregistered',
@@ -261,17 +265,16 @@ export function ModelSearch({
             {suggestions.map((model, idx) => {
               const selected = selectedModels.some(id => String(id) === String(model.id))
               const unavailable = model.available === false
-              const restricted = isModelRestrictedForUser(model, userTier, isPaidTier)
+              const restricted =
+                isImageModelLockedForSignedOutUser(model, imageModelsDisabledForUnregistered) ||
+                isModelRestrictedForUser(model, userTier, isPaidTier)
               const followUpBlocked =
                 isFollowUpMode &&
                 !originalSelectedModels.includes(model.id) &&
                 !selectedModels.includes(model.id)
               const atLimitBlocked =
                 selectedModels.length >= maxModelsLimit && !selectedModels.includes(model.id)
-              const noOpRow =
-                unavailable ||
-                followUpBlocked ||
-                (atLimitBlocked && !restricted && !imageModelsDisabledForUnregistered)
+              const noOpRow = unavailable || followUpBlocked || (atLimitBlocked && !restricted)
               const isActive = idx === activeIndex
               return (
                 <li key={model.id} role="presentation">

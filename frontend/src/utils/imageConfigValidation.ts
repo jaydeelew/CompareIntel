@@ -84,6 +84,27 @@ const DEFAULT_ASPECT_RATIOS = [
   '21:9',
 ]
 const DEFAULT_IMAGE_SIZES = ['1K', '2K']
+
+/**
+ * Anonymous resolution cap. Must match backend UNREGISTERED_IMAGE_RESOLUTION_CAP.
+ * Free and paid callers keep the model's own image_sizes.
+ */
+export const UNREGISTERED_IMAGE_RESOLUTION_CAP: Record<string, readonly string[]> = {
+  'google/gemini-3.1-flash-lite-image': ['1K'],
+}
+
+export function applyUnregisteredImageResolutionCap(
+  modelId: string,
+  sizes: string[],
+  userTier?: string
+): string[] {
+  if (userTier !== 'unregistered') return sizes
+  const cap = UNREGISTERED_IMAGE_RESOLUTION_CAP[modelId]
+  if (!cap) return sizes
+  const allowed = new Set(cap.map(size => size.toUpperCase()))
+  const capped = sizes.filter(size => allowed.has(size.toUpperCase()))
+  return capped.length > 0 ? capped : [...cap]
+}
 /** Canonical order for UI; includes sizes that may appear in registry */
 const IMAGE_SIZE_ORDER = ['1K', '2K', '4K']
 
@@ -108,13 +129,19 @@ export function getSupportedAspectRatios(
 
 export function getSupportedImageSizes(
   modelId: string,
-  modelsByProvider: ModelsByProvider
+  modelsByProvider: ModelsByProvider,
+  userTier?: string
 ): string[] {
   const known = KNOWN_MODEL_IMAGE_CAPABILITIES[modelId]?.image_sizes
-  if (known && known.length > 0) return known
-  const model = getModelById(modelId, modelsByProvider)
-  if (!model?.supports_image_generation) return []
-  return (model as { image_sizes?: string[] }).image_sizes ?? DEFAULT_IMAGE_SIZES
+  let sizes: string[]
+  if (known && known.length > 0) {
+    sizes = known
+  } else {
+    const model = getModelById(modelId, modelsByProvider)
+    if (!model?.supports_image_generation) return []
+    sizes = (model as { image_sizes?: string[] }).image_sizes ?? DEFAULT_IMAGE_SIZES
+  }
+  return applyUnregisteredImageResolutionCap(modelId, sizes, userTier)
 }
 
 /** Same ordering as Advanced Settings aspect-ratio select (portrait → landscape, then any extras). */
@@ -149,12 +176,13 @@ export function getIncompatibleModelsForConfig(
   selectedModels: string[],
   aspectRatio: string,
   imageSize: string,
-  modelsByProvider: ModelsByProvider
+  modelsByProvider: ModelsByProvider,
+  userTier?: string
 ): string[] {
   return selectedModels.filter(
     mid =>
       modelSupportsImageGeneration(mid, modelsByProvider) &&
-      !isModelCompatibleWithConfig(mid, aspectRatio, imageSize, modelsByProvider)
+      !isModelCompatibleWithConfig(mid, aspectRatio, imageSize, modelsByProvider, userTier)
   )
 }
 
@@ -162,10 +190,11 @@ export function isModelCompatibleWithConfig(
   modelId: string,
   aspectRatio: string,
   imageSize: string,
-  modelsByProvider: ModelsByProvider
+  modelsByProvider: ModelsByProvider,
+  userTier?: string
 ): boolean {
   const ratios = getSupportedAspectRatios(modelId, modelsByProvider)
-  const sizes = getSupportedImageSizes(modelId, modelsByProvider)
+  const sizes = getSupportedImageSizes(modelId, modelsByProvider, userTier)
   return ratios.includes(aspectRatio) && sizes.includes(imageSize)
 }
 
@@ -268,7 +297,8 @@ export function getSupportedAspectRatiosForModels(
  */
 export function getSupportedImageSizesForModels(
   selectedModelIds: string[],
-  modelsByProvider: ModelsByProvider
+  modelsByProvider: ModelsByProvider,
+  userTier?: string
 ): string[] {
   const imageModelIds = selectedModelIds.filter(id =>
     modelSupportsImageGeneration(id, modelsByProvider)
@@ -276,7 +306,7 @@ export function getSupportedImageSizesForModels(
   if (imageModelIds.length === 0) return getAllKnownImageSizes(modelsByProvider)
   let intersection: Set<string> | null = null
   for (const id of imageModelIds) {
-    const sizes = getSupportedImageSizes(id, modelsByProvider)
+    const sizes = getSupportedImageSizes(id, modelsByProvider, userTier)
     const set = new Set(sizes)
     if (intersection === null) {
       intersection = set
@@ -295,14 +325,15 @@ export function getSupportedImageSizesForModels(
  */
 export function hasCommonImageConfig(
   selectedModelIds: string[],
-  modelsByProvider: ModelsByProvider
+  modelsByProvider: ModelsByProvider,
+  userTier?: string
 ): boolean {
   const imageModelIds = selectedModelIds.filter(id =>
     modelSupportsImageGeneration(id, modelsByProvider)
   )
   if (imageModelIds.length === 0) return true
   const ratios = getSupportedAspectRatiosForModels(selectedModelIds, modelsByProvider)
-  const sizes = getSupportedImageSizesForModels(selectedModelIds, modelsByProvider)
+  const sizes = getSupportedImageSizesForModels(selectedModelIds, modelsByProvider, userTier)
   return ratios.length > 0 && sizes.length > 0
 }
 
@@ -314,10 +345,11 @@ export function hasCommonImageConfig(
  */
 export function getDefaultCompatibleConfig(
   selectedModelIds: string[],
-  modelsByProvider: ModelsByProvider
+  modelsByProvider: ModelsByProvider,
+  userTier?: string
 ): { aspectRatio: string; imageSize: string } {
   const ratios = getSupportedAspectRatiosForModels(selectedModelIds, modelsByProvider)
-  const sizes = getSupportedImageSizesForModels(selectedModelIds, modelsByProvider)
+  const sizes = getSupportedImageSizesForModels(selectedModelIds, modelsByProvider, userTier)
   if (ratios.length === 0 || sizes.length === 0) {
     return { aspectRatio: '1:1', imageSize: '1K' }
   }

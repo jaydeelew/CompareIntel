@@ -286,6 +286,39 @@ class TestCatalogLineup:
         assert lite["image_sizes"] == ["1K"]
         assert len(lite["image_aspect_ratios"]) == 10
 
+    def test_flash_lite_image_tier_access_comes_from_image_allowlist(self):
+        """The image allowlist grants anonymous access. The free lists stay in place.
+
+        Price classification put the model on the free lists ($0.875 average).
+        It was also added to image_unregistered_tier_models and left off
+        unregistered_tier_models. tier_access used to read only the text list,
+        so GET /models reported free and signed-out users saw it locked.
+        """
+        data = registry.load_registry()
+        model_id = "google/gemini-3.1-flash-lite-image"
+        sibling = "google/gemini-3.1-flash-image"
+        assert model_id not in data["unregistered_tier_models"]
+        assert model_id in data["image_unregistered_tier_models"]
+        assert model_id in data["free_tier_additional_models"]
+        assert model_id in data["image_free_tier_additional_models"]
+        assert model_id in registry.UNREGISTERED_TIER_MODELS
+        assert registry.is_model_available_for_tier(model_id, "unregistered") is True
+        assert registry.is_model_available_for_tier(model_id, "free") is True
+        assert registry.is_model_available_for_tier(model_id, "pro") is True
+        filtered = registry.filter_models_by_tier(
+            [{"id": model_id, "name": "Gemini 3.1 Flash Lite Image"}],
+            "unregistered",
+        )
+        assert filtered[0]["tier_access"] == "unregistered"
+
+        assert sibling not in data["unregistered_tier_models"]
+        assert sibling not in data["image_unregistered_tier_models"]
+        assert sibling in data["free_tier_additional_models"]
+        sibling_row = registry.filter_models_by_tier([{"id": sibling, "name": "Sibling"}], "free")
+        assert sibling_row[0]["tier_access"] == "free"
+        assert registry.is_model_available_for_tier(sibling, "unregistered") is False
+        assert registry.is_model_available_for_tier(sibling, "free") is True
+
     def test_image_models_never_have_web_search_and_the_field_is_present(self):
         """Image models are not web-search models. Every lineup model names the flag."""
         data = registry.load_registry()
