@@ -21,6 +21,8 @@ export {
   isInsideRenderedMathHtml,
   isInsideOuterDisplayMath,
   collapseDoubleEscapedDelimiters,
+  normalizeBackslashSpaceBeforeInlineDelim,
+  releaseDisplayMathWrappedInInlineDelimiters,
   EXPLICIT_MATH_ENV_NAMES,
   EXPLICIT_MATH_ENV_RE,
   findMatchedExplicitMathEnvs,

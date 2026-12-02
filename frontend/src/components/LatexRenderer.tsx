@@ -51,6 +51,8 @@ import {
   normalizeInlineMathDelimiters,
   isInsideRenderedMathHtml,
   collapseDoubleEscapedDelimiters,
+  normalizeBackslashSpaceBeforeInlineDelim,
+  releaseDisplayMathWrappedInInlineDelimiters,
   safeRenderKatex,
   convertListPlaceholdersToHTML,
   markBlockquotes,
@@ -798,6 +800,7 @@ const LatexRenderer: React.FC<LatexRendererProps> = ({
         // Some models/providers emit extra escaping; collapse one slash so delimiters/commands parse.
         // Keep `\\[6pt]` (array row-skip) — collapsing it to `\[` leaks leftover `\[6pt]`.
         processed = collapseDoubleEscapedDelimiters(processed)
+        processed = normalizeBackslashSpaceBeforeInlineDelim(processed)
         processed = processed.replace(
           /\\\\(?=(?:frac|sqrt|left|right|boxed|pm|mp|neq|leq|geq|cdot|times|div|Rightarrow|Leftarrow|rightarrow|leftarrow|alpha|beta|gamma|delta|theta|pi|infty|displaystyle)\b)/g,
           '\\'
@@ -830,6 +833,7 @@ const LatexRenderer: React.FC<LatexRendererProps> = ({
           mathRendererConfig.inlineMathDelimiters
         )
         processed = inlineMathExtraction.text
+        processed = releaseDisplayMathWrappedInInlineDelimiters(processed)
         processed = unescapeLeftoverBracketParenDelimiters(processed)
 
         // Stage 0.7: Process horizontal rules VERY EARLY (before any preprocessing)

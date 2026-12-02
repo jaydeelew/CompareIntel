@@ -1773,16 +1773,24 @@ html[data-theme='light'] .code-block-direct::-webkit-scrollbar-thumb:hover {
 .latex-content .katex-display {
   margin: 1em 0;
   text-align: left;
+  box-sizing: border-box;
+  max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
 }
 
 /* KaTeX tags use position:absolute; right:0 on .katex-html. inline-block shrinks
    that box to the equation width, so align (1)/(2) sit on the results instead of
-   at the display's right edge (Qwen3 Coder 01). */
+   at the display's right edge (Qwen3 Coder 01).
+   width:100% on this box also stops a wide formula from growing the scrollport,
+   so the equation is clipped instead of scrolling (Llama 4 Scout math demo).
+   max-content lets the formula widen; min-width:100% keeps short equations,
+   and their tags, stretched to the container. */
 .latex-content .katex-display > .katex {
   display: block;
-  width: 100%;
+  width: max-content;
+  min-width: 100%;
+  max-width: none;
   text-align: initial;
 }
 
