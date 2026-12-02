@@ -490,6 +490,14 @@ export default defineConfig({
           if (id.includes('/src/App.tsx')) {
             return 'app-main';
           }
+          // Help Me Choose rankings are a large static table. The picker and
+          // verdict helpers import it, and those modules sit in the eager
+          // main-page graph, so the table was bundled into app-main and pushed
+          // that chunk over the 200KB gzip cap. Keep the table in its own
+          // initial chunk (still a static import, same runtime behavior).
+          if (id.includes('/src/data/helpMeChooseRecommendations.ts')) {
+            return 'help-me-choose-data';
+          }
           // LatexRenderer: do NOT put in manualChunks - it's lazy-loaded and must share
           // the same React instance as the main app to avoid "Invalid hook call" errors.
           // Split page components into separate chunk

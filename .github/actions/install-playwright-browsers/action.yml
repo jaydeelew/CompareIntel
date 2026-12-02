@@ -1,0 +1,60 @@
+name: Install Playwright browsers
+description: >
+  Cache ~/.cache/ms-playwright for this Playwright version and install OS
+  packages plus browser binaries. The install helper kills each attempt,
+  including apt-get, before it retries.
+
+inputs:
+  working-directory:
+    description: Package directory that already ran npm ci (frontend or rendering-harness)
+    required: true
+  browsers:
+    description: Space-separated Playwright browser names (chromium, firefox, webkit)
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Resolve Playwright version
+      id: pw
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        PLAYWRIGHT_BROWSERS: ${{ inputs.browsers }}
+      run: |
+        set -euo pipefail
+        version=$(node -p "require('@playwright/test/package.json').version")
+        if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+ ]]; then
+          echo "Unexpected Playwright version: ${version}" >&2
+          exit 1
+        fi
+        # actions/cache keys allow dots. Keep the version readable and make
+        # the browser list a single path segment.
+        suffix=$(printf '%s' "$PLAYWRIGHT_BROWSERS" | tr ' ' '-' | tr -cd 'A-Za-z0-9._-')
+        if [[ -z "$suffix" ]]; then
+          echo "No Playwright browsers requested" >&2
+          exit 1
+        fi
+        echo "version=${version}" >> "$GITHUB_OUTPUT"
+        echo "suffix=${suffix}" >> "$GITHUB_OUTPUT"
+        echo "Playwright ${version} browsers: ${PLAYWRIGHT_BROWSERS}"
+
+    - name: Cache Playwright browsers
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: ms-playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-${{ steps.pw.outputs.suffix }}
+        restore-keys: |
+          ms-playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-
+
+    - name: Install Playwright browsers
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        PLAYWRIGHT_BROWSERS: ${{ inputs.browsers }}
+      run: |
+        set -euo pipefail
+        # Word-split the browser list from the action input. Values are the
+        # workflow's own browser names, not pull-request text.
+        # shellcheck disable=SC2086
+        bash "${{ github.action_path }}/../../scripts/install-playwright-browsers.sh" $PLAYWRIGHT_BROWSERS

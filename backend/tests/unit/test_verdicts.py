@@ -289,7 +289,7 @@ class TestVerdictUpsertAndHistory:
         assert wrong_turn.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
         ok = _put(client, conversation.id, 0, MODEL_C)
         assert ok.status_code == status.HTTP_200_OK
-        assert ok.json()["category"] is None
+        assert ok.json()["category"] == "general"
 
     def test_image_only_success_counts(self, verdicts_on, authenticated_client, db_session):
         client, user, _access, _refresh = authenticated_client
@@ -561,9 +561,9 @@ class TestVerdictCategoryAndProdGuard:
     def test_cheap_category_never_returns_attribute_buckets(self):
         assert cheap_category("Write a python function") == "coding"
         assert cheap_category("draw a cat") == "image-generation"
-        assert cheap_category("hello there") is None
-        assert cheap_category("what is the cheapest model") is None
-        assert cheap_category("I need the fastest reply") is None
+        assert cheap_category("hello there") == "general"
+        assert cheap_category("what is the cheapest model") == "general"
+        assert cheap_category("I need the fastest reply") == "general"
         assert cheap_category("cheap python code") == "coding"
         assert cheap_category(None) is None
         assert cheap_category("   ") is None
