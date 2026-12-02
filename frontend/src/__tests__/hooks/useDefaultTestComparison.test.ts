@@ -746,7 +746,7 @@ describe('useDefaultTestComparison', () => {
       await waitFor(() => {
         expect(saveSelection).toHaveBeenCalledWith(
           STARTER_SELECTION_NAME,
-          ['google/gemini-2.5-flash', 'deepseek/deepseek-v4.1-flash-1017'],
+          ['deepseek/deepseek-v4.1-flash-1017', 'google/gemini-2.5-flash'],
           { systemKey: ANONYMOUS_STARTER_SYSTEM_KEY }
         )
       })
@@ -772,7 +772,7 @@ describe('useDefaultTestComparison', () => {
       await waitFor(() => {
         expect(saveSelection).toHaveBeenCalledWith(
           STARTER_SELECTION_NAME,
-          ['google/gemini-2.5-flash', 'deepseek/deepseek-v4.1-flash-1017'],
+          ['deepseek/deepseek-v4.1-flash-1017', 'google/gemini-2.5-flash'],
           { systemKey: ANONYMOUS_STARTER_SYSTEM_KEY }
         )
       })

@@ -202,7 +202,6 @@ test('the current repo coverage gate passes', () => {
   expect(manifest.allowlist.map(entry => entry.modelId)).toEqual([
     'anthropic/claude-fable-5.2',
     'anthropic/claude-haiku-4.5',
-    'google/gemini-2.5-pro',
     'google/gemini-3-flash-preview',
     'google/gemini-3.1-flash-lite-preview',
     'google/gemini-4-carbon',
@@ -230,12 +229,13 @@ test('the current repo coverage gate passes', () => {
   expect(result.missingModels).toEqual([])
   expect(result.badCells).toEqual([])
   expect(result.ok).toBe(true)
-  // 20 renderer-fail cells remain on allowlisted models. The PR320 prompt-06
+  // 19 renderer-fail cells remain on allowlisted models. The PR320 prompt-06
   // mermaid/RTL fails, and the sol/sol-pro cells that never got a DOM result,
   // are pass after the render-only remeasure. The PR365 mimo-v2.6-pro
   // 04-mixed-markdown-latex cell was a reference-checker table-pipe false
   // positive; that cell is pass, so the model is no longer allowlisted.
-  expect(manifest.totals.fail).toBe(20)
+  // Gemini 2.5 Pro's prompt-06 fail left with the model on 2026-12-01.
+  expect(manifest.totals.fail).toBe(19)
   const allow = new Set(manifest.allowlist.map(entry => entry.modelId))
   for (const [modelId, row] of Object.entries(manifest.models)) {
     if (allow.has(modelId)) continue

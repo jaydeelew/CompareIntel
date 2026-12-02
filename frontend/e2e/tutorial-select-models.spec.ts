@@ -1,4 +1,3 @@
-
 import { test, expect } from '@playwright/test'
 
 import {
@@ -40,7 +39,6 @@ const MOCK_MODELS = {
   Google: [
     mockModel('google/gemma-4-31b-it', 'Gemma 4 31B It', 'Google'),
     mockModel('google/gemini-3.8-flash', 'Gemini 3.8 Flash', 'Google'),
-    mockModel('google/gemini-2.5-flash', 'Gemini 2.5 Flash', 'Google'),
   ],
   DeepSeek: [
     mockModel('deepseek/deepseek-v4.1-flash-1017', 'DeepSeek V4.1 Flash', 'DeepSeek'),
