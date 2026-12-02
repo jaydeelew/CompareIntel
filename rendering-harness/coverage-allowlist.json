@@ -17,10 +17,6 @@
       "reason": "Re-collected on the current 8-prompt baseline 2026-11-23 (W48 group 0); prior 2026-11-18 collection on allowlist for comparison. 06 fails mermaid fence and RTL; 07 fails table alignment, mermaid, RTL, and (in the new truncated reply) cases environment and currency-beside-math assertions in the tail clipped at the 2048 cap. Renderer fixes are separate PRs."
     },
     {
-      "modelId": "google/gemini-2.5-pro",
-      "reason": "Eight drift replies collected 2026-11-23 (W48 group 0). 04, 05, 07, and 08 hit finish_reason=length at the 2048 cap (08 empty/reasoning-only); coverage keeps older complete replies for 04–05 where the new attempts truncated. 06 fails mermaid and RTL; 07 fails table alignment, mermaid, and currency-beside-math in the clipped tail. Open renderer and cap issues."
-    },
-    {
       "modelId": "google/gemini-3-flash-preview",
       "reason": "Eight drift replies collected 2026-11-23 (W48 group 0). 06 and 07 fail mermaid fence, RTL, and table alignment on 07 (renderer gaps; table alignment bug tracked separately)."
     },
