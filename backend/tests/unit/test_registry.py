@@ -94,7 +94,7 @@ class TestCatalogLineup:
 
     def test_lineup_refresh_swaps_superseded_models(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 101
+        assert len(ids) == 98
         for model_id in (
             "deepseek/deepseek-v4.1-flash-1017",
             "tencent/hy4",
@@ -116,7 +116,7 @@ class TestCatalogLineup:
 
     def test_november_16_lineup_lands_at_100(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 101
+        assert len(ids) == 98
         assert "mistralai/mistral-medium-3.1" not in ids
         assert "google/gemini-4-argon" in ids
         for model_id in (
@@ -161,7 +161,7 @@ class TestCatalogLineup:
 
     def test_november_23_lineup_lands_at_100(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 101
+        assert len(ids) == 98
         for model_id in (
             "openai/gpt-6.2-astra",
             "openai/gpt-6.2-sol",
@@ -210,7 +210,7 @@ class TestCatalogLineup:
 
     def test_xiaomi_v26_replaces_delisted_v25(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 101
+        assert len(ids) == 98
         assert "xiaomi/mimo-v2.6-flash" in ids
         assert "xiaomi/mimo-v2.6-pro" in ids
         assert "xiaomi/mimo-v2.5" not in ids
@@ -236,7 +236,7 @@ class TestCatalogLineup:
 
     def test_december_1_removes_delisted_models_and_adds_ranked_image_models(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 101
+        assert len(ids) == 98
         for model_id in (
             "google/gemini-2.5-flash",
             "google/gemini-2.5-pro",
@@ -244,13 +244,13 @@ class TestCatalogLineup:
         ):
             assert model_id not in ids
         assert "google/gemini-2.5-flash-image" in ids
+        assert "google/gemini-3.1-flash-lite-image" in ids
         for model_id in (
-            "google/gemini-3.1-flash-lite-image",
             "openai/gpt-image-2",
             "openai/gpt-image-2.5-flare",
             "openai/gpt-image-2.5-sunburst",
         ):
-            assert model_id in ids
+            assert model_id not in ids
         data = registry.load_registry()
         for model_id in (
             "google/gemini-2.5-flash",
@@ -263,13 +263,15 @@ class TestCatalogLineup:
             assert model_id not in data["image_unregistered_tier_models"]
         assert "google/gemini-3.1-flash-lite-image" in data["free_tier_additional_models"]
         assert "google/gemini-3.1-flash-lite-image" in data["image_free_tier_additional_models"]
+        assert "google/gemini-3.1-flash-lite-image" in data["image_unregistered_tier_models"]
+        assert "google/gemini-2.5-flash-image" in data["image_unregistered_tier_models"]
         assert "google/gemini-3.1-flash-lite-image" not in data["unregistered_tier_models"]
         for model_id in (
             "openai/gpt-image-2",
             "openai/gpt-image-2.5-flare",
             "openai/gpt-image-2.5-sunburst",
         ):
-            assert model_id in data["image_free_tier_additional_models"]
+            assert model_id not in data["image_free_tier_additional_models"]
             assert model_id not in data["free_tier_additional_models"]
             assert model_id not in data["unregistered_tier_models"]
             assert model_id not in data["image_unregistered_tier_models"]
@@ -281,6 +283,8 @@ class TestCatalogLineup:
         assert lite["supports_web_search"] is False
         assert lite["is_thinking_model"] is True
         assert lite["supports_image_generation"] is True
+        assert lite["image_sizes"] == ["1K"]
+        assert len(lite["image_aspect_ratios"]) == 10
 
     def test_image_models_never_have_web_search_and_the_field_is_present(self):
         """Image models are not web-search models. Every lineup model names the flag."""

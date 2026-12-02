@@ -7,7 +7,7 @@
     "rankings": "https://openrouter.ai/rankings (fetched 2026-10-25)",
     "compareintel_api": "UNREACHABLE (no response)"
   },
-  "model_count": 98,
+  "model_count": 95,
   "models": [
 {
       "id": "anthropic/claude-haiku-4.5",
@@ -3085,102 +3085,6 @@
       "price_per_image_usd": null,
       "openrouter_created": "2026-06-30",
       "openrouter_url": "https://openrouter.ai/google/gemini-3.1-flash-lite-image",
-      "has_renderer_config": false,
-      "openrouter_rankings_position": null,
-      "in_openrouter": true
-    },
-{
-      "id": "openai/gpt-image-2",
-      "slug": "gpt-image-2",
-      "name": "Gpt Image 2",
-      "provider": "OpenAI",
-      "category": "Image",
-      "description_registry": "OpenAI's latest image generation model.",
-      "description_openrouter": "OpenAI's latest image generation model. Supports high-fidelity image generation and editing via the dedicated Images API.",
-      "knowledge_cutoff": "N/A",
-      "supports_web_search": false,
-      "supports_vision": null,
-      "supports_image_generation": true,
-      "is_thinking_model": null,
-      "available": null,
-      "context_length": 400000,
-      "max_completion_tokens": 360000,
-      "input_modalities": [
-        "text",
-        "image"
-      ],
-      "output_modalities": [
-        "image"
-      ],
-      "price_input_usd_per_mtok": 8.0,
-      "price_output_usd_per_mtok": 8.0,
-      "price_per_image_usd": null,
-      "openrouter_created": "2026-06-24",
-      "openrouter_url": "https://openrouter.ai/openai/gpt-image-2",
-      "has_renderer_config": false,
-      "openrouter_rankings_position": null,
-      "in_openrouter": true
-    },
-{
-      "id": "openai/gpt-image-2.5-flare",
-      "slug": "gpt-image-2-5-flare",
-      "name": "Gpt Image 2.5 Flare",
-      "provider": "OpenAI",
-      "category": "Image",
-      "description_registry": "GPT Image 2.5 Flare is an image generation and editing model from OpenAI, positioned as the speed-oriented tier of the GPT Image 2.5 series.",
-      "description_openrouter": "GPT Image 2.5 Flare is an image generation and editing model from OpenAI, positioned as the speed-oriented tier of the GPT Image 2.5 series. It is suited to high-volume everyday...",
-      "knowledge_cutoff": "N/A",
-      "supports_web_search": false,
-      "supports_vision": null,
-      "supports_image_generation": true,
-      "is_thinking_model": null,
-      "available": null,
-      "context_length": 400000,
-      "max_completion_tokens": 360000,
-      "input_modalities": [
-        "text",
-        "image"
-      ],
-      "output_modalities": [
-        "image"
-      ],
-      "price_input_usd_per_mtok": 8.0,
-      "price_output_usd_per_mtok": 8.0,
-      "price_per_image_usd": null,
-      "openrouter_created": "2026-09-09",
-      "openrouter_url": "https://openrouter.ai/openai/gpt-image-2.5-flare",
-      "has_renderer_config": false,
-      "openrouter_rankings_position": null,
-      "in_openrouter": true
-    },
-{
-      "id": "openai/gpt-image-2.5-sunburst",
-      "slug": "gpt-image-2-5-sunburst",
-      "name": "Gpt Image 2.5 Sunburst",
-      "provider": "OpenAI",
-      "category": "Image",
-      "description_registry": "GPT Image 2.5 Sunburst is an image generation and editing model from OpenAI, positioned as the precision-oriented tier of the GPT Image 2.5 series.",
-      "description_openrouter": "GPT Image 2.5 Sunburst is an image generation and editing model from OpenAI, positioned as the precision-oriented tier of the GPT Image 2.5 series. It is suited to detailed creative...",
-      "knowledge_cutoff": "N/A",
-      "supports_web_search": false,
-      "supports_vision": null,
-      "supports_image_generation": true,
-      "is_thinking_model": null,
-      "available": null,
-      "context_length": 400000,
-      "max_completion_tokens": 360000,
-      "input_modalities": [
-        "text",
-        "image"
-      ],
-      "output_modalities": [
-        "image"
-      ],
-      "price_input_usd_per_mtok": 8.0,
-      "price_output_usd_per_mtok": 8.0,
-      "price_per_image_usd": null,
-      "openrouter_created": "2026-09-09",
-      "openrouter_url": "https://openrouter.ai/openai/gpt-image-2.5-sunburst",
       "has_renderer_config": false,
       "openrouter_rankings_position": null,
       "in_openrouter": true

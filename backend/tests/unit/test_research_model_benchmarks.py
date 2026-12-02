@@ -1254,7 +1254,7 @@ class TestStrictVersionAliases:
             match_lineup_name("GPT-Image-2.6 Sunburst (Medium)", names)
             == "openai/gpt-image-2.6-sunburst"
         )
-        assert match_lineup_name("GPT-Image-2.5 Sunburst", names) == "openai/gpt-image-2.5-sunburst"
+        assert match_lineup_name("GPT-Image-2.5 Sunburst", names) is None
         assert (
             match_lineup_name("DeepSeek-V4.1-Flash-20261017 (Max)", names)
             == "deepseek/deepseek-v4.1-flash-1017"

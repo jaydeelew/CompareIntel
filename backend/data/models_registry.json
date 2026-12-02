@@ -459,8 +459,7 @@
           "9:16"
         ],
         "image_sizes": [
-          "1K",
-          "2K"
+          "1K"
         ],
         "returns_multiple_images": false
       },
@@ -857,84 +856,6 @@
         "id": "openai/gpt-image-2.6-flare",
         "name": "Gpt Image 2.6 Flare",
         "description": "GPT Image 2.6 Flare is OpenAI's image generation and editing model optimized for speed: fast iteration and interactive text-to-image and image-to-image workflows.",
-        "category": "Image",
-        "provider": "OpenAI",
-        "supports_image_generation": true,
-        "supports_web_search": false,
-        "knowledge_cutoff": "N/A",
-        "image_aspect_ratios": [
-          "16:9",
-          "1:1",
-          "21:9",
-          "2:3",
-          "3:2",
-          "3:4",
-          "4:3",
-          "4:5",
-          "5:4",
-          "9:16"
-        ],
-        "image_sizes": [
-          "1K",
-          "2K"
-        ]
-      },
-      {
-        "id": "openai/gpt-image-2",
-        "name": "Gpt Image 2",
-        "description": "OpenAI's latest image generation model.",
-        "category": "Image",
-        "provider": "OpenAI",
-        "supports_image_generation": true,
-        "supports_web_search": false,
-        "knowledge_cutoff": "N/A",
-        "image_aspect_ratios": [
-          "16:9",
-          "1:1",
-          "21:9",
-          "2:3",
-          "3:2",
-          "3:4",
-          "4:3",
-          "4:5",
-          "5:4",
-          "9:16"
-        ],
-        "image_sizes": [
-          "1K",
-          "2K"
-        ]
-      },
-      {
-        "id": "openai/gpt-image-2.5-flare",
-        "name": "Gpt Image 2.5 Flare",
-        "description": "GPT Image 2.5 Flare is an image generation and editing model from OpenAI, positioned as the speed-oriented tier of the GPT Image 2.5 series.",
-        "category": "Image",
-        "provider": "OpenAI",
-        "supports_image_generation": true,
-        "supports_web_search": false,
-        "knowledge_cutoff": "N/A",
-        "image_aspect_ratios": [
-          "16:9",
-          "1:1",
-          "21:9",
-          "2:3",
-          "3:2",
-          "3:4",
-          "4:3",
-          "4:5",
-          "5:4",
-          "9:16"
-        ],
-        "image_sizes": [
-          "1K",
-          "2K"
-        ]
-      },
-      {
-        "id": "openai/gpt-image-2.5-sunburst",
-        "name": "Gpt Image 2.5 Sunburst",
-        "description": "GPT Image 2.5 Sunburst is an image generation and editing model from OpenAI, positioned as the precision-oriented tier of the GPT Image 2.5 series.",
         "category": "Image",
         "provider": "OpenAI",
         "supports_image_generation": true,
@@ -1492,7 +1413,8 @@
     "xiaomi/mimo-v2.6-flash"
   ],
   "image_unregistered_tier_models": [
-    "google/gemini-2.5-flash-image"
+    "google/gemini-2.5-flash-image",
+    "google/gemini-3.1-flash-lite-image"
   ],
   "image_free_tier_additional_models": [
     "google/gemini-2.5-flash-image",
@@ -1512,9 +1434,6 @@
     "google/gemini-nano-banana-2.1",
     "openai/gpt-image-2.6-sunburst",
     "openai/gpt-image-2.6-flare",
-    "openai/gpt-image-2.5-sunburst",
-    "openai/gpt-image-2.5-flare",
-    "openai/gpt-image-2",
     "qwen/qwen-image-2.1-pro",
     "microsoft/mai-image-2.7"
   ],
