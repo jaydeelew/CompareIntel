@@ -3,6 +3,7 @@ import katex from 'katex'
 import type { ModelRendererConfig } from '../../types/rendererConfig'
 
 import { LITERAL_DOLLAR, literalDollarsToLatex } from './protection'
+import { repairKatexSource } from './repairTex'
 
 const DEFAULT_KATEX_OPTIONS = {
   throwOnError: false,
@@ -30,48 +31,112 @@ export interface SafeRenderKatexOptions {
   gfmTableCell?: boolean
 }
 
+function prepareKatexSource(latex: string, gfmTableCell?: boolean): string {
+  let cleanLatex = literalDollarsToLatex(latex)
+    .trim()
+    .replace(/<[^>]*>/g, '')
+    .replace(/style="[^"]*"/g, '')
+
+  if (gfmTableCell) {
+    cleanLatex = cleanLatex.replace(/\\\|/g, '|')
+  }
+
+  return cleanLatex
+    .replace(/\\\)\s*$/, '')
+    .replace(/\\\]\s*$/, '')
+    .trim()
+}
+
+function katexTrust(katexOptions: ModelRendererConfig['katexOptions'] | undefined) {
+  const trustValue = katexOptions?.trust ?? DEFAULT_KATEX_OPTIONS.trust
+  if (Array.isArray(trustValue)) {
+    return (context: { command?: string }) => trustValue.includes(context.command || '')
+  }
+  return trustValue
+}
+
+interface KatexAttempt {
+  html: string
+  ok: boolean
+}
+
+function attemptKatex(
+  source: string,
+  displayMode: boolean,
+  katexOptions: ModelRendererConfig['katexOptions'] | undefined
+): KatexAttempt {
+  if (!source) return { html: '', ok: true }
+  const options = {
+    ...DEFAULT_KATEX_OPTIONS,
+    ...katexOptions,
+    trust: katexTrust(katexOptions),
+    displayMode,
+  }
+  try {
+    const html = katex.renderToString(source, options)
+    return { html, ok: !html.includes('katex-error') }
+  } catch {
+    return { html: '', ok: false }
+  }
+}
+
+/** Broken array / doubled-brace / nested-delimiter source, not an unrelated typo. */
+function isRecoverableMathFailure(source: string): boolean {
+  if (/\\begin\{array\}(?!\s*\{)/.test(source)) return true
+  if (/\\begin\{array\}/.test(source) && /&/.test(source)) return true
+  if (/__DISPLAY_MATH_\d+__/.test(source)) return true
+  if (/^(?:\\[ \t]+)?\\\(/.test(source.trim())) return true
+  if (/\{\{/.test(source) && /\\(?:right|end)\b/.test(source)) return true
+  return false
+}
+
+function escapeFallbackText(source: string): string {
+  return source
+    .split(LITERAL_DOLLAR)
+    .join('$')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+}
+
+/**
+ * Readable stand-in when recovery still cannot parse. Not KaTeX's red error span.
+ */
+function gracefulMathFallback(source: string, displayMode: boolean): string {
+  const style = displayMode
+    ? 'display:block;overflow-x:auto;max-width:100%;white-space:pre-wrap;margin:0.75em 0;color:inherit;'
+    : 'overflow-x:auto;max-width:100%;white-space:pre-wrap;color:inherit;'
+  return `<span class="katex-source-fallback" style="${style}">${escapeFallbackText(source.trim())}</span>`
+}
+
 export const safeRenderKatex = (
   latex: string,
   displayMode: boolean,
   katexOptions?: ModelRendererConfig['katexOptions'],
   renderOptions?: SafeRenderKatexOptions
 ): string => {
-  try {
-    let cleanLatex = literalDollarsToLatex(latex)
-      .trim()
-      .replace(/<[^>]*>/g, '')
-      .replace(/style="[^"]*"/g, '')
+  const cleanLatex = prepareKatexSource(latex, renderOptions?.gfmTableCell)
+  if (!cleanLatex) return ''
 
-    if (renderOptions?.gfmTableCell) {
-      cleanLatex = cleanLatex.replace(/\\\|/g, '|')
+  const first = attemptKatex(cleanLatex, displayMode, katexOptions)
+  if (first.ok) return protectRenderedMath(first.html)
+
+  if (isRecoverableMathFailure(cleanLatex)) {
+    const repaired = repairKatexSource(cleanLatex)
+    if (repaired && repaired !== cleanLatex) {
+      const second = attemptKatex(repaired, displayMode, katexOptions)
+      if (second.ok) return protectRenderedMath(second.html)
     }
-
-    cleanLatex = cleanLatex
-      .replace(/\\\)\s*$/, '')
-      .replace(/\\\]\s*$/, '')
-      .trim()
-
-    if (!cleanLatex) return ''
-
-    const trustValue = katexOptions?.trust ?? DEFAULT_KATEX_OPTIONS.trust
-    const normalizedTrust = Array.isArray(trustValue)
-      ? (context: { command?: string }) => trustValue.includes(context.command || '')
-      : trustValue
-
-    const options = {
-      ...DEFAULT_KATEX_OPTIONS,
-      ...katexOptions,
-      trust: normalizedTrust,
-      displayMode,
-    }
-
-    return protectRenderedMath(katex.renderToString(cleanLatex, options))
-  } catch {
-    const style = displayMode
-      ? 'display: block; border: 1px solid #ccc; padding: 8px; margin: 8px 0; background: #f9f9f9;'
-      : 'border: 1px solid #ccc; padding: 2px 4px; background: #f9f9f9;'
-    return `<span style="${style} font-family: monospace; font-size: 0.9em;">${latex.split(LITERAL_DOLLAR).join('$').trim()}</span>`
+    const shown = repairKatexSource(cleanLatex) || cleanLatex
+    return gracefulMathFallback(shown, displayMode)
   }
+
+  if (first.html) return protectRenderedMath(first.html)
+
+  const style = displayMode
+    ? 'display: block; border: 1px solid #ccc; padding: 8px; margin: 8px 0; background: #f9f9f9;'
+    : 'border: 1px solid #ccc; padding: 2px 4px; background: #f9f9f9;'
+  return `<span style="${style} font-family: monospace; font-size: 0.9em;">${escapeFallbackText(latex.trim())}</span>`
 }
 
 export const looksMathematical = (content: string): boolean => {

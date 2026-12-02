@@ -4,7 +4,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
-import { showNotification, formatError } from '../error'
+import { showNotification, formatError, isOutputTruncated } from '../error'
 
 describe('error utilities', () => {
   beforeEach(() => {
@@ -93,6 +93,19 @@ describe('error utilities', () => {
     it('should handle null and undefined', () => {
       expect(formatError(null)).toBe('An unexpected error occurred')
       expect(formatError(undefined)).toBe('An unexpected error occurred')
+    })
+  })
+
+  describe('isOutputTruncated', () => {
+    it('matches the output-cap notice and ignores a finished reply', () => {
+      expect(isOutputTruncated(null)).toBe(false)
+      expect(isOutputTruncated('The proof is complete.')).toBe(false)
+      expect(
+        isOutputTruncated(
+          '= m(2m+1)\n\n⚠️ Response truncated - model reached maximum output length.'
+        )
+      ).toBe(true)
+      expect(isOutputTruncated('⚠️ Response stopped - credits exhausted.')).toBe(true)
     })
   })
 })
