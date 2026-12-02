@@ -35,14 +35,14 @@ const MODELS = {
     tier_access: 'paid' as const,
   },
   gemini: {
-    id: 'google/gemini-2.5-flash',
-    name: 'Gemini 2.5 Flash',
+    id: 'google/gemini-3.8-flash',
+    name: 'Gemini 3.8 Flash',
     provider: 'Google',
     tier_access: 'unregistered' as const,
   },
   geminiPro: {
-    id: 'google/gemini-2.5-pro',
-    name: 'Gemini 2.5 Pro',
+    id: 'google/gemini-4-argon',
+    name: 'Gemini 4 Argon',
     provider: 'Google',
     tier_access: 'paid' as const,
   },
@@ -81,7 +81,7 @@ const HERO_ANSWERS: Record<string, string> = {
     'Look for facts you can check, missing caveats, and whether the answer actually does the task.',
   ].join('\n'),
   [MODELS.gemini.id]: [
-    'Sample response from Gemini 2.5 Flash',
+    'Sample response from Gemini 3.8 Flash',
     '',
     'Compare specifics, not tone. A fluent answer can still skip an edge case.',
   ].join('\n'),
@@ -99,7 +99,7 @@ const SUMMARIZE_ANSWERS: Record<string, string> = {
     'The selected text says CompareIntel can include the highlighted passage or the whole page when you submit, and that it does not read the page in the background.',
   ].join('\n'),
   [MODELS.gemini.id]: [
-    'Sample response from Gemini 2.5 Flash',
+    'Sample response from Gemini 3.8 Flash',
     '',
     'Summary of the highlighted paragraph: page or selection context is optional, sent only on submit, and never collected while you browse.',
   ].join('\n'),
@@ -123,7 +123,7 @@ const CODE_ANSWERS: Record<string, string> = {
     'This keeps first-seen order and works for primitive values.',
   ].join('\n'),
   [MODELS.gemini.id]: [
-    'Sample response from Gemini 2.5 Flash',
+    'Sample response from Gemini 3.8 Flash',
     '',
     '```ts',
     'export function uniqueItems<T>(items: T[]): T[] {',

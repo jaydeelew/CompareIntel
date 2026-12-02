@@ -32,9 +32,9 @@ const mockModel = (
   tier_access: tier,
 })
 
-/** Jack's dev build: Gemini 2.5 Flash + DeepSeek V4.1 Flash (split providers). */
+/** Starter pair: Gemini 3.8 Flash + DeepSeek V4.1 Flash (split providers). */
 const MOCK_MODELS = {
-  Google: [mockModel('google/gemini-2.5-flash', 'Gemini 2.5 Flash', 'Google')],
+  Google: [mockModel('google/gemini-3.8-flash', 'Gemini 3.8 Flash', 'Google')],
   DeepSeek: [
     mockModel('deepseek/deepseek-v4.1-flash-1017', 'DeepSeek V4.1 Flash 1017', 'DeepSeek'),
   ],

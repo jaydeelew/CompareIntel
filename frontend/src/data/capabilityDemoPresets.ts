@@ -25,25 +25,25 @@ export const CAPABILITY_DEMO_PRESETS: Record<string, CapabilityDemoPreset> = {
   'natural-language': {
     prompt:
       'What are three practical pros and three practical cons of working remotely full-time versus working in an office? Be concise and give real-world examples.',
-    preferredModelIds: ['google/gemini-2.5-flash', 'deepseek/deepseek-v4.1-flash-1017'],
+    preferredModelIds: ['google/gemini-3.8-flash', 'deepseek/deepseek-v4.1-flash-1017'],
     buttonLabel: 'Try a comparison',
   },
   'code-generation': {
     prompt:
       'Write a JavaScript function called `deepEqual(a, b)` that returns true if two values are deeply equal (handles objects, arrays, null, and primitives). Include brief inline comments and two example test cases.',
-    preferredModelIds: ['anthropic/claude-haiku-4.5', 'google/gemini-2.5-flash'],
+    preferredModelIds: ['anthropic/claude-haiku-4.5', 'google/gemini-3.8-flash'],
     buttonLabel: 'Try a comparison',
   },
   'formatted-math': {
     prompt:
       'Prove the identity: the sum from k=1 to n of k² equals n(n+1)(2n+1)/6. Show each step clearly using formatted mathematical notation (LaTeX).',
-    preferredModelIds: ['deepseek/deepseek-v4.1-flash-1017', 'google/gemini-2.5-flash'],
+    preferredModelIds: ['deepseek/deepseek-v4.1-flash-1017', 'google/gemini-3.8-flash'],
     buttonLabel: 'Try a comparison',
   },
   'image-creation': {
     prompt:
       'Two humanoid robots arm-wrestling at an official arm-wrestling table, competing to prove which is the more advanced AI. Include a referee robot, a large promotion banner reading "AI SUPREMACY", dramatic arena lighting, and a roaring crowd of human spectators.',
-    preferredModelIds: ['google/gemini-2.5-flash-image', 'openai/gpt-5-image-mini'],
+    preferredModelIds: ['google/gemini-2.5-flash-image', 'google/gemini-3.1-flash-lite-image'],
     buttonLabel: 'Try a comparison',
     mode: 'image',
   },
@@ -82,7 +82,9 @@ export function pickTwoDemoModels(
       } else {
         if (m.supports_image_generation) continue
       }
-      if (m.is_thinking_model) continue
+      // Text demos skip thinking models so the sample stays fast. Image demos
+      // keep them: the anonymous image pair includes Gemini 3.1 Flash Lite Image.
+      if (!wantsImage && m.is_thinking_model) continue
       selectable.push({ id: String(m.id), provider })
     }
   }
