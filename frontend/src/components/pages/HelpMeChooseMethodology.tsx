@@ -126,7 +126,7 @@ export const HelpMeChooseMethodology: React.FC = () => {
                 <tr>
                   <td>Best for long context</td>
                   <td>
-                    Percentile within each board.{' '}
+                    Labeled LMArena Document Arena + Longer queries. Percentile within each board.{' '}
                     <a
                       href="https://arena.ai/leaderboard/document"
                       target="_blank"
@@ -181,7 +181,7 @@ export const HelpMeChooseMethodology: React.FC = () => {
                 <tr>
                   <td>Best for legal</td>
                   <td>
-                    Percentile within each board.{' '}
+                    Labeled VALS LegalBench + LMArena legal prompts. Percentile within each board.{' '}
                     <a
                       href="https://www.vals.ai/benchmarks/legal_bench"
                       target="_blank"
@@ -242,7 +242,7 @@ export const HelpMeChooseMethodology: React.FC = () => {
                 <tr>
                   <td>Product Comparison</td>
                   <td>
-                    No dedicated shopping or spec benchmark. We use the{' '}
+                    Product Comparison has no dedicated public leaderboard and uses the same{' '}
                     <a
                       href="https://arena.ai/leaderboard/text/hard-prompts"
                       target="_blank"
@@ -250,8 +250,8 @@ export const HelpMeChooseMethodology: React.FC = () => {
                     >
                       LMArena hard-prompts
                     </a>{' '}
-                    board (style-controlled text), the same public rating as Best for reasoning. The
-                    category header names that source and the board&apos;s as-of date.
+                    board as Best for reasoning. The category header names that source and the
+                    board&apos;s as-of date.
                   </td>
                 </tr>
                 <tr>
@@ -334,9 +334,9 @@ export const HelpMeChooseMethodology: React.FC = () => {
                 not publish a machine-readable HealthBench leaderboard we can fetch.
               </li>
               <li>
-                <strong>Product Comparison</strong> — There is no public board for “which should I
-                buy” or spec sheets. The list is LMArena’s hard-prompts board, and the category says
-                so. It is not a shopping exam.
+                <strong>Product Comparison</strong> — Product Comparison has no dedicated public
+                leaderboard and uses the same LMArena hard-prompts board as Best for reasoning. It
+                is not a shopping exam.
               </li>
               <li>
                 <strong>Web Research</strong> — LMArena Search Arena, style control, limited to
