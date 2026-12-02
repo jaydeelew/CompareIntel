@@ -227,7 +227,21 @@ describe('helpMeChooseRecommendations', () => {
 
     it('says product comparison has no dedicated benchmark', () => {
       const product = HELP_ME_CHOOSE_CATEGORIES.find(cat => cat.id === 'product-comparison')
-      expect(product?.source_note?.toLowerCase()).toContain('no dedicated')
+      const reasoning = HELP_ME_CHOOSE_CATEGORIES.find(cat => cat.id === 'reasoning')
+      expect(product?.source_note).toBe(
+        'Product Comparison has no dedicated public leaderboard and uses the same LMArena hard-prompts board as Best for reasoning.'
+      )
+      expect(product?.source_name).toBe(reasoning?.source_name)
+      expect(product?.models[0]?.source_name).toMatch(/Hard prompts/)
+    })
+
+    it('names both boards used by long context and legal', () => {
+      const longContext = HELP_ME_CHOOSE_CATEGORIES.find(cat => cat.id === 'long-context')
+      const legal = HELP_ME_CHOOSE_CATEGORIES.find(cat => cat.id === 'legal')
+      expect(longContext?.source_name).toBe('LMArena Document Arena + Longer queries')
+      expect(legal?.source_name).toBe('VALS LegalBench + LMArena legal prompts')
+      expect(longContext?.models[0]?.source_name).toMatch(/Longer queries/)
+      expect(legal?.models[0]?.source_name).toMatch(/Legal and government/)
     })
 
     it('limits web research to models that can search the web', () => {

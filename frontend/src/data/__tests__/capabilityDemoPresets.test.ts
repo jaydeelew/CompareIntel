@@ -57,6 +57,13 @@ describe('CAPABILITY_DEMO_PRESETS', () => {
     )
   })
 
+  it('image-creation hints are the two anonymous Google image models', () => {
+    expect(CAPABILITY_DEMO_PRESETS['image-creation'].preferredModelIds).toEqual([
+      'google/gemini-2.5-flash-image',
+      'google/gemini-3.1-flash-lite-image',
+    ])
+  })
+
   it('each preset has a non-empty prompt and buttonLabel', () => {
     for (const preset of Object.values(CAPABILITY_DEMO_PRESETS)) {
       expect(preset.prompt.length).toBeGreaterThan(10)
@@ -159,6 +166,26 @@ describe('pickTwoDemoModels', () => {
     }
     const freeUser = { subscription_tier: 'free' } as User
     expect(pickTwoDemoModels('image-creation', textOnly, true, freeUser)).toBeNull()
+  })
+
+  it('picks both anonymous Google image models, including the thinking lite model', () => {
+    const anonymousImages: ModelsByProvider = {
+      Google: [
+        m('google/gemini-2.5-flash-image', 'Google', 'unregistered', {
+          supports_image_generation: true,
+        }),
+        m('google/gemini-3.1-flash-lite-image', 'Google', 'unregistered', {
+          supports_image_generation: true,
+          is_thinking_model: true,
+        }),
+        m('google/gemini-3-pro-image', 'Google', 'paid', { supports_image_generation: true }),
+      ],
+      OpenAI: [m('openai/gpt-5-image', 'OpenAI', 'paid', { supports_image_generation: true })],
+    }
+    expect(pickTwoDemoModels('image-creation', anonymousImages, false, null)).toEqual([
+      'google/gemini-2.5-flash-image',
+      'google/gemini-3.1-flash-lite-image',
+    ])
   })
 
   it('returns null for image-mode tile for unregistered users (no image models at unregistered tier)', () => {

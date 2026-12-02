@@ -94,7 +94,7 @@ class TestCatalogLineup:
 
     def test_lineup_refresh_swaps_superseded_models(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 100
+        assert len(ids) == 98
         for model_id in (
             "deepseek/deepseek-v4.1-flash-1017",
             "tencent/hy4",
@@ -105,7 +105,6 @@ class TestCatalogLineup:
         for model_id in (
             "deepseek/deepseek-v4.1-flash",
             "tencent/hy4-preview",
-            "openai/gpt-image-2.5-sunburst",
             "mistralai/mistral-medium-3.1",
         ):
             assert model_id not in ids
@@ -117,7 +116,7 @@ class TestCatalogLineup:
 
     def test_november_16_lineup_lands_at_100(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 100
+        assert len(ids) == 98
         assert "mistralai/mistral-medium-3.1" not in ids
         assert "google/gemini-4-argon" in ids
         for model_id in (
@@ -162,7 +161,7 @@ class TestCatalogLineup:
 
     def test_november_23_lineup_lands_at_100(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 100
+        assert len(ids) == 98
         for model_id in (
             "openai/gpt-6.2-astra",
             "openai/gpt-6.2-sol",
@@ -211,7 +210,7 @@ class TestCatalogLineup:
 
     def test_xiaomi_v26_replaces_delisted_v25(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 100
+        assert len(ids) == 98
         assert "xiaomi/mimo-v2.6-flash" in ids
         assert "xiaomi/mimo-v2.6-pro" in ids
         assert "xiaomi/mimo-v2.5" not in ids
@@ -234,6 +233,91 @@ class TestCatalogLineup:
             assert model["supports_image_generation"] is False
             assert model["knowledge_cutoff"] is None
             assert "supports_vision_probed" not in model
+
+    def test_december_1_removes_delisted_models_and_adds_ranked_image_models(self):
+        ids = registry.get_registry_model_ids()
+        assert len(ids) == 98
+        for model_id in (
+            "google/gemini-2.5-flash",
+            "google/gemini-2.5-pro",
+            "openai/gpt-5-image-mini",
+        ):
+            assert model_id not in ids
+        assert "google/gemini-2.5-flash-image" in ids
+        assert "google/gemini-3.1-flash-lite-image" in ids
+        for model_id in (
+            "openai/gpt-image-2",
+            "openai/gpt-image-2.5-flare",
+            "openai/gpt-image-2.5-sunburst",
+        ):
+            assert model_id not in ids
+        data = registry.load_registry()
+        for model_id in (
+            "google/gemini-2.5-flash",
+            "google/gemini-2.5-pro",
+            "openai/gpt-5-image-mini",
+        ):
+            assert model_id not in data["free_tier_additional_models"]
+            assert model_id not in data["unregistered_tier_models"]
+            assert model_id not in data["image_free_tier_additional_models"]
+            assert model_id not in data["image_unregistered_tier_models"]
+        assert "google/gemini-3.1-flash-lite-image" in data["free_tier_additional_models"]
+        assert "google/gemini-3.1-flash-lite-image" in data["image_free_tier_additional_models"]
+        assert "google/gemini-3.1-flash-lite-image" in data["image_unregistered_tier_models"]
+        assert "google/gemini-2.5-flash-image" in data["image_unregistered_tier_models"]
+        assert "google/gemini-3.1-flash-lite-image" not in data["unregistered_tier_models"]
+        for model_id in (
+            "openai/gpt-image-2",
+            "openai/gpt-image-2.5-flare",
+            "openai/gpt-image-2.5-sunburst",
+        ):
+            assert model_id not in data["image_free_tier_additional_models"]
+            assert model_id not in data["free_tier_additional_models"]
+            assert model_id not in data["unregistered_tier_models"]
+            assert model_id not in data["image_unregistered_tier_models"]
+        lite = next(
+            model
+            for model in data["models_by_provider"]["Google"]
+            if model["id"] == "google/gemini-3.1-flash-lite-image"
+        )
+        assert lite["supports_web_search"] is False
+        assert lite["is_thinking_model"] is True
+        assert lite["supports_image_generation"] is True
+        assert lite["image_sizes"] == ["1K"]
+        assert len(lite["image_aspect_ratios"]) == 10
+
+    def test_flash_lite_image_tier_access_comes_from_image_allowlist(self):
+        """The image allowlist grants anonymous access. The free lists stay in place.
+
+        Price classification put the model on the free lists ($0.875 average).
+        It was also added to image_unregistered_tier_models and left off
+        unregistered_tier_models. tier_access used to read only the text list,
+        so GET /models reported free and signed-out users saw it locked.
+        """
+        data = registry.load_registry()
+        model_id = "google/gemini-3.1-flash-lite-image"
+        sibling = "google/gemini-3.1-flash-image"
+        assert model_id not in data["unregistered_tier_models"]
+        assert model_id in data["image_unregistered_tier_models"]
+        assert model_id in data["free_tier_additional_models"]
+        assert model_id in data["image_free_tier_additional_models"]
+        assert model_id in registry.UNREGISTERED_TIER_MODELS
+        assert registry.is_model_available_for_tier(model_id, "unregistered") is True
+        assert registry.is_model_available_for_tier(model_id, "free") is True
+        assert registry.is_model_available_for_tier(model_id, "pro") is True
+        filtered = registry.filter_models_by_tier(
+            [{"id": model_id, "name": "Gemini 3.1 Flash Lite Image"}],
+            "unregistered",
+        )
+        assert filtered[0]["tier_access"] == "unregistered"
+
+        assert sibling not in data["unregistered_tier_models"]
+        assert sibling not in data["image_unregistered_tier_models"]
+        assert sibling in data["free_tier_additional_models"]
+        sibling_row = registry.filter_models_by_tier([{"id": sibling, "name": "Sibling"}], "free")
+        assert sibling_row[0]["tier_access"] == "free"
+        assert registry.is_model_available_for_tier(sibling, "unregistered") is False
+        assert registry.is_model_available_for_tier(sibling, "free") is True
 
     def test_image_models_never_have_web_search_and_the_field_is_present(self):
         """Image models are not web-search models. Every lineup model names the flag."""

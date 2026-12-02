@@ -29,8 +29,9 @@ import {
   formatVerdictLatency,
   highlightExtremes,
 } from '../../utils/verdictMetrics'
+import type { CommunityVoteRanking } from '../../utils/verdictUserVotes'
 
-const VerdictServerPopular = lazy(() => import('./VerdictCategoryChange'))
+const VerdictRankings = lazy(() => import('./VerdictRankings'))
 
 export interface VerdictPanelProps {
   /** Body is hidden until the header disclosure is expanded. */
@@ -43,6 +44,11 @@ export interface VerdictPanelProps {
   favoriteModelName: string | null
   onPickFavorite: () => void
   onOpenHelpMeChoose?: (options?: { scrollToCategoryId?: string }) => void
+  /**
+   * Qualified CompareIntel vote rows for this category. Omit to use a
+   * published user_votes catalog, or the dev preview when that flag is set.
+   */
+  communityVotes?: CommunityVoteRanking | null
   /** Signed verdict token. Its category is read only inside the expanded panel. */
   verdictToken?: string | null
   verdictConversationRaw?: string | number | null
@@ -64,6 +70,7 @@ export function VerdictPanel({
   favoriteModelName,
   onPickFavorite,
   onOpenHelpMeChoose,
+  communityVotes,
   verdictToken = null,
   verdictConversationRaw = null,
 }: VerdictPanelProps) {
@@ -137,20 +144,28 @@ export function VerdictPanel({
           )}
         </section>
 
-        <section className="verdict-section" data-testid="verdict-popular-rating">
-          <h3>{VERDICT_POPULAR_RATING}</h3>
-          {expanded ? (
-            <Suspense fallback={null}>
-              <VerdictServerPopular
-                conversations={conversations}
-                allModels={allModels}
-                verdictToken={verdictToken}
-                conversationRaw={verdictConversationRaw}
-                onOpenHelpMeChoose={onOpenHelpMeChoose}
-              />
-            </Suspense>
-          ) : null}
-        </section>
+        {expanded ? (
+          <Suspense
+            fallback={
+              <section className="verdict-section" data-testid="verdict-popular-rating">
+                <h3>{VERDICT_POPULAR_RATING}</h3>
+              </section>
+            }
+          >
+            <VerdictRankings
+              conversations={conversations}
+              allModels={allModels}
+              onOpenHelpMeChoose={onOpenHelpMeChoose}
+              communityVotes={communityVotes}
+              verdictToken={verdictToken}
+              verdictConversationRaw={verdictConversationRaw}
+            />
+          </Suspense>
+        ) : (
+          <section className="verdict-section" data-testid="verdict-popular-rating">
+            <h3>{VERDICT_POPULAR_RATING}</h3>
+          </section>
+        )}
 
         <p className="verdict-metrics-help">{VERDICT_METRICS_HELP}</p>
         <div className="verdict-metrics-scroll">

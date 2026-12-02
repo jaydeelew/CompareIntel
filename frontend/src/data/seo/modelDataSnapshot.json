@@ -7,7 +7,7 @@
     "rankings": "https://openrouter.ai/rankings (fetched 2026-10-25)",
     "compareintel_api": "UNREACHABLE (no response)"
   },
-  "model_count": 97,
+  "model_count": 95,
   "models": [
 {
       "id": "anthropic/claude-haiku-4.5",
@@ -652,41 +652,6 @@
       "in_openrouter": true
     },
 {
-      "id": "google/gemini-2.5-flash",
-      "slug": "gemini-2-5-flash",
-      "name": "Gemini 2.5 Flash",
-      "provider": "Google",
-      "category": "Language",
-      "description_registry": "Google's fast, cost-efficient model with built-in thinking capabilities for reasoning, coding, and math tasks.",
-      "description_openrouter": "Gemini 2.5 Flash is Google's state-of-the-art workhorse model, specifically designed for advanced reasoning, coding, mathematics, and scientific tasks. It includes built-in \"thinking\" capabilities, enabling it to provide responses with greater...",
-      "knowledge_cutoff": "January 2025",
-      "supports_web_search": true,
-      "supports_vision": true,
-      "supports_image_generation": null,
-      "is_thinking_model": true,
-      "available": null,
-      "context_length": 1048576,
-      "max_completion_tokens": 65535,
-      "input_modalities": [
-        "file",
-        "image",
-        "text",
-        "audio",
-        "video"
-      ],
-      "output_modalities": [
-        "text"
-      ],
-      "price_input_usd_per_mtok": 0.3,
-      "price_output_usd_per_mtok": 2.5,
-      "price_per_image_usd": 3E-7,
-      "openrouter_created": "2025-06-17",
-      "openrouter_url": "https://openrouter.ai/google/gemini-2.5-flash",
-      "has_renderer_config": true,
-      "openrouter_rankings_position": null,
-      "in_openrouter": true
-    },
-{
       "id": "google/gemini-2.5-flash-image",
       "slug": "gemini-2-5-flash-image",
       "name": "Gemini 2.5 Flash Image",
@@ -849,41 +814,6 @@
       "price_per_image_usd": 7.5E-7,
       "openrouter_created": "2026-07-21",
       "openrouter_url": "https://openrouter.ai/google/gemini-3.6-flash",
-      "has_renderer_config": true,
-      "openrouter_rankings_position": null,
-      "in_openrouter": true
-    },
-{
-      "id": "google/gemini-2.5-pro",
-      "slug": "gemini-2-5-pro",
-      "name": "Gemini 2.5 Pro",
-      "provider": "Google",
-      "category": "Language",
-      "description_registry": "Google's most capable model excelling in complex reasoning, coding, mathematics, and scientific analysis.",
-      "description_openrouter": "Gemini 2.5 Pro is Google’s state-of-the-art AI model designed for advanced reasoning, coding, mathematics, and scientific tasks. It employs “thinking” capabilities, enabling it to reason through responses with enhanced accuracy...",
-      "knowledge_cutoff": "January 2025",
-      "supports_web_search": true,
-      "supports_vision": false,
-      "supports_image_generation": null,
-      "is_thinking_model": true,
-      "available": null,
-      "context_length": 1048576,
-      "max_completion_tokens": 65536,
-      "input_modalities": [
-        "text",
-        "image",
-        "file",
-        "audio",
-        "video"
-      ],
-      "output_modalities": [
-        "text"
-      ],
-      "price_input_usd_per_mtok": 1.25,
-      "price_output_usd_per_mtok": 10.0,
-      "price_per_image_usd": 0.00000125,
-      "openrouter_created": "2025-06-17",
-      "openrouter_url": "https://openrouter.ai/google/gemini-2.5-pro",
       "has_renderer_config": true,
       "openrouter_rankings_position": null,
       "in_openrouter": true
@@ -1331,40 +1261,6 @@
       "openrouter_url": "https://openrouter.ai/nvidia/nemotron-3-ultra-550b-a55b:free",
       "has_renderer_config": true,
       "openrouter_rankings_position": 9,
-      "in_openrouter": true
-    },
-{
-      "id": "openai/gpt-5-image-mini",
-      "slug": "gpt-5-image-mini",
-      "name": "GPT-5 Image Mini",
-      "provider": "OpenAI",
-      "category": "Image",
-      "description_registry": "OpenAI's compact image generation model combining GPT-5 Mini with advanced image capabilities.",
-      "description_openrouter": "GPT-5 Image Mini combines OpenAI's advanced language capabilities, powered by [GPT-5 Mini](https://openrouter.ai/openai/gpt-5-mini), with GPT Image 1 Mini for efficient image generation. This natively multimodal model features superior instruction following, text...",
-      "knowledge_cutoff": "N/A",
-      "supports_web_search": false,
-      "supports_vision": null,
-      "supports_image_generation": true,
-      "is_thinking_model": null,
-      "available": null,
-      "context_length": 400000,
-      "max_completion_tokens": 128000,
-      "input_modalities": [
-        "file",
-        "image",
-        "text"
-      ],
-      "output_modalities": [
-        "image",
-        "text"
-      ],
-      "price_input_usd_per_mtok": 2.5,
-      "price_output_usd_per_mtok": 2.0,
-      "price_per_image_usd": null,
-      "openrouter_created": "2025-10-16",
-      "openrouter_url": "https://openrouter.ai/openai/gpt-5-image-mini",
-      "has_renderer_config": false,
-      "openrouter_rankings_position": null,
       "in_openrouter": true
     },
 {
@@ -3156,6 +3052,39 @@
       "price_per_image_usd": null,
       "openrouter_created": "2026-11-17",
       "openrouter_url": "https://openrouter.ai/microsoft/mai-image-2.7",
+      "has_renderer_config": false,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
+    },
+{
+      "id": "google/gemini-3.1-flash-lite-image",
+      "slug": "gemini-3-1-flash-lite-image",
+      "name": "Gemini 3.1 Flash Lite Image",
+      "provider": "Google",
+      "category": "Image",
+      "description_registry": "Nano Banana 2 Lite (Gemini 3.1 Flash Lite Image) is Google's fastest, most cost-efficient Gemini image model, built for high-velocity developer pipelines and rapid-fire visual exploration.",
+      "description_openrouter": "Nano Banana 2 Lite (Gemini 3.1 Flash Lite Image) is Google's fastest, most cost-efficient Gemini image model, built for high-velocity developer pipelines and rapid-fire visual exploration. It delivers text-to-image generation...",
+      "knowledge_cutoff": "N/A",
+      "supports_web_search": false,
+      "supports_vision": null,
+      "supports_image_generation": true,
+      "is_thinking_model": true,
+      "available": null,
+      "context_length": 65536,
+      "max_completion_tokens": 58982,
+      "input_modalities": [
+        "image",
+        "text"
+      ],
+      "output_modalities": [
+        "image",
+        "text"
+      ],
+      "price_input_usd_per_mtok": 0.25,
+      "price_output_usd_per_mtok": 1.5,
+      "price_per_image_usd": null,
+      "openrouter_created": "2026-06-30",
+      "openrouter_url": "https://openrouter.ai/google/gemini-3.1-flash-lite-image",
       "has_renderer_config": false,
       "openrouter_rankings_position": null,
       "in_openrouter": true

@@ -5,7 +5,9 @@
 
 import type { ModelsByProvider } from '../../types'
 import {
+  applyUnregisteredImageResolutionCap,
   getSupportedAspectRatiosForModels,
+  getSupportedImageSizes,
   getSupportedImageSizesForModels,
   hasCommonImageConfig,
   isModelCompatibleWithConfig,
@@ -147,6 +149,41 @@ describe('imageConfigValidation', () => {
         {} as ModelsByProvider
       )
       expect(supported).toEqual(['1K'])
+    })
+
+    it('caps Gemini 3.1 Flash Lite Image at 1K for signed-out users', () => {
+      const supported = getSupportedImageSizes(
+        'google/gemini-3.1-flash-lite-image',
+        {} as ModelsByProvider,
+        'unregistered'
+      )
+      expect(supported).toEqual(['1K'])
+    })
+
+    it('keeps Gemini 3.1 Flash Lite Image at its existing 1K list for free users', () => {
+      const supported = getSupportedImageSizes(
+        'google/gemini-3.1-flash-lite-image',
+        {} as ModelsByProvider,
+        'free'
+      )
+      expect(supported).toEqual(['1K'])
+    })
+
+    it('does not apply the anonymous 1K cap to other models or to free users', () => {
+      const lite = 'google/gemini-3.1-flash-lite-image'
+      const other = 'google/gemini-3.1-flash-image'
+      expect(applyUnregisteredImageResolutionCap(lite, ['1K', '2K', '4K'], 'unregistered')).toEqual(
+        ['1K']
+      )
+      expect(applyUnregisteredImageResolutionCap(lite, ['1K', '2K', '4K'], 'free')).toEqual([
+        '1K',
+        '2K',
+        '4K',
+      ])
+      expect(applyUnregisteredImageResolutionCap(lite, ['1K', '2K'], 'pro')).toEqual(['1K', '2K'])
+      expect(
+        applyUnregisteredImageResolutionCap(other, ['1K', '2K', '4K'], 'unregistered')
+      ).toEqual(['1K', '2K', '4K'])
     })
 
     it('returns only 1K for Gemini 2.5 Flash Image (1K only per test results)', () => {

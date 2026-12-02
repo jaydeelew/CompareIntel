@@ -890,14 +890,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         source_name: 'SWE-Bench Pro public (Scale Labs)',
         as_of: '2026-11-27',
       },
-      {
-        modelId: 'google/gemini-2.5-pro',
-        evidence:
-          'Percentile 4.3% within this board. Code Arena (LMArena webdev overall, arena.ai): Arena Score 1226 (published 2026-11-23, 2705 votes). Fetched 2026-11-27.',
-        source_type: 'rating_site',
-        source_name: 'Code Arena (LMArena webdev overall, arena.ai)',
-        as_of: '2026-11-23',
-      },
     ],
   },
   {
@@ -1119,14 +1111,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'google/gemini-2.5-pro',
-        evidence:
-          'Creative Writing (LMArena text, arena.ai): Arena Score 1443 (published 2026-11-22, 17552 votes). Fetched 2026-11-27.',
-        source_type: 'rating_site',
-        source_name: 'Creative Writing (LMArena text, arena.ai)',
-        as_of: '2026-11-22',
-      },
-      {
         modelId: 'openai/gpt-5.4',
         evidence:
           'Creative Writing (LMArena text, arena.ai): Arena Score 1440 (published 2026-11-22, 10926 votes). Fetched 2026-11-27.',
@@ -1226,14 +1210,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         modelId: 'xiaomi/mimo-v2.6-flash',
         evidence:
           'Creative Writing (LMArena text, arena.ai): Arena Score 1395 (published 2026-11-22, 6478 votes). Fetched 2026-11-27.',
-        source_type: 'rating_site',
-        source_name: 'Creative Writing (LMArena text, arena.ai)',
-        as_of: '2026-11-22',
-      },
-      {
-        modelId: 'google/gemini-2.5-flash',
-        evidence:
-          'Creative Writing (LMArena text, arena.ai): Arena Score 1394 (published 2026-11-22, 17516 votes). Fetched 2026-11-27.',
         source_type: 'rating_site',
         source_name: 'Creative Writing (LMArena text, arena.ai)',
         as_of: '2026-11-22',
@@ -1403,14 +1379,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-25',
       },
       {
-        modelId: 'google/gemini-2.5-pro',
-        evidence:
-          'Vision Arena (lmarena.ai): 1247 (published 2026-11-25, 88442 votes). Fetched 2026-11-27.',
-        source_type: 'rating_site',
-        source_name: 'Vision Arena (lmarena.ai)',
-        as_of: '2026-11-25',
-      },
-      {
         modelId: 'xiaomi/mimo-v2.6-pro',
         evidence:
           'Vision Arena (lmarena.ai): 1247 (published 2026-11-25, 1802 votes). Fetched 2026-11-27.',
@@ -1470,14 +1438,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         modelId: 'openai/gpt-5',
         evidence:
           'Vision Arena (lmarena.ai): 1226 (published 2026-11-25, 39811 votes). Fetched 2026-11-27.',
-        source_type: 'rating_site',
-        source_name: 'Vision Arena (lmarena.ai)',
-        as_of: '2026-11-25',
-      },
-      {
-        modelId: 'google/gemini-2.5-flash',
-        evidence:
-          'Vision Arena (lmarena.ai): 1216 (published 2026-11-25, 59832 votes). Fetched 2026-11-27.',
         source_type: 'rating_site',
         source_name: 'Vision Arena (lmarena.ai)',
         as_of: '2026-11-25',
@@ -1915,14 +1875,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'google/gemini-2.5-pro',
-        evidence:
-          'Math (LMArena text, arena.ai): Arena Score 1439 (published 2026-11-22, 7755 votes). Fetched 2026-11-27.',
-        source_type: 'rating_site',
-        source_name: 'Math (LMArena text, arena.ai)',
-        as_of: '2026-11-22',
-      },
-      {
         modelId: 'openai/gpt-5',
         evidence:
           'Math (LMArena text, arena.ai): Arena Score 1435 (published 2026-11-22, 1853 votes). Fetched 2026-11-27.',
@@ -1966,14 +1918,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         modelId: 'openai/gpt-5-mini',
         evidence:
           'Math (LMArena text, arena.ai): Arena Score 1407 (published 2026-11-22, 1445 votes). Fetched 2026-11-27.',
-        source_type: 'rating_site',
-        source_name: 'Math (LMArena text, arena.ai)',
-        as_of: '2026-11-22',
-      },
-      {
-        modelId: 'google/gemini-2.5-flash',
-        evidence:
-          'Math (LMArena text, arena.ai): Arena Score 1405 (published 2026-11-22, 7953 votes). Fetched 2026-11-27.',
         source_type: 'rating_site',
         source_name: 'Math (LMArena text, arena.ai)',
         as_of: '2026-11-22',
@@ -2351,14 +2295,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'google/gemini-2.5-pro',
-        evidence:
-          'Hard prompts (LMArena text, arena.ai): Arena Score 1458 (published 2026-11-22, 65483 votes). Fetched 2026-11-27.',
-        source_type: 'rating_site',
-        source_name: 'Hard prompts (LMArena text, arena.ai)',
-        as_of: '2026-11-22',
-      },
-      {
         modelId: 'x-ai/grok-4.3',
         evidence:
           'Hard prompts (LMArena text, arena.ai): Arena Score 1456 (published 2026-11-22, 46673 votes). Fetched 2026-11-27.',
@@ -2418,14 +2354,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         modelId: 'qwen/qwen3-next-80b-a3b-instruct',
         evidence:
           'Hard prompts (LMArena text, arena.ai): Arena Score 1420 (published 2026-11-22, 11946 votes). Fetched 2026-11-27.',
-        source_type: 'rating_site',
-        source_name: 'Hard prompts (LMArena text, arena.ai)',
-        as_of: '2026-11-22',
-      },
-      {
-        modelId: 'google/gemini-2.5-flash',
-        evidence:
-          'Hard prompts (LMArena text, arena.ai): Arena Score 1419 (published 2026-11-22, 64719 votes). Fetched 2026-11-27.',
         source_type: 'rating_site',
         source_name: 'Hard prompts (LMArena text, arena.ai)',
         as_of: '2026-11-22',
@@ -2501,7 +2429,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
     label: 'Best for long context',
     description: 'Large context windows (128K–1M+ tokens)',
     source_type: 'rating_site',
-    source_name: 'LMArena Document Arena',
+    source_name: 'LMArena Document Arena + Longer queries',
     as_of: '2026-11-22',
     categoryInfoTooltip:
       'Ranked by percentile within each board. Primary: LMArena Document Arena. Models missing from that snapshot are filled from the LMArena longer-query category. These are human preference scores, not a 1M-token recall exam. The note names the board.',
@@ -2806,14 +2734,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         modelId: 'mistralai/mistral-large-4-0',
         evidence:
           'Percentile 65.6% within this board. Longer queries (LMArena text, arena.ai): Arena Score 1428 (published 2026-11-22, 4786 votes). Fetched 2026-11-27.',
-        source_type: 'rating_site',
-        source_name: 'Longer queries (LMArena text, arena.ai)',
-        as_of: '2026-11-22',
-      },
-      {
-        modelId: 'google/gemini-2.5-flash',
-        evidence:
-          'Percentile 61.4% within this board. Longer queries (LMArena text, arena.ai): Arena Score 1417 (published 2026-11-22, 33007 votes). Fetched 2026-11-27.',
         source_type: 'rating_site',
         source_name: 'Longer queries (LMArena text, arena.ai)',
         as_of: '2026-11-22',
@@ -3159,14 +3079,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'google/gemini-2.5-pro',
-        evidence:
-          'Non-English (LMArena text, arena.ai): Arena Score 1437 (published 2026-11-22, 70831 votes). Fetched 2026-11-27.',
-        source_type: 'rating_site',
-        source_name: 'Non-English (LMArena text, arena.ai)',
-        as_of: '2026-11-22',
-      },
-      {
         modelId: 'x-ai/grok-4.7',
         evidence:
           'Non-English (LMArena text, arena.ai): Arena Score 1432 (published 2026-11-22, 16415 votes). Fetched 2026-11-27.',
@@ -3263,14 +3175,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'google/gemini-2.5-flash',
-        evidence:
-          'Non-English (LMArena text, arena.ai): Arena Score 1399 (published 2026-11-22, 70362 votes). Fetched 2026-11-27.',
-        source_type: 'rating_site',
-        source_name: 'Non-English (LMArena text, arena.ai)',
-        as_of: '2026-11-22',
-      },
-      {
         modelId: 'anthropic/claude-haiku-4.5',
         evidence:
           'Non-English (LMArena text, arena.ai): Arena Score 1394 (published 2026-11-22, 87378 votes). Fetched 2026-11-27.',
@@ -3357,7 +3261,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
     label: 'Best for legal',
     description: 'Legal reasoning, contract analysis, statutory interpretation',
     source_type: 'rating_site',
-    source_name: 'VALS LegalBench',
+    source_name: 'VALS LegalBench + LMArena legal prompts',
     as_of: '2026-11-27',
     categoryInfoTooltip:
       'Ranked by percentile within each board. Primary: VALS LegalBench (legal tasks). Models missing there are filled from LMArena legal and government prompts. The note names the board and the raw score.',
@@ -3587,14 +3491,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'google/gemini-2.5-pro',
-        evidence:
-          'Percentile 77.3% within this board. LegalBench (vals.ai): 84.32%. Fetched 2026-11-27.',
-        source_type: 'rating_site',
-        source_name: 'LegalBench (vals.ai)',
-        as_of: '2026-11-27',
-      },
-      {
         modelId: 'z-ai/glm-5.2',
         evidence:
           'Percentile 73.3% within this board. LegalBench (vals.ai): 84.07%. Fetched 2026-11-27.',
@@ -3710,14 +3606,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         modelId: 'openai/gpt-5.2',
         evidence:
           'Percentile 56.7% within this board. LegalBench (vals.ai): 82.76%. Fetched 2026-11-27.',
-        source_type: 'rating_site',
-        source_name: 'LegalBench (vals.ai)',
-        as_of: '2026-11-27',
-      },
-      {
-        modelId: 'google/gemini-2.5-flash',
-        evidence:
-          'Percentile 56.0% within this board. LegalBench (vals.ai): 82.63%. Fetched 2026-11-27.',
         source_type: 'rating_site',
         source_name: 'LegalBench (vals.ai)',
         as_of: '2026-11-27',
@@ -4071,14 +3959,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'google/gemini-2.5-pro',
-        evidence:
-          'Medicine and healthcare prompts (LMArena text, arena.ai): Arena Score 1469 (published 2026-11-22, 7926 votes). Fetched 2026-11-27.',
-        source_type: 'rating_site',
-        source_name: 'Medicine and healthcare prompts (LMArena text, arena.ai)',
-        as_of: '2026-11-22',
-      },
-      {
         modelId: 'google/gemini-4-hydrogen',
         evidence:
           'Medicine and healthcare prompts (LMArena text, arena.ai): Arena Score 1469 (published 2026-11-22, 301 votes). Fetched 2026-11-27.',
@@ -4199,14 +4079,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'google/gemini-2.5-flash',
-        evidence:
-          'Medicine and healthcare prompts (LMArena text, arena.ai): Arena Score 1428 (published 2026-11-22, 7835 votes). Fetched 2026-11-27.',
-        source_type: 'rating_site',
-        source_name: 'Medicine and healthcare prompts (LMArena text, arena.ai)',
-        as_of: '2026-11-22',
-      },
-      {
         modelId: 'mistralai/mistral-large-4-0',
         evidence:
           'Medicine and healthcare prompts (LMArena text, arena.ai): Arena Score 1425 (published 2026-11-22, 679 votes). Fetched 2026-11-27.',
@@ -4304,7 +4176,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
     source_name: 'LMArena hard prompts',
     as_of: '2026-11-22',
     source_note:
-      'No dedicated product benchmark. This is the LMArena hard-prompts board, the same public rating as Best for reasoning.',
+      'Product Comparison has no dedicated public leaderboard and uses the same LMArena hard-prompts board as Best for reasoning.',
     categoryInfoTooltip:
       'No dedicated product-comparison benchmark. Ranked by LMArena hard-prompts Arena Score (style-controlled text), the same public board as Best for reasoning. This is a human-preference proxy for buy-which and spec questions, not a shopping exam.',
     models: [
@@ -4605,14 +4477,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'google/gemini-2.5-pro',
-        evidence:
-          'Hard prompts (LMArena text, arena.ai): Arena Score 1458 (published 2026-11-22, 65483 votes). Fetched 2026-11-30.',
-        source_type: 'rating_site',
-        source_name: 'Hard prompts (LMArena text, arena.ai)',
-        as_of: '2026-11-22',
-      },
-      {
         modelId: 'x-ai/grok-4.3',
         evidence:
           'Hard prompts (LMArena text, arena.ai): Arena Score 1456 (published 2026-11-22, 46673 votes). Fetched 2026-11-30.',
@@ -4672,14 +4536,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         modelId: 'qwen/qwen3-next-80b-a3b-instruct',
         evidence:
           'Hard prompts (LMArena text, arena.ai): Arena Score 1420 (published 2026-11-22, 11946 votes). Fetched 2026-11-30.',
-        source_type: 'rating_site',
-        source_name: 'Hard prompts (LMArena text, arena.ai)',
-        as_of: '2026-11-22',
-      },
-      {
-        modelId: 'google/gemini-2.5-flash',
-        evidence:
-          'Hard prompts (LMArena text, arena.ai): Arena Score 1419 (published 2026-11-22, 64719 votes). Fetched 2026-11-30.',
         source_type: 'rating_site',
         source_name: 'Hard prompts (LMArena text, arena.ai)',
         as_of: '2026-11-22',
@@ -4884,14 +4740,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         modelId: 'openai/gpt-5.2',
         evidence:
           'Search Arena (LMArena search, style control, arena.ai): Arena Score 1161 (published 2026-11-19, 54537 votes). Fetched 2026-11-30.',
-        source_type: 'rating_site',
-        source_name: 'Search Arena (LMArena search, style control, arena.ai)',
-        as_of: '2026-11-19',
-      },
-      {
-        modelId: 'google/gemini-2.5-pro',
-        evidence:
-          'Search Arena (LMArena search, style control, arena.ai): Arena Score 1145 (published 2026-11-19, 85319 votes). Fetched 2026-11-30.',
         source_type: 'rating_site',
         source_name: 'Search Arena (LMArena search, style control, arena.ai)',
         as_of: '2026-11-19',
@@ -5173,14 +5021,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'google/gemini-2.5-pro',
-        evidence:
-          'Overall (LMArena text, style control, arena.ai): Arena Score 1445 (published 2026-11-22, 124637 votes). Fetched 2026-11-30.',
-        source_type: 'rating_site',
-        source_name: 'Overall (LMArena text, style control, arena.ai)',
-        as_of: '2026-11-22',
-      },
-      {
         modelId: 'x-ai/grok-4.7',
         evidence:
           'Overall (LMArena text, style control, arena.ai): Arena Score 1444 (published 2026-11-22, 26362 votes). Fetched 2026-11-30.',
@@ -5264,14 +5104,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         modelId: 'anthropic/claude-haiku-4.5',
         evidence:
           'Overall (LMArena text, style control, arena.ai): Arena Score 1414 (published 2026-11-22, 153535 votes). Fetched 2026-11-30.',
-        source_type: 'rating_site',
-        source_name: 'Overall (LMArena text, style control, arena.ai)',
-        as_of: '2026-11-22',
-      },
-      {
-        modelId: 'google/gemini-2.5-flash',
-        evidence:
-          'Overall (LMArena text, style control, arena.ai): Arena Score 1409 (published 2026-11-22, 124811 votes). Fetched 2026-11-30.',
         source_type: 'rating_site',
         source_name: 'Overall (LMArena text, style control, arena.ai)',
         as_of: '2026-11-22',

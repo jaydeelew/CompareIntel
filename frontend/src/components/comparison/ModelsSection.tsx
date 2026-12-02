@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 
 import { useResponsive } from '../../hooks'
 import type { Model, ModelsByProvider, User } from '../../types'
+import { isImageModelLockedForSignedOutUser } from '../../utils/modelTierAccess'
 import { isThinkingModel } from '../../utils/thinkingModels'
 import { filterToVisionModels } from '../../utils/visionModels'
 import { ProviderIcon } from '../layout/ProviderCarousel'
@@ -598,18 +599,23 @@ export const ModelsSection: React.FC<ModelsSectionProps> = ({
                     // For unregistered/free tiers with disabled models visible, we must exclude
                     // restricted models so allProviderModelsSelected can be true when the user
                     // has selected all selectable models (icon turns orange).
-                    // When imageModelsDisabledForUnregistered, no models are selectable.
-                    const selectableProviderModels = imageModelsDisabledForUnregistered
-                      ? []
-                      : visibleModels.filter(model => {
-                          if (model.available === false) return false
-                          if (isPaidTier) return true
-                          if (model.trial_unlocked) return true
-                          if (userTier === 'unregistered')
-                            return model.tier_access === 'unregistered'
-                          if (userTier === 'free') return model.tier_access !== 'paid'
-                          return true
-                        })
+                    // Signed-out image mode locks models that are not tier_access unregistered.
+                    const selectableProviderModels = visibleModels.filter(model => {
+                      if (model.available === false) return false
+                      if (
+                        isImageModelLockedForSignedOutUser(
+                          model,
+                          imageModelsDisabledForUnregistered
+                        )
+                      ) {
+                        return false
+                      }
+                      if (isPaidTier) return true
+                      if (model.trial_unlocked) return true
+                      if (userTier === 'unregistered') return model.tier_access === 'unregistered'
+                      if (userTier === 'free') return model.tier_access !== 'paid'
+                      return true
+                    })
                     const providerModelIds = selectableProviderModels.map(model => model.id)
                     const allProviderModelsSelected =
                       providerModelIds.every(id => selectedModels.includes(id)) &&
@@ -677,9 +683,11 @@ export const ModelsSection: React.FC<ModelsSectionProps> = ({
                     // Determine if model is restricted based on user tier
                     // When hidePremiumModels is true, restricted models are filtered out entirely,
                     // so we only need to check restrictions when the toggle is off.
-                    // imageModelsDisabledForUnregistered: unregistered users cannot select image models
+                    // Signed-out image mode locks every image model except tier_access unregistered.
                     let isRestricted = false
-                    if (imageModelsDisabledForUnregistered) {
+                    if (
+                      isImageModelLockedForSignedOutUser(model, imageModelsDisabledForUnregistered)
+                    ) {
                       isRestricted = true
                     } else if (!hidePremiumModels) {
                       if (isPaidTier) {
@@ -717,7 +725,10 @@ export const ModelsSection: React.FC<ModelsSectionProps> = ({
                             userTier: userTier as 'unregistered' | 'free',
                             modelTierAccess: model.tier_access === 'paid' ? 'paid' : 'free',
                             modelName: model.name,
-                            imageMode: imageModelsDisabledForUnregistered,
+                            imageMode: isImageModelLockedForSignedOutUser(
+                              model,
+                              imageModelsDisabledForUnregistered
+                            ),
                           })
                         } else {
                           onError(
@@ -1035,6 +1046,9 @@ export const ModelsSection: React.FC<ModelsSectionProps> = ({
           }
           const selectableProviderModels = visibleModels.filter(model => {
             if (model.available === false) return false
+            if (isImageModelLockedForSignedOutUser(model, imageModelsDisabledForUnregistered)) {
+              return false
+            }
             if (isPaidTier) return true
             if (model.trial_unlocked) return true
             if (userTier === 'unregistered') return model.tier_access === 'unregistered'

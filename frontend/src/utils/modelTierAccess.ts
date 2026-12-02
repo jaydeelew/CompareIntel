@@ -57,6 +57,18 @@ export function isModelRestrictedForUser(
   return false
 }
 
+/**
+ * Image mode used to lock every image model for signed-out users.
+ * Models with tier_access unregistered stay selectable. Other image models stay locked.
+ */
+export function isImageModelLockedForSignedOutUser(
+  model: Pick<Model, 'tier_access'>,
+  imageModelsDisabledForUnregistered: boolean
+): boolean {
+  if (!imageModelsDisabledForUnregistered) return false
+  return (model.tier_access ?? 'paid') !== 'unregistered'
+}
+
 export function isModelIdSelectableForUser(
   modelId: string,
   modelsByProvider: ModelsByProvider,
