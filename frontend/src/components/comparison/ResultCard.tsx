@@ -15,7 +15,7 @@ import {
   userManuallyScrolledCard,
   writeCardScrollSnapshot,
 } from '../../utils/alignLatestUserPrompt'
-import { isErrorMessage } from '../../utils/error'
+import { isErrorMessage, isOutputTruncated } from '../../utils/error'
 import { humanizeModelId } from '../../utils/retiredConversationModels'
 import { MessageBubble } from '../conversation/MessageBubble'
 import { LogoExpandFlash, StyledTooltip } from '../shared'
@@ -116,8 +116,22 @@ export const ResultCard: React.FC<ResultCardProps> = ({
   const isImageGenModel = model?.supports_image_generation === true
 
   const hasError = (isError || isErrorMessage(latestMessage?.content)) && !hasImages
-  const statusText = isProcessing ? 'Process' : hasError ? 'Failed' : 'Success'
-  const statusClass = isProcessing ? 'process' : hasError ? 'error' : 'success'
+  const outputTruncated =
+    !hasError && safeMessages.some(message => isOutputTruncated(message.content))
+  const statusText = isProcessing
+    ? 'Process'
+    : hasError
+      ? 'Failed'
+      : outputTruncated
+        ? 'Truncated'
+        : 'Success'
+  const statusClass = isProcessing
+    ? 'process'
+    : hasError
+      ? 'error'
+      : outputTruncated
+        ? 'truncated'
+        : 'success'
 
   const { isSmallLayout } = useResponsive()
   const showBestResponse = Boolean(showFavorite && !isTutorialActive && onToggleFavorite)

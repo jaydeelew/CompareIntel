@@ -383,6 +383,27 @@ describe('ResultCard', () => {
     })
   })
 
+  describe('Truncated output', () => {
+    it('shows Truncated instead of Success when the reply hit the output cap', () => {
+      render(
+        <ResultCard
+          modelId={mockModel.id}
+          model={mockModel}
+          messages={[
+            createMockConversationMessage({
+              type: 'assistant',
+              content:
+                'Simplify inside the brackets:\n\\[ = m(2m + 1) + 6(m +\n\n⚠️ Response truncated - model reached maximum output length.',
+            }),
+          ]}
+        />
+      )
+      expect(screen.getByText('Truncated')).toBeInTheDocument()
+      expect(screen.queryByText('Success')).not.toBeInTheDocument()
+      expect(document.querySelector('.status.truncated')).toBeTruthy()
+    })
+  })
+
   describe('Custom className', () => {
     it('should apply custom className', () => {
       const { container } = render(

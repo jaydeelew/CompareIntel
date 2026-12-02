@@ -32,7 +32,7 @@ from .registry import (
     require_configured_openrouter_api_key,
     should_request_openrouter_reasoning_traces,
 )
-from .text_processing import clean_model_response, detect_repetition
+from .text_processing import clean_model_response, detect_repetition, truncation_notice
 from .tokens import TokenUsage, get_model_max_tokens, token_usage_from_openrouter_usage
 
 logger = logging.getLogger(__name__)
@@ -560,8 +560,10 @@ def call_openrouter_streaming(
                 "timeout": settings.individual_model_timeout,
                 "max_tokens": max_tokens,
                 "stream": True,
-                "frequency_penalty": 0.7,  # Reduce token repetition (0.0-2.0, higher = less repetition)
-                "presence_penalty": 0.5,  # Reduce topic/concept repetition (0.0-2.0, higher = less repetition)
+                # No frequency/presence penalty. 0.7/0.5 punished repeated symbols, so
+                # Phi-4's sum-of-squares demo collapsed mid-formula while finish_reason
+                # stayed "stop" and the card still said Success. Looping replies are
+                # still stopped by detect_repetition.
             }
             if temperature is not None and get_model_supports_temperature(model_id):
                 api_params["temperature"] = max(0.0, min(2.0, temperature))
@@ -2159,8 +2161,6 @@ def call_openrouter_streaming(
                         "timeout": settings.individual_model_timeout,
                         "max_tokens": max_tokens,
                         "stream": True,
-                        "frequency_penalty": 0.7,  # Reduce token repetition (0.0-2.0, higher = less repetition)
-                        "presence_penalty": 0.5,  # Reduce topic/concept repetition (0.0-2.0, higher = less repetition)
                     }
                     if temperature is not None and get_model_supports_temperature(model_id):
                         api_params_continue["temperature"] = max(0.0, min(2.0, temperature))
@@ -2494,8 +2494,6 @@ def call_openrouter_streaming(
                         "timeout": settings.individual_model_timeout,
                         "max_tokens": max_tokens,
                         "stream": True,
-                        "frequency_penalty": 0.7,  # Reduce token repetition
-                        "presence_penalty": 0.5,  # Reduce topic repetition
                     }
                     if temperature is not None and get_model_supports_temperature(model_id):
                         final_params["temperature"] = max(0.0, min(2.0, temperature))
@@ -2630,8 +2628,6 @@ def call_openrouter_streaming(
                                     "timeout": settings.individual_model_timeout,
                                     "max_tokens": max_tokens,
                                     "stream": True,
-                                    "frequency_penalty": 0.7,  # Reduce token repetition
-                                    "presence_penalty": 0.5,  # Reduce topic repetition
                                 }
                                 if temperature is not None and get_model_supports_temperature(
                                     model_id
@@ -2707,13 +2703,15 @@ def call_openrouter_streaming(
                                 )
                                 # Don't raise - we've already provided some response
 
-            # After streaming completes, handle finish_reason warnings
-            # Only show "maximum output length" warning if it wasn't due to repetition detection
-            if finish_reason == "length" and not repetition_detected:
-                if credits_limited:
-                    yield "\n\n⚠️ Response stopped - credits exhausted."
-                else:
-                    yield "\n\n⚠️ Response truncated - model reached maximum output length."
+            # After streaming completes, handle finish_reason warnings.
+            # Repetition detection already yielded its own notice and sets finish_reason.
+            notice = truncation_notice(
+                finish_reason,
+                repetition_detected=repetition_detected,
+                credits_limited=credits_limited,
+            )
+            if notice:
+                yield notice
             elif finish_reason == "content_filter":
                 yield "\n\n⚠️ **Note:** Response stopped by content filter."
 

@@ -157,6 +157,31 @@ def detect_repetition(
     return False
 
 
+# OpenRouter reports a cut-off completion as "length". Some providers say "max_tokens".
+LENGTH_FINISH_REASONS = frozenset({"length", "max_tokens", "max_output_tokens"})
+
+LENGTH_TRUNCATION_NOTICE = "\n\n⚠️ Response truncated - model reached maximum output length."
+CREDITS_TRUNCATION_NOTICE = "\n\n⚠️ Response stopped - credits exhausted."
+
+
+def truncation_notice(
+    finish_reason: str | None,
+    *,
+    repetition_detected: bool,
+    credits_limited: bool,
+) -> str | None:
+    """Text to append when the provider stopped because the output cap was hit.
+
+    Repetition detection already yielded its own warning and sets finish_reason
+    to "length"; that path must not also claim a token-cap truncation.
+    """
+    if repetition_detected or finish_reason not in LENGTH_FINISH_REASONS:
+        return None
+    if credits_limited:
+        return CREDITS_TRUNCATION_NOTICE
+    return LENGTH_TRUNCATION_NOTICE
+
+
 def clean_model_response(text: str) -> str:
     """Lightweight cleanup for model responses. Frontend LatexRenderer handles the rest."""
     if not text:

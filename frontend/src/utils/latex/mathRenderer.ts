@@ -107,6 +107,49 @@ function sortDelimiters(delimiters: MathDelimiterPattern[]) {
 /** TeX optional row-skip after `\\`, e.g. `\\[6pt]` / `\\[0.5em]`. */
 const TEX_ROW_SKIP_DIM = String.raw`\d+(?:\.\d+)?\s*(?:pt|em|ex|bp|pc|mm|cm|in|mu)`
 
+export { normalizeBackslashSpaceBeforeInlineDelim } from './repairTex'
+
+function stripOuterMathDelimiters(block: string): string {
+  const trimmed = block.trim()
+  if (trimmed.startsWith('$$') && trimmed.endsWith('$$') && trimmed.length >= 4) {
+    return trimmed.slice(2, -2).trim()
+  }
+  if (trimmed.startsWith('\\[') && trimmed.endsWith('\\]')) return trimmed.slice(2, -2).trim()
+  if (trimmed.startsWith('\\(') && trimmed.endsWith('\\)')) return trimmed.slice(2, -2).trim()
+  return trimmed
+}
+
+/**
+ * A later delimiter must not store an earlier `__DISPLAY_MATH_n__` inside its
+ * source. KaTeX then prints the token (often inside a red error span whose
+ * underscores are already escaped, so restore cannot see them).
+ */
+function expandNestedDisplayPlaceholders(fullMatch: string, mathBlocks: string[]): string {
+  let out = fullMatch
+  const seen = new Set<number>()
+  for (let pass = 0; pass <= mathBlocks.length; pass++) {
+    const next = out.replace(/__DISPLAY_MATH_(\d+)__/g, (token, index: string) => {
+      const blockIndex = Number(index)
+      if (seen.has(blockIndex)) return token
+      const block = mathBlocks[blockIndex]
+      if (!block) return token
+      seen.add(blockIndex)
+      return stripOuterMathDelimiters(block)
+    })
+    if (next === out) break
+    out = next
+  }
+  return out
+}
+
+/**
+ * `\(` `__DISPLAY_MATH_n__` `\)` is a display block the inline pass must not own.
+ * Leaving the parens would unescape them to prose parentheses around the formula.
+ */
+export function releaseDisplayMathWrappedInInlineDelimiters(text: string): string {
+  return text.replace(/\\\(\s*(__DISPLAY_MATH_\d+__)\s*\\\)/g, '$1')
+}
+
 /**
  * Collapse a provider extra backslash on `\(` `\)` `\[` `\]` so delimiters parse.
  * Do not turn array row-skip `\\[6pt]` into a display-math `\[`.
@@ -329,10 +372,14 @@ export function extractDisplayMath(
       if (typeof offset === 'number' && shouldSkipDisplayDelimiterMatch(processed, offset, name)) {
         return fullMatch
       }
+      const stored = /__DISPLAY_MATH_\d+__/.test(fullMatch)
+        ? expandNestedDisplayPlaceholders(
+            stripQuotedDisplayLines(gfmUnescapeTableMathMatch(fullMatch, processed, offset)),
+            mathBlocks
+          )
+        : stripQuotedDisplayLines(gfmUnescapeTableMathMatch(fullMatch, processed, offset))
       const index = mathBlocks.length
-      mathBlocks.push(
-        stripQuotedDisplayLines(gfmUnescapeTableMathMatch(fullMatch, processed, offset))
-      )
+      mathBlocks.push(stored)
       return `${placeholderPrefix}${index}${placeholderSuffix}`
     })
   })
@@ -378,6 +425,9 @@ export function extractInlineMath(
     processed = processed.replace(pattern, (fullMatch, ...rest) => {
       if (displaySpanCrossesListItem(fullMatch)) return fullMatch
       if (isEllipsisDelimiterExample(fullMatch)) return leaveDelimiterExample(fullMatch)
+      // A display placeholder already claimed the formula inside these parens.
+      // Swallowing it stores `__DISPLAY_MATH_n__` as the inline source.
+      if (/__DISPLAY_MATH_\d+__/.test(fullMatch)) return fullMatch
       const offset = rest[rest.length - 2]
       const index = mathBlocks.length
       mathBlocks.push(
