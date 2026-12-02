@@ -2125,12 +2125,18 @@ html[data-theme='light'] .code-block-direct::-webkit-scrollbar-thumb:hover {
 .latex-content .markdown-table-scroll,
 .message-content .latex-content .markdown-table-scroll {
   width: 100%;
+  min-width: 0;
   max-width: 100%;
+  box-sizing: border-box;
+  /* clip on the cross axis keeps a visible horizontal bar. hidden ate the bar,
+     so a wide table looked cut off at the card edge. */
   overflow-x: auto;
-  overflow-y: hidden;
+  overflow-y: clip;
   margin: 1rem 0;
   border-radius: var(--radius-lg);
   -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #6e7681 transparent;
 }
 
 .latex-content .markdown-table,
@@ -2704,10 +2710,11 @@ html[data-theme='light'] .code-block-direct::-webkit-scrollbar-thumb:hover {
 
   .result-card .latex-content .markdown-table-scroll {
     width: 100%;
+    min-width: 0;
     max-width: 100%;
     box-sizing: border-box;
     overflow-x: auto !important;
-    overflow-y: hidden !important;
+    overflow-y: clip !important;
     -webkit-overflow-scrolling: touch;
   }
 
@@ -2715,10 +2722,11 @@ html[data-theme='light'] .code-block-direct::-webkit-scrollbar-thumb:hover {
   .result-card .message-content .latex-content pre:not(.code-block),
   .result-card .code-block-direct,
   .result-card .preformatted-text {
+    min-width: 0;
     max-width: 100%;
     box-sizing: border-box;
     overflow-x: auto !important;
-    overflow-y: hidden !important;
+    overflow-y: clip !important;
     -webkit-overflow-scrolling: touch;
   }
 
@@ -2838,6 +2846,93 @@ html[data-theme='light'] .code-block-direct::-webkit-scrollbar-thumb:hover {
     padding: 0.5rem 0.875rem !important;
     font-size: 0.8125rem !important;
     min-width: fit-content !important;
+  }
+}
+
+/* Tables and fenced code stay inside the card up through the capability-icon
+   breakpoint. A flex/grid item's min-width:auto is the content's max-content,
+   so a 2-column table or a long binary_search line widened the card past the
+   viewport. The scrollport is the table wrapper or the code block. */
+@media (max-width: 900px) {
+  .results-section,
+  .results-grid,
+  .results-grid > .result-card,
+  .results-tabs-container,
+  .results-tab-content,
+  .results-tab-content-slide,
+  .result-card,
+  .result-card .result-card-response,
+  .result-card .conversation-content,
+  .result-card .conversation-message,
+  .result-card .message-content,
+  .result-card .message-content .result-output,
+  .result-card .message-content .latex-content {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .result-card .latex-content .markdown-table-scroll,
+  .result-card .code-block-direct,
+  .result-card .message-content .latex-content .code-block,
+  .result-card .preformatted-text,
+  .result-card .message-content .raw-output,
+  .result-card pre.raw-output {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: auto !important;
+    overflow-y: clip !important;
+    scrollbar-width: thin;
+    scrollbar-color: #6e7681 #21262d;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y pinch-zoom;
+  }
+
+  /* The fence's <pre>/<code> was width:100%, so a long line overflowed the
+     scrollport without growing scrollWidth and never showed a bar. The
+     scrollport itself stays max-width:100%. */
+  .result-card .code-block-direct pre,
+  .result-card .code-block-direct code,
+  .result-card .message-content .latex-content .code-block code,
+  .result-card .preformatted-text pre,
+  .result-card .preformatted-text code {
+    width: max-content !important;
+    min-width: 100% !important;
+    max-width: none !important;
+  }
+
+  .result-card .code-block-direct pre,
+  .result-card .preformatted-text pre,
+  .result-card .preformatted-text code {
+    overflow: visible !important;
+  }
+
+  /* Styled scrollbars are classic (not overlay), so the bar is visible when a
+     table or fence is wider than the card. */
+  .result-card .latex-content .markdown-table-scroll::-webkit-scrollbar,
+  .result-card .code-block-direct::-webkit-scrollbar,
+  .result-card .message-content .latex-content .code-block::-webkit-scrollbar,
+  .result-card .preformatted-text::-webkit-scrollbar,
+  .result-card .message-content .raw-output::-webkit-scrollbar {
+    height: 8px;
+    width: 8px;
+  }
+
+  .result-card .latex-content .markdown-table-scroll::-webkit-scrollbar-thumb,
+  .result-card .code-block-direct::-webkit-scrollbar-thumb,
+  .result-card .message-content .latex-content .code-block::-webkit-scrollbar-thumb,
+  .result-card .preformatted-text::-webkit-scrollbar-thumb,
+  .result-card .message-content .raw-output::-webkit-scrollbar-thumb {
+    background: #6e7681;
+    border-radius: 4px;
+  }
+
+  .result-card .latex-content .markdown-table-scroll::-webkit-scrollbar-track,
+  .result-card .code-block-direct::-webkit-scrollbar-track,
+  .result-card .message-content .latex-content .code-block::-webkit-scrollbar-track,
+  .result-card .preformatted-text::-webkit-scrollbar-track,
+  .result-card .message-content .raw-output::-webkit-scrollbar-track {
+    background: transparent;
   }
 }
 
