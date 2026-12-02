@@ -24,20 +24,20 @@ export interface CapabilityDemoPreset {
 export const CAPABILITY_DEMO_PRESETS: Record<string, CapabilityDemoPreset> = {
   'natural-language': {
     prompt:
-      'What are three practical pros and three practical cons of working remotely full-time versus working in an office? Be concise and give real-world examples.',
-    preferredModelIds: ['google/gemini-2.5-flash', 'deepseek/deepseek-v4.1-flash-1017'],
+      'Should the town keep a keeper in its last lighthouse, or automate the light and spend the savings on the harbor school? In under 120 words, take a side with one markdown heading, exactly three bullets, and a two-column table of exactly two rows with one short phrase per cell. Close with a single sentence in your own voice.',
+    preferredModelIds: ['meta-llama/llama-4-scout', 'microsoft/phi-4'],
     buttonLabel: 'Try a comparison',
   },
   'code-generation': {
     prompt:
-      'Write a JavaScript function called `deepEqual(a, b)` that returns true if two values are deeply equal (handles objects, arrays, null, and primitives). Include brief inline comments and two example test cases.',
-    preferredModelIds: ['anthropic/claude-haiku-4.5', 'google/gemini-2.5-flash'],
+      'Write a Python function binary_search(nums, target) that returns the index of target in a sorted list, or -1. Use one fenced python block under 15 lines, then two sentences on why the bounds stay correct.',
+    preferredModelIds: ['qwen/qwen3-coder-next', 'meta-llama/llama-4-scout'],
     buttonLabel: 'Try a comparison',
   },
   'formatted-math': {
     prompt:
-      'Prove the identity: the sum from k=1 to n of k² equals n(n+1)(2n+1)/6. Show each step clearly using formatted mathematical notation (LaTeX).',
-    preferredModelIds: ['deepseek/deepseek-v4.1-flash-1017', 'google/gemini-2.5-flash'],
+      "In one $$ block, write \\begin{aligned} with exactly three lines separated by \\\\, each a fraction step of the derivative of ln(x^2+1) using &=. Then a second $$ block for the integral from 0 to 1 of 2x/(x^2+1) dx, and a third $$ block with a 2 by 2 bmatrix of f and f' at 0 and 1. Two short sentences only, and no code fence.",
+    preferredModelIds: ['microsoft/phi-4', 'qwen/qwen3-coder-next'],
     buttonLabel: 'Try a comparison',
   },
   'image-creation': {
