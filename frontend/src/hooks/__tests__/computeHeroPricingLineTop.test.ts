@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   computeHeroPricingLineTop,
   computeSelectedModelIconShiftPx,
+  computeVisibleViewportBottom,
   HERO_PRICING_VIEWPORT_MARGIN_PX,
 } from '../computeHeroPricingLineTop'
 
@@ -40,7 +41,7 @@ describe('computeHeroPricingLineTop', () => {
     expect(topInViewport).toBeGreaterThanOrEqual(480 + 2)
   })
 
-  it('pins the line to the visual viewport with a small margin', () => {
+  it('pins a wrapped line to the visual viewport with a small margin', () => {
     const lineHeight = 34
     const viewportBottom = 640
     const top = computeHeroPricingLineTop({
@@ -54,15 +55,64 @@ describe('computeHeroPricingLineTop', () => {
     expect(topInViewport + lineHeight).toBe(viewportBottom - HERO_PRICING_VIEWPORT_MARGIN_PX)
   })
 
-  it('stays below the credits line when that line is already at the bottom of the screen', () => {
+  it('keeps a two-line box inside the viewport when the credits line is already low', () => {
+    const lineHeight = 34
+    const viewportBottom = 640
     const top = computeHeroPricingLineTop({
       stackTop: 620,
       heroBottom: 734,
-      lineHeight: 34,
+      lineHeight,
       containerTop: 0,
-      viewportBottom: 640,
+      viewportBottom,
     })
-    expect(top).toBe(622)
+    expect(top + lineHeight).toBe(viewportBottom - HERO_PRICING_VIEWPORT_MARGIN_PX)
+  })
+
+  it('stops at a clipping ancestor that ends above the viewport', () => {
+    const lineHeight = 48
+    const top = computeHeroPricingLineTop({
+      stackTop: 400,
+      heroBottom: 560,
+      lineHeight,
+      containerTop: 100,
+      viewportBottom: 700,
+    })
+    expect(top + 100 + lineHeight).toBe(560 - HERO_PRICING_VIEWPORT_MARGIN_PX)
+  })
+})
+
+describe('computeVisibleViewportBottom', () => {
+  it('uses the visual viewport when it is already smaller than the layout viewport', () => {
+    expect(
+      computeVisibleViewportBottom({
+        visualBottom: 700,
+        innerHeight: 844,
+        svh: 680,
+        dvh: 700,
+      })
+    ).toBe(700)
+  })
+
+  it('uses svh when the dynamic units still report the large viewport', () => {
+    expect(
+      computeVisibleViewportBottom({
+        visualBottom: 844,
+        innerHeight: 844,
+        svh: 700,
+        dvh: 844,
+      })
+    ).toBe(700)
+  })
+
+  it('stays on the layout viewport when svh matches it', () => {
+    expect(
+      computeVisibleViewportBottom({
+        visualBottom: 800,
+        innerHeight: 800,
+        svh: 800,
+        dvh: 800,
+      })
+    ).toBe(800)
   })
 })
 

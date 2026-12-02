@@ -6,23 +6,62 @@ export const HERO_PRICING_VIEWPORT_MARGIN_PX = 16
 
 export interface HeroPricingLineLayoutInput {
   /**
-   * Bottom of the credits line (viewport px). Selected-model icons are centered inside
-   * the band below this edge and must not move it.
+   * Bottom of the credits line (viewport px). Selected-model icons sit one disc
+   * below this edge. The viewport pin does not use it: a floor here used to push
+   * a wrapped pricing box through the bottom of the screen.
    */
   stackTop: number
-  /** Bottom of `.hero-section` (viewport px). */
+  /**
+   * Lowest bottom edge the box may cross (viewport px). Pass the tighter of the
+   * hero border and any `overflow: hidden` ancestor so the box is not clipped.
+   */
   heroBottom: number
-  /** Full height of the pricing line including wrapped lines (px). */
+  /** Full height of the pricing line including every wrapped line (px). */
   lineHeight: number
   /** Top of the pricing line's offset parent (viewport px). */
   containerTop: number
   /**
-   * Bottom of the visual viewport (layout px). When set, the line is pinned so its
-   * bottom edge stays this margin above the first screen. Omitted only by tests
-   * that still check the older credits-to-hero centering.
+   * Bottom of the visible viewport (layout px): the smaller of the visual
+   * viewport, `dvh`, and `svh` when the dynamic units still report the large
+   * viewport. Omitted only by tests that still check credits-to-hero centering.
    */
   viewportBottom?: number
   viewportMargin?: number
+}
+
+export interface VisibleViewportBottomInput {
+  /** `visualViewport.offsetTop + visualViewport.height`, or `innerHeight`. */
+  visualBottom: number
+  innerHeight: number
+  /** `100svh` in px. 0 when it could not be measured. */
+  svh: number
+  /** `100dvh` in px. 0 when it could not be measured. */
+  dvh: number
+}
+
+/**
+ * Bottom edge of the area the user can actually see.
+ *
+ * Mobile Chrome sometimes reports `visualViewport` and `dvh` as the large
+ * viewport until the first scroll, while `svh` is already the height with the
+ * address bar showing. Pinning to the large value hides a wrapped second line
+ * under that bar. Once the dynamic units move, they win, so hiding the bar
+ * lets the line sit 16px above the new bottom.
+ */
+export function computeVisibleViewportBottom({
+  visualBottom,
+  innerHeight,
+  svh,
+  dvh,
+}: VisibleViewportBottomInput): number {
+  let bottom = Math.min(visualBottom, innerHeight)
+  if (dvh > 0) bottom = Math.min(bottom, dvh)
+  const dynamicStillLarge =
+    Math.abs(visualBottom - innerHeight) < 1 && (dvh <= 0 || Math.abs(dvh - innerHeight) < 1)
+  if (dynamicStillLarge && svh > 0 && bottom - svh > 24) {
+    bottom = svh
+  }
+  return bottom
 }
 
 /**
@@ -43,14 +82,10 @@ export function computeHeroPricingLineTop({
   if (viewportBottom != null) {
     const margin = viewportMargin ?? HERO_PRICING_VIEWPORT_MARGIN_PX
     const visibleBottom = Math.min(heroBottom, viewportBottom)
-    let topInViewport = visibleBottom - margin - lineHeight
-    const minTop = stackTop + HERO_PRICING_STACK_GAP_PX
-    if (topInViewport < minTop) {
-      // The viewport bottom is already above the credits line. Stay below that
-      // line instead of jumping up onto the composer.
-      topInViewport = minTop
-    }
-    return topInViewport - containerTop
+    // The whole border box — every wrapped line — ends on this edge. Do not
+    // floor the top at the credits line: that floor is what pushed the second
+    // line through the viewport and into overflow:hidden.
+    return visibleBottom - margin - lineHeight - containerTop
   }
 
   const gap = heroBottom - stackTop

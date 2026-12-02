@@ -2116,16 +2116,19 @@ video.capability-tile-image-lightbox-img {
 }
 
 /* Hero pricing line. Absolutely positioned, so showing selected-model icons does not
-   move it or add hero height. useCenteredPricingLine pins its bottom edge to the
-   visual viewport on every screen size. The hero is a blue gradient in both themes,
-   so the text is always light. */
+   move it or add hero height. useCenteredPricingLine pins the full border box —
+   every wrapped line — 16px above the visible bottom. Width is capped to the
+   viewport so the measured height is the wrapped height. The hero is a blue
+   gradient in both themes, so the text is always light. */
 .hero-pricing-line {
   position: absolute;
   left: 50%;
   bottom: 3rem; /* Fallback until useCenteredPricingLine measures and sets top */
   transform: translateX(-50%);
-  width: calc(100% - 3rem);
-  max-width: 900px;
+  box-sizing: border-box;
+  width: min(900px, calc(100% - 2rem));
+  max-width: calc(100vw - 2rem);
+  white-space: normal;
   text-align: center;
   margin: 0;
   font-size: 0.8125rem;
@@ -2163,6 +2166,7 @@ video.capability-tile-image-lightbox-img {
   .hero-pricing-line {
     font-size: 0.75rem;
     width: calc(100% - 2rem);
+    max-width: calc(100vw - 2rem);
   }
 }
 
@@ -3848,6 +3852,69 @@ video.capability-tile-image-lightbox-img {
 
   .usage-preview-container {
     margin-bottom: 0.5rem;
+  }
+}
+
+/* Very short phones (320x568 and similar): the two-line pricing sentence plus
+   the icon slot does not fit under the credits line. Pull the in-flow stack up
+   so the pinned box can sit 16px above the viewport without covering the
+   credits text. Hero min-height stays the dynamic viewport. */
+@media (max-width: 480px) and (max-height: 600px) {
+  .hero-section {
+    padding-top: 0;
+  }
+
+  .hero-title {
+    font-size: 1.65rem;
+    line-height: 1.1;
+    margin-bottom: 0.125rem;
+  }
+
+  .hero-subtitle {
+    margin-bottom: 0.2rem;
+  }
+
+  .hero-capabilities,
+  .hero-capabilities:has(.capability-tile.flipped) {
+    min-height: 4.75rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .follow-up-header {
+    min-height: 1.25rem;
+  }
+
+  .hero-input-section {
+    padding-top: 0;
+    gap: 0.125rem;
+  }
+}
+
+/* Short laptop windows (1024x768): the composer otherwise runs under the pinned
+   pricing line. Shrink the top padding and the capability margin, then return
+   the same space as extra bottom padding so the content-driven hero stays 870px.
+   101px is the measured bottom padding that balances those two reductions in
+   Chromium (2rem of top padding plus 1.75rem of capability margin, plus the
+   margin that stops collapsing once the padding changes). */
+@media (min-width: 901px) and (max-width: 1100px) and (max-height: 820px) {
+  .hero-section {
+    padding-top: 1rem;
+    padding-bottom: calc(4rem + 101px);
+  }
+
+  .hero-capabilities {
+    margin-bottom: 0.75rem;
+  }
+}
+/* Narrow windows (about 700–900px wide) give the capability row a 17rem slot
+   that pushes the credits line below the fold, so a pinned pricing box would
+   cover the composer. Shorten that slot only when the window is also short.
+   Taller tablets (768x1024) and the 1024x768 baseline stay on the 17rem slot. */
+@media (min-width: 600px) and (max-width: 900px) and (max-height: 950px) {
+  .hero-capabilities,
+  .hero-capabilities:has(.capability-tile.flipped) {
+    min-height: 8.5rem;
+    margin-bottom: 1rem;
   }
 }
 
