@@ -3890,31 +3890,52 @@ video.capability-tile-image-lightbox-img {
   }
 }
 
-/* Short laptop windows (1024x768): the composer otherwise runs under the pinned
-   pricing line. Shrink the top padding and the capability margin, then return
-   the same space as extra bottom padding so the content-driven hero stays 870px.
-   101px is the measured bottom padding that balances those two reductions in
-   Chromium (2rem of top padding plus 1.75rem of capability margin, plus the
-   margin that stops collapsing once the padding changes). */
+/* Short laptop windows (1024x768): the pinned pricing box needs a full icon
+   slot under the credits line. Pull the composer stack up against the
+   capability row, and return that space as bottom padding so the
+   content-driven hero stays 870px.
+   185px is the Chromium bottom padding that balances the top-padding cut
+   (2rem), the capability-margin cut, a 1.5rem subtitle-margin cut, and
+   removing the 3.75rem gap above the composer. */
 @media (min-width: 901px) and (max-width: 1100px) and (max-height: 820px) {
   .hero-section {
     padding-top: 1rem;
-    padding-bottom: calc(4rem + 101px);
+    padding-bottom: calc(4rem + 185px);
+  }
+
+  .hero-subtitle {
+    margin-bottom: 1rem;
   }
 
   .hero-capabilities {
-    margin-bottom: 0.75rem;
+    margin-bottom: 0;
+  }
+
+  .hero-input-section {
+    margin-top: 0;
   }
 }
 /* Narrow windows (about 700–900px wide) give the capability row a 17rem slot
    that pushes the credits line below the fold, so a pinned pricing box would
    cover the composer. Shorten that slot only when the window is also short.
-   Taller tablets (768x1024) and the 1024x768 baseline stay on the 17rem slot. */
+   Taller tablets (768x1024) and the 1024x768 baseline stay on the 17rem slot.
+   769–900px also adds a tablet top nudge; on a short window that nudge drops
+   the icon row through the pricing line, so keep the plain 3rem top padding. */
 @media (min-width: 600px) and (max-width: 900px) and (max-height: 950px) {
   .hero-capabilities,
   .hero-capabilities:has(.capability-tile.flipped) {
     min-height: 8.5rem;
     margin-bottom: 1rem;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 900px) and (max-height: 950px) {
+  .hero-section {
+    padding-top: 3rem;
+  }
+
+  .hero-input-section {
+    margin-top: 1rem;
   }
 }
 

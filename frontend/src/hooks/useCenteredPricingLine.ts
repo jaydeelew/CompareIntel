@@ -201,7 +201,13 @@ export function useCenteredPricingLine(
     const heroContent = hero.querySelector('.hero-content')
     const credits = container.querySelector<HTMLElement>('.credits-remaining-wrapper')
     const icons = container.querySelector<HTMLElement>('[data-testid="selected-model-icons"]')
-    ;[hero, container, line, heroContent, credits, icons].forEach(el => el && ro.observe(el))
+    // The sticky navbar folds by animating its own height. The hero then slides up
+    // without a size change, which a hero-only observer misses, leaving the line
+    // one navbar-height too high. Watch the shell so the pin follows that move.
+    const header = document.querySelector<HTMLElement>('.app-header-shell')
+    ;[hero, container, line, heroContent, credits, icons, header].forEach(
+      el => el && ro.observe(el)
+    )
 
     const mo = new MutationObserver(() => {
       cancelAnimationFrame(mutationFrame)
@@ -216,6 +222,7 @@ export function useCenteredPricingLine(
     hero.addEventListener('animationend', update)
     hero.addEventListener('transitionend', update)
     container.addEventListener('transitionend', update)
+    header?.addEventListener('transitionend', update)
     document.fonts?.ready.then(update)
 
     return () => {
@@ -230,6 +237,7 @@ export function useCenteredPricingLine(
       hero.removeEventListener('animationend', update)
       hero.removeEventListener('transitionend', update)
       container.removeEventListener('transitionend', update)
+      header?.removeEventListener('transitionend', update)
     }
   }, [lineRef, enabled, layoutRevision])
 }
