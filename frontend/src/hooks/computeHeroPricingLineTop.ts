@@ -28,9 +28,8 @@ export interface HeroPricingLineLayoutInput {
   viewportBottom?: number
   viewportMargin?: number
   /**
-   * How many pixels the prompt box is taller than its empty height. The hero
-   * grows by the same amount, and the pricing line keeps the distance from the
-   * hero bottom that it has when this is 0. Zero for the default prompt.
+   * Unused. The grown hero bottom already includes a taller prompt, so the
+   * line's distance from that edge does not depend on this value.
    */
   promptExtra?: number
 }
@@ -77,11 +76,13 @@ export function heroPromptExtraPx(height: number, minHeight: number): number {
 }
 
 /**
- * Place the pricing line in the credits→hero-bottom band.
+ * Place the pricing line a fixed distance above the hero's bottom edge.
  *
- * At the default prompt height the line is pinned to the first screen. Showing
- * or hiding selected-model icons must not move it. A taller prompt passes
- * `promptExtra` so the line keeps its distance from the grown hero bottom.
+ * The distance is the same at an empty prompt, with provider badges, and after
+ * the prompt or a demo card grows the hero. `viewportBottom` and `promptExtra`
+ * do not move the line: pinning to the first screen left a blue gap once the
+ * hero grew past that screen. Production anchors the line with CSS; this
+ * function is the same rule for tests.
  */
 export function computeHeroPricingLineTop({
   stackTop,
@@ -90,19 +91,10 @@ export function computeHeroPricingLineTop({
   containerTop,
   viewportBottom,
   viewportMargin,
-  promptExtra,
 }: HeroPricingLineLayoutInput): number {
   if (viewportBottom != null) {
     const margin = viewportMargin ?? HERO_PRICING_VIEWPORT_MARGIN_PX
-    const extra = Math.max(0, promptExtra ?? 0)
-    // At the default prompt height, pin to the first screen. A taller prompt
-    // grows the hero by `extra`; allow the line to travel with that bottom
-    // edge so its distance from the hero stays what it was at extra === 0.
-    const visibleBottom = Math.min(heroBottom, viewportBottom + extra)
-    // The whole border box — every wrapped line — ends on this edge. Do not
-    // floor the top at the credits line: that floor is what pushed the second
-    // line through the viewport and into overflow:hidden.
-    return visibleBottom - margin - lineHeight - containerTop
+    return heroBottom - margin - lineHeight - containerTop
   }
 
   const gap = heroBottom - stackTop
