@@ -14,6 +14,7 @@ import { Link } from 'react-router-dom'
 
 import { BREAKPOINT_MOBILE, DAILY_CREDIT_LIMITS, TIER_PRICING } from '../../config/constants'
 import { useSpeechRecognition, useResponsive } from '../../hooks'
+import { heroPromptExtraPx } from '../../hooks/computeHeroPricingLineTop'
 import { useCenteredPricingLine } from '../../hooks/useCenteredPricingLine'
 import type { TutorialStep } from '../../hooks/useTutorial'
 import type { User, ModelConversation } from '../../types'
@@ -661,6 +662,15 @@ export const ComparisonForm = memo<ComparisonFormProps>(
         ? cssMinHeight
         : Math.min(Math.max(scrollHeight, minHeight), maxHeight)
       textarea.style.height = `${newHeight}px`
+      // Grow the hero by the same amount the prompt box grew. 0 while empty, so
+      // the default stack stays at its pre-#403 offset from the hero top.
+      const hero = textarea.closest('.hero-section')
+      if (hero instanceof HTMLElement) {
+        hero.style.setProperty(
+          '--hero-prompt-extra',
+          `${heroPromptExtraPx(newHeight, cssMinHeight)}px`
+        )
+      }
       if (scrollHeight > maxHeight) {
         textarea.style.overflowY = 'auto'
       } else {

@@ -79,10 +79,12 @@ export function heroPromptExtraPx(height: number, minHeight: number): number {
  * Place the pricing line a fixed distance above the hero's bottom edge.
  *
  * The distance is the same at an empty prompt, with provider badges, and after
- * the prompt or a demo card grows the hero. `viewportBottom` and `promptExtra`
- * do not move the line: pinning to the first screen left a blue gap once the
- * hero grew past that screen. Production anchors the line with CSS; this
- * function is the same rule for tests.
+ * the prompt or a demo card grows the hero. The prompt's own growth is applied
+ * separately, as the hero's `--hero-prompt-extra` min-height, so the bottom
+ * edge moves with the prompt. `viewportBottom` and `promptExtra` do not move
+ * the line: pinning to the first screen left a blue gap once the hero grew
+ * past that screen. Production anchors the line with CSS; this function is the
+ * same rule for tests.
  */
 export function computeHeroPricingLineTop({
   stackTop,
