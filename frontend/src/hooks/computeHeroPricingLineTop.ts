@@ -27,6 +27,12 @@ export interface HeroPricingLineLayoutInput {
    */
   viewportBottom?: number
   viewportMargin?: number
+  /**
+   * How many pixels the prompt box is taller than its empty height. The hero
+   * grows by the same amount, and the pricing line keeps the distance from the
+   * hero bottom that it has when this is 0. Zero for the default prompt.
+   */
+  promptExtra?: number
 }
 
 export interface VisibleViewportBottomInput {
@@ -64,12 +70,18 @@ export function computeVisibleViewportBottom({
   return bottom
 }
 
+/** Pixels the prompt box adds above its empty height. Never negative. */
+export function heroPromptExtraPx(height: number, minHeight: number): number {
+  if (!Number.isFinite(height) || !Number.isFinite(minHeight)) return 0
+  return Math.max(0, height - minHeight)
+}
+
 /**
  * Place the pricing line in the credits→hero-bottom band.
  *
- * The line is anchored to the credits line only. Showing or hiding selected-model
- * icons must not move it or change the hero height. When the band is shorter than
- * the line, anchor from the hero bottom instead of centering through the credits line.
+ * At the default prompt height the line is pinned to the first screen. Showing
+ * or hiding selected-model icons must not move it. A taller prompt passes
+ * `promptExtra` so the line keeps its distance from the grown hero bottom.
  */
 export function computeHeroPricingLineTop({
   stackTop,
@@ -78,10 +90,15 @@ export function computeHeroPricingLineTop({
   containerTop,
   viewportBottom,
   viewportMargin,
+  promptExtra,
 }: HeroPricingLineLayoutInput): number {
   if (viewportBottom != null) {
     const margin = viewportMargin ?? HERO_PRICING_VIEWPORT_MARGIN_PX
-    const visibleBottom = Math.min(heroBottom, viewportBottom)
+    const extra = Math.max(0, promptExtra ?? 0)
+    // At the default prompt height, pin to the first screen. A taller prompt
+    // grows the hero by `extra`; allow the line to travel with that bottom
+    // edge so its distance from the hero stays what it was at extra === 0.
+    const visibleBottom = Math.min(heroBottom, viewportBottom + extra)
     // The whole border box — every wrapped line — ends on this edge. Do not
     // floor the top at the credits line: that floor is what pushed the second
     // line through the viewport and into overflow:hidden.
@@ -119,8 +136,10 @@ export interface SelectedModelIconShiftInput {
 
 /**
  * Pixel delta that parks the icon discs one disc-height below the credits line.
- * Positive moves the icons down. The pricing line stays where it is. When that
- * offset would run into the pricing line, the discs stop just above it.
+ * Positive moves the icons down. That offset is the default gap under the
+ * prompt, so a taller prompt must keep it by moving the pricing line down with
+ * the hero. If the discs would still cross the pricing line, stop them at the
+ * credits line instead of translating them through the price.
  */
 export function computeSelectedModelIconShiftPx({
   creditsBottom,
@@ -130,10 +149,8 @@ export function computeSelectedModelIconShiftPx({
 }: SelectedModelIconShiftInput): number {
   const iconHeight = iconBottom - iconTop
   if (!(iconHeight > 0)) return 0
-  let desiredTop = creditsBottom + iconHeight
+  const preferredTop = creditsBottom + iconHeight
   const lowestTop = pricingTop - iconHeight - HERO_PRICING_STACK_GAP_PX
-  if (lowestTop >= creditsBottom) {
-    desiredTop = Math.min(desiredTop, lowestTop)
-  }
+  const desiredTop = Math.min(preferredTop, Math.max(lowestTop, creditsBottom))
   return desiredTop - iconTop
 }

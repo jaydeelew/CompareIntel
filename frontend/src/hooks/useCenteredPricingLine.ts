@@ -7,6 +7,12 @@ import {
   HERO_PRICING_VIEWPORT_MARGIN_PX,
 } from './computeHeroPricingLineTop'
 
+function readPromptExtra(hero: HTMLElement): number {
+  const raw = hero.style.getPropertyValue('--hero-prompt-extra')
+  const extra = raw ? Number.parseFloat(raw) : 0
+  return Number.isFinite(extra) ? Math.max(0, extra) : 0
+}
+
 let cachedSafeArea: { width: number; height: number; bottom: number } | null = null
 
 function readSafeAreaBottom(): number {
@@ -95,12 +101,15 @@ function readLineHeight(line: HTMLElement): number {
  * report the large viewport) and inside any overflow:hidden ancestor. Height is
  * read from getBoundingClientRect and scrollHeight, then again after the write,
  * because a narrow phone wraps the sentence only once its width is resolved.
- * Icons are shifted with a transform and do not change that position or the
- * hero height.
+ * Icons are shifted with a transform and do not change that position.
  *
- * CSS alone can't reserve this band: the line's containing block is the transformed
- * `.hero-input-section`, and the hero's viewport-driven min-height sets the band size.
- * The line stays absolutely positioned so hero height is unchanged.
+ * A taller prompt sets `--hero-prompt-extra` and the hero min-height grows by
+ * that amount. The line then keeps its default distance from the hero bottom,
+ * so it moves down with the hero instead of staying on the first screen.
+ *
+ * CSS alone can't reserve the default band: the line's containing block is the
+ * transformed `.hero-input-section`, and the hero's viewport-driven min-height
+ * sets the band size. The line stays absolutely positioned.
  */
 export function useCenteredPricingLine(
   lineRef: RefObject<HTMLElement | null>,
@@ -151,7 +160,10 @@ export function useCenteredPricingLine(
         Math.min(hero.getBoundingClientRect().bottom, readClipBottom(line)) + scroll
       const viewportBottom = readVisibleBottom()
       const viewportMargin = HERO_PRICING_VIEWPORT_MARGIN_PX + readSafeAreaBottom()
-      const visibleBottom = Math.min(heroBottom, viewportBottom)
+      const promptExtra = readPromptExtra(hero)
+      // Same allowance as computeHeroPricingLineTop: a taller prompt may sit
+      // the line below the first screen so it keeps its distance from the hero.
+      const visibleBottom = Math.min(heroBottom, viewportBottom + promptExtra)
 
       let lineHeight = readLineHeight(line)
       let topPx = 0
@@ -165,6 +177,7 @@ export function useCenteredPricingLine(
           containerTop,
           viewportBottom,
           viewportMargin,
+          promptExtra,
         })
         line.style.top = `${topPx}px`
         line.style.bottom = 'auto'

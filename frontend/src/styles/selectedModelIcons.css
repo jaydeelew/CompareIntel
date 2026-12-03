@@ -4,7 +4,9 @@
  * Must not add in-flow height: the row is absolutely positioned at the bottom
  * of `.usage-preview-container` and paints into that container’s margin-bottom.
  * useCenteredPricingLine then translates the row so the discs sit about one
- * disc-height below the credits line. The pricing line stays pinned to the viewport.
+ * disc-height below the credits line. Selecting models does not change the
+ * hero height. A taller prompt grows the hero via --hero-prompt-extra, and
+ * the pricing line moves down with that bottom edge.
  */
 
 .selected-model-icons,
