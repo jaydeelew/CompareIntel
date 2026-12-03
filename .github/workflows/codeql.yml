@@ -24,7 +24,9 @@ jobs:
   detect-changes:
     name: Detect Changed Paths
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    # A full-history checkout exceeds 2 minutes and the job is cancelled
+    # mid-fetch, which skips both analyses (run 46959460596).
+    timeout-minutes: 6
     outputs:
       frontend: ${{ steps.filter.outputs.frontend }}
       backend: ${{ steps.filter.outputs.backend }}
