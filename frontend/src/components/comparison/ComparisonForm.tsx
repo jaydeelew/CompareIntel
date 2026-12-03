@@ -1392,8 +1392,8 @@ export const ComparisonForm = memo<ComparisonFormProps>(
                 ref={attachPricingLineRef ? pricingLineRef : undefined}
               >
                 <span className="hero-pricing-free">
-                  {DAILY_CREDIT_LIMITS.unregistered} free credits/day,{' '}
-                  {DAILY_CREDIT_LIMITS.free} with a free account
+                  {DAILY_CREDIT_LIMITS.unregistered} free credits/day, {DAILY_CREDIT_LIMITS.free}{' '}
+                  with a free account
                 </span>
                 <span className="hero-pricing-separator"> • </span>
                 <span className="hero-pricing-paid">

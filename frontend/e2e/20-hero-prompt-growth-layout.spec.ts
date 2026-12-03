@@ -211,9 +211,10 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
     expect(withBadges.gapPromptIcons).not.toBeNull()
 
     // The navbar folds after a few seconds and the hero grows into that space.
-    // The pricing gap used to jump from ~17px to ~81px in that state.
-    await page.locator('.app-header-shell--folded').waitFor({ timeout: 8000 })
-    await page.waitForTimeout(400)
+    // The pricing gap used to jump from ~17px to ~81px in that state. The
+    // folded bar has max-height 0, so it is in the DOM but not visible.
+    await page.locator('.app-header-shell--folded').waitFor({ state: 'attached', timeout: 8000 })
+    await page.waitForTimeout(500)
     const folded = await measure(page)
     expectSameGaps(folded, withBadges, '1280 after navbar fold')
 
