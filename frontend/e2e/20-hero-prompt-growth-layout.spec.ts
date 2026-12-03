@@ -651,4 +651,81 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
       ).toBeGreaterThan(20)
     }
   })
+
+  test('a phone toolbar height change does not resize the hero', async ({ page }) => {
+    await page.setViewportSize({ width: 384, height: 780 })
+    await prepare(page, true)
+    await openHome(page)
+    await page.waitForFunction(
+      () => document.querySelectorAll('input.model-checkbox:checked').length >= 2
+    )
+    await page.waitForFunction(() =>
+      getComputedStyle(document.documentElement)
+        .getPropertyValue('--hero-stable-viewport')
+        .trim()
+        .endsWith('px')
+    )
+
+    const read = () =>
+      page.evaluate(() => {
+        const hero = document.querySelector('.hero-section')
+        const prompt = hero?.querySelector('textarea.hero-input-textarea')
+        const toggle = hero?.querySelector('.hero-view-toggle')
+        const heading = hero?.querySelector('.follow-up-header h2')
+        const credits = hero?.querySelector('.credits-remaining-wrapper')
+        const icons = hero?.querySelector('[data-testid="selected-model-icons"]')
+        const pricing = hero?.querySelector('.hero-pricing-line')
+        if (!hero || !prompt || !toggle || !heading || !credits || !icons || !pricing) return null
+        const hb = hero.getBoundingClientRect()
+        const top = (el: Element) => el.getBoundingClientRect().top - hb.top
+        return {
+          heroH: hb.height,
+          toggleTop: top(toggle),
+          labelTop: top(heading),
+          promptTop: top(prompt),
+          creditsTop: top(credits),
+          iconsTop: top(icons),
+          pricingTop: top(pricing),
+          gapPricingHero: hb.bottom - pricing.getBoundingClientRect().bottom,
+          locked: getComputedStyle(document.documentElement)
+            .getPropertyValue('--hero-stable-viewport')
+            .trim(),
+        }
+      })
+
+    const tall = await read()
+    expect(tall, '780px hero should be measurable').not.toBeNull()
+    await page.setViewportSize({ width: 384, height: 724 })
+    await page.waitForTimeout(300)
+    const short = await read()
+    expect(short, '724px hero should be measurable').not.toBeNull()
+    await page.setViewportSize({ width: 384, height: 780 })
+    await page.waitForTimeout(300)
+    const restored = await read()
+    expect(restored, 'restored hero should be measurable').not.toBeNull()
+
+    for (const [label, sample] of [
+      ['toolbar showing', short!],
+      ['toolbar hidden again', restored!],
+    ] as const) {
+      expect(Math.abs(sample.heroH - tall!.heroH), `${label} hero height`).toBeLessThanOrEqual(1)
+      expect(sample.locked, `${label} locked viewport`).toBe(tall!.locked)
+      for (const key of [
+        'toggleTop',
+        'labelTop',
+        'promptTop',
+        'creditsTop',
+        'iconsTop',
+        'pricingTop',
+      ] as const) {
+        expect(Math.abs(sample[key] - tall![key]), `${label} ${key}`).toBeLessThanOrEqual(
+          POSITION_TOLERANCE_PX
+        )
+      }
+      expect(
+        Math.abs(sample.gapPricingHero - PRICING_GAP_PX),
+        `${label} pricing gap`
+      ).toBeLessThanOrEqual(GAP_TOLERANCE_PX)
+    }
+  })
 })

@@ -3638,11 +3638,14 @@ video.capability-tile-image-lightbox-img {
 @media (max-width: 480px) {
   .hero-section {
     box-sizing: border-box;
-    /* svh fits while browser chrome is showing; dvh tracks the visible viewport
-       as the chrome shows and hides. 100vh is the large viewport and clips the
-       pricing line behind the address bar. */
-    min-height: calc(100svh - var(--navbar-height, 64px) + var(--hero-prompt-extra, 0px));
-    min-height: calc(100dvh - var(--navbar-height, 64px) + var(--hero-prompt-extra, 0px));
+    /* 100dvh follows Chrome's address bar, so the hero resized while scrolling.
+       The pin is the small viewport, measured once at load. A height-only
+       resize leaves it alone. svh is the same stable unit before that pin exists.
+       100vh is the large viewport and would hide the price behind the toolbar. */
+    min-height: calc(
+      var(--hero-stable-viewport, 100svh) - var(--navbar-height, 64px) +
+        var(--hero-prompt-extra, 0px)
+    );
     padding-top: 2rem;
     padding-bottom: 5rem;
   }
