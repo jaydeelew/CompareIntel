@@ -14,7 +14,6 @@ import { Link } from 'react-router-dom'
 
 import { BREAKPOINT_MOBILE, DAILY_CREDIT_LIMITS, TIER_PRICING } from '../../config/constants'
 import { useSpeechRecognition, useResponsive } from '../../hooks'
-import { heroPromptExtraPx } from '../../hooks/computeHeroPricingLineTop'
 import { useCenteredPricingLine } from '../../hooks/useCenteredPricingLine'
 import type { TutorialStep } from '../../hooks/useTutorial'
 import type { User, ModelConversation } from '../../types'
@@ -261,6 +260,13 @@ export const ComparisonForm = memo<ComparisonFormProps>(
     const mobileBaseInputRef = useRef<string>('')
     const pricingLineRef = useRef<HTMLDivElement>(null)
     const showHeroPricingLine = !isFollowUpMode && !isAuthenticated
+    // The line is portaled onto the hero so `bottom: 1rem` is the hero border.
+    // The composer’s transform would otherwise be the containing block.
+    const [pricingHost, setPricingHost] = useState<HTMLElement | null>(null)
+    useLayoutEffect(() => {
+      const hero = document.querySelector('.hero-section')
+      if (hero instanceof HTMLElement) setPricingHost(hero)
+    }, [])
     const pricingLayoutRevision = useMemo(
       () =>
         [
@@ -271,6 +277,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
           selectedModels.length,
           creditsRemaining,
           isLoading ? 1 : 0,
+          pricingHost ? 1 : 0,
         ].join('|'),
       [
         isFollowUpMode,
@@ -280,6 +287,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
         selectedModels.length,
         creditsRemaining,
         isLoading,
+        pricingHost,
       ]
     )
     useCenteredPricingLine(pricingLineRef, showHeroPricingLine, pricingLayoutRevision)
@@ -659,15 +667,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
         textarea.style.overflowY = 'hidden'
         textarea.scrollTop = 0
       }
-      // The in-flow textarea already pushes the models-selected line down.
-      // Grow the hero min-height by the same amount so the pricing line, which
-      // is pinned to the hero bottom, moves with it instead of overlapping.
-      const extraPx = heroPromptExtraPx(newHeight, cssMinHeight)
-      const hero =
-        textarea.closest<HTMLElement>('.hero-section') ??
-        mirrorTextareaRef.current?.closest<HTMLElement>('.hero-section')
-      hero?.style.setProperty('--hero-prompt-extra', `${extraPx}px`)
-    }, [input, textareaRef, mirrorTextareaRef])
+    }, [input, textareaRef])
 
     const scrollToCurrentLine = useCallback(() => {
       if (!textareaRef.current) return
@@ -1384,31 +1384,39 @@ export const ComparisonForm = memo<ComparisonFormProps>(
         {isFollowUpMode && conversations.length > 0 && (
           <ContextWarning tokenUsageInfo={tokenUsageInfo} renderUsagePreview={renderUsagePreview} />
         )}
-        {showHeroPricingLine && (
-          <div
-            className="hero-pricing-line"
-            ref={attachPricingLineRef ? pricingLineRef : undefined}
-          >
-            <span className="hero-pricing-free">
-              {DAILY_CREDIT_LIMITS.unregistered} free credits/day, {DAILY_CREDIT_LIMITS.free} with a
-              free account
-            </span>
-            <span className="hero-pricing-separator"> • </span>
-            <span className="hero-pricing-paid">
-              Paid plans from $
-              {Math.min(
-                ...Object.entries(TIER_PRICING)
-                  .filter(([tier]) => tier !== 'free' && tier !== 'unregistered')
-                  .map(([, price]) => price)
-              )}
-              /month
-            </span>
-            <span className="hero-pricing-separator"> • </span>
-            <Link to="/pricing" className="hero-pricing-link">
-              See plans
-            </Link>
-          </div>
-        )}
+        {showHeroPricingLine &&
+          (() => {
+            const pricingLine = (
+              <div
+                className="hero-pricing-line"
+                ref={attachPricingLineRef ? pricingLineRef : undefined}
+              >
+                <span className="hero-pricing-free">
+                  {DAILY_CREDIT_LIMITS.unregistered} free credits/day,{' '}
+                  {DAILY_CREDIT_LIMITS.free} with a free account
+                </span>
+                <span className="hero-pricing-separator"> • </span>
+                <span className="hero-pricing-paid">
+                  Paid plans from $
+                  {Math.min(
+                    ...Object.entries(TIER_PRICING)
+                      .filter(([tier]) => tier !== 'free' && tier !== 'unregistered')
+                      .map(([, price]) => price)
+                  )}
+                  /month
+                </span>
+                <span className="hero-pricing-separator"> • </span>
+                <Link to="/pricing" className="hero-pricing-link">
+                  See plans
+                </Link>
+              </div>
+            )
+            // Only the hero copy is anchored to the section. The below-results
+            // copy stays in its stack, where CSS hides it.
+            return attachPricingLineRef && pricingHost
+              ? createPortal(pricingLine, pricingHost)
+              : pricingLine
+          })()}
       </>
     )
 

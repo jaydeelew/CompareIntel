@@ -175,10 +175,9 @@ async function waitForStableLayout(page: Page): Promise<void> {
 
 /**
  * Wait for the hero's finite CSS animations (the fade/slide-up entrance) to finish.
- * The pricing line lives inside the slide-up container, so while that transform is animating the
- * credits line and the pricing line move together but the hero bottom does not; the line is only
- * pinned to the first screen once the animation has ended (useCenteredPricingLine re-pins on
- * `animationend`). Under CI load the animation can still be running well after `load`.
+ * The credits line and provider icons live inside the slide-up container, so their
+ * boxes are still moving until that animation ends. Under CI load it can still be
+ * running well after `load`.
  */
 async function waitForHeroEntranceAnimations(page: Page): Promise<void> {
   await page.evaluate(async () => {
@@ -367,7 +366,7 @@ test.describe('Layout Regression Tests', () => {
 
     for (const { name: vpName, size: viewport } of viewports) {
       for (const theme of themes) {
-        test(`should pin pricing to the first screen and park icons below the credits line at ${vpName} in ${theme} mode`, async ({
+        test(`should keep pricing a fixed distance above the hero bottom and park icons below the credits line at ${vpName} in ${theme} mode`, async ({
           page,
         }) => {
           // Set viewport
@@ -436,19 +435,22 @@ test.describe('Layout Regression Tests', () => {
               const m = await measure()
               expect(m, 'Hero, credits and pricing lines should have bounding boxes').not.toBeNull()
 
-              const visibleBottom = Math.min(viewport.height, m!.heroBottom)
-              const marginUnder = visibleBottom - m!.pricingBottom
-              const lineHeight = m!.pricingBottom - m!.pricingTop
-              const iconSlot = m!.iconHeight != null ? m!.iconHeight * 2 : 0
-              const roomToPin = m!.creditsBottom + iconSlot + lineHeight + 16 <= visibleBottom
-              if (roomToPin) {
+              const gapToHeroBottom = m!.heroBottom - m!.pricingBottom
+              expect(
+                gapToHeroBottom,
+                `Pricing line should stay about 1rem above the hero bottom at ${vpName} (${theme}). ` +
+                  `Hero bottom: ${m!.heroBottom.toFixed(1)}px, pricing bottom: ${m!.pricingBottom.toFixed(1)}px`
+              ).toBeGreaterThanOrEqual(8)
+              expect(gapToHeroBottom).toBeLessThanOrEqual(28)
+
+              // The line rides the hero. When that edge is on the first screen, the line is too.
+              // A content-driven hero taller than the viewport (1024x768) keeps the line with
+              // the hero bottom, below the fold, instead of pinning it to the viewport.
+              if (m!.heroBottom <= viewport.height + 2) {
                 expect(
-                  marginUnder,
-                  `Pricing line bottom should sit at the bottom of the first screen at ${vpName} (${theme}) ` +
-                    `with a small margin. Visible bottom: ${visibleBottom.toFixed(1)}px, ` +
-                    `pricing bottom: ${m!.pricingBottom.toFixed(1)}px`
-                ).toBeGreaterThanOrEqual(8)
-                expect(marginUnder).toBeLessThanOrEqual(28)
+                  m!.pricingBottom,
+                  `Pricing line at ${vpName} (${theme}) should be on the first screen`
+                ).toBeLessThanOrEqual(viewport.height + 1)
               }
 
               if (m!.hasIcons && m!.iconHeight != null) {
@@ -473,11 +475,6 @@ test.describe('Layout Regression Tests', () => {
                   `Pricing line at ${vpName} (${theme}) should not cover the selected-model icons`
                 ).toBe(false)
               }
-
-              expect(
-                m!.pricingBottom,
-                `Pricing line at ${vpName} (${theme}) should be inside the viewport with a 16px margin`
-              ).toBeLessThanOrEqual(viewport.height - 16 + 0.5)
 
               expect(
                 m!.pricingBottom,
@@ -975,6 +972,8 @@ test.describe('Hero pricing line stays fully on the first screen', () => {
           const discs = [
             ...document.querySelectorAll('.hero-section .selected-model-icon-inner'),
           ].map(el => el.getBoundingClientRect())
+          const hero = document.querySelector<HTMLElement>('.hero-section')
+          const heroBottom = hero ? hero.getBoundingClientRect().bottom : rect.bottom
           const visual = window.visualViewport
           const viewportBottom = visual ? visual.offsetTop + visual.height : window.innerHeight
           let clippedBy: string | null = null
@@ -998,6 +997,7 @@ test.describe('Hero pricing line stays fully on the first screen', () => {
             bottom: rect.bottom,
             top: rect.top,
             height: rect.height,
+            heroBottom,
             viewportBottom,
             clippedBy,
             creditsBottom: creditsRect.bottom,
@@ -1014,10 +1014,18 @@ test.describe('Hero pricing line stays fully on the first screen', () => {
         })
 
         expect(measured, 'pricing line should be measurable').not.toBeNull()
+        const gapToHero = measured!.heroBottom - measured!.bottom
         expect(
-          measured!.bottom,
-          `${name}: pricing bottom ${measured!.bottom.toFixed(1)} should be <= viewport ${measured!.viewportBottom} - 16`
-        ).toBeLessThanOrEqual(measured!.viewportBottom - 16 + 0.5)
+          gapToHero,
+          `${name}: pricing line should stay about 1rem above the hero bottom`
+        ).toBeGreaterThanOrEqual(8)
+        expect(gapToHero).toBeLessThanOrEqual(28)
+        if (measured!.heroBottom <= measured!.viewportBottom + 2) {
+          expect(
+            measured!.bottom,
+            `${name}: pricing bottom ${measured!.bottom.toFixed(1)} should be on the first screen`
+          ).toBeLessThanOrEqual(measured!.viewportBottom + 1)
+        }
         expect(
           measured!.clippedBy,
           `${name}: pricing line clipped by ${measured!.clippedBy}`
@@ -1063,6 +1071,8 @@ test.describe('Hero pricing line stays fully on the first screen', () => {
         const range = document.createRange()
         range.selectNodeContents(line)
         const lines = new Set([...range.getClientRects()].map(item => Math.round(item.top))).size
+        const hero = line.closest('.hero-section')
+        const heroBottom = hero ? hero.getBoundingClientRect().bottom : rect.bottom
         const visual = window.visualViewport
         const viewportBottom = visual ? visual.offsetTop + visual.height : window.innerHeight
         let clipped = false
@@ -1075,12 +1085,17 @@ test.describe('Hero pricing line stays fully on the first screen', () => {
           }
           node = node.parentElement
         }
-        return { lines, bottom: rect.bottom, viewportBottom, clipped }
+        return { lines, bottom: rect.bottom, heroBottom, viewportBottom, clipped }
       })
       expect(measured).not.toBeNull()
       expect(measured!.lines).toBeGreaterThanOrEqual(2)
       expect(measured!.clipped).toBe(false)
-      expect(measured!.bottom).toBeLessThanOrEqual(measured!.viewportBottom - 16 + 0.5)
+      const gapToHero = measured!.heroBottom - measured!.bottom
+      expect(gapToHero).toBeGreaterThanOrEqual(8)
+      expect(gapToHero).toBeLessThanOrEqual(28)
+      if (measured!.heroBottom <= measured!.viewportBottom + 2) {
+        expect(measured!.bottom).toBeLessThanOrEqual(measured!.viewportBottom + 1)
+      }
     }).toPass({ timeout: 5000, intervals: [50, 100, 250] })
   })
 })

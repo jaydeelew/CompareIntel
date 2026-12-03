@@ -42,43 +42,43 @@ describe('computeHeroPricingLineTop', () => {
     expect(topInViewport).toBeGreaterThanOrEqual(480 + 2)
   })
 
-  it('pins a wrapped line to the visual viewport with a small margin', () => {
+  it('keeps the line a fixed distance above the hero bottom, not the viewport', () => {
     const lineHeight = 34
-    const viewportBottom = 640
+    const heroBottom = 734
     const top = computeHeroPricingLineTop({
       stackTop: 480,
-      heroBottom: 734,
+      heroBottom,
       lineHeight,
       containerTop: 400,
-      viewportBottom,
+      viewportBottom: 640,
     })
-    const topInViewport = top + 400
-    expect(topInViewport + lineHeight).toBe(viewportBottom - HERO_PRICING_VIEWPORT_MARGIN_PX)
+    expect(top + 400 + lineHeight).toBe(heroBottom - HERO_PRICING_VIEWPORT_MARGIN_PX)
   })
 
-  it('keeps a two-line box inside the viewport when the credits line is already low', () => {
+  it('does not lift the line when the credits row is already near the hero bottom', () => {
     const lineHeight = 34
-    const viewportBottom = 640
+    const heroBottom = 734
     const top = computeHeroPricingLineTop({
       stackTop: 620,
-      heroBottom: 734,
+      heroBottom,
       lineHeight,
       containerTop: 0,
-      viewportBottom,
+      viewportBottom: 640,
     })
-    expect(top + lineHeight).toBe(viewportBottom - HERO_PRICING_VIEWPORT_MARGIN_PX)
+    expect(top + lineHeight).toBe(heroBottom - HERO_PRICING_VIEWPORT_MARGIN_PX)
   })
 
-  it('stops at a clipping ancestor that ends above the viewport', () => {
+  it('uses the hero bottom even when a clipping ancestor used to win', () => {
     const lineHeight = 48
+    const heroBottom = 560
     const top = computeHeroPricingLineTop({
       stackTop: 400,
-      heroBottom: 560,
+      heroBottom,
       lineHeight,
       containerTop: 100,
       viewportBottom: 700,
     })
-    expect(top + 100 + lineHeight).toBe(560 - HERO_PRICING_VIEWPORT_MARGIN_PX)
+    expect(top + 100 + lineHeight).toBe(heroBottom - HERO_PRICING_VIEWPORT_MARGIN_PX)
   })
 
   it('keeps the default distance from the hero bottom when the prompt grows', () => {
@@ -105,18 +105,18 @@ describe('computeHeroPricingLineTop', () => {
     expect(after - before).toBeCloseTo(extra)
   })
 
-  it('does not add the prompt extra twice when the hero bottom is the pin', () => {
+  it('ignores promptExtra once the hero bottom is already the grown edge', () => {
     const lineHeight = 20
+    const heroBottom = 540
     const top = computeHeroPricingLineTop({
       stackTop: 200,
-      heroBottom: 540,
+      heroBottom,
       lineHeight,
       containerTop: 50,
       viewportBottom: 800,
       promptExtra: 40,
     })
-    // Hero bottom is still above the viewport, so the line stays 16px above it.
-    expect(top + 50 + lineHeight).toBe(540 - HERO_PRICING_VIEWPORT_MARGIN_PX)
+    expect(top + 50 + lineHeight).toBe(heroBottom - HERO_PRICING_VIEWPORT_MARGIN_PX)
   })
 })
 
