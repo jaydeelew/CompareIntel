@@ -150,4 +150,59 @@ describe('useCenteredPricingLine', () => {
       }, 50)
     })
   })
+
+  it('moves the line down with the hero when the prompt box is taller', () => {
+    mockHeroSection.style.setProperty('--hero-prompt-extra', '40px')
+    vi.spyOn(mockHeroSection, 'getBoundingClientRect').mockReturnValue({
+      top: 0,
+      bottom: 540,
+      left: 0,
+      right: 100,
+      width: 100,
+      height: 540,
+      x: 0,
+      y: 0,
+      toJSON: () => {},
+    })
+    const ref: RefObject<HTMLDivElement> = { current: mockElement }
+
+    renderHook(() => useCenteredPricingLine(ref, true))
+
+    return new Promise<void>(resolve => {
+      setTimeout(() => {
+        // Grown hero bottom 540, viewport 800, line 20, margin 16, container top 50.
+        // 540 - 16 - 20 - 50 = 454, which is the default 414 plus the 40px prompt.
+        expect(mockElement.style.top).toBe('454px')
+        resolve()
+      }, 50)
+    })
+  })
+
+  it('does not pull the line back to the viewport after the hero grows past it', () => {
+    mockHeroSection.style.setProperty('--hero-prompt-extra', '80px')
+    vi.spyOn(mockHeroSection, 'getBoundingClientRect').mockReturnValue({
+      top: 0,
+      bottom: 880,
+      left: 0,
+      right: 100,
+      width: 100,
+      height: 880,
+      x: 0,
+      y: 0,
+      toJSON: () => {},
+    })
+    const ref: RefObject<HTMLDivElement> = { current: mockElement }
+
+    renderHook(() => useCenteredPricingLine(ref, true))
+
+    return new Promise<void>(resolve => {
+      setTimeout(() => {
+        // Viewport is 800. Grown hero bottom is 880. The line may follow it
+        // by the 80px prompt extra: bottom = min(880, 800+80) - 16 = 864.
+        // Relative to the container (top 50), with line height 20: 794px.
+        expect(mockElement.style.top).toBe('794px')
+        resolve()
+      }, 50)
+    })
+  })
 })

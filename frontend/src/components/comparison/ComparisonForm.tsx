@@ -14,6 +14,7 @@ import { Link } from 'react-router-dom'
 
 import { BREAKPOINT_MOBILE, DAILY_CREDIT_LIMITS, TIER_PRICING } from '../../config/constants'
 import { useSpeechRecognition, useResponsive } from '../../hooks'
+import { heroPromptExtraPx } from '../../hooks/computeHeroPricingLineTop'
 import { useCenteredPricingLine } from '../../hooks/useCenteredPricingLine'
 import type { TutorialStep } from '../../hooks/useTutorial'
 import type { User, ModelConversation } from '../../types'
@@ -658,7 +659,15 @@ export const ComparisonForm = memo<ComparisonFormProps>(
         textarea.style.overflowY = 'hidden'
         textarea.scrollTop = 0
       }
-    }, [input, textareaRef])
+      // The in-flow textarea already pushes the models-selected line down.
+      // Grow the hero min-height by the same amount so the pricing line, which
+      // is pinned to the hero bottom, moves with it instead of overlapping.
+      const extraPx = heroPromptExtraPx(newHeight, cssMinHeight)
+      const hero =
+        textarea.closest<HTMLElement>('.hero-section') ??
+        mirrorTextareaRef.current?.closest<HTMLElement>('.hero-section')
+      hero?.style.setProperty('--hero-prompt-extra', `${extraPx}px`)
+    }, [input, textareaRef, mirrorTextareaRef])
 
     const scrollToCurrentLine = useCallback(() => {
       if (!textareaRef.current) return
