@@ -309,12 +309,14 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
     ).toBeLessThanOrEqual(GAP_TOLERANCE_PX)
   })
 
-  test('default stack matches the pre-#403 offsets from the hero top', async ({
-    page,
-    browserName,
-  }) => {
+  test('default stack matches the pre-#403 offsets from the hero top', async ({ page }, testInfo) => {
     test.setTimeout(120_000)
-    test.skip(browserName !== 'chromium', 'pixel baselines were captured on Chromium')
+    // Mobile Chrome is Chromium too, but its device profile shifts the 1024×768
+    // stack by ~68px. These numbers were captured on the desktop Chromium project.
+    test.skip(
+      testInfo.project.name !== 'chromium',
+      'pixel baselines were captured on desktop Chromium'
+    )
     const viewports: Array<{ name: ViewportName; width: number; height: number }> = [
       { name: '390x844', width: 390, height: 844 },
       { name: '390x640', width: 390, height: 640 },
