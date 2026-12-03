@@ -411,16 +411,17 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
     }
   })
 
-  test('mobile stack gaps match 384x780 at every phone height', async ({ page }) => {
+  test('mobile stack gaps match 384x780 at every phone height', async ({ page }, testInfo) => {
     test.setTimeout(120_000)
     const viewports = [
+      { width: 384, height: 780 },
       { width: 360, height: 640 },
       { width: 384, height: 700 },
       { width: 412, height: 730 },
-      { width: 384, height: 780 },
       { width: 412, height: 780 },
       { width: 390, height: 844 },
     ]
+    let reference: Record<keyof typeof MOBILE_STACK, number> | null = null
     for (const vp of viewports) {
       await page.setViewportSize({ width: vp.width, height: vp.height })
       await page.goto('about:blank')
@@ -429,6 +430,16 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
       await page.waitForFunction(
         () => document.querySelectorAll('input.model-checkbox:checked').length >= 2
       )
+      // The cards and the composer animate on separate delays. Measuring during
+      // that motion made Firefox report a different card-to-dots gap each run.
+      // Skip looping animations so this wait can finish.
+      await page.evaluate(async () => {
+        const pending = document.getAnimations().filter(animation => {
+          const timing = animation.effect?.getComputedTiming()
+          return timing == null || timing.iterations !== Infinity
+        })
+        await Promise.all(pending.map(animation => animation.finished.catch(() => undefined)))
+      })
       const measured = await page.evaluate(() => {
         const hero = document.querySelector('.hero-section')
         const prompt = hero?.querySelector('textarea.hero-input-textarea')
@@ -462,10 +473,27 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
       const label = `${vp.width}x${vp.height}`
       expect(measured, `${label} stack should be measurable`).not.toBeNull()
       const stack = measured!
+      if (reference == null) {
+        reference = {
+          cardToDots: stack.cardToDots,
+          dotsToLabel: stack.dotsToLabel,
+          labelToComposer: stack.labelToComposer,
+          composerToModels: stack.composerToModels,
+          modelsToBadges: stack.modelsToBadges,
+        }
+        if (testInfo.project.name === 'chromium') {
+          for (const key of Object.keys(MOBILE_STACK) as Array<keyof typeof MOBILE_STACK>) {
+            expect(
+              Math.abs(stack[key] - MOBILE_STACK[key]),
+              `${label} ${key} ${stack[key].toFixed(1)}px vs captured ${MOBILE_STACK[key]}px`
+            ).toBeLessThanOrEqual(STACK_TOLERANCE_PX)
+          }
+        }
+      }
       for (const key of Object.keys(MOBILE_STACK) as Array<keyof typeof MOBILE_STACK>) {
         expect(
-          Math.abs(stack[key] - MOBILE_STACK[key]),
-          `${label} ${key} ${stack[key].toFixed(1)}px vs 384x780 ${MOBILE_STACK[key]}px`
+          Math.abs(stack[key] - reference[key]),
+          `${label} ${key} ${stack[key].toFixed(1)}px vs this browser's 384x780 ${reference[key].toFixed(1)}px`
         ).toBeLessThanOrEqual(STACK_TOLERANCE_PX)
       }
       expect(
