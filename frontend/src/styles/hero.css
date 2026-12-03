@@ -3687,8 +3687,57 @@ video.capability-tile-image-lightbox-img {
     margin-bottom: 1rem;
   }
 
-  .hero-capabilities:has(.capability-tile.flipped) {
+  /* The flipped card is taller than this slot. Keep it out of flow, with its
+     bottom on the icon bottoms, so a flip does not move the dots, the
+     composer, the badges, or the price. 74px is the icon tile; 0.875rem is
+     the row's translateY. */
+  .hero-capabilities:has(.capability-tile.flipped),
+  .hero-capabilities:has(.capability-tile-wrapper--elevated) {
+    position: relative;
+    height: 11rem;
     min-height: 11rem;
+    max-height: 11rem;
+  }
+
+  .hero-section:has(.capability-tile.flipped) .hero-subtitle,
+  .hero-section:has(.capability-tile-wrapper--elevated) .hero-subtitle {
+    visibility: hidden;
+  }
+
+  .hero-section .hero-capabilities > .capability-tile-wrapper:has(.flipped),
+  .hero-section .hero-capabilities > .capability-tile-wrapper--elevated {
+    position: absolute;
+    left: 50%;
+    top: auto;
+    bottom: calc((11rem - 74px) / 2 - 0.875rem);
+    transform: translateX(-50%);
+    width: calc(100vw - 2.25rem);
+    height: auto;
+    margin: 0;
+  }
+
+  .hero-section .capability-tile.flipped {
+    width: 100%;
+    padding: 3px;
+  }
+
+  .hero-section .capability-tile.flipped .capability-tile-back {
+    padding: 0.7rem 0.85rem 0.6rem;
+  }
+
+  .hero-section .capability-tile.flipped .capability-tile-back-text--lead {
+    font-size: 0.98rem;
+    line-height: 1.25;
+  }
+
+  .hero-section .capability-tile.flipped .capability-tile-back-text--rest {
+    font-size: 0.82rem;
+    line-height: 1.35;
+  }
+
+  .hero-section .capability-tile-demo-btn {
+    margin-top: 0.3rem;
+    padding: 0.4rem 1.1rem;
   }
 
   .hero-capabilities > .capability-tile-wrapper {

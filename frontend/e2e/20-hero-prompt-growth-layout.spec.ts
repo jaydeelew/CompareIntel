@@ -320,7 +320,9 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
     ).toBeLessThanOrEqual(GAP_TOLERANCE_PX)
   })
 
-  test('default stack matches the pre-#403 offsets from the hero top', async ({ page }, testInfo) => {
+  test('default stack matches the pre-#403 offsets from the hero top', async ({
+    page,
+  }, testInfo) => {
     test.setTimeout(120_000)
     // Mobile Chrome is Chromium too, but its device profile shifts the 1024×768
     // stack by ~68px. These numbers were captured on the desktop Chromium project.
@@ -349,15 +351,17 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
         const measured = await measure(page)
         const expected = CONTENT_BASELINES[vp.name]
         const label = `${vp.name} ${badges ? 'badges' : 'no badges'}`
-        expect(Math.abs(measured.toggleTop - expected.toggle), `${label} toggle`).toBeLessThanOrEqual(
-          POSITION_TOLERANCE_PX
-        )
+        expect(
+          Math.abs(measured.toggleTop - expected.toggle),
+          `${label} toggle`
+        ).toBeLessThanOrEqual(POSITION_TOLERANCE_PX)
         expect(Math.abs(measured.labelTop - expected.label), `${label} label`).toBeLessThanOrEqual(
           POSITION_TOLERANCE_PX
         )
-        expect(Math.abs(measured.promptTop - expected.prompt), `${label} composer`).toBeLessThanOrEqual(
-          POSITION_TOLERANCE_PX
-        )
+        expect(
+          Math.abs(measured.promptTop - expected.prompt),
+          `${label} composer`
+        ).toBeLessThanOrEqual(POSITION_TOLERANCE_PX)
         expect(
           Math.abs(measured.creditsTop - expected.credits),
           `${label} models line`
@@ -397,7 +401,9 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
         () => document.querySelectorAll('input.model-checkbox:checked').length >= 2
       )
       if (vp.width >= 769) {
-        await page.locator('.app-header-shell--folded').waitFor({ state: 'attached', timeout: 8000 })
+        await page
+          .locator('.app-header-shell--folded')
+          .waitFor({ state: 'attached', timeout: 8000 })
         await page.waitForTimeout(300)
       }
       const before = await measure(page)
@@ -500,6 +506,149 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
         Math.abs(stack.gapPricingHero - PRICING_GAP_PX),
         `${label} pricing gap`
       ).toBeLessThanOrEqual(GAP_TOLERANCE_PX)
+    }
+  })
+
+  test('flipping a card keeps the phone stack and the 16px price gap', async ({ page }) => {
+    test.setTimeout(120_000)
+    const viewports = [
+      { width: 360, height: 640 },
+      { width: 384, height: 700 },
+      { width: 412, height: 730 },
+      { width: 384, height: 780 },
+    ]
+    const measureStack = () =>
+      page.evaluate(() => {
+        const hero = document.querySelector('.hero-section')
+        const prompt = hero?.querySelector('textarea.hero-input-textarea')
+        const toggle = hero?.querySelector('.hero-view-toggle')
+        const heading = hero?.querySelector('.follow-up-header h2')
+        const credits = hero?.querySelector('.credits-remaining-wrapper')
+        const icons = hero?.querySelector('[data-testid="selected-model-icons"]')
+        const pricing = hero?.querySelector('.hero-pricing-line')
+        const title = hero?.querySelector('.hero-title')
+        const tiles = hero
+          ? [...hero.querySelectorAll('.capability-tile')].filter(
+              el => el.getClientRects().length > 0
+            )
+          : []
+        const circles = hero ? [...hero.querySelectorAll('.hero-view-toggle circle')] : []
+        if (!hero || !prompt || !toggle || !heading || !credits || !icons || !pricing || !title)
+          return null
+        if (tiles.length === 0 || circles.length === 0) return null
+        const cardBottom = Math.max(...tiles.map(el => el.getBoundingClientRect().bottom))
+        const cardTop = Math.min(...tiles.map(el => el.getBoundingClientRect().top))
+        const inkTop = Math.min(...circles.map(el => el.getBoundingClientRect().top))
+        const tb = toggle.getBoundingClientRect()
+        const lb = heading.getBoundingClientRect()
+        const pb = prompt.getBoundingClientRect()
+        const cb = credits.getBoundingClientRect()
+        const ib = icons.getBoundingClientRect()
+        const pr = pricing.getBoundingClientRect()
+        const hb = hero.getBoundingClientRect()
+        return {
+          cardToDots: inkTop - cardBottom,
+          dotsToLabel: lb.top - tb.bottom,
+          labelToComposer: pb.top - lb.bottom,
+          composerToModels: cb.top - pb.bottom,
+          modelsToBadges: ib.top - cb.bottom,
+          gapPricingHero: hb.bottom - pr.bottom,
+          heroH: hb.height,
+          titleClearance: cardTop - title.getBoundingClientRect().bottom,
+        }
+      })
+    const settle = () =>
+      page.evaluate(async () => {
+        const pending = document.getAnimations().filter(animation => {
+          const timing = animation.effect?.getComputedTiming()
+          return timing == null || timing.iterations !== Infinity
+        })
+        await Promise.all(pending.map(animation => animation.finished.catch(() => undefined)))
+      })
+    for (const vp of viewports) {
+      await page.setViewportSize({ width: vp.width, height: vp.height })
+      await page.goto('about:blank')
+      await prepare(page, true)
+      await openHome(page)
+      await page.waitForFunction(
+        () => document.querySelectorAll('input.model-checkbox:checked').length >= 2
+      )
+      await settle()
+      const short = await measureStack()
+      const label = `${vp.width}x${vp.height}`
+      expect(short, `${label} stack should be measurable`).not.toBeNull()
+      // Natural language is the tallest back face at 360px.
+      await page.locator('.capability-tile').nth(0).click()
+      await expect(page.locator('.capability-tile.flipped')).toBeVisible()
+      await page.waitForTimeout(800)
+      await settle()
+      const flipped = await measureStack()
+      expect(flipped, `${label} flipped stack should be measurable`).not.toBeNull()
+      for (const key of [
+        'cardToDots',
+        'dotsToLabel',
+        'labelToComposer',
+        'composerToModels',
+        'modelsToBadges',
+      ] as const) {
+        expect(
+          Math.abs(flipped![key] - short![key]),
+          `${label} flipped ${key} ${flipped![key].toFixed(1)}px vs unflipped ${short![key].toFixed(1)}px`
+        ).toBeLessThanOrEqual(STACK_TOLERANCE_PX)
+      }
+      expect(
+        Math.abs(flipped!.heroH - short!.heroH),
+        `${label} flip grew the hero`
+      ).toBeLessThanOrEqual(GAP_TOLERANCE_PX)
+      expect(
+        Math.abs(flipped!.gapPricingHero - PRICING_GAP_PX),
+        `${label} flipped pricing gap`
+      ).toBeLessThanOrEqual(GAP_TOLERANCE_PX)
+      expect(
+        flipped!.titleClearance,
+        `${label} flipped card covers the title`
+      ).toBeGreaterThanOrEqual(0)
+
+      await page.locator('.capability-tile.flipped').click()
+      await expect(page.locator('.capability-tile.flipped')).toHaveCount(0)
+      await fillPrompt(page, MAX_HEIGHT_PROMPT)
+      await page.locator('.capability-tile').nth(0).click()
+      await expect(page.locator('.capability-tile.flipped')).toBeVisible()
+      await page.waitForTimeout(800)
+      await settle()
+      const flippedLong = await measureStack()
+      expect(flippedLong, `${label} flipped long stack should be measurable`).not.toBeNull()
+      const longBaseline = await (async () => {
+        await page.locator('.capability-tile.flipped').click()
+        await expect(page.locator('.capability-tile.flipped')).toHaveCount(0)
+        await settle()
+        return measureStack()
+      })()
+      expect(longBaseline, `${label} long stack should be measurable`).not.toBeNull()
+      for (const key of [
+        'cardToDots',
+        'dotsToLabel',
+        'labelToComposer',
+        'composerToModels',
+        'modelsToBadges',
+      ] as const) {
+        expect(
+          Math.abs(flippedLong![key] - longBaseline![key]),
+          `${label} flipped long ${key} ${flippedLong![key].toFixed(1)}px vs long ${longBaseline![key].toFixed(1)}px`
+        ).toBeLessThanOrEqual(STACK_TOLERANCE_PX)
+      }
+      expect(
+        Math.abs(flippedLong!.heroH - longBaseline!.heroH),
+        `${label} flipped long hero`
+      ).toBeLessThanOrEqual(GAP_TOLERANCE_PX)
+      expect(
+        Math.abs(flippedLong!.gapPricingHero - PRICING_GAP_PX),
+        `${label} flipped long pricing gap`
+      ).toBeLessThanOrEqual(GAP_TOLERANCE_PX)
+      expect(
+        flippedLong!.heroH - short!.heroH,
+        `${label} long prompt should grow the hero`
+      ).toBeGreaterThan(20)
     }
   })
 })
