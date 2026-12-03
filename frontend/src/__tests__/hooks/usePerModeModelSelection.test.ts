@@ -167,4 +167,33 @@ describe('usePerModeModelSelection', () => {
     })
     expect(result.current.selectedModels).toEqual(['openai/gpt-text', 'openai/gpt-text-2'])
   })
+
+  it('keeps a selection applied in the same update as a mode switch', () => {
+    // The mobile image-creation demo calls setSelectedModels(pair) and
+    // setModelMode('image') together. That pair must stay selected, and the
+    // text selection from before the switch must still be there on the way back.
+    const { result } = renderHook(() => useHarness('text'))
+
+    act(() => {
+      result.current.setSelectedModels(['openai/gpt-text', 'openai/gpt-text-2'])
+    })
+
+    act(() => {
+      result.current.setSelectedModels(['openai/image-gen', 'openai/image-gen-2'])
+      result.current.setModelMode('image')
+    })
+
+    expect(result.current.modelMode).toBe('image')
+    expect(result.current.selectedModels).toEqual(['openai/image-gen', 'openai/image-gen-2'])
+
+    act(() => {
+      result.current.setModelMode('text')
+    })
+    expect(result.current.selectedModels).toEqual(['openai/gpt-text', 'openai/gpt-text-2'])
+
+    act(() => {
+      result.current.setModelMode('image')
+    })
+    expect(result.current.selectedModels).toEqual(['openai/image-gen', 'openai/image-gen-2'])
+  })
 })
