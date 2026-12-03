@@ -1,9 +1,8 @@
 /**
- * Default-state stack offsets are frozen to commit 032c3152 (master before #403).
- * The models line and the provider badges stay a fixed distance under the prompt.
- * A taller prompt grows the hero by the same amount, and the pricing line stays
- * 16px above the hero bottom. Holds with badges and without them, after the
- * capability-card "Try a comparison" prompt, and when the prompt is at max height.
+ * The mobile stack from the capability cards through the provider badges keeps
+ * the same gaps at every phone height. A taller prompt grows the hero by the
+ * same amount, and the pricing line stays 16px above the hero bottom.
+ * Tall-phone and desktop offsets from the hero top stay at the 032c3152 values.
  */
 import { expect, test, type Page } from '@playwright/test'
 
@@ -13,19 +12,31 @@ import { mockComparisonStream, mockModelsApi } from './helpers/mockModels'
 
 const GAP_TOLERANCE_PX = 2
 const POSITION_TOLERANCE_PX = 1.5
+const STACK_TOLERANCE_PX = 1.5
 const HERO_GROWTH_TOLERANCE_PX = 2
 const PRICING_GAP_PX = 16
 
 /**
  * Tops measured from the hero top on Chromium at 032c3152, badges on.
- * The no-badges stack uses the same tops; the icon row is absent.
+ * Short phones no longer collapse this stack, so 390x640 and 360x740 are
+ * covered by the uniform-gap test instead of these absolute tops.
  */
 const CONTENT_BASELINES = {
   '390x844': { toggle: 324.4, label: 394.3, prompt: 427.7, credits: 535.7, icons: 571.1 },
-  '390x640': { toggle: 226.4, label: 280.3, prompt: 309.7, credits: 413.7, icons: 449.1 },
-  '360x740': { toggle: 222.6, label: 276.5, prompt: 305.9, credits: 409.9, icons: 445.4 },
   '1280x800': { toggle: 405.2, label: 457, prompt: 500.4, credits: 605.4, icons: 646.5 },
   '1024x768': { toggle: 353.9, label: 405.8, prompt: 449.2, credits: 554.2, icons: 595.3 },
+} as const
+
+/**
+ * Gaps on a 384x780 phone, where the capability row is at its 11rem cap.
+ * Every shorter and taller phone has to match these.
+ */
+const MOBILE_STACK = {
+  cardToDots: 32.1,
+  dotsToLabel: 17.3,
+  labelToComposer: 16.6,
+  composerToModels: 60,
+  modelsToBadges: 17,
 } as const
 
 type ViewportName = keyof typeof CONTENT_BASELINES
@@ -319,8 +330,6 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
     )
     const viewports: Array<{ name: ViewportName; width: number; height: number }> = [
       { name: '390x844', width: 390, height: 844 },
-      { name: '390x640', width: 390, height: 640 },
-      { name: '360x740', width: 360, height: 740 },
       { name: '1280x800', width: 1280, height: 800 },
       { name: '1024x768', width: 1024, height: 768 },
     ]
@@ -399,6 +408,70 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
       expect(after.promptLines).toBeGreaterThanOrEqual(vp.lines)
       expectSameGaps(after, before, label)
       expectHeroGrewWithPrompt(after, before, label, 'exact')
+    }
+  })
+
+  test('mobile stack gaps match 384x780 at every phone height', async ({ page }) => {
+    test.setTimeout(120_000)
+    const viewports = [
+      { width: 360, height: 640 },
+      { width: 384, height: 700 },
+      { width: 412, height: 730 },
+      { width: 384, height: 780 },
+      { width: 412, height: 780 },
+      { width: 390, height: 844 },
+    ]
+    for (const vp of viewports) {
+      await page.setViewportSize({ width: vp.width, height: vp.height })
+      await page.goto('about:blank')
+      await prepare(page, true)
+      await openHome(page)
+      await page.waitForFunction(
+        () => document.querySelectorAll('input.model-checkbox:checked').length >= 2
+      )
+      const measured = await page.evaluate(() => {
+        const hero = document.querySelector('.hero-section')
+        const prompt = hero?.querySelector('textarea.hero-input-textarea')
+        const toggle = hero?.querySelector('.hero-view-toggle')
+        const label = hero?.querySelector('.follow-up-header h2')
+        const credits = hero?.querySelector('.credits-remaining-wrapper')
+        const icons = hero?.querySelector('[data-testid="selected-model-icons"]')
+        const pricing = hero?.querySelector('.hero-pricing-line')
+        const tiles = hero ? [...hero.querySelectorAll('.capability-tile')] : []
+        const circles = hero ? [...hero.querySelectorAll('.hero-view-toggle circle')] : []
+        if (!hero || !prompt || !toggle || !label || !credits || !icons || !pricing) return null
+        if (tiles.length === 0 || circles.length === 0) return null
+        const cardBottom = Math.max(...tiles.map(el => el.getBoundingClientRect().bottom))
+        const inkTop = Math.min(...circles.map(el => el.getBoundingClientRect().top))
+        const tb = toggle.getBoundingClientRect()
+        const lb = label.getBoundingClientRect()
+        const pb = prompt.getBoundingClientRect()
+        const cb = credits.getBoundingClientRect()
+        const ib = icons.getBoundingClientRect()
+        const pr = pricing.getBoundingClientRect()
+        const hb = hero.getBoundingClientRect()
+        return {
+          cardToDots: inkTop - cardBottom,
+          dotsToLabel: lb.top - tb.bottom,
+          labelToComposer: pb.top - lb.bottom,
+          composerToModels: cb.top - pb.bottom,
+          modelsToBadges: ib.top - cb.bottom,
+          gapPricingHero: hb.bottom - pr.bottom,
+        }
+      })
+      const label = `${vp.width}x${vp.height}`
+      expect(measured, `${label} stack should be measurable`).not.toBeNull()
+      const stack = measured!
+      for (const key of Object.keys(MOBILE_STACK) as Array<keyof typeof MOBILE_STACK>) {
+        expect(
+          Math.abs(stack[key] - MOBILE_STACK[key]),
+          `${label} ${key} ${stack[key].toFixed(1)}px vs 384x780 ${MOBILE_STACK[key]}px`
+        ).toBeLessThanOrEqual(STACK_TOLERANCE_PX)
+      }
+      expect(
+        Math.abs(stack.gapPricingHero - PRICING_GAP_PX),
+        `${label} pricing gap`
+      ).toBeLessThanOrEqual(GAP_TOLERANCE_PX)
     }
   })
 })
