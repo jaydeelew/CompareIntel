@@ -132,19 +132,21 @@
 }
 
 /* Desktop (non-mobile breakpoint): hero fills viewport below navbar so first paint at scroll-top
-   (e.g. F11 fullscreen) does not reveal the models section; extra height is gradient below content. */
+   (e.g. F11 fullscreen) does not reveal the models section; extra height is gradient below content.
+   --hero-prompt-extra is 0 while the prompt is empty, so the default stack stays put. A taller
+   prompt adds exactly that growth to the hero bottom. */
 @media (min-width: 769px) {
   .hero-section {
-    min-height: calc(100vh - var(--navbar-height, 64px));
-    min-height: calc(100svh - var(--navbar-height, 64px));
-    min-height: calc(100dvh - var(--navbar-height, 64px));
+    min-height: calc(100vh - var(--navbar-height, 64px) + var(--hero-prompt-extra, 0px));
+    min-height: calc(100svh - var(--navbar-height, 64px) + var(--hero-prompt-extra, 0px));
+    min-height: calc(100dvh - var(--navbar-height, 64px) + var(--hero-prompt-extra, 0px));
   }
 
   /* Folded navbar (max-height: 0) takes no flow space; subtracting navbar here left a ~64px gap. */
   .app:has(.app-header-shell--folded) .hero-section {
-    min-height: 100vh;
-    min-height: 100svh;
-    min-height: 100dvh;
+    min-height: calc(100vh + var(--hero-prompt-extra, 0px));
+    min-height: calc(100svh + var(--hero-prompt-extra, 0px));
+    min-height: calc(100dvh + var(--hero-prompt-extra, 0px));
   }
 }
 
@@ -3639,8 +3641,8 @@ video.capability-tile-image-lightbox-img {
     /* svh fits while browser chrome is showing; dvh tracks the visible viewport
        as the chrome shows and hides. 100vh is the large viewport and clips the
        pricing line behind the address bar. */
-    min-height: calc(100svh - var(--navbar-height, 64px));
-    min-height: calc(100dvh - var(--navbar-height, 64px));
+    min-height: calc(100svh - var(--navbar-height, 64px) + var(--hero-prompt-extra, 0px));
+    min-height: calc(100dvh - var(--navbar-height, 64px) + var(--hero-prompt-extra, 0px));
     padding-top: 2rem;
     padding-bottom: 5rem;
   }
@@ -3812,11 +3814,13 @@ video.capability-tile-image-lightbox-img {
   }
 }
 
-/* Short phones: later than the 480px rules so these win. The pricing line is
-   anchored to the hero border, so the padding has to hold the wrapped line
-   (about two lines) plus the 1rem gap under it. The usage margin holds the
-   provider discs, which are absolutely positioned one disc below the credits
-   line and must not meet that line. */
+/* Short phones: later than the 480px rules so these win. The stack stays
+   top-aligned, so this padding and the usage margin do not move the default
+   offsets. The margin is the in-flow slot for the absolutely positioned
+   provider discs. Without it, a flipped demo card on a short screen runs the
+   discs into the pricing line and the clamp pulls them up toward the prompt.
+   The padding keeps the wrapped pricing line, which is anchored 1rem above
+   the hero border, from sharing that slot. */
 @media (max-width: 480px) and (max-height: 740px) {
   .hero-section {
     padding-top: 0.5rem;

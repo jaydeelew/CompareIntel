@@ -1,8 +1,9 @@
 /**
- * The models-selected line and the provider badges stay a fixed distance under
- * the prompt, and the pricing line stays a fixed distance above the hero bottom.
- * Both have to hold with badges and without them, after the capability-card
- * "Try a comparison" prompt, and when the prompt is at its max height.
+ * Default-state stack offsets are frozen to commit 032c3152 (master before #403).
+ * The models line and the provider badges stay a fixed distance under the prompt.
+ * A taller prompt grows the hero by the same amount, and the pricing line stays
+ * 16px above the hero bottom. Holds with badges and without them, after the
+ * capability-card "Try a comparison" prompt, and when the prompt is at max height.
  */
 import { expect, test, type Page } from '@playwright/test'
 
@@ -11,6 +12,23 @@ import { CAPABILITY_DEMO_PRESETS } from '../src/data/capabilityDemoPresets'
 import { mockComparisonStream, mockModelsApi } from './helpers/mockModels'
 
 const GAP_TOLERANCE_PX = 2
+const POSITION_TOLERANCE_PX = 1.5
+const HERO_GROWTH_TOLERANCE_PX = 2
+const PRICING_GAP_PX = 16
+
+/**
+ * Tops measured from the hero top on Chromium at 032c3152, badges on.
+ * The no-badges stack uses the same tops; the icon row is absent.
+ */
+const CONTENT_BASELINES = {
+  '390x844': { toggle: 324.4, label: 394.3, prompt: 427.7, credits: 535.7, icons: 571.1 },
+  '390x640': { toggle: 226.4, label: 280.3, prompt: 309.7, credits: 413.7, icons: 449.1 },
+  '360x740': { toggle: 222.6, label: 276.5, prompt: 305.9, credits: 409.9, icons: 445.4 },
+  '1280x800': { toggle: 405.2, label: 457, prompt: 500.4, credits: 605.4, icons: 646.5 },
+  '1024x768': { toggle: 353.9, label: 405.8, prompt: 449.2, credits: 554.2, icons: 595.3 },
+} as const
+
+type ViewportName = keyof typeof CONTENT_BASELINES
 
 const MAX_HEIGHT_PROMPT = [
   'Line one of a prompt long enough to pass four lines.',
@@ -29,6 +47,13 @@ interface HeroGaps {
   promptLines: number
   overlapCredits: boolean
   overlapIcons: boolean
+  heroH: number
+  promptH: number
+  toggleTop: number
+  labelTop: number
+  promptTop: number
+  creditsTop: number
+  iconsTop: number | null
 }
 
 async function prepare(page: Page, badges: boolean): Promise<void> {
@@ -85,6 +110,9 @@ async function measure(page: Page): Promise<HeroGaps> {
     const lineHeight = parseFloat(style.lineHeight) || 0
     const pad = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom)
     const promptLines = lineHeight > 0 ? Math.round((pb.height - pad) / lineHeight) : 0
+    const toggle = hero.querySelector('.hero-view-toggle')
+    const label = hero.querySelector('.follow-up-header h2')
+    const fromHero = (el: Element | null) => (el ? el.getBoundingClientRect().top - hb.top : null)
     return {
       gapPricingHero: hb.bottom - pr.bottom,
       gapPromptCredits: cb.top - pb.bottom,
@@ -93,6 +121,13 @@ async function measure(page: Page): Promise<HeroGaps> {
       promptLines,
       overlapCredits: overlaps(pr, cb),
       overlapIcons: ib ? overlaps(pr, ib) : false,
+      heroH: hb.height,
+      promptH: pb.height,
+      toggleTop: fromHero(toggle) ?? -1,
+      labelTop: fromHero(label) ?? -1,
+      promptTop: pb.top - hb.top,
+      creditsTop: cb.top - hb.top,
+      iconsTop: ib ? ib.top - hb.top : null,
     }
   })
   expect(measured, 'hero pricing layout should be measurable').not.toBeNull()
@@ -116,6 +151,31 @@ function expectSameGaps(actual: HeroGaps, baseline: HeroGaps, label: string): vo
   }
   expect(actual.overlapCredits, `${label}: pricing covers the models line`).toBe(false)
   expect(actual.overlapIcons, `${label}: pricing covers the provider badges`).toBe(false)
+  expect(
+    Math.abs(actual.gapPricingHero - PRICING_GAP_PX),
+    `${label}: pricing gap ${actual.gapPricingHero.toFixed(1)}px should be ${PRICING_GAP_PX}px above the hero bottom`
+  ).toBeLessThanOrEqual(GAP_TOLERANCE_PX)
+}
+
+function expectHeroGrewWithPrompt(
+  actual: HeroGaps,
+  baseline: HeroGaps,
+  label: string,
+  mode: 'exact' | 'atLeast'
+): void {
+  const promptDelta = actual.promptH - baseline.promptH
+  const heroDelta = actual.heroH - baseline.heroH
+  if (mode === 'exact') {
+    expect(
+      Math.abs(heroDelta - promptDelta),
+      `${label}: hero grew ${heroDelta.toFixed(1)}px but the prompt grew ${promptDelta.toFixed(1)}px`
+    ).toBeLessThanOrEqual(HERO_GROWTH_TOLERANCE_PX)
+    return
+  }
+  expect(
+    heroDelta,
+    `${label}: hero grew ${heroDelta.toFixed(1)}px, less than the prompt's ${promptDelta.toFixed(1)}px`
+  ).toBeGreaterThanOrEqual(promptDelta - HERO_GROWTH_TOLERANCE_PX)
 }
 
 async function fillPrompt(page: Page, text: string): Promise<void> {
@@ -154,12 +214,15 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
     expect(demo.promptScrollable, 'the demo prompt should exceed the mobile line cap').toBe(true)
     expect(demo.promptLines).toBeGreaterThanOrEqual(3)
     expectSameGaps(demo, withBadges, '390 demo')
+    expectHeroGrewWithPrompt(demo, withBadges, '390 demo', 'atLeast')
 
     await fillPrompt(page, MAX_HEIGHT_PROMPT)
     const maxed = await measure(page)
     expect(maxed.promptScrollable, 'a 6-line prompt should scroll inside the mobile cap').toBe(true)
     expect(maxed.promptLines).toBeGreaterThanOrEqual(3)
     expectSameGaps(maxed, withBadges, '390 max height')
+    expectHeroGrewWithPrompt(maxed, withBadges, '390 max height', 'atLeast')
+    expectHeroGrewWithPrompt(maxed, demo, '390 max height after demo', 'exact')
   })
 
   test('mobile 390 without badges matches the badge gap, including the demo', async ({ page }) => {
@@ -186,6 +249,7 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
     expect(demo.gapPromptIcons, 'the demo selects models and shows badges').not.toBeNull()
     expect(demo.promptScrollable).toBe(true)
     expectSameGaps(demo, withBadges, '390 demo without prior badges')
+    expectHeroGrewWithPrompt(demo, withoutBadges, '390 demo without prior badges', 'atLeast')
   })
 
   test('short phone demo keeps both gaps when the flipped card grows the hero', async ({
@@ -199,6 +263,7 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
     const demo = await measure(page)
     expect(demo.promptScrollable).toBe(true)
     expectSameGaps(demo, baseline, '390x640 demo')
+    expectHeroGrewWithPrompt(demo, baseline, '390x640 demo', 'atLeast')
   })
 
   test('desktop 1280 keeps both gaps with badges, after the navbar folds, and at max height', async ({
@@ -222,6 +287,7 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
     const demoPrompt = await measure(page)
     expect(demoPrompt.promptLines).toBeGreaterThanOrEqual(4)
     expectSameGaps(demoPrompt, withBadges, '1280 demo prompt')
+    expectHeroGrewWithPrompt(demoPrompt, folded, '1280 demo prompt', 'exact')
 
     await fillPrompt(page, MAX_HEIGHT_PROMPT)
     const maxed = await measure(page)
@@ -230,6 +296,7 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
     )
     expect(maxed.promptLines).toBeGreaterThanOrEqual(4)
     expectSameGaps(maxed, withBadges, '1280 max height')
+    expectHeroGrewWithPrompt(maxed, folded, '1280 max height', 'exact')
 
     await page.goto('about:blank')
     await prepare(page, false)
@@ -240,5 +307,96 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
       Math.abs(withoutBadges.gapPricingHero - withBadges.gapPricingHero),
       'desktop pricing-to-hero gap should not depend on badges'
     ).toBeLessThanOrEqual(GAP_TOLERANCE_PX)
+  })
+
+  test('default stack matches the pre-#403 offsets from the hero top', async ({
+    page,
+    browserName,
+  }) => {
+    test.setTimeout(120_000)
+    test.skip(browserName !== 'chromium', 'pixel baselines were captured on Chromium')
+    const viewports: Array<{ name: ViewportName; width: number; height: number }> = [
+      { name: '390x844', width: 390, height: 844 },
+      { name: '390x640', width: 390, height: 640 },
+      { name: '360x740', width: 360, height: 740 },
+      { name: '1280x800', width: 1280, height: 800 },
+      { name: '1024x768', width: 1024, height: 768 },
+    ]
+
+    for (const badges of [true, false]) {
+      for (const vp of viewports) {
+        await page.setViewportSize({ width: vp.width, height: vp.height })
+        await page.goto('about:blank')
+        await prepare(page, badges)
+        await openHome(page)
+        if (badges) {
+          await page.waitForFunction(
+            () => document.querySelectorAll('input.model-checkbox:checked').length >= 2
+          )
+          await expect(page.locator('.follow-up-header h2')).toHaveText(/Enter Your Prompt/)
+        }
+        const measured = await measure(page)
+        const expected = CONTENT_BASELINES[vp.name]
+        const label = `${vp.name} ${badges ? 'badges' : 'no badges'}`
+        expect(Math.abs(measured.toggleTop - expected.toggle), `${label} toggle`).toBeLessThanOrEqual(
+          POSITION_TOLERANCE_PX
+        )
+        expect(Math.abs(measured.labelTop - expected.label), `${label} label`).toBeLessThanOrEqual(
+          POSITION_TOLERANCE_PX
+        )
+        expect(Math.abs(measured.promptTop - expected.prompt), `${label} composer`).toBeLessThanOrEqual(
+          POSITION_TOLERANCE_PX
+        )
+        expect(
+          Math.abs(measured.creditsTop - expected.credits),
+          `${label} models line`
+        ).toBeLessThanOrEqual(POSITION_TOLERANCE_PX)
+        if (badges) {
+          expect(measured.iconsTop, `${label} badges`).not.toBeNull()
+          expect(
+            Math.abs((measured.iconsTop ?? 0) - expected.icons),
+            `${label} badges`
+          ).toBeLessThanOrEqual(POSITION_TOLERANCE_PX)
+        } else {
+          expect(measured.iconsTop, `${label} should not show badges`).toBeNull()
+        }
+        expect(
+          Math.abs(measured.gapPricingHero - PRICING_GAP_PX),
+          `${label} pricing gap`
+        ).toBeLessThanOrEqual(GAP_TOLERANCE_PX)
+      }
+    }
+  })
+
+  test('typing grows the hero by the same amount as the prompt', async ({ page }) => {
+    test.setTimeout(120_000)
+    const viewports: Array<{ width: number; height: number; lines: number }> = [
+      { width: 390, height: 844, lines: 2 },
+      { width: 390, height: 640, lines: 3 },
+      { width: 360, height: 740, lines: 3 },
+      { width: 1280, height: 800, lines: 4 },
+      { width: 1024, height: 768, lines: 4 },
+    ]
+    for (const vp of viewports) {
+      await page.setViewportSize({ width: vp.width, height: vp.height })
+      await page.goto('about:blank')
+      await prepare(page, true)
+      await openHome(page)
+      await page.waitForFunction(
+        () => document.querySelectorAll('input.model-checkbox:checked').length >= 2
+      )
+      if (vp.width >= 769) {
+        await page.locator('.app-header-shell--folded').waitFor({ state: 'attached', timeout: 8000 })
+        await page.waitForTimeout(300)
+      }
+      const before = await measure(page)
+      await fillPrompt(page, MAX_HEIGHT_PROMPT)
+      const after = await measure(page)
+      const label = `${vp.width}x${vp.height} typed`
+      expect(after.promptH, `${label} prompt should grow`).toBeGreaterThan(before.promptH + 8)
+      expect(after.promptLines).toBeGreaterThanOrEqual(vp.lines)
+      expectSameGaps(after, before, label)
+      expectHeroGrewWithPrompt(after, before, label, 'exact')
+    }
   })
 })
