@@ -3651,7 +3651,10 @@ video.capability-tile-image-lightbox-img {
     --hero-prompt-descender-gap: calc(0.671875rem - 0.1875 * var(--hero-prompt-font-size));
     /* Square. The 10px is twice the 5px glass inset (1px border + 4px padding),
        so the opaque face, not the outer rim, lands on that descender. The
-       2.25rem is the centered card's reach to the heading box before the gap. */
+       2.25rem is the centered card's reach to the heading box before the gap.
+       The badge row stays mounted when no models are selected, and the phone
+       heading box is a fixed 2rem, so this size does not grow when the heading
+       text changes or the model row is empty. */
     --hero-flipped-card-size: calc(
       var(--hero-row-height) + (4.5rem * var(--hero-gap-scale, 1)) + 2.25rem + 10px -
         (2 * var(--hero-prompt-descender-gap))
@@ -3726,6 +3729,21 @@ video.capability-tile-image-lightbox-img {
 
   .hero-section:has(.capability-tile.flipped) .hero-subtitle {
     visibility: hidden;
+  }
+
+  /* Same box for "Enter Your Prompt", "Help me choose models", and "Start over",
+     so a heading swap cannot change the stack or the flipped card. */
+  .follow-up-header {
+    height: 2rem;
+    min-height: 2rem;
+    max-height: 2rem;
+  }
+
+  .hero-section .capability-tile-demo-btn {
+    margin-top: 0.5rem;
+    padding: 0.75rem 1.75rem;
+    font-size: 0.95rem;
+    min-height: 44px;
   }
 
   /* Out of flow only while .flipped is present, centered on the phone logo

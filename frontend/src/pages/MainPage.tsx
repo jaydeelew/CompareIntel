@@ -374,6 +374,9 @@ export function MainPage() {
   const [capabilityDemoComposerPause, setCapabilityDemoComposerPause] = useState(false)
   const capabilityDemoSubmitTimeoutRef = useRef<ReturnType<typeof window.setTimeout> | null>(null)
   const capabilityDemoScheduledPromptRef = useRef<string | null>(null)
+  // Model ids the capability demo just applied. Matching selections must not
+  // dismiss Starter Selection; a later user edit clears this.
+  const demoOverrideKeyRef = useRef<string | null>(null)
   const capabilityDemoWantTabsAttentionAfterThisRunRef = useRef(false)
   const capabilityDemoComparisonLoadingSeenRef = useRef(false)
   const prevIsLoadingForCapabilityDemoTabsRef = useRef(isLoading)
@@ -2328,6 +2331,16 @@ export function MainPage() {
   // during initial load (models still loading), do not set overridden=true so the
   // Load default selection effect can run first and populate selectedModels.
   useEffect(() => {
+    const selectionKey = [...selectedModels]
+      .map(id => String(id))
+      .sort()
+      .join('\0')
+    const demoDriven =
+      demoOverrideKeyRef.current !== null && demoOverrideKeyRef.current === selectionKey
+    if (!demoDriven) {
+      demoOverrideKeyRef.current = null
+    }
+
     const defaultSelection = getDefaultSelection()
     if (!defaultSelection) {
       return
@@ -2340,9 +2353,10 @@ export function MainPage() {
       if (stillLoading) {
         return
       }
-      // User deselected all models - hide default name since selection doesn't match
+      // User deselected all models - hide default name since selection doesn't match.
+      // A capability demo's own model swap must not count as that deselect.
       setDefaultSelectionOverridden(true)
-      if (defaultSelection.systemKey === ANONYMOUS_STARTER_SYSTEM_KEY) {
+      if (!demoDriven && defaultSelection.systemKey === ANONYMOUS_STARTER_SYSTEM_KEY) {
         markStarterSelectionDismissed()
       }
       return
@@ -2359,7 +2373,7 @@ export function MainPage() {
       setDefaultSelectionOverridden(false)
     } else {
       setDefaultSelectionOverridden(true)
-      if (defaultSelection.systemKey === ANONYMOUS_STARTER_SYSTEM_KEY) {
+      if (!demoDriven && defaultSelection.systemKey === ANONYMOUS_STARTER_SYSTEM_KEY) {
         markStarterSelectionDismissed()
       }
     }
@@ -2410,7 +2424,16 @@ export function MainPage() {
     setIsFollowUpMode(false)
     setInput('')
     setDefaultSelectionOverridden(false)
+    // Drop the previous comparison's models, then put the user's default back.
+    // Starter Selection reloads unless the user deselected or removed it. A
+    // saved selection marked as the default wins over the starter.
     setSelectedModels([])
+    const defaultSelection = getDefaultSelection()
+    const starterDismissed =
+      defaultSelection?.systemKey === ANONYMOUS_STARTER_SYSTEM_KEY && isStarterSelectionDismissed()
+    if (defaultSelection && !starterDismissed) {
+      handleLoadModelSelection(defaultSelection.id)
+    }
     collapseAllDropdowns()
     clearStreamingReasoningUi()
     setConversations([])
@@ -2775,6 +2798,10 @@ export function MainPage() {
 
       clearCapabilityDemoPendingSubmit()
 
+      demoOverrideKeyRef.current = [...pair]
+        .map(id => String(id))
+        .sort()
+        .join('\0')
       flushSync(() => {
         setInput(preset.prompt)
         setSelectedModels(pair!)
