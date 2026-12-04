@@ -3645,6 +3645,12 @@ video.capability-tile-image-lightbox-img {
        shrinks the gaps below when the stack does not fit. The 5rem bottom
        padding keeps the line's 16px gap. svh is the fallback before the pin. */
     --hero-row-height: calc(4.75rem + (11rem - 4.75rem) * var(--hero-gap-scale, 1));
+    /* Card center is 0.875rem below the row midpoint. The height lands the
+       solid face 0.5rem past the prompt label (1rem under the row, 1.25rem
+       input padding, 2rem label) and shrinks when those gaps scale down. */
+    --hero-flipped-card-height: calc(
+      var(--hero-row-height) + 3.25rem + (4.5rem * var(--hero-gap-scale, 1))
+    );
     min-height: calc(
       var(--hero-stable-viewport, 100svh) - var(--navbar-height, 64px) +
         var(--hero-prompt-extra, 0px)
@@ -3704,8 +3710,7 @@ video.capability-tile-image-lightbox-img {
 
   /* The flipped card is taller than this slot. Keep the row locked so a
      flip does not move the dots, the composer, the badges, or the price.
-     The card keeps the pre-#405 size (min(280px, 100vw - 3rem) and the
-     1.25rem back padding from the 900px rules). */
+     The open card is the shared phone size below, centered on the logo. */
   .hero-capabilities:has(.capability-tile.flipped),
   .hero-capabilities:has(.capability-tile-wrapper--elevated) {
     position: relative;
@@ -3732,8 +3737,50 @@ video.capability-tile-image-lightbox-img {
     bottom: auto;
     transform: translate(-50%, -50%);
     width: min(280px, calc(100vw - 3rem));
-    height: auto;
+    height: var(--hero-flipped-card-height);
     margin: 0;
+  }
+
+  /* One box for every tile, tall enough that the solid face covers the prompt
+     label. The back face fills it and centers the copy. Not applied while
+     --elevated, so the return still plays on the icon. */
+  .hero-section
+    .hero-capabilities
+    > .capability-tile-wrapper:has(.flipped)
+    .capability-tile.flipped {
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    background: #0f172a;
+    border: 1px solid #0f172a !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28) !important;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  [data-theme='light'] .hero-section .capability-tile.flipped {
+    background: #ffffff;
+    border-color: #ffffff !important;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16) !important;
+  }
+
+  .hero-section .capability-tile.flipped .capability-tile-back {
+    flex: 1 1 auto;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    justify-content: center;
+    align-items: center;
+    background: #0f172a;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  [data-theme='light'] .hero-section .capability-tile.flipped .capability-tile-back {
+    background: #ffffff;
+    box-shadow: none;
   }
 
   .hero-capabilities > .capability-tile-wrapper {
