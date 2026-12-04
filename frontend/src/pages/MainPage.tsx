@@ -2374,6 +2374,12 @@ export function MainPage() {
       setDefaultSelectionOverridden(false)
     } else {
       setDefaultSelectionOverridden(true)
+      // A real change away from Starter Selection has to survive in-app
+      // navigation. A capability demo does not, and Start over clears a demo
+      // flag unless the user emptied the selection themselves.
+      if (!demoDriven && defaultSelection.systemKey === ANONYMOUS_STARTER_SYSTEM_KEY) {
+        markStarterSelectionDismissed()
+      }
     }
   }, [selectedModels, getDefaultSelection, isLoadingModels, modelsByProvider])
 
