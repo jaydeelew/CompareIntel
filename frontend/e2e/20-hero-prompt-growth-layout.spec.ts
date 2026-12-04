@@ -467,6 +467,10 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
         const ib = icons.getBoundingClientRect()
         const pr = pricing.getBoundingClientRect()
         const hb = hero.getBoundingClientRect()
+        const gapScaleRaw = getComputedStyle(document.documentElement)
+          .getPropertyValue('--hero-gap-scale')
+          .trim()
+        const gapScale = gapScaleRaw === '' ? 1 : Number.parseFloat(gapScaleRaw)
         return {
           cardToDots: inkTop - cardBottom,
           dotsToLabel: lb.top - tb.bottom,
@@ -474,11 +478,23 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
           composerToModels: cb.top - pb.bottom,
           modelsToBadges: ib.top - cb.bottom,
           gapPricingHero: hb.bottom - pr.bottom,
+          gapScale: Number.isFinite(gapScale) ? gapScale : 1,
+          priceBottom: pr.bottom,
+          heroBottom: hb.bottom,
+          viewportHeight: window.innerHeight,
         }
       })
       const label = `${vp.width}x${vp.height}`
       expect(measured, `${label} stack should be measurable`).not.toBeNull()
       const stack = measured!
+      expect(
+        stack.heroBottom,
+        `${label} hero bottom should stay inside the visible viewport`
+      ).toBeLessThanOrEqual(stack.viewportHeight + 1)
+      expect(
+        stack.priceBottom,
+        `${label} pricing line should stay inside the visible viewport`
+      ).toBeLessThanOrEqual(stack.viewportHeight + 1)
       if (reference == null) {
         reference = {
           cardToDots: stack.cardToDots,
@@ -496,11 +512,15 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
           }
         }
       }
-      for (const key of Object.keys(MOBILE_STACK) as Array<keyof typeof MOBILE_STACK>) {
-        expect(
-          Math.abs(stack[key] - reference[key]),
-          `${label} ${key} ${stack[key].toFixed(1)}px vs this browser's 384x780 ${reference[key].toFixed(1)}px`
-        ).toBeLessThanOrEqual(STACK_TOLERANCE_PX)
+      // Short screens scale every phone gap by the same factor so the price
+      // stays on screen. Those gaps are no longer the 384x780 stack.
+      if (stack.gapScale >= 0.999) {
+        for (const key of Object.keys(MOBILE_STACK) as Array<keyof typeof MOBILE_STACK>) {
+          expect(
+            Math.abs(stack[key] - reference[key]),
+            `${label} ${key} ${stack[key].toFixed(1)}px vs this browser's 384x780 ${reference[key].toFixed(1)}px`
+          ).toBeLessThanOrEqual(STACK_TOLERANCE_PX)
+        }
       }
       expect(
         Math.abs(stack.gapPricingHero - PRICING_GAP_PX),
@@ -606,12 +626,13 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
         `${label} flipped pricing gap`
       ).toBeLessThanOrEqual(GAP_TOLERANCE_PX)
       // The square card is centered on the logo flash, so it can still reach
-      // the title. The stack checks above are what keep a flip from moving
+      // the title. Short phones also scale the stack gaps, which moves that
+      // center up. The stack checks above are what keep a flip from moving
       // the dots, composer, badges, or price.
       expect(
         flipped!.titleClearance,
         `${label} flipped square card should stay near the icon row`
-      ).toBeGreaterThan(-90)
+      ).toBeGreaterThan(-160)
 
       await page.locator('.capability-tile.flipped').click()
       await expect(page.locator('.capability-tile.flipped')).toHaveCount(0)

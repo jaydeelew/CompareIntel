@@ -3638,15 +3638,22 @@ video.capability-tile-image-lightbox-img {
 @media (max-width: 480px) {
   .hero-section {
     box-sizing: border-box;
-    /* 100dvh follows Chrome's address bar, so the hero resized while scrolling.
-       The pin is the small viewport, measured once at load. A height-only
-       resize leaves it alone. svh is the same stable unit before that pin exists.
-       100vh is the large viewport and would hide the price behind the toolbar. */
+    /* The pin is the toolbar-shown height, measured once at load (min of svh,
+       innerHeight, and visualViewport). A height-only resize leaves it alone,
+       so the hero does not grow when the toolbar hides. min and max match, so
+       a tall stack cannot push the pricing line past that box. --hero-gap-scale
+       shrinks the gaps below when the stack does not fit. The 5rem bottom
+       padding keeps the line's 16px gap. svh is the fallback before the pin. */
+    --hero-row-height: calc(4.75rem + (11rem - 4.75rem) * var(--hero-gap-scale, 1));
     min-height: calc(
       var(--hero-stable-viewport, 100svh) - var(--navbar-height, 64px) +
         var(--hero-prompt-extra, 0px)
     );
-    padding-top: 2rem;
+    max-height: calc(
+      var(--hero-stable-viewport, 100svh) - var(--navbar-height, 64px) +
+        var(--hero-prompt-extra, 0px)
+    );
+    padding-top: calc(2rem * var(--hero-gap-scale, 1));
     padding-bottom: 5rem;
   }
 
@@ -3656,12 +3663,16 @@ video.capability-tile-image-lightbox-img {
   }
 
   .hero-title {
-    margin-top: clamp(0.75rem, 3vw, 1.25rem);
-    margin-bottom: 0.625rem;
+    margin-top: clamp(
+      calc(0.75rem * var(--hero-gap-scale, 1)),
+      calc(3vw * var(--hero-gap-scale, 1)),
+      calc(1.25rem * var(--hero-gap-scale, 1))
+    );
+    margin-bottom: calc(0.625rem * var(--hero-gap-scale, 1));
   }
 
   .hero-subtitle {
-    margin-bottom: 1.25rem;
+    margin-bottom: calc(1.25rem * var(--hero-gap-scale, 1));
   }
 
   /* Phone widths only: line 1 is "Where human intelligence judges", line 2 is
@@ -3683,11 +3694,12 @@ video.capability-tile-image-lightbox-img {
     margin-top: -2.5rem;
   }
 
-  /* Fixed row. 26vh used to shrink it below ~677px and pull the carousel
-     dots onto the cards. 11rem is the cap that 384x780 already hits. */
+  /* 11rem at scale 1, the cap 384x780 already hits. On a short screen the
+     same scale that tightens the other gaps gives the slack back, down to
+     the 76px tiles. The flipped lock uses that same height. */
   .hero-capabilities {
-    min-height: 11rem;
-    margin-bottom: 1rem;
+    min-height: var(--hero-row-height);
+    margin-bottom: calc(1rem * var(--hero-gap-scale, 1));
   }
 
   /* The flipped card is taller than this slot. Keep the row locked so a
@@ -3697,9 +3709,9 @@ video.capability-tile-image-lightbox-img {
   .hero-capabilities:has(.capability-tile.flipped),
   .hero-capabilities:has(.capability-tile-wrapper--elevated) {
     position: relative;
-    height: 11rem;
-    min-height: 11rem;
-    max-height: 11rem;
+    height: var(--hero-row-height);
+    min-height: var(--hero-row-height);
+    max-height: var(--hero-row-height);
   }
 
   .hero-section:has(.capability-tile.flipped) .hero-subtitle {
@@ -3749,8 +3761,8 @@ video.capability-tile-image-lightbox-img {
 
   .hero-input-section {
     margin-top: 0;
-    gap: 0.5rem;
-    padding: 1.25rem 0.25rem 0;
+    gap: calc(0.5rem * var(--hero-gap-scale, 1));
+    padding: calc(1.25rem * var(--hero-gap-scale, 1)) 0.25rem 0;
   }
 
   .hero-view-toggle-wrap {
