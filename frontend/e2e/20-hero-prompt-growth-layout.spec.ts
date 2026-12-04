@@ -584,8 +584,9 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
       await settle()
       const flipped = await measureStack()
       expect(flipped, `${label} flipped stack should be measurable`).not.toBeNull()
+      // cardToDots follows the open card, which is centered on the logo flash
+      // rather than sitting on the icon bottoms. The gaps below the dots stay.
       for (const key of [
-        'cardToDots',
         'dotsToLabel',
         'labelToComposer',
         'composerToModels',
@@ -604,10 +605,9 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
         Math.abs(flipped!.gapPricingHero - PRICING_GAP_PX),
         `${label} flipped pricing gap`
       ).toBeLessThanOrEqual(GAP_TOLERANCE_PX)
-      // The square phone card (min(280px, 100vw - 3rem), 1.25rem back padding)
-      // is pinned to the icon bottoms, so it grows upward over the title.
-      // At 360x640 that overlap is about 54px. The stack checks above are
-      // what keep a flip from moving the dots, composer, badges, or price.
+      // The square card is centered on the logo flash, so it can still reach
+      // the title. The stack checks above are what keep a flip from moving
+      // the dots, composer, badges, or price.
       expect(
         flipped!.titleClearance,
         `${label} flipped square card should stay near the icon row`
@@ -630,7 +630,6 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
       })()
       expect(longBaseline, `${label} long stack should be measurable`).not.toBeNull()
       for (const key of [
-        'cardToDots',
         'dotsToLabel',
         'labelToComposer',
         'composerToModels',

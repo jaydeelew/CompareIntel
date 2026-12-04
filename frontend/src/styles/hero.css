@@ -3690,12 +3690,10 @@ video.capability-tile-image-lightbox-img {
     margin-bottom: 1rem;
   }
 
-  /* The flipped card is taller than this slot. Keep it out of flow, with its
-     bottom on the icon bottoms, so a flip does not move the dots, the
-     composer, the badges, or the price. The card keeps the pre-#405 size
-     (min(280px, 100vw - 3rem) and the 1.25rem back padding from the 900px
-     rules) instead of the wide, short phone override. 74px is the icon tile;
-     0.875rem is the row's translateY. */
+  /* The flipped card is taller than this slot. Keep the row locked so a
+     flip does not move the dots, the composer, the badges, or the price.
+     The card keeps the pre-#405 size (min(280px, 100vw - 3rem) and the
+     1.25rem back padding from the 900px rules). */
   .hero-capabilities:has(.capability-tile.flipped),
   .hero-capabilities:has(.capability-tile-wrapper--elevated) {
     position: relative;
@@ -3708,18 +3706,19 @@ video.capability-tile-image-lightbox-img {
     visibility: hidden;
   }
 
-  /* Out of flow only while .flipped is present. The return removes .flipped
-     immediately and leaves --elevated for 750ms. Holding this centering
-     through that window spins the card in the middle, then pops it home.
-     Pre-#405, the return is the tile's own transition: rotateY(-180deg) back
-     to none, 0.7s, cubic-bezier(0.4, 0, 0.2, 1), transform-origin center
-     center, played on the icon in its grid cell. */
+  /* Out of flow only while .flipped is present, centered on the phone logo
+     flash. That overlay sits 0.875rem below the row top and the same amount
+     past the row bottom, and the image is flex-centered, so its center is
+     0.875rem below the row midpoint. The return removes .flipped immediately
+     and leaves --elevated for 750ms; this rule does not apply then, so the
+     0.7s rotateY (cubic-bezier(0.4, 0, 0.2, 1), origin center) plays on the
+     icon back in its grid cell. */
   .hero-section .hero-capabilities > .capability-tile-wrapper:has(.flipped) {
     position: absolute;
     left: 50%;
-    top: auto;
-    bottom: calc((11rem - 74px) / 2 - 0.875rem);
-    transform: translateX(-50%);
+    top: calc(50% + 0.875rem);
+    bottom: auto;
+    transform: translate(-50%, -50%);
     width: min(280px, calc(100vw - 3rem));
     height: auto;
     margin: 0;
