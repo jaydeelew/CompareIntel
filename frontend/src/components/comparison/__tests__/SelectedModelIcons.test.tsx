@@ -153,9 +153,12 @@ describe('SelectedModelIcons', () => {
     expect(icons.map(el => el.getAttribute('aria-label'))).toEqual(['GPT-4', 'GPT-4.1'])
   })
 
-  it('renders nothing when zero models are selected', () => {
+  it('reserves the badge row when zero models are selected', () => {
     renderIcons([])
-    expect(screen.queryByTestId('selected-model-icons')).not.toBeInTheDocument()
+    const row = screen.getByTestId('selected-model-icons')
+    expect(row).toHaveClass('selected-model-icons--reserved')
+    expect(row).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.queryByTestId('selected-model-icon')).not.toBeInTheDocument()
   })
 
   it('updates immediately when the selection changes', () => {
@@ -185,7 +188,8 @@ describe('SelectedModelIcons', () => {
     ).toEqual(['GPT-4', 'Claude Sonnet 4'])
 
     fireEvent.click(screen.getByRole('button', { name: 'reset' }))
-    expect(screen.queryByTestId('selected-model-icons')).not.toBeInTheDocument()
+    expect(screen.getByTestId('selected-model-icons')).toHaveClass('selected-model-icons--reserved')
+    expect(screen.queryByTestId('selected-model-icon')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'default' }))
     expect(

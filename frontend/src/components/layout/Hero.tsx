@@ -62,6 +62,8 @@ interface CapabilityTileProps {
   isFlipped: boolean
   onTileClick: (id: string) => void
   onImageEnlarge?: (src: string) => void
+  /** Follow-up: no flip, no demo, and no keyboard activation. */
+  tilesLocked?: boolean
   /** Demo CTA on the flipped back when `capabilityDemoLabels` / `onCapabilityDemo` are set (compact icon-row layout). */
   demoButton?: { label: string; onClick: (e: React.MouseEvent) => void } | null
 }
@@ -80,6 +82,7 @@ function CapabilityTile({
   onTileClick,
   onImageEnlarge,
   demoButton,
+  tilesLocked = false,
 }: CapabilityTileProps) {
   const { lead: backTextLead, rest: backTextRest } = splitCapabilityBackText(backText)
   const tileRef = useRef<HTMLDivElement>(null)
@@ -170,6 +173,15 @@ function CapabilityTile({
 
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation()
+    if (tilesLocked) return
+    onTileClick(id)
+  }
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return
+    e.preventDefault()
+    e.stopPropagation()
+    if (tilesLocked) return
     onTileClick(id)
   }
 
@@ -185,8 +197,10 @@ function CapabilityTile({
     >
       <div
         ref={tileRef}
-        className={`capability-tile ${isFlipped ? 'flipped' : ''}`}
+        className={`capability-tile ${isFlipped ? 'flipped' : ''}${tilesLocked ? ' capability-tile--locked' : ''}`}
         onClick={handleClick}
+        onKeyDown={handleKeyDown}
+        aria-disabled={tilesLocked || undefined}
       >
         <div className="capability-tile-front">
           <div className="capability-icon">{icon}</div>
@@ -269,6 +283,9 @@ function CapabilityTile({
               className="capability-tile-demo-btn"
               onClick={e => {
                 e.stopPropagation()
+                // Drop .flipped before the demo fills the composer, so the open
+                // card is gone and the usual 0.7s rotateY return plays on the icon.
+                onTileClick(id)
                 demoButton.onClick(e)
               }}
             >
@@ -291,6 +308,8 @@ interface HeroProps {
   capabilityDemoLabels?: Record<string, string>
   /** Called when the user taps the demo CTA on a flipped tile (compact icon-row layout). */
   onCapabilityDemo?: (tileId: string) => void
+  /** Follow-up mode: tiles do not flip and demos do not run. */
+  capabilityTilesLocked?: boolean
 }
 
 /**
@@ -302,6 +321,7 @@ export function Hero({
   onCarouselProviderClick,
   capabilityDemoLabels,
   onCapabilityDemo,
+  capabilityTilesLocked = false,
 }: HeroProps) {
   const [showFlash, setShowFlash] = useState(false)
   const [flippedTile, setFlippedTile] = useState<string | null>(null)
@@ -384,8 +404,15 @@ export function Hero({
     }
   }, [enlargedImageSrc, closeEnlargedAndUnflip])
 
+  useEffect(() => {
+    if (!capabilityTilesLocked) return
+    setFlippedTile(null)
+    setEnlargedImageSrc(null)
+  }, [capabilityTilesLocked])
+
   const handleTileClick = useCallback(
     (tileId: string) => {
+      if (capabilityTilesLocked) return
       if (flippedTile === tileId) {
         setFlippedTile(null)
         return
@@ -394,7 +421,7 @@ export function Hero({
       setShowFlash(true)
       setTimeout(() => setShowFlash(false), 800)
     },
-    [flippedTile]
+    [capabilityTilesLocked, flippedTile]
   )
 
   const toggleAnonCarousel = useCallback(() => {
@@ -403,13 +430,13 @@ export function Hero({
 
   const makeDemoButton = useCallback(
     (tileId: string) => {
-      if (!onCapabilityDemo || !capabilityDemoLabels?.[tileId]) return null
+      if (capabilityTilesLocked || !onCapabilityDemo || !capabilityDemoLabels?.[tileId]) return null
       return {
         label: capabilityDemoLabels[tileId],
         onClick: () => onCapabilityDemo(tileId),
       }
     },
-    [onCapabilityDemo, capabilityDemoLabels]
+    [capabilityTilesLocked, onCapabilityDemo, capabilityDemoLabels]
   )
 
   return (
@@ -533,6 +560,7 @@ export function Hero({
                 backText="Compare natural language responses. Try an example comparison, and when the results come in, select the tab for each model to see their responses."
                 isFlipped={flippedTile === 'natural-language'}
                 onTileClick={handleTileClick}
+                tilesLocked={capabilityTilesLocked}
                 onImageEnlarge={setEnlargedImageSrc}
                 demoButton={makeDemoButton('natural-language')}
               />
@@ -562,6 +590,7 @@ export function Hero({
                 backText="Compare code solutions. Try an example comparison, and when the results come in, select the tab for each model to see their code."
                 isFlipped={flippedTile === 'code-generation'}
                 onTileClick={handleTileClick}
+                tilesLocked={capabilityTilesLocked}
                 onImageEnlarge={setEnlargedImageSrc}
                 demoButton={makeDemoButton('code-generation')}
               />
@@ -590,6 +619,7 @@ export function Hero({
                 backText="Compare formatted math results. Try an example comparison, and when the results come in, select the tab for each model to see their work."
                 isFlipped={flippedTile === 'formatted-math'}
                 onTileClick={handleTileClick}
+                tilesLocked={capabilityTilesLocked}
                 onImageEnlarge={setEnlargedImageSrc}
                 demoButton={makeDemoButton('formatted-math')}
               />
@@ -620,6 +650,7 @@ export function Hero({
                 backText="Compare generated images. Try an example comparison, and when the results come in, select the tab for each model to see their images."
                 isFlipped={flippedTile === 'image-creation'}
                 onTileClick={handleTileClick}
+                tilesLocked={capabilityTilesLocked}
                 onImageEnlarge={setEnlargedImageSrc}
                 demoButton={makeDemoButton('image-creation')}
               />

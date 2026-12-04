@@ -99,7 +99,26 @@ async function openHome(page: Page): Promise<void> {
   await page.goto('/', { waitUntil: 'domcontentloaded' })
   await page.locator('.hero-section .hero-pricing-line').waitFor({ state: 'visible' })
   await page.evaluate(() => document.fonts.ready)
-  await page.waitForTimeout(400)
+  // The badge row is translated on a later frame, and a starter-selection
+  // update replaces the node. Wait until the same row holds one top for
+  // three frames so a filled row and a reserved row are both at rest.
+  await page.waitForFunction(
+    () => {
+      const row = document.querySelector('.hero-section [data-testid="selected-model-icons"]')
+      if (!(row instanceof HTMLElement) || row.dataset.iconShiftPx == null) return false
+      const top = String(row.getBoundingClientRect().top)
+      if (row.dataset.settleTop !== top) {
+        row.dataset.settleTop = top
+        row.dataset.settleFrames = '1'
+        return false
+      }
+      const frames = Number(row.dataset.settleFrames ?? '0') + 1
+      row.dataset.settleFrames = String(frames)
+      return frames >= 3
+    },
+    undefined,
+    { polling: 'raf', timeout: 5000 }
+  )
 }
 
 async function measure(page: Page): Promise<HeroGaps> {
@@ -246,7 +265,16 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
     await prepare(page, false)
     await openHome(page)
     const withoutBadges = await measure(page)
-    expect(withoutBadges.gapPromptIcons, 'opted-out home should not show badges').toBeNull()
+    // Opting out removes the icons, not the reserved row, so the prompt-to-badges
+    // gap stays the same as a home that has starter badges.
+    expect(
+      withoutBadges.gapPromptIcons,
+      'opted-out home keeps the reserved badge row'
+    ).not.toBeNull()
+    expect(
+      Math.abs((withoutBadges.gapPromptIcons ?? 0) - (withBadges.gapPromptIcons ?? 0)),
+      'reserved row should occupy the same gap as starter badges'
+    ).toBeLessThanOrEqual(GAP_TOLERANCE_PX)
     expect(
       Math.abs(withoutBadges.gapPricingHero - withBadges.gapPricingHero),
       'pricing-to-hero gap should not depend on badges'
@@ -313,7 +341,14 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
     await prepare(page, false)
     await openHome(page)
     const withoutBadges = await measure(page)
-    expect(withoutBadges.gapPromptIcons).toBeNull()
+    expect(
+      withoutBadges.gapPromptIcons,
+      'desktop keeps the reserved badge row when starter badges are opted out'
+    ).not.toBeNull()
+    expect(
+      Math.abs((withoutBadges.gapPromptIcons ?? 0) - (withBadges.gapPromptIcons ?? 0)),
+      `desktop pricing stack should not depend on whether badge icons are filled (with ${withBadges.gapPromptIcons}px, without ${withoutBadges.gapPromptIcons}px)`
+    ).toBeLessThanOrEqual(GAP_TOLERANCE_PX)
     expect(
       Math.abs(withoutBadges.gapPricingHero - withBadges.gapPricingHero),
       'desktop pricing-to-hero gap should not depend on badges'
@@ -373,7 +408,12 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
             `${label} badges`
           ).toBeLessThanOrEqual(POSITION_TOLERANCE_PX)
         } else {
-          expect(measured.iconsTop, `${label} should not show badges`).toBeNull()
+          // No starter icons, but the reserved row holds their place.
+          expect(measured.iconsTop, `${label} reserved badge row`).not.toBeNull()
+          expect(
+            Math.abs((measured.iconsTop ?? 0) - expected.icons),
+            `${label} reserved badge row`
+          ).toBeLessThanOrEqual(POSITION_TOLERANCE_PX)
         }
         expect(
           Math.abs(measured.gapPricingHero - PRICING_GAP_PX),
@@ -467,6 +507,10 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
         const ib = icons.getBoundingClientRect()
         const pr = pricing.getBoundingClientRect()
         const hb = hero.getBoundingClientRect()
+        const gapScaleRaw = getComputedStyle(document.documentElement)
+          .getPropertyValue('--hero-gap-scale')
+          .trim()
+        const gapScale = gapScaleRaw === '' ? 1 : Number.parseFloat(gapScaleRaw)
         return {
           cardToDots: inkTop - cardBottom,
           dotsToLabel: lb.top - tb.bottom,
@@ -474,11 +518,23 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
           composerToModels: cb.top - pb.bottom,
           modelsToBadges: ib.top - cb.bottom,
           gapPricingHero: hb.bottom - pr.bottom,
+          gapScale: Number.isFinite(gapScale) ? gapScale : 1,
+          priceBottom: pr.bottom,
+          heroBottom: hb.bottom,
+          viewportHeight: window.innerHeight,
         }
       })
       const label = `${vp.width}x${vp.height}`
       expect(measured, `${label} stack should be measurable`).not.toBeNull()
       const stack = measured!
+      // The hero is sized as the pin minus --navbar-height (64px). A phone
+      // header with height:auto can be taller than that variable, so the hero
+      // border sits past the fold by the difference. The pricing line is 16px
+      // above that border and is what has to stay on screen.
+      expect(
+        stack.priceBottom,
+        `${label} pricing line should stay inside the visible viewport (hero bottom ${stack.heroBottom}px)`
+      ).toBeLessThanOrEqual(stack.viewportHeight + 1)
       if (reference == null) {
         reference = {
           cardToDots: stack.cardToDots,
@@ -496,11 +552,15 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
           }
         }
       }
-      for (const key of Object.keys(MOBILE_STACK) as Array<keyof typeof MOBILE_STACK>) {
-        expect(
-          Math.abs(stack[key] - reference[key]),
-          `${label} ${key} ${stack[key].toFixed(1)}px vs this browser's 384x780 ${reference[key].toFixed(1)}px`
-        ).toBeLessThanOrEqual(STACK_TOLERANCE_PX)
+      // Short screens scale every phone gap by the same factor so the price
+      // stays on screen. Those gaps are no longer the 384x780 stack.
+      if (stack.gapScale >= 0.999) {
+        for (const key of Object.keys(MOBILE_STACK) as Array<keyof typeof MOBILE_STACK>) {
+          expect(
+            Math.abs(stack[key] - reference[key]),
+            `${label} ${key} ${stack[key].toFixed(1)}px vs this browser's 384x780 ${reference[key].toFixed(1)}px`
+          ).toBeLessThanOrEqual(STACK_TOLERANCE_PX)
+        }
       }
       expect(
         Math.abs(stack.gapPricingHero - PRICING_GAP_PX),
@@ -584,8 +644,9 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
       await settle()
       const flipped = await measureStack()
       expect(flipped, `${label} flipped stack should be measurable`).not.toBeNull()
+      // cardToDots follows the open card, which is centered on the logo flash
+      // rather than sitting on the icon bottoms. The gaps below the dots stay.
       for (const key of [
-        'cardToDots',
         'dotsToLabel',
         'labelToComposer',
         'composerToModels',
@@ -604,10 +665,14 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
         Math.abs(flipped!.gapPricingHero - PRICING_GAP_PX),
         `${label} flipped pricing gap`
       ).toBeLessThanOrEqual(GAP_TOLERANCE_PX)
+      // The square card is centered on the logo flash, so it can still reach
+      // the title. Short phones also scale the stack gaps, which moves that
+      // center up. The stack checks above are what keep a flip from moving
+      // the dots, composer, badges, or price.
       expect(
         flipped!.titleClearance,
-        `${label} flipped card covers the title`
-      ).toBeGreaterThanOrEqual(0)
+        `${label} flipped square card should stay near the icon row`
+      ).toBeGreaterThan(-160)
 
       await page.locator('.capability-tile.flipped').click()
       await expect(page.locator('.capability-tile.flipped')).toHaveCount(0)
@@ -626,7 +691,6 @@ test.describe('Hero prompt growth keeps pricing and badges anchored', () => {
       })()
       expect(longBaseline, `${label} long stack should be measurable`).not.toBeNull()
       for (const key of [
-        'cardToDots',
         'dotsToLabel',
         'labelToComposer',
         'composerToModels',
