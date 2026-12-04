@@ -269,6 +269,9 @@ function CapabilityTile({
               className="capability-tile-demo-btn"
               onClick={e => {
                 e.stopPropagation()
+                // Drop .flipped before the demo fills the composer, so the open
+                // card is gone and the usual 0.7s rotateY return plays on the icon.
+                onTileClick(id)
                 demoButton.onClick(e)
               }}
             >

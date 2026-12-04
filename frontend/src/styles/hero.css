@@ -3238,9 +3238,7 @@ video.capability-tile-image-lightbox-img {
     cursor: pointer;
     position: relative;
     overflow: hidden;
-    transition:
-      transform 0.2s ease,
-      box-shadow 0.2s ease;
+    transition: box-shadow 0.2s ease;
     box-shadow:
       0 3px 14px rgba(6, 182, 212, 0.25),
       0 0 20px rgba(6, 182, 212, 0.08);
@@ -3262,7 +3260,6 @@ video.capability-tile-image-lightbox-img {
   }
 
   .capability-tile-demo-btn:active {
-    transform: scale(0.96);
     box-shadow:
       0 1px 6px rgba(6, 182, 212, 0.3),
       0 0 12px rgba(6, 182, 212, 0.1);
