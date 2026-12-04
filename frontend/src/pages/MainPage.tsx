@@ -71,6 +71,7 @@ import {
   ANONYMOUS_STARTER_SYSTEM_KEY,
   isStarterSelectionDismissed,
   markStarterSelectionDismissed,
+  clearStarterSelectionDismissed,
 } from '../hooks'
 import type { TutorialStep } from '../hooks/useTutorial'
 import { ApiError, isCancellationError } from '../services/api/errors'
@@ -377,6 +378,8 @@ export function MainPage() {
   // Model ids the capability demo just applied. Matching selections must not
   // dismiss Starter Selection; a later user edit clears this.
   const demoOverrideKeyRef = useRef<string | null>(null)
+  // Set only when the user clears the selection themselves. A demo must not.
+  const userDismissedStarterRef = useRef(false)
   const capabilityDemoWantTabsAttentionAfterThisRunRef = useRef(false)
   const capabilityDemoComparisonLoadingSeenRef = useRef(false)
   const prevIsLoadingForCapabilityDemoTabsRef = useRef(isLoading)
@@ -467,6 +470,7 @@ export function MainPage() {
     setError,
     accurateInputTokens,
     onDeselectToEmpty: () => {
+      userDismissedStarterRef.current = true
       setDefaultSelectionOverridden(true)
       markStarterSelectionDismissed()
     },
@@ -2353,12 +2357,9 @@ export function MainPage() {
       if (stillLoading) {
         return
       }
-      // User deselected all models - hide default name since selection doesn't match.
-      // A capability demo's own model swap must not count as that deselect.
+      // Hide the default name. Do not dismiss Starter Selection here: this also
+      // runs when Start over or a demo clears the row, and that must still reload.
       setDefaultSelectionOverridden(true)
-      if (!demoDriven && defaultSelection.systemKey === ANONYMOUS_STARTER_SYSTEM_KEY) {
-        markStarterSelectionDismissed()
-      }
       return
     }
 
@@ -2373,9 +2374,6 @@ export function MainPage() {
       setDefaultSelectionOverridden(false)
     } else {
       setDefaultSelectionOverridden(true)
-      if (!demoDriven && defaultSelection.systemKey === ANONYMOUS_STARTER_SYSTEM_KEY) {
-        markStarterSelectionDismissed()
-      }
     }
   }, [selectedModels, getDefaultSelection, isLoadingModels, modelsByProvider])
 
@@ -2423,16 +2421,25 @@ export function MainPage() {
   const handleNewComparison = () => {
     setIsFollowUpMode(false)
     setInput('')
+    // The selection effect used to mark Starter Selection dismissed whenever the
+    // models were not the starter, including a capability demo. That flag then
+    // made this handler skip the reload. Only an explicit deselect keeps it.
+    if (!userDismissedStarterRef.current) {
+      clearStarterSelectionDismissed()
+    }
+    demoOverrideKeyRef.current = null
     setDefaultSelectionOverridden(false)
-    // Drop the previous comparison's models, then put the user's default back.
-    // Starter Selection reloads unless the user deselected or removed it. A
-    // saved selection marked as the default wins over the starter.
-    setSelectedModels([])
+    // Empty the per-mode caches before applying the default, so a mode switch
+    // cannot restore the demo pair or an empty cache over the load.
+    clearAllModeCachesRef.current()
+    setOriginalSelectedModels([])
     const defaultSelection = getDefaultSelection()
-    const starterDismissed =
+    const starterBlocked =
       defaultSelection?.systemKey === ANONYMOUS_STARTER_SYSTEM_KEY && isStarterSelectionDismissed()
-    if (defaultSelection && !starterDismissed) {
+    if (defaultSelection && !starterBlocked) {
       handleLoadModelSelection(defaultSelection.id)
+    } else {
+      setSelectedModels([])
     }
     collapseAllDropdowns()
     clearStreamingReasoningUi()
@@ -2440,8 +2447,6 @@ export function MainPage() {
     setResponse(null)
     setClosedCards(new Set())
     setError(null)
-    setOriginalSelectedModels([])
-    clearAllModeCachesRef.current()
     setIsModelsHidden(false)
     setCurrentVisibleComparisonId(null)
     setModelErrors({})
@@ -2782,7 +2787,7 @@ export function MainPage() {
 
   const handleCapabilityDemo = useCallback(
     (tileId: string) => {
-      if (isLoading || tutorialState.isActive) return
+      if (isLoading || tutorialState.isActive || isFollowUpMode) return
       const preset = CAPABILITY_DEMO_PRESETS[tileId]
       if (!preset) return
 
@@ -2838,6 +2843,7 @@ export function MainPage() {
     },
     [
       isLoading,
+      isFollowUpMode,
       tutorialState.isActive,
       modelsByProvider,
       isAuthenticated,
@@ -3288,7 +3294,12 @@ export function MainPage() {
             onShowPremiumModelsModal: () => setShowPremiumModelsToggleModal(true),
             onCollapseAllDropdowns: collapseAllDropdowns,
             onShowDisabledButtonInfo: setDisabledButtonInfo,
-            onClearAllModels: () => setSelectedModels([]),
+            onClearAllModels: () => {
+              userDismissedStarterRef.current = true
+              setDefaultSelectionOverridden(true)
+              markStarterSelectionDismissed()
+              setSelectedModels([])
+            },
             onSetDefaultSelectionOverridden: setDefaultSelectionOverridden,
             onClearConversations: () => {
               clearStreamingReasoningUi()

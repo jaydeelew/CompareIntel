@@ -758,6 +758,11 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+.hero-section .capability-tile.capability-tile--locked {
+  cursor: default;
+  opacity: 0.45;
+}
+
 .capability-tile.flipped {
   transform: rotateY(-180deg) scale(3);
   transform-origin: center center;
