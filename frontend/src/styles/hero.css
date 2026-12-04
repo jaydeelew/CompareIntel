@@ -760,7 +760,16 @@
 
 .hero-section .capability-tile.capability-tile--locked {
   cursor: default;
+  /* Opacity here flattens preserve-3d. The rotated back face then paints a
+     hairline just above tiles whose top edge is not on a device pixel. */
+}
+
+.hero-section .capability-tile.capability-tile--locked .capability-tile-front {
   opacity: 0.45;
+}
+
+.hero-section .capability-tile.capability-tile--locked:not(.flipped) .capability-tile-back {
+  visibility: hidden;
 }
 
 .capability-tile.flipped {
@@ -1634,6 +1643,26 @@ video.capability-tile-image-lightbox-img {
   text-align: center;
   margin: 0;
   letter-spacing: -0.025em;
+}
+
+/* The heading reset above does not reach the button. Outside .hero-input-section
+   the UA button background and border paint a light box behind "Start over". */
+.composer-below-results-stack .select-models-heading-link,
+.composer-below-results-stack .select-models-heading-link:hover,
+.composer-below-results-stack .select-models-heading-link:focus,
+.composer-below-results-stack .select-models-heading-link:active {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  text-decoration: none;
 }
 
 /* Tighter gap above footer than hero (usage preview uses 2.5rem bottom margin by default) */
