@@ -65,17 +65,21 @@ function fitHeroGapScale(root: HTMLElement, hero: HTMLElement): void {
 }
 
 /**
- * Pin the phone hero to the smallest visible height measured at load.
+ * Pin the phone hero to the smallest visible height measured at load, and
+ * lock the gap scale to that same default stack.
  *
  * `100dvh` follows Chrome's address bar, so the blue hero grew and shrank
  * while the page scrolled. `100svh` does not follow the toolbar, but on
  * Android Chrome it is taller than the area that is actually on screen when
  * the toolbar is showing. The pin is the minimum of that svh probe,
  * `window.innerHeight`, and `visualViewport.height`. Height-only resizes keep
- * the pin. A width change or an orientation change measures again.
+ * the pin. A width change or an orientation change updates the pin only.
  *
- * When the stack is taller than that box, the phone gaps scale down together
- * so the pricing line stays inside it.
+ * The gap scale is the fit of the default stack (empty composer, reserved
+ * badge row) inside the pin taken at load. It is written once, after the
+ * portaled pricing line is in the layout, and then left alone. A taller
+ * prompt, follow-up, Start over, or a heading change does not measure again,
+ * so the pricing line drops below the pinned screen and the page scrolls.
  */
 export function useHeroStableViewport(): void {
   useLayoutEffect(() => {
@@ -83,37 +87,33 @@ export function useHeroStableViewport(): void {
     const phoneQuery = window.matchMedia(`(max-width: ${HERO_STABLE_PHONE_WIDTH_PX}px)`)
     const portraitQuery = window.matchMedia('(orientation: portrait)')
     let snapshot: ViewportSnapshot | null = null
-    let observer: ResizeObserver | null = null
-    // The fit writes layout, which queues a resize observation. Hold this
-    // until the following frame so that observation does not fit again.
-    let fitting = false
-    // The pricing line is portaled on a second layout pass. Fit once more
-    // on the next frame so that pass is the one we measure.
-    let refitAfterPortal = true
-
-    const heroContent = () => document.querySelector('.hero-section .hero-content')
+    let lockGeneration = 0
 
     const clearPhone = () => {
-      observer?.disconnect()
+      lockGeneration += 1
       root.style.removeProperty(HERO_STABLE_VIEWPORT_VAR)
       root.style.removeProperty(HERO_GAP_SCALE_VAR)
       snapshot = null
     }
 
-    const fitGaps = () => {
-      const hero = document.querySelector('.hero-section')
-      if (!(hero instanceof HTMLElement)) return
-      fitting = true
-      try {
+    // Fit the default stack once the portaled pricing line is in the layout,
+    // then stop. Later content resizes must not measure again.
+    const lockDefaultFit = () => {
+      const generation = ++lockGeneration
+      let frames = 0
+      const step = () => {
+        if (generation !== lockGeneration || !phoneQuery.matches) return
+        const hero = document.querySelector('.hero-section')
+        if (!(hero instanceof HTMLElement)) return
+        const price = hero.querySelector('.hero-pricing-line')
+        frames += 1
+        if (!(price instanceof HTMLElement) || frames < 2) {
+          if (frames < 10) requestAnimationFrame(step)
+          return
+        }
         fitHeroGapScale(root, hero)
-      } finally {
-        requestAnimationFrame(() => {
-          fitting = false
-          if (!refitAfterPortal || !phoneQuery.matches) return
-          refitAfterPortal = false
-          fitGaps()
-        })
       }
+      step()
     }
 
     const apply = () => {
@@ -123,22 +123,18 @@ export function useHeroStableViewport(): void {
       }
       const next = { width: window.innerWidth, portrait: portraitQuery.matches }
       if (!shouldUpdateHeroStableViewport(snapshot, next)) return
+      const firstPin = snapshot == null
       snapshot = next
       const height = readSmallViewportHeightPx()
       if (height > 0) {
         root.style.setProperty(HERO_STABLE_VIEWPORT_VAR, `${Math.round(height)}px`)
       }
-      fitGaps()
+      // Only the load sample is the default stack. A later width or
+      // orientation change updates the pin and leaves the locked scale.
+      if (firstPin) lockDefaultFit()
     }
 
-    observer = new ResizeObserver(() => {
-      if (!phoneQuery.matches || fitting) return
-      fitGaps()
-    })
-
     apply()
-    const content = heroContent()
-    if (content) observer.observe(content)
     window.addEventListener('resize', apply)
     phoneQuery.addEventListener('change', apply)
     portraitQuery.addEventListener('change', apply)
