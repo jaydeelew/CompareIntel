@@ -3704,13 +3704,17 @@ video.capability-tile-image-lightbox-img {
     max-height: 11rem;
   }
 
-  .hero-section:has(.capability-tile.flipped) .hero-subtitle,
-  .hero-section:has(.capability-tile-wrapper--elevated) .hero-subtitle {
+  .hero-section:has(.capability-tile.flipped) .hero-subtitle {
     visibility: hidden;
   }
 
-  .hero-section .hero-capabilities > .capability-tile-wrapper:has(.flipped),
-  .hero-section .hero-capabilities > .capability-tile-wrapper--elevated {
+  /* Out of flow only while .flipped is present. The return removes .flipped
+     immediately and leaves --elevated for 750ms. Holding this centering
+     through that window spins the card in the middle, then pops it home.
+     Pre-#405, the return is the tile's own transition: rotateY(-180deg) back
+     to none, 0.7s, cubic-bezier(0.4, 0, 0.2, 1), transform-origin center
+     center, played on the icon in its grid cell. */
+  .hero-section .hero-capabilities > .capability-tile-wrapper:has(.flipped) {
     position: absolute;
     left: 50%;
     top: auto;
