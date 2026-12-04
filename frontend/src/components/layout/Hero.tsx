@@ -13,6 +13,7 @@ import { createPortal } from 'react-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { useTheme } from '../../contexts/useTheme'
 import { useExpandFromOrigin } from '../../hooks/useExpandFromOrigin'
+import { useHeroStableViewport } from '../../hooks/useHeroStableViewport'
 import { useHideHeroUtilityTiles } from '../../hooks/useHideHeroUtilityTiles'
 import { LogoExpandFlash, StyledTooltip } from '../shared'
 
@@ -312,6 +313,7 @@ export function Hero({
 
   const [anonCarouselMode, setAnonCarouselMode] = useState(false)
   const hideCards = isAuthenticated ? registeredHide : anonCarouselMode
+  useHeroStableViewport()
 
   const meshStyle = useMemo(() => {
     const r = (min: number, max: number) => min + Math.random() * (max - min)
