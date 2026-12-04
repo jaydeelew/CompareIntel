@@ -448,7 +448,7 @@ export const ResultCard: React.FC<ResultCardProps> = ({
           <span className={`status ${statusClass}`}>{statusText}</span>
         </div>
       </div>
-      {swipeHint}
+      {swipeHint ? <div className="results-tab-swipe-hint-slot">{swipeHint}</div> : null}
       <div className="result-card-response">
         {showBestResponse && favoriteSelected ? (
           <LogoExpandFlash active className="result-card-logo-flash" testId="logo-expand-flash" />

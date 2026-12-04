@@ -1,4 +1,3 @@
-import Hand from 'lucide-react/dist/esm/icons/hand'
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 
 import {
@@ -240,14 +239,26 @@ function pointerOnModelPager(target: EventTarget | null): boolean {
   return target instanceof Element && Boolean(target.closest('.results-model-pager'))
 }
 
-/** Pill under the card header. The response body is never a safe place for this hint. */
+/** Overlay pill under the card header. Out of flow so the response does not shift. */
 function MobileModelSwipeHint() {
   return (
     <div className="results-tab-swipe-hint" data-testid="results-tab-swipe-hint" role="note">
-      <span className="results-tab-swipe-hint-hand" aria-hidden="true">
-        <Hand strokeWidth={1.75} className="results-tab-swipe-hint-hand-icon" aria-hidden />
+      <span className="results-tab-swipe-hint-finger" aria-hidden="true">
+        <svg
+          className="results-tab-swipe-hint-finger-icon"
+          viewBox="0 0 24 32"
+          fill="currentColor"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="M9 3.2h6c1.1 0 2 .9 2 2v12.4c0 3.6-2.2 6.6-5 6.6s-5-3-5-6.6V5.2c0-1.1.9-2 2-2z" />
+          <path
+            opacity="0.45"
+            d="M10.6 15.2c0-.7.6-2.2 1.4-2.2s1.4 1.5 1.4 2.2-.6 1.3-1.4 1.3-1.4-.6-1.4-1.3z"
+          />
+        </svg>
       </span>
-      <span className="results-tab-swipe-hint-label">Swipe or tap ‹ › to switch models</span>
+      <span className="results-tab-swipe-hint-label">Swipe to switch models</span>
     </div>
   )
 }
