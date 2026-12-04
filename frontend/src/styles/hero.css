@@ -3645,21 +3645,19 @@ video.capability-tile-image-lightbox-img {
        shrinks the gaps below when the stack does not fit. The 5rem bottom
        padding keeps the line's 16px gap. svh is the fallback before the pin. */
     --hero-row-height: calc(4.75rem + (11rem - 4.75rem) * var(--hero-gap-scale, 1));
-    /* Closed phone tile: 76px wide, 56px icon, 0.5rem padding, 1px border.
-       The front's negative margin cancels its own padding, so the border box
-       is 74px tall at a 16px root. The open card is that rectangle scaled up. */
-    --hero-tile-height: calc(56px + 1rem + 2px);
-    /* Face is inset by the 1px border and the 4px glass padding. The outer
-       box is sized so that face ends on the prompt label (1rem under the row,
-       1.25rem input padding, 2rem label) and both axes follow the tile. */
-    --hero-flipped-card-height: calc(
-      var(--hero-row-height) + 2.25rem + 10px + (4.5rem * var(--hero-gap-scale, 1))
-    );
-    --hero-flipped-card-width: calc(
-      var(--hero-flipped-card-height) * 76px / var(--hero-tile-height)
-    );
-    --hero-flipped-card-radius: calc(
-      20px * var(--hero-flipped-card-height) / var(--hero-tile-height)
+    /* Same clamp as the phone "Enter Your Prompt" heading (Sora 700, line-height 1.2). */
+    --hero-prompt-font-size: clamp(0.875rem, 3.5vw, 1.125rem);
+    /* Gap from the heading box bottom up to the bottom of the lowercase 'p'
+       in "Prompt". Measured in Chrome against Sora 700: 8.125px at 14px
+       (384px wide) and 7.375px at 18px, i.e. 0.671875rem - 0.1875*font-size.
+       The 2rem heading is centered, so this tracks the font as the width changes. */
+    --hero-prompt-descender-gap: calc(0.671875rem - 0.1875 * var(--hero-prompt-font-size));
+    /* Square. The 10px is twice the 5px glass inset (1px border + 4px padding),
+       so the opaque face, not the outer rim, lands on that descender. The
+       2.25rem is the centered card's reach to the heading box before the gap. */
+    --hero-flipped-card-size: calc(
+      var(--hero-row-height) + (4.5rem * var(--hero-gap-scale, 1)) + 2.25rem + 10px -
+        (2 * var(--hero-prompt-descender-gap))
     );
     min-height: calc(
       var(--hero-stable-viewport, 100svh) - var(--navbar-height, 64px) +
@@ -3746,9 +3744,9 @@ video.capability-tile-image-lightbox-img {
     top: calc(50% + 0.875rem);
     bottom: auto;
     transform: translate(-50%, -50%);
-    width: var(--hero-flipped-card-width);
-    height: var(--hero-flipped-card-height);
-    border-radius: var(--hero-flipped-card-radius);
+    width: var(--hero-flipped-card-size);
+    height: var(--hero-flipped-card-size);
+    border-radius: 1.25rem;
     margin: 0;
   }
 
@@ -3762,7 +3760,7 @@ video.capability-tile-image-lightbox-img {
     box-sizing: border-box;
     width: 100%;
     height: 100%;
-    border-radius: var(--hero-flipped-card-radius);
+    border-radius: 1.25rem;
   }
 
   .hero-section .capability-tile.flipped .capability-tile-back {
@@ -3773,7 +3771,7 @@ video.capability-tile-image-lightbox-img {
     min-height: 0;
     justify-content: center;
     align-items: center;
-    border-radius: calc(var(--hero-flipped-card-radius) - 5px);
+    border-radius: calc(1.25rem - 5px);
     background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
