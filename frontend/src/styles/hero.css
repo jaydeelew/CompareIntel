@@ -3645,11 +3645,21 @@ video.capability-tile-image-lightbox-img {
        shrinks the gaps below when the stack does not fit. The 5rem bottom
        padding keeps the line's 16px gap. svh is the fallback before the pin. */
     --hero-row-height: calc(4.75rem + (11rem - 4.75rem) * var(--hero-gap-scale, 1));
-    /* Card center is 0.875rem below the row midpoint. The outer box includes
-       the 4px glass rim; the opaque face inside it ends on the prompt label
-       (1rem under the row, 1.25rem input padding, 2rem label). */
+    /* Closed phone tile: 76px wide, 56px icon, 0.5rem padding, 1px border.
+       The front's negative margin cancels its own padding, so the border box
+       is 74px tall at a 16px root. The open card is that rectangle scaled up. */
+    --hero-tile-height: calc(56px + 1rem + 2px);
+    /* Face is inset by the 1px border and the 4px glass padding. The outer
+       box is sized so that face ends on the prompt label (1rem under the row,
+       1.25rem input padding, 2rem label) and both axes follow the tile. */
     --hero-flipped-card-height: calc(
-      var(--hero-row-height) + 2.75rem + (4.5rem * var(--hero-gap-scale, 1))
+      var(--hero-row-height) + 2.25rem + 10px + (4.5rem * var(--hero-gap-scale, 1))
+    );
+    --hero-flipped-card-width: calc(
+      var(--hero-flipped-card-height) * 76px / var(--hero-tile-height)
+    );
+    --hero-flipped-card-radius: calc(
+      20px * var(--hero-flipped-card-height) / var(--hero-tile-height)
     );
     min-height: calc(
       var(--hero-stable-viewport, 100svh) - var(--navbar-height, 64px) +
@@ -3736,8 +3746,9 @@ video.capability-tile-image-lightbox-img {
     top: calc(50% + 0.875rem);
     bottom: auto;
     transform: translate(-50%, -50%);
-    width: min(220px, calc(100vw - 4.5rem));
+    width: var(--hero-flipped-card-width);
     height: var(--hero-flipped-card-height);
+    border-radius: var(--hero-flipped-card-radius);
     margin: 0;
   }
 
@@ -3751,6 +3762,7 @@ video.capability-tile-image-lightbox-img {
     box-sizing: border-box;
     width: 100%;
     height: 100%;
+    border-radius: var(--hero-flipped-card-radius);
   }
 
   .hero-section .capability-tile.flipped .capability-tile-back {
@@ -3761,6 +3773,7 @@ video.capability-tile-image-lightbox-img {
     min-height: 0;
     justify-content: center;
     align-items: center;
+    border-radius: calc(var(--hero-flipped-card-radius) - 5px);
     background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
