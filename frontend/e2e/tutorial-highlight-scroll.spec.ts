@@ -406,6 +406,12 @@ async function expectHighlightLockedDuringFastScroll(page: Page, label: string):
       } | null = null
       let lastProblem = 'highlight did not settle'
       while (performance.now() < deadline) {
+        // The first sample can lock the follow-up composer ring to the input
+        // wrapper. The toolbar sits below that wrapper, so the bottom outset
+        // stays near 56px and a sticky lock never looks at the composer again.
+        // Pair from scratch each sample. The fling keeps the locks from the
+        // last quiet sample so the same-turn check still tracks one target.
+        clearLocks()
         const items = pair()
         const tip = visibleTip()
         const tight = framesTight(items)
