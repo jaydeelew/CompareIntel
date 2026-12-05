@@ -1386,6 +1386,103 @@ video.capability-tile-image-lightbox-img {
   flex-shrink: 0;
 }
 
+/* Dots orbit like ProviderCarousel items.
+   AUTO_ROTATE_SPEED is 0.15° per frame (ProviderCarousel.tsx); at 60fps that is
+   9°/s, so one revolution is 40s at constant angular velocity (linear).
+   x = sin(θ) × 38 (the static row spans ±38 from center). Depth matches
+   itemLayout: (cos(θ) + 1) / 2. Radius is linear in depth between the icon's
+   own small (5) and front (9) radii, so the stroke stays as legible as the
+   static row. Opacity uses the carousel's front-layer curve
+   0.18 + 0.82 × depth^0.42. Tilt is omitted so the row stays on one line and
+   the button box does not move. */
+@property --hero-dot-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes hero-view-toggle-dot-orbit {
+  from {
+    --hero-dot-angle: 0deg;
+  }
+  to {
+    --hero-dot-angle: 360deg;
+  }
+}
+
+.hero-view-toggle-dots {
+  --hero-dot-orbit-duration: 40s;
+}
+
+.hero-view-toggle-dot {
+  --depth: calc((cos(var(--hero-dot-angle)) + 1) / 2);
+  cx: calc(50% + sin(var(--hero-dot-angle)) * (38% * 100 / 96));
+  r: calc((5 + 4 * var(--depth)) * 100% / 96);
+  opacity: calc(0.18 + 0.82 * pow(var(--depth), 0.42));
+  animation-name: hero-view-toggle-dot-orbit;
+  animation-duration: var(--hero-dot-orbit-duration);
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+/* Equal 72° steps, same spacing as items around the provider ring. */
+.hero-view-toggle-dot:nth-child(1) {
+  animation-delay: 0s;
+}
+
+.hero-view-toggle-dot:nth-child(2) {
+  animation-delay: calc(var(--hero-dot-orbit-duration) * -0.2);
+}
+
+.hero-view-toggle-dot:nth-child(3) {
+  animation-delay: calc(var(--hero-dot-orbit-duration) * -0.4);
+}
+
+.hero-view-toggle-dot:nth-child(4) {
+  animation-delay: calc(var(--hero-dot-orbit-duration) * -0.6);
+}
+
+.hero-view-toggle-dot:nth-child(5) {
+  animation-delay: calc(var(--hero-dot-orbit-duration) * -0.8);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-view-toggle-dot {
+    animation: none;
+  }
+
+  /* Original static row: small, medium, front, medium, small. */
+  .hero-view-toggle-dot:nth-child(1) {
+    cx: calc(10 * 100% / 96);
+    r: calc(5 * 100% / 96);
+    opacity: 0.4;
+  }
+
+  .hero-view-toggle-dot:nth-child(2) {
+    cx: calc(27 * 100% / 96);
+    r: calc(8 * 100% / 96);
+    opacity: 0.62;
+  }
+
+  .hero-view-toggle-dot:nth-child(3) {
+    cx: calc(48 * 100% / 96);
+    r: calc(9 * 100% / 96);
+    opacity: 1;
+  }
+
+  .hero-view-toggle-dot:nth-child(4) {
+    cx: calc(69 * 100% / 96);
+    r: calc(8 * 100% / 96);
+    opacity: 0.62;
+  }
+
+  .hero-view-toggle-dot:nth-child(5) {
+    cx: calc(86 * 100% / 96);
+    r: calc(5 * 100% / 96);
+    opacity: 0.4;
+  }
+}
+
 /* Disable hover lift on touch / no-hover devices only — not by viewport width.
    Narrow desktop windows (where the subtitle wraps) still use the same animation as wide layouts. */
 @media (hover: none), (pointer: coarse) {

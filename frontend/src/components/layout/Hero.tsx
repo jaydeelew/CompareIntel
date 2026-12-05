@@ -698,6 +698,7 @@ export function Hero({
                       </svg>
                     ) : (
                       <svg
+                        className="hero-view-toggle-dots"
                         width="42"
                         height="42"
                         viewBox="0 0 96 96"
@@ -708,12 +709,12 @@ export function Hero({
                         shapeRendering="geometricPrecision"
                         aria-hidden
                       >
-                        {/* Five rings with ~4u gaps between path extents so strokes stay legible (not one blurry blob). */}
-                        <circle cx="10" cy="48" r="5" opacity={0.4} />
-                        <circle cx="27" cy="48" r="8" opacity={0.62} />
-                        <circle cx="48" cy="48" r="9" />
-                        <circle cx="69" cy="48" r="8" opacity={0.62} />
-                        <circle cx="86" cy="48" r="5" opacity={0.4} />
+                        {/* Five rings. Phases are nth-child delays in hero.css so they share one orbit. */}
+                        <circle className="hero-view-toggle-dot" cx="48" cy="48" r="9" />
+                        <circle className="hero-view-toggle-dot" cx="48" cy="48" r="9" />
+                        <circle className="hero-view-toggle-dot" cx="48" cy="48" r="9" />
+                        <circle className="hero-view-toggle-dot" cx="48" cy="48" r="9" />
+                        <circle className="hero-view-toggle-dot" cx="48" cy="48" r="9" />
                       </svg>
                     )}
                   </button>
