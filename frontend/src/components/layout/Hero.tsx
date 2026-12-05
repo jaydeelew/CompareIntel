@@ -709,11 +709,11 @@ export function Hero({
                         aria-hidden
                       >
                         {/* Five rings with ~4u gaps between path extents so strokes stay legible (not one blurry blob). */}
-                        <circle cx="10" cy="48" r="5" opacity={0.4} />
-                        <circle cx="27" cy="48" r="8" opacity={0.62} />
+                        <circle cx="10" cy="48" r="5" />
+                        <circle cx="27" cy="48" r="8" />
                         <circle cx="48" cy="48" r="9" />
-                        <circle cx="69" cy="48" r="8" opacity={0.62} />
-                        <circle cx="86" cy="48" r="5" opacity={0.4} />
+                        <circle cx="69" cy="48" r="8" />
+                        <circle cx="86" cy="48" r="5" />
                       </svg>
                     )}
                   </button>

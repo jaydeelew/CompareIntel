@@ -1387,8 +1387,9 @@ video.capability-tile-image-lightbox-img {
 }
 
 /* Chase-light across the static row, left to right, then wrap.
-   Positions and radii stay on the circles. One 4s pass reads as a rotation:
-   each dot eases up and back, and the next begins while the previous fades. */
+   Every ring shares one rest color and opacity. Sizes and positions stay
+   on the circles. One 4s pass: each dot eases up and back, and the next
+   begins while the previous fades. */
 @keyframes hero-view-toggle-dot-glow {
   0%,
   40%,
@@ -1410,22 +1411,12 @@ video.capability-tile-image-lightbox-img {
 }
 
 .hero-view-toggle svg circle {
-  --dot-rest: 1;
+  --dot-rest: 0.72;
   --dot-peak: 1;
   --dot-glow-duration: 4s;
+  opacity: var(--dot-rest);
+  stroke: currentColor;
   animation: hero-view-toggle-dot-glow var(--dot-glow-duration) linear infinite;
-}
-
-.hero-view-toggle svg circle:nth-child(1),
-.hero-view-toggle svg circle:nth-child(5) {
-  --dot-rest: 0.4;
-  --dot-peak: 0.78;
-}
-
-.hero-view-toggle svg circle:nth-child(2),
-.hero-view-toggle svg circle:nth-child(4) {
-  --dot-rest: 0.62;
-  --dot-peak: 0.92;
 }
 
 /* Negative delays start mid-loop. Smaller offsets peak sooner, so the light runs left to right. */
