@@ -254,7 +254,11 @@ export function SavedSelectionsDropdown({
       type="button"
       ref={nameToggleRef}
       className="default-selection-name"
-      aria-label={defaultSelectionTooltipText}
+      aria-label={
+        defaultSelectionTooltipText
+          ? `${defaultSelection.name}, ${defaultSelectionTooltipText}`
+          : defaultSelection.name
+      }
       aria-expanded={showDropdown}
       aria-controls={savedSelectionsPanelId}
       onClick={toggleSavedSelectionsDropdown}
