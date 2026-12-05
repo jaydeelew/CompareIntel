@@ -2303,6 +2303,40 @@
         "replyPath": "runs/2026-11-18-pr274/qwen_qwen4-max_08-casual-prose.json"
       }
     },
+    "stepfun/step-5": {
+      "01-math-basics": {
+        "status": "pass",
+        "replyPath": "runs/2026-12-05-pr413/stepfun_step-5_01-math-basics.json"
+      },
+      "02-markdown-formatting": {
+        "status": "not-covered",
+        "replyPath": "runs/2026-12-05-pr413/stepfun_step-5_02-markdown-formatting.json"
+      },
+      "03-code-blocks": {
+        "status": "not-covered",
+        "replyPath": "runs/2026-12-05-pr413/stepfun_step-5_03-code-blocks.json"
+      },
+      "04-mixed-markdown-latex": {
+        "status": "pass",
+        "replyPath": "runs/2026-12-05-pr413/stepfun_step-5_04-mixed-markdown-latex.json"
+      },
+      "05-complex-scenarios": {
+        "status": "pass",
+        "replyPath": "runs/2026-12-05-pr413/stepfun_step-5_05-complex-scenarios.json"
+      },
+      "06-edge-cases-boundaries": {
+        "status": "not-covered",
+        "replyPath": "runs/2026-12-05-pr413/stepfun_step-5_06-edge-cases-boundaries.json"
+      },
+      "07-rare-formats": {
+        "status": "not-covered",
+        "replyPath": null
+      },
+      "08-casual-prose": {
+        "status": "not-covered",
+        "replyPath": null
+      }
+    },
     "tencent/hy4": {
       "01-math-basics": {
         "status": "pass",
@@ -2735,40 +2769,6 @@
       "06-edge-cases-boundaries": {
         "status": "not-covered",
         "replyPath": "runs/2026-11-08-02/z-ai_glm-5.3-flash_06-edge-cases-boundaries.json"
-      },
-      "07-rare-formats": {
-        "status": "not-covered",
-        "replyPath": null
-      },
-      "08-casual-prose": {
-        "status": "not-covered",
-        "replyPath": null
-      }
-    },
-    "stepfun/step-5": {
-      "01-math-basics": {
-        "status": "pass",
-        "replyPath": "runs/2026-11-08-10/stepfun_step-5-preview_01-math-basics.json"
-      },
-      "02-markdown-formatting": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-10/stepfun_step-5-preview_02-markdown-formatting.json"
-      },
-      "03-code-blocks": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-10/stepfun_step-5-preview_03-code-blocks.json"
-      },
-      "04-mixed-markdown-latex": {
-        "status": "pass",
-        "replyPath": "runs/2026-11-08-10/stepfun_step-5-preview_04-mixed-markdown-latex.json"
-      },
-      "05-complex-scenarios": {
-        "status": "pass",
-        "replyPath": "runs/2026-11-08-10/stepfun_step-5-preview_05-complex-scenarios.json"
-      },
-      "06-edge-cases-boundaries": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-10/stepfun_step-5-preview_06-edge-cases-boundaries.json"
       },
       "07-rare-formats": {
         "status": "not-covered",

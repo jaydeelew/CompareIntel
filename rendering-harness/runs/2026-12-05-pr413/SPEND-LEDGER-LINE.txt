@@ -1,0 +1,1 @@
+PR 413 stepfun/step-5 rendering collection (6 prompts 01-06). Committed from saved GA captures (see runs/2026-12-05-pr413).

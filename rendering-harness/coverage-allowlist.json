@@ -47,10 +47,6 @@
     {
       "modelId": "google/gemini-4-neon",
       "reason": "Six replies collected 2026-11-23 on the standard 01-06 new-model suite (PR 320). Mermaid fences and RTL blocks now render, so 06-edge-cases-boundaries is no longer a renderer gap. 05-complex-scenarios hit the 2048-token cap (1962 reasoning tokens; finish_reason=length) and ends mid-equation, so that cell stays incomplete. 07 and 08 were not part of this collection (optional prompts)."
-    },
-    {
-      "modelId": "stepfun/step-5",
-      "reason": "OpenRouter successor to delisted stepfun/step-5-preview (2026-12-03). Standard 01\u201306 replies were captured in Nov 2026 under the preview id (runs/2026-11-08-10/stepfun_step-5-preview_*.json); paid re-collection for the GA id is deferred."
     }
   ]
 }
