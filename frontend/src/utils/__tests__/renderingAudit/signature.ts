@@ -23,6 +23,13 @@ export interface HtmlSignature {
   emTexts: string[]
   blockquoteCount: number
   listTags: string[]
+  /** Checkbox state in document order: `"<depth>:<x or space>"`. */
+  taskChecks: string[]
+  /**
+   * Tag-like strings left in visible text (escaped HTML, or a tag a math
+   * pass rewrote, such as `<÷ align="center">`). Real elements are omitted.
+   */
+  literalHtmlTags: string[]
 }
 
 const PLACEHOLDER_RE = /__(?:DISPLAY_MATH|INLINE_MATH|CODE_BLOCK|UL|OL|HR_PLACEHOLDER)_\d+__/g
@@ -107,6 +114,19 @@ export function signatureFromElement(el: Element): HtmlSignature {
   const listTags = Array.from(el.querySelectorAll('ul, ol'))
     .filter(structureRoot)
     .map(n => n.tagName.toLowerCase())
+  const taskChecks = Array.from(el.querySelectorAll('input[type="checkbox"]'))
+    .filter(input => !input.closest('.katex, .katex-mathml, code, pre'))
+    .map(input => {
+      const li = input.closest('li')
+      let depth = 0
+      let parent = li?.parentElement?.closest('li') ?? null
+      while (parent) {
+        depth += 1
+        parent = parent.parentElement?.closest('li') ?? null
+      }
+      return `${depth}:${input.hasAttribute('checked') ? 'x' : ' '}`
+    })
+  const literalHtmlTags = literalHtmlTagsOf(el)
 
   const literalDollars: string[] = []
   const dollarRuns: string[] = []
@@ -158,7 +178,37 @@ export function signatureFromElement(el: Element): HtmlSignature {
     emTexts,
     blockquoteCount: Array.from(el.querySelectorAll('blockquote')).filter(structureRoot).length,
     listTags,
+    taskChecks,
+    literalHtmlTags,
   }
+}
+
+/**
+ * Tag-shaped text a reader can see. KaTeX is flattened to its glyphs first so
+ * a tag name rewritten as math (`<div` → `<÷`) is still one string. Code is
+ * dropped. Real elements do not contribute their tags.
+ */
+function literalHtmlTagsOf(el: Element): string[] {
+  const clone = el.cloneNode(true) as Element
+  clone.querySelectorAll('.katex').forEach(node => {
+    const glyph = node.querySelector('.katex-html')?.textContent ?? ''
+    node.replaceWith(document.createTextNode(glyph))
+  })
+  clone
+    .querySelectorAll(`${BLOCK_CODE_SEL}, code, .katex-mathml`)
+    .forEach(node => node.remove())
+  // A less-than in one formula and a greater-than in the next block are not
+  // a tag. Keep each block's text on its own line before scanning.
+  clone
+    .querySelectorAll('p, div, li, td, th, tr, h1, h2, h3, h4, h5, h6, blockquote, pre, ul, ol, table, br, hr')
+    .forEach(node => {
+      node.parentNode?.insertBefore(document.createTextNode('\n'), node)
+    })
+  const text = clone.textContent ?? ''
+  // A tag name, or a name KaTeX already replaced (`<÷ align="center">`).
+  // A math glyph `<0` is not a tag.
+  const tagRe = /<\/?(?:[A-Za-z][^<>\n]{0,160}|[^\s<>A-Za-z0-9\n][^<>\n]{0,80})>/g
+  return [...text.matchAll(tagRe)].map(match => match[0].replace(/\s+/g, ' ').trim())
 }
 
 export function signatureFromHtml(html: string): HtmlSignature {

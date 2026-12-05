@@ -2294,6 +2294,19 @@ html[data-theme='light'] .code-block-direct::-webkit-scrollbar-thumb:hover {
   flex-shrink: 0;
 }
 
+/* A nested task list sits on its own line under the parent item. */
+.latex-content .task-list-item:has(> .task-list) {
+  flex-wrap: wrap;
+}
+
+.latex-content .task-list-item > .task-list {
+  /* 100% plus the indent margin is wider than the parent item. */
+  flex: 1 0 calc(100% - 1.25rem);
+  margin: 0.15rem 0 0.15rem 1.25rem;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
 /* Definition list styling - DISABLED border */
 .latex-content dl {
   margin: 1rem 0;
