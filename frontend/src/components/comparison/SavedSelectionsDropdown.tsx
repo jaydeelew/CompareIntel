@@ -154,6 +154,11 @@ export interface SavedSelectionsDropdownProps {
   tooltipUsePortal?: boolean
   /** Extra classes for the bookmark button (tutorial highlight). */
   triggerClassName?: string
+  /**
+   * Incremented by Start Over. Closes this menu on mobile and desktop, including
+   * a list left open when the tutorial ends.
+   */
+  closeRequest?: number
 }
 
 export function SavedSelectionsDropdown({
@@ -165,6 +170,7 @@ export function SavedSelectionsDropdown({
   hideTooltip = false,
   tooltipUsePortal = false,
   triggerClassName = '',
+  closeRequest = 0,
 }: SavedSelectionsDropdownProps) {
   const {
     savedModelSelections,
@@ -199,6 +205,14 @@ export function SavedSelectionsDropdown({
     setSaveSelectionName('')
     setSaveSelectionError(null)
   }
+
+  useEffect(() => {
+    if (closeRequest === 0) return
+    setShowDropdown(false)
+    setIsInSaveMode(false)
+    setSaveSelectionName('')
+    setSaveSelectionError(null)
+  }, [closeRequest])
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
