@@ -4162,21 +4162,36 @@ button.nav-button-primary {
   text-align: left;
 }
 
-/* Default selection name display */
+/* Default selection name display. Button chrome is reset so the label keeps the same box as the previous text. */
 .default-selection-name {
+  font-family: inherit;
   font-size: 0.8125rem;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
   color: var(--text-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   flex: 0 1 auto;
   min-width: 0;
-  cursor: default;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  appearance: none;
+  text-align: left;
+  cursor: pointer;
   transition: color 0.2s ease;
 }
 
 .default-selection-name:hover {
   color: var(--text-primary);
+}
+
+.default-selection-name:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
 }
 
 /* Saved selections button styling - matches history toggle button */
