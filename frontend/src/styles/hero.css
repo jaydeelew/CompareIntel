@@ -1386,6 +1386,62 @@ video.capability-tile-image-lightbox-img {
   flex-shrink: 0;
 }
 
+/* Chase-light across the static row, left to right, then wrap.
+   Every ring shares one rest color and opacity. Sizes and positions stay
+   on the circles. One 4s pass: each dot eases up and back, and the next
+   begins while the previous fades. */
+@keyframes hero-view-toggle-dot-glow {
+  0%,
+  40%,
+  100% {
+    opacity: var(--dot-rest);
+    stroke: currentColor;
+  }
+
+  10%,
+  30% {
+    opacity: calc((var(--dot-rest) + var(--dot-peak)) / 2);
+    stroke: color-mix(in srgb, currentColor 50%, #fff);
+  }
+
+  20% {
+    opacity: var(--dot-peak);
+    stroke: #fff;
+  }
+}
+
+.hero-view-toggle svg circle {
+  --dot-rest: 0.72;
+  --dot-peak: 1;
+  --dot-glow-duration: 4s;
+  opacity: var(--dot-rest);
+  stroke: currentColor;
+  animation: hero-view-toggle-dot-glow var(--dot-glow-duration) linear infinite;
+}
+
+/* Negative delays start mid-loop. Smaller offsets peak sooner, so the light runs left to right. */
+.hero-view-toggle svg circle:nth-child(2) {
+  animation-delay: calc(var(--dot-glow-duration) * -0.8);
+}
+
+.hero-view-toggle svg circle:nth-child(3) {
+  animation-delay: calc(var(--dot-glow-duration) * -0.6);
+}
+
+.hero-view-toggle svg circle:nth-child(4) {
+  animation-delay: calc(var(--dot-glow-duration) * -0.4);
+}
+
+.hero-view-toggle svg circle:nth-child(5) {
+  animation-delay: calc(var(--dot-glow-duration) * -0.2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-view-toggle svg circle {
+    animation: none;
+  }
+}
+
 /* Disable hover lift on touch / no-hover devices only — not by viewport width.
    Narrow desktop windows (where the subtitle wraps) still use the same animation as wide layouts. */
 @media (hover: none), (pointer: coarse) {

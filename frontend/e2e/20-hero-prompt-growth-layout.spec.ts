@@ -32,7 +32,8 @@ const CONTENT_BASELINES = {
  * Every shorter and taller phone has to match these.
  */
 const MOBILE_STACK = {
-  cardToDots: 32.1,
+  // Center ring radius 12.8 lifts the ink 2.1px above the old r=9 capture.
+  cardToDots: 30,
   dotsToLabel: 17.3,
   labelToComposer: 16.6,
   composerToModels: 60,
