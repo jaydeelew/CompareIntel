@@ -23,6 +23,48 @@ import { LogoExpandFlash, StyledTooltip } from '../shared'
 import { BestResponseButton } from './BestResponseButton'
 import { ReasoningCollapsible } from './ReasoningCollapsible'
 
+const SWIPE_HINT_ROW_MS = 250
+
+function prefersReducedMotion(): boolean {
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+}
+
+/** In-flow row under the card header. Collapses when the hint is dismissed. */
+function SwipeHintRow({ hint }: { hint: React.ReactNode }) {
+  const visible = hint != null
+  const retainedRef = useRef(hint)
+  if (visible) retainedRef.current = hint
+  const [phase, setPhase] = useState<'off' | 'open' | 'closing'>(visible ? 'open' : 'off')
+
+  useEffect(() => {
+    if (visible) {
+      setPhase('open')
+      return
+    }
+    if (prefersReducedMotion()) {
+      setPhase('off')
+      return
+    }
+    setPhase(current => (current === 'off' ? 'off' : 'closing'))
+  }, [visible])
+
+  useEffect(() => {
+    if (phase !== 'closing') return
+    const timer = window.setTimeout(() => setPhase('off'), SWIPE_HINT_ROW_MS + 30)
+    return () => window.clearTimeout(timer)
+  }, [phase])
+
+  if (phase === 'off' || retainedRef.current == null) return null
+
+  return (
+    <div
+      className={`results-tab-swipe-hint-slot${phase === 'closing' ? ' results-tab-swipe-hint-slot--closing' : ''}`}
+    >
+      <div className="results-tab-swipe-hint-slot-inner">{retainedRef.current}</div>
+    </div>
+  )
+}
+
 export interface Model {
   id: string
   name: string
@@ -448,7 +490,7 @@ export const ResultCard: React.FC<ResultCardProps> = ({
           <span className={`status ${statusClass}`}>{statusText}</span>
         </div>
       </div>
-      {swipeHint}
+      <SwipeHintRow hint={swipeHint} />
       <div className="result-card-response">
         {showBestResponse && favoriteSelected ? (
           <LogoExpandFlash active className="result-card-logo-flash" testId="logo-expand-flash" />

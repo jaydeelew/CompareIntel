@@ -1,4 +1,3 @@
-import Hand from 'lucide-react/dist/esm/icons/hand'
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 
 import {
@@ -240,14 +239,22 @@ function pointerOnModelPager(target: EventTarget | null): boolean {
   return target instanceof Element && Boolean(target.closest('.results-model-pager'))
 }
 
-/** Pill under the card header. The response body is never a safe place for this hint. */
+/** Pill in its own row under the card header, above the You prompt. */
 function MobileModelSwipeHint() {
   return (
     <div className="results-tab-swipe-hint" data-testid="results-tab-swipe-hint" role="note">
-      <span className="results-tab-swipe-hint-hand" aria-hidden="true">
-        <Hand strokeWidth={1.75} className="results-tab-swipe-hint-hand-icon" aria-hidden />
+      <span className="results-tab-swipe-hint-finger" aria-hidden="true">
+        <svg
+          className="results-tab-swipe-hint-finger-icon"
+          viewBox="0 0 256 256"
+          fill="currentColor"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="M224 104v50.93c0 46.2-36.85 84.55-83 85.06A83.71 83.71 0 0 1 80.6 215.4C58.79 192.33 34.15 136 34.15 136a16 16 0 0 1 6.53-22.23c7.66-4 17.1-.84 21.4 6.62l21 36.44a6.09 6.09 0 0 0 6 3.09l.12 0A8.19 8.19 0 0 0 96 151.74V32a16 16 0 0 1 16.77-16c8.61.4 15.23 7.82 15.23 16.43V104a8 8 0 0 0 8.53 8 8.17 8.17 0 0 0 7.47-8.25V88a16 16 0 0 1 16.77-16c8.61.4 15.23 7.82 15.23 16.43V112a8 8 0 0 0 8.53 8 8.17 8.17 0 0 0 7.47-8.25v-7.28c0-8.61 6.62-16 15.23-16.43A16 16 0 0 1 224 104Z" />
+        </svg>
       </span>
-      <span className="results-tab-swipe-hint-label">Swipe or tap ‹ › to switch models</span>
+      <span className="results-tab-swipe-hint-label">Swipe to switch models</span>
     </div>
   )
 }

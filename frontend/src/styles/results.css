@@ -438,7 +438,34 @@
   position: relative;
 }
 
-/* Guided hint: a solid pill under the card header, never over the response. */
+/* In-flow row under the header. Opens and closes with the hint so the You bar is never covered. */
+.results-tab-swipe-hint-slot {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 250ms ease;
+  pointer-events: none;
+  overflow-anchor: none;
+}
+
+@starting-style {
+  .results-tab-swipe-hint-slot {
+    grid-template-rows: 0fr;
+  }
+}
+
+.results-tab-swipe-hint-slot--closing {
+  grid-template-rows: 0fr;
+}
+
+.results-tab-swipe-hint-slot-inner {
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  padding: 0.45rem 0.5rem 0.35rem;
+}
+
+/* Pill in that row. Orange is --warning-color. */
 .results-tab-swipe-hint {
   pointer-events: none;
   position: relative;
@@ -447,59 +474,63 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
+  gap: 0.5rem;
   box-sizing: border-box;
-  width: fit-content;
+  width: max-content;
   max-width: calc(100% - 1rem);
-  margin: 0.4rem auto 0.2rem;
-  padding: 0.28rem 0.7rem 0.28rem 0.45rem;
+  margin: 0;
+  padding: 0.55rem 1rem 0.55rem 0.7rem;
   border-radius: 999px;
-  background: var(--text-primary);
-  color: var(--bg-primary);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--text-primary) 35%, transparent);
+  background: var(--warning-color);
+  color: white;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
 }
 
-.results-tab-swipe-hint-hand {
+.results-tab-swipe-hint-finger {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 1.35rem;
-  height: 1.15rem;
+  width: 2.75rem;
+  height: 1.85rem;
   flex: 0 0 auto;
   overflow: hidden;
 }
 
-.results-tab-swipe-hint-hand-icon {
-  width: 1.05rem;
-  height: 1.05rem;
+.results-tab-swipe-hint-finger-icon {
+  display: block;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: 0 0 auto;
   animation: results-tab-swipe-hint-motion 2.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
 @keyframes results-tab-swipe-hint-motion {
   0%,
   100% {
-    opacity: 0.78;
-    transform: translateX(-5px);
+    transform: translateX(-7px);
   }
 
   50% {
-    opacity: 1;
-    transform: translateX(5px);
+    transform: translateX(7px);
   }
 }
 
 .results-tab-swipe-hint-label {
-  font-size: 0.72rem;
-  font-weight: 600;
+  font-size: 1rem;
+  font-weight: 700;
   letter-spacing: 0.01em;
   text-wrap: balance;
-  line-height: 1.25;
+  line-height: 1.2;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .results-tab-swipe-hint-hand-icon {
+  .results-tab-swipe-hint-slot {
+    transition: none;
+  }
+
+  .results-tab-swipe-hint-finger-icon {
     animation: none;
-    transform: translateX(0);
+    transform: none;
   }
 }
 
