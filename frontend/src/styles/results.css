@@ -438,27 +438,38 @@
   position: relative;
 }
 
-/* Zero-height anchor under the header. The pill is out of flow so the tabs,
-   You bubble, and card stay put whether the hint is showing or not. */
+/* In-flow row under the header. Opens and closes with the hint so the You bar is never covered. */
 .results-tab-swipe-hint-slot {
-  position: relative;
-  height: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  overflow: visible;
-  z-index: 4;
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 250ms ease;
   pointer-events: none;
+  overflow-anchor: none;
 }
 
-/* Overlay pill just under the Formatted/Raw row. Orange is --warning-color. */
+@starting-style {
+  .results-tab-swipe-hint-slot {
+    grid-template-rows: 0fr;
+  }
+}
+
+.results-tab-swipe-hint-slot--closing {
+  grid-template-rows: 0fr;
+}
+
+.results-tab-swipe-hint-slot-inner {
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  padding: 0.45rem 0.5rem 0.35rem;
+}
+
+/* Pill in that row. Orange is --warning-color. */
 .results-tab-swipe-hint {
   pointer-events: none;
-  position: absolute;
+  position: relative;
   z-index: 2;
-  left: 50%;
-  top: 0.4rem;
-  transform: translateX(-50%);
   overflow-anchor: none;
   display: flex;
   align-items: center;
@@ -487,8 +498,8 @@
 
 .results-tab-swipe-hint-finger-icon {
   display: block;
-  width: 1.15rem;
-  height: 1.7rem;
+  width: 1.75rem;
+  height: 1.75rem;
   flex: 0 0 auto;
   animation: results-tab-swipe-hint-motion 2.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
@@ -496,11 +507,11 @@
 @keyframes results-tab-swipe-hint-motion {
   0%,
   100% {
-    transform: translateX(-10px);
+    transform: translateX(-7px);
   }
 
   50% {
-    transform: translateX(10px);
+    transform: translateX(7px);
   }
 }
 
@@ -513,6 +524,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .results-tab-swipe-hint-slot {
+    transition: none;
+  }
+
   .results-tab-swipe-hint-finger-icon {
     animation: none;
     transform: none;
