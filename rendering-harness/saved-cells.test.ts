@@ -35,6 +35,7 @@ test('unique coverage uses the complete rerun, not the empty original', async ()
   ).toEqual([
     'google/gemini-2.5-pro:08-casual-prose',
     'google/gemini-4-carbon:08-casual-prose',
+    'stepfun/step-5:05-complex-scenarios',
     'tencent/hy4-flash:08-casual-prose',
   ])
   const retired = cells.filter(cell => RETIRED_IDS.includes(cell.modelId))

@@ -141,19 +141,19 @@
     <p><strong>API history records:</strong> 6
        &nbsp;<strong>Unique coverage cells:</strong> 6</p>
     <p><strong>History:</strong>
-       Passed 6
+       Passed 4
        / Not covered 0
-       / Truncated 0
-       / Incomplete 0
+       / Truncated 1
+       / Incomplete 1
        / Failed 0</p>
     <p><strong>Unique coverage:</strong>
-       Passed 6
+       Passed 4
        / Not covered 0
-       / Truncated 0
-       / Incomplete 0
+       / Truncated 1
+       / Incomplete 1
        / Failed 0
        (complete attempts replace truncated/empty provenance; originals stay in history; incomplete cells are not concluded)</p>
-    <p><strong>Cumulative actual cost (all records):</strong> $0.030554</p>
+    <p><strong>Cumulative actual cost (all records):</strong> $0.023671</p>
     <button class="export-btn" onclick="exportFeedback()">Export All Feedback as JSON</button>
   </div>
   
@@ -167,10 +167,10 @@
             <div class="meta">
               Model ID: stepfun/step-5<br>
               Attempt: original · stepfun_step-5_01-math-basics.json<br>
-              Tokens: 1933 (257 in / 1676 out)<br>
-              Cost: $0.004782<br>
+              Tokens: 1062 (267 in / 795 out)<br>
+              Cost: $0.002413<br>
               Finish: stop / stop<br>
-              Time: 11/8/2026, 7:20:26 PM
+              Time: 12/5/2026, 12:10:35 PM
             </div>
             
             
@@ -201,34 +201,54 @@
               
               <details>
                 <summary>Raw Response</summary>
-                <div class="raw-response">Here is a demonstration of mathematical typesetting in Markdown:
+                <div class="raw-response">## 1. Inline math
 
-### 1. Inline Math
-The quadratic formula $x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}$ gives the roots of a quadratic equation $ax^2 + bx + c = 0$.
+The quadratic formula is $x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}$. The expression under the square root, $b^2 - 4ac$, is called the discriminant.
 
-### 2. Display Math with Aligned Equations
-$$\begin{align}
+## 2. Display math with aligned equations
+
+$$
+\begin{align}
 x + y &amp;= 5 \\
 2x - y &amp;= 1
-\end{align}$$
+\end{align}
+$$
 
-### 3. Matrices and Piecewise Functions
-$$I = \begin{pmatrix} 1 &amp; 0 \\ 0 &amp; 1 \end{pmatrix}, \quad
+## 3. Matrices and cases
+
+$$
+I = \begin{pmatrix}
+1 &amp; 0 \\
+0 &amp; 1
+\end{pmatrix},
+\quad
 f(x) = \begin{cases}
 x^2 &amp; \text{if } x \geq 0 \\
 -x &amp; \text{if } x &lt; 0
-\end{cases}$$
+\end{cases}
+$$
 
-### 4. Multiple Display Equations
-$$E = mc^2$$
-$$F = ma$$
-$$a^2 + b^2 = c^2$$
+## 4. Multiple equations
 
-### 5. Links
+$$
+E = mc^2
+$$
+
+$$
+F = ma
+$$
+
+$$
+a^2 + b^2 = c^2
+$$
+
+## 5. Links
+
 See [Wikipedia](https://en.wikipedia.org/wiki/Quadratic_formula) for more details on the quadratic formula.
 
-### 6. Money Context (Should Not Render as Math)
-The item costs \$5 and the shipping is \$10, for a total of \$15. Budget: \$1000.</div>
+## 6. Money context — literal dollar signs
+
+The item costs \$5 and the shipping is \$10, for a total of \$15. Budget: \$1000 (escaped dollar).</div>
               </details>
             
             
@@ -253,10 +273,10 @@ The item costs \$5 and the shipping is \$10, for a total of \$15. Budget: \$1000
             <div class="meta">
               Model ID: stepfun/step-5<br>
               Attempt: original · stepfun_step-5_02-markdown-formatting.json<br>
-              Tokens: 537 (208 in / 329 out)<br>
-              Cost: $0.001096<br>
+              Tokens: 1502 (421 in / 1081 out)<br>
+              Cost: $0.003340<br>
               Finish: stop / stop<br>
-              Time: 11/8/2026, 7:20:39 PM
+              Time: 12/5/2026, 12:10:41 PM
             </div>
             
             
@@ -271,7 +291,7 @@ The item costs \$5 and the shipping is \$10, for a total of \$15. Budget: \$1000
                   <div>
                     <span class="feature no">Display Math</span>
                     <span class="feature no">Inline Math</span>
-                    <span class="feature yes">Code Blocks</span>
+                    <span class="feature no">Code Blocks</span>
                     <span class="feature yes">Tables</span>
                     <span class="feature yes">Links</span>
                     <span class="feature yes">Nested Lists</span>
@@ -280,14 +300,14 @@ The item costs \$5 and the shipping is \$10, for a total of \$15. Budget: \$1000
                   </div>
                   
                   
-                    <div style="margin-top: 4px; font-size: 0.9em;">Links: https://example.com/</div>
+                    <div style="margin-top: 4px; font-size: 0.9em;">Links: https://example.com/lab-autolink, https://example.com/lab-bare-url/with/a/long/path, http://127.0.0.1:5174/?modelId=stepfun%2Fstep-5&content=%23%20Markdown%20Formatting%20Demo%0A%0A%23%23%20Headers%0A%23%23%23%20This%20is%20H3%0A%23%23%23%23%20This%20is%20H4%0A%0A%23%23%20Text%20formatting%0A**Bold%20text**%20and%20*italic%20text*%20and%20***bold%20italic***%0A%0A%23%23%20Lists%0ANested%20unordered%20list%3A%0A-%20Level%201%20item%20A%0A%20%20-%20Level%202%20item%20A1%0A%20%20-%20Level%202%20item%20A2%0A%20%20%20%20-%20Level%203%20item%20A2a%0A-%20Level%201%20item%20B%0A%0ANested%20ordered%20list%3A%0A1.%20First%20item%0A%20%20%201.%20Nested%20first%0A%20%20%202.%20Nested%20second%0A2.%20Second%20item%0A3.%20Third%20item%0A%0A%23%23%20Tables%0A%7C%20Model%20%7C%20Context%20%7C%20Price%20%7C%0A%7C-------%7C---------%7C-------%7C%0A%7C%20GPT-4%20%7C%20128k%20%7C%20%240.03%20%7C%0A%7C%20Claude%20%7C%20200k%20%7C%20%240.02%20%7C%0A%0A%23%23%20Blockquotes%0A%3E%20This%20is%20a%20blockquote%0A%3E%20with%20multiple%20lines%0A%0A%23%23%20Strikethrough%2C%20task%20list%2C%20and%20an%20image%0AThe%20previous%20label%20was%20~~obsolete~~%20and%20should%20not%20be%20used.%0A-%20%5Bx%5D%20Calibrated%20the%20scale%0A-%20%5B%20%5D%20Recheck%20the%20blank%0AHere%20is%20a%20diagram%3A%20!%5Btriangle%20sketch%5D(https%3A%2F%2Fexample.com%2Ftriangle.png)%0A%0A%23%23%20Nested%20blockquote%2C%20autolink%2C%20bare%20URL%2C%20and%20a%20footnote%0A%3E%20Outer%20note%20from%20the%20lab.%0A%3E%0A%3E%20%3E%20Inner%20note%20with%20a%20nested%20list%3A%0A%3E%20%3E%20-%20nested%20aliquot%0A%3E%20%3E%20-%20nested%20blank%0A%0AAutolink%3A%20%3Chttps%3A%2F%2Fexample.com%2Flab-autolink%3E%0ABare%20URL%3A%20https%3A%2F%2Fexample.com%2Flab-bare-url%2Fwith%2Fa%2Flong%2Fpath%0AThe%20method%20needs%20a%20citation%5B%5Efmt2%5D.%0A%0A%5B%5Efmt2%5D%3A%20Recorded%20in%20the%20lab%20notebook%2C%20page%2012.%0A%0A%23%23%20Inline%20HTML%0AFirst%20line.%3Cbr%3ESecond%20line%20after%20an%20explicit%20break.%0AThe%20ion%20is%20written%20Na%3Csup%3E%2B%3C%2Fsup%3E%20in%20running%20text.#fn-fmt2...</div>
                   
                 </div>
               
               
               <details>
                 <summary>Raw Response</summary>
-                <div class="raw-response">Here is the formatted content:
+                <div class="raw-response"># Markdown Formatting Demo
 
 ## Headers
 ### This is H3
@@ -321,21 +341,21 @@ Nested ordered list:
 &gt; This is a blockquote
 &gt; with multiple lines
 
----
+## Strikethrough, task list, and an image
+The previous label was ~~obsolete~~ and should not be used.
+- [x] Calibrated the scale
+- [ ] Recheck the blank
+Here is a diagram: ![triangle sketch](https://example.com/triangle.png)
 
-## Code and Dividers
-Inline code: `markdown`
+## Nested blockquote, autolink, bare URL, and a footnote
+&gt; Outer note from the lab.
+&gt;
+&gt; &gt; Inner note with a nested list:
+&gt; &gt; - nested aliquot
+&gt; &gt; - nested blank
 
-```python
-print(&quot;Fenced code block&quot;)
-```
-
----
-
-## Links and Images
-[Example link](https://example.com)
-
-![Alt text](https://via.placeholder.com/150)</div>
+Autolink: &lt;https://example.com/lab-autolink&gt;
+Bare URL:...</div>
               </details>
             
             
@@ -360,10 +380,10 @@ print(&quot;Fenced code block&quot;)
             <div class="meta">
               Model ID: stepfun/step-5<br>
               Attempt: original · stepfun_step-5_03-code-blocks.json<br>
-              Tokens: 703 (247 in / 456 out)<br>
-              Cost: $0.001478<br>
+              Tokens: 843 (317 in / 526 out)<br>
+              Cost: $0.001737<br>
               Finish: stop / stop<br>
-              Time: 11/8/2026, 7:20:42 PM
+              Time: 12/5/2026, 12:10:45 PM
             </div>
             
             
@@ -382,8 +402,8 @@ print(&quot;Fenced code block&quot;)
                     <span class="feature no">Tables</span>
                     <span class="feature no">Links</span>
                     <span class="feature no">Nested Lists</span>
-                    <span class="feature no">Currency</span>
-                    <span class="feature no">Code $</span>
+                    <span class="feature yes">Currency</span>
+                    <span class="feature yes">Code $</span>
                   </div>
                   
                   
@@ -416,7 +436,18 @@ console.log(fibonacci(10)); // 55
 ```
 
 ## Inline code with math-like content
-The variable `x^2` should render as code, not math. Similarly `a_b` and `$price` should be code.</div>
+The variable `x^2` should render as code, not math. Similarly `a_b` and `$price` should be code.
+
+## Shell code
+```bash
+echo &quot;price=$50&quot;
+python -c &quot;import math; print(math.sqrt(3))&quot;
+```
+
+## Long code line
+```text
+LONGCODELINE = &quot;xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx&quot;
+```</div>
               </details>
             
             
@@ -441,10 +472,10 @@ The variable `x^2` should render as code, not math. Similarly `a_b` and `$price`
             <div class="meta">
               Model ID: stepfun/step-5<br>
               Attempt: original · stepfun_step-5_04-mixed-markdown-latex.json<br>
-              Tokens: 1743 (300 in / 1443 out)<br>
-              Cost: $0.004196<br>
+              Tokens: 1704 (310 in / 1394 out)<br>
+              Cost: $0.004074<br>
               Finish: stop / stop<br>
-              Time: 11/8/2026, 7:20:51 PM
+              Time: 12/5/2026, 12:10:52 PM
             </div>
             
             
@@ -463,7 +494,7 @@ The variable `x^2` should render as code, not math. Similarly `a_b` and `$price`
                     <span class="feature no">Tables</span>
                     <span class="feature no">Links</span>
                     <span class="feature no">Nested Lists</span>
-                    <span class="feature no">Currency</span>
+                    <span class="feature yes">Currency</span>
                     <span class="feature no">Code $</span>
                   </div>
                   
@@ -473,41 +504,72 @@ The variable `x^2` should render as code, not math. Similarly `a_b` and `$price`
               
               <details>
                 <summary>Raw Response</summary>
-                <div class="raw-response">## Optimization Problem
+                <div class="raw-response">## Problem Statement
 
-**Exercise 2**: Consider the polynomial function $g(x) = \frac{x^3}{3} - 2x^2 + 4x - 7$. Analyze its critical points.
+**Exercise 1**: Given the function
+\[
+f(x)=x^2+2x+1,
+\]
+find:
+
+1. The *derivative* \(f&#039;(x)\)
+2. The **integral** \(\int f(x)\,dx\)
 
 ### Solution
 
-First, compute the derivative:
-$$g&#039;(x) = x^2 - 4x + 4 = (x - 2)^2$$
+Using the power rule, the derivative is:
+\[
+f&#039;(x)=2x+2.
+\]
 
-Setting $g&#039;(x) = 0$, we find the critical point at:
-$$x = 2$$
+Integrating term by term:
+\[
+\int f(x)\,dx=\frac{x^3}{3}+x^2+x+C.
+\]
 
-Now apply the second derivative test:
-$$g&#039;&#039;(x) = 2x - 4$$
+## Linear Algebra with Lists
 
-Evaluating at $x = 2$:
-$$g&#039;&#039;(2) = 0$$
+Consider the matrix
+\[
+A=
+\begin{pmatrix}
+a &amp; b\\
+c &amp; d
+\end{pmatrix}.
+\]
 
-Since the test is *inconclusive*, we examine the sign of $g&#039;(x)$. Because $g&#039;(x) = (x-2)^2 \geq 0$ for all $x$, the function is **non-decreasing** everywhere, with a stationary inflection point at $x = 2$.
+- **Determinant**:
+  \[
+  \det(A)=ad-bc
+  \]
 
----
+- **Trace**:
+  \[
+  \operatorname{tr}(A)=a+d
+  \]
 
-## Series and Convergence
+- **Inverse** (provided \(ad-bc\neq 0\)):
+  \[
+  A^{-1}=\frac{1}{ad-bc}
+  \begin{pmatrix}
+  d &amp; -b\\
+  -c &amp; a
+  \end{pmatrix}
+  \]
 
-For a geometric series with first term $a$ and common ratio $r$:
-$$\sum_{n=0}^{\infty} ar^n = \frac{a}{1-r}, \quad \text{provided } |r| &lt; 1$$
+## Real World Context
 
-**Example**: Let $a = 1$ and $r = \frac{1}{2}$. Then:
-$$\sum_{n=0}^{\infty} \left(\frac{1}{2}\right)^n = \frac{1}{1 - \frac{1}{2}} = 2$$
+&gt; **Note**: In economics, the cost function \(C(q)=100+5q\) means fixed costs are \$100 and variable costs are \$5 per unit.
 
----
+If you buy 10 units:
 
-## Probability and Statistics
-
-Let $X$ be a binomial random variable with parameters $n...</div>
+- Fixed cost: **\$100**
+- Variable cost: \(\;5\times 10=50\), or **\$50**
+- Total cost:
+  \[
+  C(10)=100+5(10)=150
+  \]
+  so the total is **\$150**.</div>
               </details>
             
             
@@ -528,63 +590,18 @@ Let $X$ be a binomial random variable with parameters $n...</div>
       <div class="model-grid">
         
           <div class="model-card">
-            <h4>StepFun: Step 5 <span class="status status-pass">pass</span></h4>
+            <h4>StepFun: Step 5 <span class="status status-incomplete">incomplete</span></h4>
             <div class="meta">
               Model ID: stepfun/step-5<br>
               Attempt: original · stepfun_step-5_05-complex-scenarios.json<br>
-              Tokens: 3800 (424 in / 3376 out)<br>
-              Cost: $0.009539<br>
-              Finish: stop / stop<br>
-              Time: 11/8/2026, 7:21:09 PM
+              Tokens: 2482 (434 in / 2048 out)<br>
+              Cost: $0.005964<br>
+              Finish: length / length — empty visible (reasoning-only), incomplete<br>
+              Time: 12/5/2026, 12:11:01 PM
             </div>
             
             
-              <img src="stepfun_step-5_05-complex-scenarios.png" 
-                   class="screenshot" 
-                   alt="Rendered output"
-                   onerror="this.style.display='none'">
-              
-              
-                <div class="feature-coverage">
-                  <strong>Feature Coverage:</strong>
-                  <div>
-                    <span class="feature yes">Display Math</span>
-                    <span class="feature yes">Inline Math</span>
-                    <span class="feature yes">Code Blocks</span>
-                    <span class="feature yes">Tables</span>
-                    <span class="feature no">Links</span>
-                    <span class="feature yes">Nested Lists</span>
-                    <span class="feature yes">Currency</span>
-                    <span class="feature yes">Code $</span>
-                  </div>
-                  
-                  
-                </div>
-              
-              
-              <details>
-                <summary>Raw Response</summary>
-                <div class="raw-response"># Complex Markdown &amp; LaTeX Edge Cases
-
-## 1. Deeply Nested Lists with Mixed Math
-
-1. **Fundamental theorem** for right triangles
-   - Statement: In any *right triangle* with legs $a$, $b$ and hypotenuse $c$:
-     $$a^2 + b^2 = c^2$$
-   - Example with $a=3$, $b=4$:
-     - Substitution: $c^2 = 3^2 + 4^2 = 9 + 16 = 25$
-     - Result: $c = \sqrt{25} = 5$
-       * Application: $\text{Area} = \frac{1}{2}ab = \frac{1}{2}(3)(4) = 6$
-         1. **Nested ordered item** with matrix math: $\begin{pmatrix} 3 &amp; 0 \\ 0 &amp; 4 \end{pmatrix} \mathbf{v} = \begin{pmatrix} 3v_1 \\ 4v_2 \end{pmatrix}$
-
-## 2. Advanced Tables with Complex LaTeX
-
-| Category | LaTeX Construct | Result / Notes |
-|:--------:|:----------------|:---------------|
-| Cases | $\begin{cases} 2x + y = 7 \\ x - y = 2 \end{cases}$ | $x=3$, $y=1$ |
-| Nested Fractions | $\cfrac{1}{2 + \cfrac{1}{3 + \cfrac{1}{4}}}$ | Converges to $\frac{7}{10}$ |
-| Matrix Multiplication | $\begin{bmatrix} 1 &amp; 2 \\ 3 &amp; 4 \end{bmatrix} \begin{bmatrix} x \\ y \en...</div>
-              </details>
+              <div class="error">No visible assistant text (completion tokens were reasoning-only or truncated before content). Incomplete — not a renderer failure.</div>
             
             
             <div class="feedback">
@@ -604,14 +621,14 @@ Let $X$ be a binomial random variable with parameters $n...</div>
       <div class="model-grid">
         
           <div class="model-card">
-            <h4>StepFun: Step 5 <span class="status status-pass">pass</span></h4>
+            <h4>StepFun: Step 5 <span class="status status-truncated">truncated</span></h4>
             <div class="meta">
               Model ID: stepfun/step-5<br>
               Attempt: original · stepfun_step-5_06-edge-cases-boundaries.json<br>
-              Tokens: 3719 (341 in / 3378 out)<br>
-              Cost: $0.009462<br>
-              Finish: stop / stop<br>
-              Time: 11/8/2026, 7:21:39 PM
+              Tokens: 2662 (614 in / 2048 out)<br>
+              Cost: $0.006144<br>
+              Finish: length / length — truncated, not comprehensive<br>
+              Time: 12/5/2026, 12:11:11 PM
             </div>
             
             
@@ -640,32 +657,24 @@ Let $X$ be a binomial random variable with parameters $n...</div>
               
               <details>
                 <summary>Raw Response</summary>
-                <div class="raw-response"># Delimiter Variants and Edge Cases
+                <div class="raw-response"># Markdown/Math Delimiter Edge-Case Test
 
-## Display Math Delimiters
-
-**Double dollar display:**
-$$x^2 + y^2 = r^2$$
-
-**Bracket display:**
-\[E = mc^2\]
-
-## Inline Math Delimiters
-
-**Single dollar inline:** $a + b = c$
-
-**Paren inline:** \(x = 5\)
+## Delimiter Variants
+1. Double dollar display: $$x^2 + y^2 = r^2$$
+2. Bracket display: \[E = mc^2\]
+3. Single dollar inline: $a + b = c$
+4. Paren inline: \(x = 5\)
 
 ## Nested Structures
+Display math in a list with continuation:
 
 - First item
 - The equation is:
-  $$\int_0^1 x \, dx = \frac{1}{2}$$
+  $$\int_0^1 x\,dx = \frac{1}{2}$$
   And it evaluates to 0.5
 - Third item
 
 ## Code with Math-like Syntax
-
 ```python
 # This should stay as literal code
 price = $50
@@ -676,22 +685,22 @@ def calc(x):
 ```
 
 ## Currency and Escaped Dollars
-
 - Plain: The price is $100
 - Escaped: The budget is \$500
 - Multiple: Costs $25, $30, and $45
 - In sentence: I spent $50 at the store
 
 ## Tables with Math
-
 | Variable | Formula | Value |
 |----------|---------|-------|
 | Area | $A = \pi r^2$ | $78.54$ |
 | Volume | $V = \frac{4}{3}\pi r^3$ | $523.60$ |
 
 ## Raw Dollar Signs
+The shell variable $HOME is set. Price: $99.99.
 
-The shell variable $HOME is set. Price: $99.99.</div>
+## Display Math in the Middle of a Sentence
+The circle ...</div>
               </details>
             
             
