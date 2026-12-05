@@ -273,9 +273,9 @@ export function SavedSelectionsDropdown({
           ? `${defaultSelection.name}, ${defaultSelectionTooltipText}`
           : defaultSelection.name
       }
-      aria-expanded={showDropdown}
-      aria-controls={savedSelectionsPanelId}
-      onClick={toggleSavedSelectionsDropdown}
+      aria-expanded={useModalForTooltips ? undefined : showDropdown}
+      aria-controls={useModalForTooltips ? undefined : savedSelectionsPanelId}
+      onClick={useModalForTooltips ? undefined : toggleSavedSelectionsDropdown}
     >
       {defaultSelection.name}
     </button>
@@ -319,7 +319,14 @@ export function SavedSelectionsDropdown({
           </StyledTooltip>
         )}
         {!defaultSelectionOverridden && defaultSelectionName ? (
-          hideTooltip ? (
+          useModalForTooltips ? (
+            <StyledTooltip
+              text={defaultSelectionTooltipText}
+              className="default-selection-name-tooltip"
+            >
+              {defaultSelectionName}
+            </StyledTooltip>
+          ) : hideTooltip ? (
             defaultSelectionName
           ) : (
             <StyledTooltip
