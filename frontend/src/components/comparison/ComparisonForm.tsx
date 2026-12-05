@@ -191,6 +191,12 @@ export const ComparisonForm = memo<ComparisonFormProps>(
       tutorialIsActive && (tutorialStep === 'history-dropdown' || tutorialStep === 'save-selection')
 
     const { showHistoryDropdown, setShowHistoryDropdown } = historyProps
+    const [savedSelectionsCloseRequest, setSavedSelectionsCloseRequest] = useState(0)
+    const handleStartOver = () => {
+      setShowHistoryDropdown(false)
+      setSavedSelectionsCloseRequest(request => request + 1)
+      onNewComparison()
+    }
     const { attachedFiles, setAttachedFiles, onExpandFiles } = fileProps
 
     const [webSearchEnabledInternal, setWebSearchEnabledInternal] = useState(false)
@@ -1011,6 +1017,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
               }
               hideTooltip={!showComposerStyledTooltips}
               tooltipUsePortal={showComposerStyledTooltips}
+              closeRequest={savedSelectionsCloseRequest}
             />
 
             <div className="textarea-actions">
@@ -1437,7 +1444,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
           selectedModels={selectedModels}
           isLoading={isLoading}
           tutorialIsActive={tutorialIsActive}
-          onNewComparison={onNewComparison}
+          onNewComparison={handleStartOver}
           modelsSectionRef={modelsSectionRef}
           onOpenHelpMeChoose={onOpenHelpMeChoose}
         />
@@ -1453,7 +1460,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
           selectedModels={selectedModels}
           isLoading={isLoading}
           tutorialIsActive={tutorialIsActive}
-          onNewComparison={onNewComparison}
+          onNewComparison={handleStartOver}
           modelsSectionRef={modelsSectionRef}
           onOpenHelpMeChoose={onOpenHelpMeChoose}
           interactive={false}

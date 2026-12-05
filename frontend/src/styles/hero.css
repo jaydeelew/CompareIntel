@@ -1994,6 +1994,7 @@ video.capability-tile-image-lightbox-img {
 .composer-toolbar:has(.history-toggle-button:focus-visible),
 .composer-toolbar:has(.saved-selections-button:hover),
 .composer-toolbar:has(.saved-selections-button:focus-visible),
+.composer-toolbar:has(.default-selection-name:focus-visible),
 .composer-toolbar:has(.token-usage-indicator:hover) {
   z-index: 4;
 }
