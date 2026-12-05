@@ -708,12 +708,13 @@ export function Hero({
                         shapeRendering="geometricPrecision"
                         aria-hidden
                       >
-                        {/* Five rings with ~4u gaps between path extents so strokes stay legible (not one blurry blob). */}
-                        <circle cx="10" cy="48" r="5" />
-                        <circle cx="27" cy="48" r="8" />
-                        <circle cx="48" cy="48" r="9" />
-                        <circle cx="69" cy="48" r="8" />
-                        <circle cx="86" cy="48" r="5" />
+                        {/* Radii 5, 8, 12.8, 8, 5. Center is neighbor × (neighbor / outer).
+                            Equal 3.725 gaps between path edges, centered, stroke inside the viewBox. */}
+                        <circle cx="6.75" cy="48" r="5" />
+                        <circle cx="23.475" cy="48" r="8" />
+                        <circle cx="48" cy="48" r="12.8" />
+                        <circle cx="72.525" cy="48" r="8" />
+                        <circle cx="89.25" cy="48" r="5" />
                       </svg>
                     )}
                   </button>
