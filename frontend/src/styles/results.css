@@ -4146,12 +4146,12 @@ button.nav-button-primary {
   justify-content: flex-start;
 }
 
-/* StyledTooltip on the label sits in the cluster — override global .tooltip centering */
+/* Hug the name so the bubble and arrow center on the text, not the leftover cluster space. */
 .saved-selections-bookmark-cluster > .tooltip.default-selection-name-tooltip {
-  flex: 1 1 0;
+  flex: 0 1 auto;
   min-width: 0;
   max-width: 100%;
-  width: auto;
+  width: max-content;
   justify-content: flex-start;
 }
 
