@@ -335,6 +335,13 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-27',
       },
       {
+        modelId: 'stepfun/step-5',
+        evidence: 'LMSpeed (lmspeed.net): 134 t/s. Fetched 2026-11-27.',
+        source_type: 'rating_site',
+        source_name: 'LMSpeed (lmspeed.net)',
+        as_of: '2026-11-27',
+      },
+      {
         modelId: 'anthropic/claude-sonnet-5.5',
         evidence: 'LMSpeed (lmspeed.net): 133 t/s. Fetched 2026-11-27.',
         source_type: 'rating_site',
@@ -695,6 +702,14 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         modelId: 'mistralai/mistral-large-4-0',
         evidence:
           'Percentile 68.3% within this board. Code Arena (LMArena webdev overall, arena.ai): Arena Score 1572 (published 2026-11-23, 2950 votes). Fetched 2026-11-27.',
+        source_type: 'rating_site',
+        source_name: 'Code Arena (LMArena webdev overall, arena.ai)',
+        as_of: '2026-11-23',
+      },
+      {
+        modelId: 'stepfun/step-5',
+        evidence:
+          'Percentile 67.7% within this board. Code Arena (LMArena webdev overall, arena.ai): Arena Score 1570 (published 2026-11-23, 8315 votes). Fetched 2026-11-27.',
         source_type: 'rating_site',
         source_name: 'Code Arena (LMArena webdev overall, arena.ai)',
         as_of: '2026-11-23',
@@ -1152,6 +1167,14 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
+        modelId: 'stepfun/step-5',
+        evidence:
+          'Creative Writing (LMArena text, arena.ai): Arena Score 1415 (published 2026-11-22, 2633 votes). Fetched 2026-11-27.',
+        source_type: 'rating_site',
+        source_name: 'Creative Writing (LMArena text, arena.ai)',
+        as_of: '2026-11-22',
+      },
+      {
         modelId: 'deepseek/deepseek-v4-flash',
         evidence:
           'Creative Writing (LMArena text, arena.ai): Arena Score 1411 (published 2026-11-22, 8493 votes). Fetched 2026-11-27.',
@@ -1359,6 +1382,14 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         modelId: 'xiaomi/mimo-v2.6-pro',
         evidence:
           'Vision Arena (lmarena.ai): 1247 (published 2026-11-25, 1802 votes). Fetched 2026-11-27.',
+        source_type: 'rating_site',
+        source_name: 'Vision Arena (lmarena.ai)',
+        as_of: '2026-11-25',
+      },
+      {
+        modelId: 'stepfun/step-5',
+        evidence:
+          'Vision Arena (lmarena.ai): 1247 (published 2026-11-25, 4439 votes). Fetched 2026-11-27.',
         source_type: 'rating_site',
         source_name: 'Vision Arena (lmarena.ai)',
         as_of: '2026-11-25',
@@ -1727,6 +1758,14 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         modelId: 'moonshotai/kimi-k2.6',
         evidence:
           'Math (LMArena text, arena.ai): Arena Score 1479 (published 2026-11-22, 2045 votes). Fetched 2026-11-27.',
+        source_type: 'rating_site',
+        source_name: 'Math (LMArena text, arena.ai)',
+        as_of: '2026-11-22',
+      },
+      {
+        modelId: 'stepfun/step-5',
+        evidence:
+          'Math (LMArena text, arena.ai): Arena Score 1475 (published 2026-11-22, 603 votes). Fetched 2026-11-27.',
         source_type: 'rating_site',
         source_name: 'Math (LMArena text, arena.ai)',
         as_of: '2026-11-22',
@@ -2208,6 +2247,14 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
+        modelId: 'stepfun/step-5',
+        evidence:
+          'Hard prompts (LMArena text, arena.ai): Arena Score 1478 (published 2026-11-22, 7726 votes). Fetched 2026-11-27.',
+        source_type: 'rating_site',
+        source_name: 'Hard prompts (LMArena text, arena.ai)',
+        as_of: '2026-11-22',
+      },
+      {
         modelId: 'xiaomi/mimo-v2.6-flash',
         evidence:
           'Hard prompts (LMArena text, arena.ai): Arena Score 1472 (published 2026-11-22, 18680 votes). Fetched 2026-11-27.',
@@ -2578,6 +2625,14 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         source_type: 'rating_site',
         source_name: 'Document Arena (LMArena, arena.ai)',
         as_of: '2026-11-09',
+      },
+      {
+        modelId: 'stepfun/step-5',
+        evidence:
+          'Percentile 80.0% within this board. Longer queries (LMArena text, arena.ai): Arena Score 1462 (published 2026-11-22, 5195 votes). Fetched 2026-11-27.',
+        source_type: 'rating_site',
+        source_name: 'Longer queries (LMArena text, arena.ai)',
+        as_of: '2026-11-22',
       },
       {
         modelId: 'xiaomi/mimo-v2.6-flash',
@@ -3048,6 +3103,14 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
+        modelId: 'stepfun/step-5',
+        evidence:
+          'Non-English (LMArena text, arena.ai): Arena Score 1432 (published 2026-11-22, 7917 votes). Fetched 2026-11-27.',
+        source_type: 'rating_site',
+        source_name: 'Non-English (LMArena text, arena.ai)',
+        as_of: '2026-11-22',
+      },
+      {
         modelId: 'xiaomi/mimo-v2.6-flash',
         evidence:
           'Non-English (LMArena text, arena.ai): Arena Score 1428 (published 2026-11-22, 19810 votes). Fetched 2026-11-27.',
@@ -3450,6 +3513,14 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         source_type: 'rating_site',
         source_name: 'LegalBench (vals.ai)',
         as_of: '2026-11-27',
+      },
+      {
+        modelId: 'stepfun/step-5',
+        evidence:
+          'Percentile 72.3% within this board. Legal and government prompts (LMArena text, arena.ai): Arena Score 1445 (published 2026-11-22, 987 votes). Fetched 2026-11-27.',
+        source_type: 'rating_site',
+        source_name: 'Legal and government prompts (LMArena text, arena.ai)',
+        as_of: '2026-11-22',
       },
       {
         modelId: 'openai/gpt-6-luna',
@@ -3952,6 +4023,14 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
+        modelId: 'stepfun/step-5',
+        evidence:
+          'Medicine and healthcare prompts (LMArena text, arena.ai): Arena Score 1460 (published 2026-11-22, 851 votes). Fetched 2026-11-27.',
+        source_type: 'rating_site',
+        source_name: 'Medicine and healthcare prompts (LMArena text, arena.ai)',
+        as_of: '2026-11-22',
+      },
+      {
         modelId: 'openai/gpt-5',
         evidence:
           'Medicine and healthcare prompts (LMArena text, arena.ai): Arena Score 1460 (published 2026-11-22, 1777 votes). Fetched 2026-11-27.',
@@ -4345,6 +4424,14 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         modelId: 'z-ai/glm-5',
         evidence:
           'Hard prompts (LMArena text, arena.ai): Arena Score 1478 (published 2026-11-22, 17977 votes). Fetched 2026-11-30.',
+        source_type: 'rating_site',
+        source_name: 'Hard prompts (LMArena text, arena.ai)',
+        as_of: '2026-11-22',
+      },
+      {
+        modelId: 'stepfun/step-5',
+        evidence:
+          'Hard prompts (LMArena text, arena.ai): Arena Score 1478 (published 2026-11-22, 7726 votes). Fetched 2026-11-30.',
         source_type: 'rating_site',
         source_name: 'Hard prompts (LMArena text, arena.ai)',
         as_of: '2026-11-22',
@@ -4913,6 +5000,14 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         modelId: 'z-ai/glm-5',
         evidence:
           'Overall (LMArena text, style control, arena.ai): Arena Score 1457 (published 2026-11-22, 28916 votes). Fetched 2026-11-30.',
+        source_type: 'rating_site',
+        source_name: 'Overall (LMArena text, style control, arena.ai)',
+        as_of: '2026-11-22',
+      },
+      {
+        modelId: 'stepfun/step-5',
+        evidence:
+          'Overall (LMArena text, style control, arena.ai): Arena Score 1449 (published 2026-11-22, 12270 votes). Fetched 2026-11-30.',
         source_type: 'rating_site',
         source_name: 'Overall (LMArena text, style control, arena.ai)',
         as_of: '2026-11-22',

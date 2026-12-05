@@ -60,7 +60,7 @@ beforeAll(async () => {
 
 describe('standard \\( \\) and \\[ \\] delimiters', () => {
   it('stores paren and bracket on every model config', () => {
-    expect(rawConfigs.length).toBeGreaterThan(77)
+    expect(rawConfigs.length).toBeGreaterThan(78)
     for (const config of rawConfigs) {
       expect(
         config.inlineMathDelimiters.map(delimiter => delimiter.name),

@@ -272,7 +272,7 @@ export const BUG_CASES: BugCase[] = [
     bug: 25,
     id: '25-escaped-currency-code',
     title: 'CommonMark `$`100 code-span pairing',
-    modelId: 'stepfun/step-5-preview',
+    modelId: 'stepfun/step-5',
     promptName: '05-complex-scenarios',
     sourceJson:
       'rendering-harness/runs/2026-11-08-10/stepfun_step-5-preview_05-complex-scenarios.json',

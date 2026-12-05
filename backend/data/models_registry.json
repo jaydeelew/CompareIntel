@@ -1377,6 +1377,19 @@
         "is_thinking_model": true,
         "knowledge_cutoff": null
       }
+    ],
+    "Stepfun": [
+      {
+        "id": "stepfun/step-5",
+        "name": "Step 5",
+        "description": "Step 5 is StepFun's latest flagship model for agentic work, built on a sparse Mixture-of-Experts architecture with 27B active and 600B total parameters.",
+        "category": "Language",
+        "provider": "Stepfun",
+        "supports_web_search": true,
+        "supports_image_generation": false,
+        "is_thinking_model": true,
+        "knowledge_cutoff": null
+      }
     ]
   },
   "unregistered_tier_models": [
@@ -1452,6 +1465,7 @@
     "qwen/qwen3-coder-flash",
     "qwen/qwen3-next-80b-a3b-instruct",
     "qwen/qwen3.5-397b-a17b",
+    "stepfun/step-5",
     "tencent/hy4",
     "x-ai/grok-4.3",
     "xiaomi/mimo-v2.6-pro",
