@@ -232,16 +232,20 @@ class SearchRateLimiter:
             # Add delay between requests to prevent rapid-fire requests
             if config.delay_between_requests > 0:
                 await asyncio.sleep(config.delay_between_requests)
-        except Exception:
-            # Release concurrent slot on error
+        except BaseException:
+            # Release concurrent slot on error, including cancellation.
             with lock:
                 self._concurrent_counts[provider_name] = max(
                     0, self._concurrent_counts[provider_name] - 1
                 )
             raise
 
-    def release(self, provider_name: str = "default") -> None:
-        """Release the concurrent request slot after request completes."""
+    def release(self, provider_name: str = "default", token: str | None = None) -> None:
+        """Release the concurrent request slot after request completes.
+
+        `token` is accepted so callers can use the same signature as the
+        distributed limiter. The in-memory limiter does not track tokens.
+        """
         lock, _, _ = self._get_provider_state(provider_name)
         with lock:
             self._concurrent_counts[provider_name] = max(
