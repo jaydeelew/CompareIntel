@@ -164,6 +164,16 @@ export function compareSignatures(ref: HtmlSignature, actual: HtmlSignature): Co
   if (!sameStringArrays(ref.listTags, actual.listTags)) {
     diffs.push({ field: 'listTags', expected: ref.listTags, actual: actual.listTags })
   }
+  if (!sameStringArrays(ref.taskChecks, actual.taskChecks)) {
+    diffs.push({ field: 'taskChecks', expected: ref.taskChecks, actual: actual.taskChecks })
+  }
+  if (!sameStringArrays(ref.literalHtmlTags, actual.literalHtmlTags)) {
+    diffs.push({
+      field: 'literalHtmlTags',
+      expected: ref.literalHtmlTags,
+      actual: actual.literalHtmlTags,
+    })
+  }
 
   return { pass: diffs.length === 0, diffs }
 }

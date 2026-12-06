@@ -83,6 +83,7 @@ import {
   replaceSingleUnderscoreEm,
 } from '../utils/latex/emphasis'
 import { extractFootnoteDefinitions, renderFootnotes } from '../utils/latex/footnotes'
+import { shieldAuthorHtmlTags } from '../utils/latex/htmlTags'
 import { renderMermaidFallback } from '../utils/latex/mermaidBlocks'
 import {
   mermaidThemeFromDocument,
@@ -836,6 +837,13 @@ const LatexRenderer: React.FC<LatexRendererProps> = ({
         processed = releaseDisplayMathWrappedInInlineDelimiters(processed)
         processed = unescapeLeftoverBracketParenDelimiters(processed)
 
+        // Malformed MathML / <frac> cleanup needs the original tags. Author
+        // HTML is then lifted out so later passes, including the setext
+        // heading and <hr> we insert below, cannot rewrite tag names.
+        processed = cleanMalformedContent(processed, config.preprocessing || {})
+        const authorHtml = shieldAuthorHtmlTags(processed)
+        processed = authorHtml.text
+
         // Stage 0.7: Process horizontal rules VERY EARLY (before any preprocessing)
         // This ensures horizontal rules are converted before any text modification
         // Extract and protect horizontal rules by converting them to placeholders first
@@ -868,9 +876,6 @@ const LatexRenderer: React.FC<LatexRendererProps> = ({
           }
           processed = rebuilt.join('\n')
         }
-
-        // Stage 2: Clean malformed content (using model-specific preprocessing)
-        processed = cleanMalformedContent(processed, config.preprocessing || {})
 
         // Stage 2.5: Restore horizontal rules after preprocessing
         if (markdownRules.processHorizontalRules !== false && hrPlaceholders.length > 0) {
@@ -909,6 +914,7 @@ const LatexRenderer: React.FC<LatexRendererProps> = ({
 
         // Stage 6: Render math content (using model-specific delimiters and KaTeX options)
         processed = renderMathContent(processed, mathRendererConfig)
+        processed = authorHtml.restore(processed)
 
         // Stage 6.5: Preserve line breaks between consecutive math expressions
         processed = preserveMathLineBreaks(processed)

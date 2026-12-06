@@ -1,4 +1,4 @@
-/** Full-section audit catalog for previously fixed renderer bugs 01–29. */
+/** Full-section audit catalog for previously fixed renderer bugs. */
 
 export interface BugCase {
   bug: number
@@ -371,5 +371,23 @@ Bare URL: https://example.com/lab-bare-url/with/a/long/path
 | $\\alpha$ | $x^2$ | $1$ | a \\| b |
 `,
     startRe: '^## Table with alignment',
+  },
+  {
+    bug: 34,
+    id: '34-nested-task-list',
+    title: 'nested GFM task item is a checkbox, not the literal "- [x]"',
+    modelId: 'stepfun/step-5',
+    promptName: '05-complex-scenarios',
+    sourceJson: 'frontend/src/utils/__tests__/fixtures/stepfun-step-5-05-complex-scenarios.json',
+    startRe: '^## 8\\. Task Lists',
+  },
+  {
+    bug: 35,
+    id: '35-html-tag-not-math',
+    title: 'HTML tags and attributes are never implicit math',
+    modelId: 'stepfun/step-5',
+    promptName: '05-complex-scenarios',
+    sourceJson: 'frontend/src/utils/__tests__/fixtures/stepfun-step-5-05-complex-scenarios.json',
+    startRe: '^## 12\\. HTML and Math Mix',
   },
 ]
