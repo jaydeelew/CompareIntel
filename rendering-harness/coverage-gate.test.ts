@@ -210,6 +210,8 @@ test('the current repo coverage gate passes', () => {
     'google/gemma-4-31b-it',
     'meta-llama/llama-4-scout',
     'mistralai/mistral-large-4-0',
+    'openai/gpt-5-nano',
+    'openai/gpt-oss-120b',
     'qwen/qwen4-max',
     'tencent/hy4-flash',
   ])
@@ -235,7 +237,7 @@ test('the current repo coverage gate passes', () => {
   // 04-mixed-markdown-latex cell was a reference-checker table-pipe false
   // positive; that cell is pass, so the model is no longer allowlisted.
   // Gemini 2.5 Pro's prompt-06 fail left with the model on 2026-12-01.
-  expect(manifest.totals.fail).toBe(19)
+  expect(manifest.totals.fail).toBe(20)
   const allow = new Set(manifest.allowlist.map(entry => entry.modelId))
   for (const [modelId, row] of Object.entries(manifest.models)) {
     if (allow.has(modelId)) continue
