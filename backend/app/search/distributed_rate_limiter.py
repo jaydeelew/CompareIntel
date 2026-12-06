@@ -4,9 +4,16 @@ Distributed rate limiter with Redis backend and in-memory fallback.
 Redis coordinates a global per-minute budget and a concurrency limit across
 workers. Concurrency is a sorted set of leases (`rate_limit:{provider}:leases`),
 not an integer counter: a worker that dies mid-search loses its slot when the
-lease expires. The in-memory limiter is used only while Redis cannot be
-reached. A full global limit raises SearchBusyError instead of running the
-provider call unthrottled.
+lease expires. Lease scores and the minute bucket come from Redis TIME, so
+worker clock skew cannot expire someone else's lease.
+
+The in-memory limiter is used only while Redis refuses connections or cannot
+be resolved. A slow Redis (any timeout) and a full global limit both raise
+SearchBusyError instead of running the provider call unthrottled.
+
+A release that cannot reach Redis is queued and retried before the next
+acquire or release on this process, so one stall does not pin a slot for the
+whole lease TTL.
 """
 
 import asyncio
@@ -41,13 +48,28 @@ from .rate_limiter import SearchResultCache
 
 logger = logging.getLogger(__name__)
 
-# Stop waiting on a full global limit once either bound is hit, then tell the
-# caller the search is busy. Do not switch that worker to an unthrottled path.
-REDIS_ACQUIRE_MAX_RETRIES = 100
+# Total time one acquire may wait (Redis and in-memory paths together) before it
+# raises SearchBusyError. This is the only cap on the acquire loop.
 REDIS_ACQUIRE_MAX_SECONDS = 10.0
+# How often a waiter re-checks a full concurrency limit.
+REDIS_ACQUIRE_POLL_SECONDS = 0.05
+# Pause after a slow or failed Redis call before trying again.
+REDIS_ACQUIRE_ERROR_BACKOFF_SECONDS = 0.2
+
+# PING timeouts for a client already open on this loop, and for a new client.
+REDIS_PING_TIMEOUT_SECONDS = 1.0
+REDIS_CONNECT_PING_TIMEOUT_SECONDS = 2.0
 
 # After a connection failure, use the local limiter briefly, then try Redis again.
 REDIS_UNREACHABLE_COOLDOWN_SECONDS = 30.0
+
+# Pool wait, connect, and socket timeout of the shared sync release client.
+RELEASE_TIMEOUT_SECONDS = 2.0
+# A failed release ZREM is retried, but no new attempt starts after
+# RELEASE_RETRY_MAX_SECONDS. Whatever is still unreleased stays queued.
+RELEASE_MAX_ATTEMPTS = 3
+RELEASE_RETRY_BACKOFF_SECONDS = 0.1
+RELEASE_RETRY_MAX_SECONDS = 2.5
 
 # 90s was requested, but a search may hold its lease until
 # WEB_SEARCH_TIMEOUT_SECONDS (120s) and a URL fetch until
@@ -67,42 +89,50 @@ MINUTE_KEY_TTL_SECONDS = 120
 # timed-out EVAL that actually ran does not insert a second lease or increment
 # the minute counter twice. Expired leases (score <= now) are removed first.
 # The legacy integer counter is deleted and never read.
+#
+# `now` is Redis TIME, never a worker clock. The minute key is derived from it
+# inside the script, so it is not in KEYS. That needs a standalone Redis; the
+# keys share no hash tag, so Redis Cluster is unsupported regardless. Times are
+# returned as strings because Lua numbers in a reply are truncated to integers.
 ACQUIRE_LEASE_SCRIPT = """
 local leases_key = KEYS[1]
-local minute_key = KEYS[2]
-local legacy_key = KEYS[3]
+local legacy_key = KEYS[2]
 
-local now = tonumber(ARGV[1])
-local lease_ttl = tonumber(ARGV[2])
-local concurrent_limit = tonumber(ARGV[3])
-local minute_limit = tonumber(ARGV[4])
-local minute_ttl = tonumber(ARGV[5])
+local lease_ttl = tonumber(ARGV[1])
+local concurrent_limit = tonumber(ARGV[2])
+local minute_limit = tonumber(ARGV[3])
+local minute_ttl = tonumber(ARGV[4])
+local minute_prefix = ARGV[5]
 local token = ARGV[6]
 
-redis.call('DEL', legacy_key)
-redis.call('ZREMRANGEBYSCORE', leases_key, '-inf', now)
+local clock = redis.call('TIME')
+local seconds = tonumber(clock[1])
+local now = seconds + tonumber(clock[2]) / 1000000
+local now_text = string.format('%.6f', now)
+local minute_key = minute_prefix .. string.format('%d', math.floor(seconds / 60))
 
-if redis.call('ZSCORE', leases_key, token) then
-  local minute_count = tonumber(redis.call('GET', minute_key) or '0') or 0
-  local concurrent = redis.call('ZCARD', leases_key)
-  return {1, minute_count, concurrent, 'held', 0}
-end
+redis.call('DEL', legacy_key)
+redis.call('ZREMRANGEBYSCORE', leases_key, '-inf', now_text)
 
 local minute_count = tonumber(redis.call('GET', minute_key) or '0') or 0
 local concurrent = redis.call('ZCARD', leases_key)
 
-local next_expiry = 0
+if redis.call('ZSCORE', leases_key, token) then
+  return {1, minute_count, concurrent, 'held', '0', now_text}
+end
+
+local next_expiry = '0'
 local head = redis.call('ZRANGE', leases_key, 0, 0, 'WITHSCORES')
 if head[2] ~= nil then
-  next_expiry = tonumber(head[2]) or 0
+  next_expiry = head[2]
 end
 
 if minute_count >= minute_limit then
-  return {0, minute_count, concurrent, 'minute', next_expiry}
+  return {0, minute_count, concurrent, 'minute', next_expiry, now_text}
 end
 
 if concurrent >= concurrent_limit then
-  return {0, minute_count, concurrent, 'concurrent', next_expiry}
+  return {0, minute_count, concurrent, 'concurrent', next_expiry, now_text}
 end
 
 local new_minute = redis.call('INCR', minute_key)
@@ -111,10 +141,10 @@ if ttl < 0 then
   redis.call('EXPIRE', minute_key, minute_ttl)
 end
 
-local expiry = now + lease_ttl
+local expiry = string.format('%.6f', now + lease_ttl)
 redis.call('ZADD', leases_key, expiry, token)
 redis.call('EXPIRE', leases_key, math.ceil(lease_ttl) + __LEASE_KEY_GRACE__)
-return {1, new_minute, concurrent + 1, 'ok', expiry}
+return {1, new_minute, concurrent + 1, 'ok', expiry, now_text}
 """.replace("__LEASE_KEY_GRACE__", str(LEASE_KEY_GRACE_SECONDS))
 
 # ZREM is idempotent: releasing a token twice, or a token that already expired,
@@ -138,18 +168,46 @@ class SearchBusyError(Exception):
         )
 
 
-def _is_redis_connection_failure(exc: BaseException) -> bool:
-    """True when Redis cannot be reached.
+def _cause_chain(exc: BaseException) -> list[BaseException]:
+    chain: list[BaseException] = []
+    current: BaseException | None = exc
+    while current is not None and all(current is not seen for seen in chain):
+        chain.append(current)
+        current = current.__cause__
+    return chain
 
-    A command timeout is not a connection failure: the EVAL may already have
-    applied, and treating it as "Redis is down" would bypass the global limit.
+
+def _is_redis_timeout(exc: BaseException) -> bool:
+    """True when Redis was reached too slowly: a PING, connect, or command timeout.
+
+    Includes asyncio.wait_for timeouts (builtin TimeoutError) and redis-py
+    ConnectionErrors raised from an OS-level ETIMEDOUT.
     """
-    if redis_exceptions is not None and isinstance(exc, redis_exceptions.TimeoutError):
+    for item in _cause_chain(exc):
+        if isinstance(item, TimeoutError):
+            return True
+        if redis_exceptions is not None and isinstance(item, redis_exceptions.TimeoutError):
+            return True
+    return False
+
+
+def _is_redis_connection_failure(exc: BaseException) -> bool:
+    """True only when Redis cannot be reached: refused, reset, or DNS/host failure.
+
+    A timeout is never a connection failure. A slow Redis still holds every
+    other worker's leases, so this worker must wait or report busy rather
+    than switch to its own in-memory limit.
+    """
+    if _is_redis_timeout(exc):
         return False
     if redis_exceptions is not None and isinstance(exc, redis_exceptions.ConnectionError):
         return True
-    # asyncio.wait_for on connect/ping, DNS failures, and refused connections.
-    return isinstance(exc, (TimeoutError, ConnectionError, OSError))
+    # Builtin ConnectionError (refused, reset) and socket.gaierror are OSErrors.
+    return isinstance(exc, OSError)
+
+
+def _leases_key(provider_name: str) -> str:
+    return f"rate_limit:{provider_name}:leases"
 
 
 def _decode_redis_value(value: Any) -> str:
@@ -338,15 +396,15 @@ class RedisRateLimiter:
         self.config = config
         self.key_prefix = f"rate_limit:{provider_name}"
 
-    def _keys(self, now: float) -> tuple[str, str, str]:
-        minute_bucket = int(now // 60)
+    def _keys(self) -> tuple[str, str, str]:
+        """Leases key, legacy counter key, and the minute-key prefix."""
         return (
             f"{self.key_prefix}:leases",
-            f"{self.key_prefix}:minute:{minute_bucket}",
             f"{self.key_prefix}:concurrent",
+            f"{self.key_prefix}:minute:",
         )
 
-    def _interpret(self, result: Any, token: str, now: float) -> tuple[bool, float, str]:
+    def _interpret(self, result: Any, token: str) -> tuple[bool, float, str]:
         success = int(result[0]) == 1
         minute_count = int(result[1])
         reason = ""
@@ -355,6 +413,10 @@ class RedisRateLimiter:
         next_expiry = 0.0
         if len(result) > 4 and result[4] is not None:
             next_expiry = float(result[4])
+        # Waits are measured on the Redis clock that scored the leases.
+        now = time.time()
+        if len(result) > 5 and result[5] is not None:
+            now = float(result[5])
         if success:
             return True, 0.0, token
         if not reason:
@@ -362,16 +424,17 @@ class RedisRateLimiter:
                 reason = "minute"
             else:
                 reason = "concurrent"
+        poll = REDIS_ACQUIRE_POLL_SECONDS
         if reason == "minute":
             wait = 60 - (now % 60) + 0.05
         else:
             # Lease scores are the dead-holder expiry (often minutes away), not
             # the moment a live holder will release. Poll briefly so a release
             # is noticed inside the acquire budget instead of sleeping the TTL.
-            if 0 < next_expiry - now < 0.05:
+            if 0 < next_expiry - now < poll:
                 wait = max(0.01, next_expiry - now)
             else:
-                wait = 0.05
+                wait = poll
         return False, wait, token
 
     async def acquire(self, token: str | None = None) -> tuple[bool, float, str]:
@@ -383,22 +446,20 @@ class RedisRateLimiter:
             retry so a lost reply cannot double-apply the script.
         """
         lease_token = token or str(uuid.uuid4())
-        now = time.time()
-        leases_key, minute_key, legacy_key = self._keys(now)
+        leases_key, legacy_key, minute_prefix = self._keys()
         result = await self.redis.eval(
             self.ACQUIRE_SCRIPT,
-            3,
+            2,
             leases_key,
-            minute_key,
             legacy_key,
-            f"{now:.6f}",
             f"{float(self.config.lease_ttl_seconds):.3f}",
             str(int(self.config.max_concurrent)),
             str(int(self.config.max_requests_per_minute)),
             str(MINUTE_KEY_TTL_SECONDS),
+            minute_prefix,
             lease_token,
         )
-        return self._interpret(result, lease_token, now)
+        return self._interpret(result, lease_token)
 
     async def release(self, token: str | None = None) -> int:
         """Drop one lease. Missing tokens remove nothing."""
@@ -456,6 +517,10 @@ class DistributedSearchRateLimiter:
         self._leases: dict[str, tuple[str, str]] = {}
         self._lease_lock = threading.Lock()
         self._memory_tokens: dict[str, set[str]] = {}
+        # Redis leases whose ZREM has not succeeded yet.
+        # token -> (provider, monotonic time after which the lease has expired anyway)
+        self._pending_releases: dict[str, tuple[str, float]] = {}
+        self._pending_lock = threading.Lock()
 
         if redis_url and REDIS_AVAILABLE:
             try:
@@ -582,8 +647,15 @@ class DistributedSearchRateLimiter:
         except Exception:
             logger.debug("Failed to aclose Redis client for the running loop", exc_info=True)
 
-    async def _ensure_redis_connection(self) -> Any:
-        """Return an async Redis client bound to the running event loop."""
+    async def _ensure_redis_connection(
+        self, timeout: float = REDIS_CONNECT_PING_TIMEOUT_SECONDS
+    ) -> Any:
+        """Return an async Redis client bound to the running event loop.
+
+        Returns None only when Redis cannot be reached (and starts the
+        in-memory cooldown). A PING timeout is re-raised: Redis is slow, not
+        gone, so the caller must keep waiting or report busy.
+        """
         if not self._should_try_redis() or aioredis is None:
             return None
 
@@ -601,19 +673,26 @@ class DistributedSearchRateLimiter:
 
         if client is not None:
             try:
-                await asyncio.wait_for(client.ping(), timeout=1.0)
+                await asyncio.wait_for(
+                    client.ping(), timeout=min(REDIS_PING_TIMEOUT_SECONDS, timeout)
+                )
                 return client
             except Exception as exc:
                 await self._discard_loop_client(loop, client)
+                if _is_redis_timeout(exc):
+                    raise
                 if _is_redis_connection_failure(exc):
                     self._mark_redis_unreachable(exc)
                     return None
+                # Anything else (e.g. a client bound to another loop): open a new one.
                 client = None
 
         opened: Any = None
         try:
             opened = aioredis.from_url(self._redis_url, **self._redis_client_kwargs())
-            await asyncio.wait_for(opened.ping(), timeout=2.0)
+            await asyncio.wait_for(
+                opened.ping(), timeout=min(REDIS_CONNECT_PING_TIMEOUT_SECONDS, timeout)
+            )
         except Exception as exc:
             if opened is not None:
                 try:
@@ -622,8 +701,10 @@ class DistributedSearchRateLimiter:
                     logger.debug(
                         "Failed to close a Redis client that did not connect", exc_info=True
                     )
-            self._mark_redis_unreachable(exc)
-            return None
+            if _is_redis_connection_failure(exc):
+                self._mark_redis_unreachable(exc)
+                return None
+            raise
 
         with self._redis_clients_lock:
             existing = self._redis_clients_by_loop.get(loop)
@@ -653,35 +734,114 @@ class DistributedSearchRateLimiter:
         connection it opens, so a burst leaves one idle Redis client per thread.
         One blocking connection is enough for ZREM and stays within that bound.
         """
-        if not self._redis_url or not REDIS_AVAILABLE or redis is None:
+        if not self._redis_release_configured() or redis is None:
             raise RuntimeError("Redis sync client is unavailable")
         with self._redis_lock:
             if self._sync_client is None:
                 pool = redis.BlockingConnectionPool.from_url(
                     self._redis_url,
                     max_connections=1,
-                    timeout=2,
+                    timeout=RELEASE_TIMEOUT_SECONDS,
                     decode_responses=True,
-                    socket_connect_timeout=2,
-                    socket_timeout=2,
+                    socket_connect_timeout=RELEASE_TIMEOUT_SECONDS,
+                    socket_timeout=RELEASE_TIMEOUT_SECONDS,
                     retry_on_timeout=False,
                 )
                 self._sync_client = redis.Redis(connection_pool=pool)
             return self._sync_client
 
+    def _redis_release_configured(self) -> bool:
+        return bool(self._redis_url and REDIS_AVAILABLE)
+
+    def _queue_release(self, provider_name: str, token: str) -> None:
+        ttl = self._get_provider_config(provider_name).lease_ttl_seconds
+        with self._pending_lock:
+            self._pending_releases.setdefault(token, (provider_name, time.monotonic() + ttl))
+
+    def _pending_release_batches(self) -> dict[str, list[str]]:
+        """Queued tokens by provider, oldest first. Drops leases Redis has expired."""
+        now = time.monotonic()
+        batches: dict[str, list[str]] = {}
+        with self._pending_lock:
+            for token, (provider_name, expired_after) in list(self._pending_releases.items()):
+                if now >= expired_after:
+                    del self._pending_releases[token]
+                    continue
+                batches.setdefault(provider_name, []).append(token)
+        return batches
+
+    def _forget_pending_releases(self, tokens: list[str]) -> None:
+        with self._pending_lock:
+            for token in tokens:
+                self._pending_releases.pop(token, None)
+
+    def pending_release_count(self) -> int:
+        """Redis leases released locally whose ZREM has not reached Redis yet."""
+        with self._pending_lock:
+            return len(self._pending_releases)
+
+    def _flush_pending_releases(self) -> bool:
+        """ZREM every queued lease with a short bounded retry.
+
+        Returns True when the queue is empty. Tokens that still fail stay
+        queued for the next acquire or release on this process.
+        """
+        started = time.monotonic()
+        attempt = 0
+        while True:
+            batches = self._pending_release_batches()
+            if not batches:
+                return True
+            attempt += 1
+            try:
+                client = self._get_sync_redis()
+                for provider_name, tokens in batches.items():
+                    client.zrem(_leases_key(provider_name), *tokens)
+                    self._forget_pending_releases(tokens)
+            except Exception as exc:
+                backoff = RELEASE_RETRY_BACKOFF_SECONDS * attempt
+                elapsed = time.monotonic() - started
+                if (
+                    attempt >= RELEASE_MAX_ATTEMPTS
+                    or elapsed + backoff >= RELEASE_RETRY_MAX_SECONDS
+                ):
+                    logger.warning(
+                        "Redis lease release failed after %s attempt(s) (%s); "
+                        "%s lease(s) queued for the next acquire or release",
+                        attempt,
+                        exc,
+                        self.pending_release_count(),
+                    )
+                    return False
+                time.sleep(backoff)
+
+    async def _flush_pending_releases_async(self, client: Any, started: float) -> None:
+        """Retry queued releases on this loop's client before taking a new lease."""
+        for provider_name, tokens in self._pending_release_batches().items():
+            remaining = self._acquire_time_left(started)
+            if remaining <= 0:
+                return
+            try:
+                await asyncio.wait_for(
+                    client.zrem(_leases_key(provider_name), *tokens),
+                    timeout=min(RELEASE_TIMEOUT_SECONDS, remaining),
+                )
+            except Exception as exc:
+                logger.warning(
+                    "Retrying %s queued lease release(s) for %s failed (%s); still queued",
+                    len(tokens),
+                    provider_name,
+                    exc,
+                )
+                return
+            self._forget_pending_releases(tokens)
+
     def _release_redis_token(self, provider_name: str, token: str) -> None:
-        """ZREM the lease. Safe to call more than once."""
-        try:
-            client = self._get_sync_redis()
-            leases_key = f"rate_limit:{provider_name}:leases"
-            client.eval(RELEASE_LEASE_SCRIPT, 1, leases_key, token)
-        except Exception as exc:
-            logger.warning(
-                "Redis lease release failed for %s: %s",
-                provider_name,
-                exc,
-                exc_info=True,
-            )
+        """Queue the lease and ZREM the queue. Safe to call more than once."""
+        if not self._redis_release_configured():
+            return
+        self._queue_release(provider_name, token)
+        self._flush_pending_releases()
 
     def _get_provider_config(self, provider_name: str) -> ProviderRateLimitConfig:
         """Get configuration for provider."""
@@ -737,101 +897,120 @@ class DistributedSearchRateLimiter:
                     f"Circuit breaker is OPEN for {provider_name}. API is currently unavailable."
                 )
 
+    def _acquire_time_left(self, started: float) -> float:
+        return REDIS_ACQUIRE_MAX_SECONDS - (time.monotonic() - started)
+
     async def _sleep_budget(self, started: float, wait_time: float) -> bool:
-        """Sleep up to the remaining acquire budget. False when the cap is spent."""
-        remaining = REDIS_ACQUIRE_MAX_SECONDS - (time.monotonic() - started)
+        """Sleep up to the remaining acquire budget. False when nothing is left."""
+        remaining = self._acquire_time_left(started)
         if remaining <= 0:
             return False
         sleep_for = min(max(wait_time, 0.0), remaining)
         if sleep_for > 0:
             await asyncio.sleep(sleep_for)
-        return time.monotonic() - started < REDIS_ACQUIRE_MAX_SECONDS
+        return True
 
-    async def _acquire_redis_or_fallback(
-        self, provider_name: str, config: ProviderRateLimitConfig
-    ) -> str | None:
-        """Return a Redis lease token, None when Redis is unreachable, or raise busy."""
-        token = str(uuid.uuid4())
-        started = time.monotonic()
-        retries = 0
-        saw_connection_failure = False
-        maybe_applied = False
-
-        while retries < REDIS_ACQUIRE_MAX_RETRIES:
-            if time.monotonic() - started >= REDIS_ACQUIRE_MAX_SECONDS:
-                break
-            client = await self._ensure_redis_connection()
-            if client is None:
-                saw_connection_failure = True
-                break
-            redis_limiter = RedisRateLimiter(client, provider_name, config)
-            try:
-                success, wait_time, token = await redis_limiter.acquire(token)
-            except Exception as exc:
-                # A client-side loop mismatch is raised before Redis runs the script.
-                client_side = "different loop" in str(exc)
-                maybe_applied = maybe_applied or not client_side
-                try:
-                    loop = asyncio.get_running_loop()
-                except RuntimeError:
-                    loop = None
-                if _is_redis_connection_failure(exc):
-                    saw_connection_failure = True
-                    self._mark_redis_unreachable(exc)
-                    if loop is not None:
-                        await self._discard_loop_client(loop, client)
-                    break
-                if client_side and loop is not None:
-                    await self._discard_loop_client(loop, client)
-                logger.warning(
-                    "Redis acquire error for %s (%s); not bypassing the global limit",
-                    provider_name,
-                    exc,
-                )
-                retries += 1
-                if not await self._sleep_budget(started, 0.2):
-                    break
-                continue
-
-            if success:
-                self._mark_redis_healthy()
-                self._remember_lease(token, provider_name, "redis")
-                self._record_request_time(provider_name)
-                try:
-                    if config.delay_between_requests > 0:
-                        await asyncio.sleep(config.delay_between_requests)
-                except BaseException:
-                    self.release(provider_name, token)
-                    raise
-                return token
-
-            logger.warning(
-                "Redis rate limit reached for %s. Waiting %.2fs (retry %s/%s)",
-                provider_name,
-                wait_time,
-                retries,
-                REDIS_ACQUIRE_MAX_RETRIES,
-            )
-            if not await self._sleep_budget(started, max(wait_time, 0.05)):
-                break
-            retries += 1
-
-        if maybe_applied:
-            # A timed-out EVAL may have inserted this token. Drop it before we
-            # refuse the call or fall back, so the slot cannot stick.
-            self._release_redis_token(provider_name, token)
-
-        if saw_connection_failure and self._redis_temporarily_down():
-            return None
-
+    def _busy(self, provider_name: str, started: float, limiter: str) -> SearchBusyError:
         logger.warning(
-            "Search busy for %s after %.1fs; the global rate limit stays in force.",
+            "Search busy for %s after %.1fs on the %s limiter; not bypassing the limit.",
             provider_name,
             time.monotonic() - started,
+            limiter,
         )
-        raise SearchBusyError(provider_name)
+        return SearchBusyError(provider_name)
 
-    async def _acquire_memory(self, provider_name: str, config: ProviderRateLimitConfig) -> str:
+    async def _acquire_redis_or_fallback(
+        self, provider_name: str, config: ProviderRateLimitConfig, started: float
+    ) -> str | None:
+        """Return a Redis lease token, None when Redis is unreachable, or raise busy.
+
+        Only a genuine connection failure returns None. Timeouts and a full
+        limit keep waiting until the acquire budget is spent, then raise
+        SearchBusyError.
+        """
+        token = str(uuid.uuid4())
+        # True while an EVAL with this token may have inserted it without us
+        # seeing the reply: in flight, timed out, or cancelled. Sticky after an
+        # error, because a stale EVAL can still land after a later clean reply.
+        token_in_doubt = False
+        eval_failed = False
+        leased = False
+        try:
+            while True:
+                remaining = self._acquire_time_left(started)
+                if remaining <= 0:
+                    break
+                try:
+                    client = await self._ensure_redis_connection(remaining)
+                except Exception as exc:
+                    logger.warning(
+                        "Redis PING failed for %s (%s: %s); waiting, not bypassing the global limit",
+                        provider_name,
+                        type(exc).__name__,
+                        exc,
+                    )
+                    if not await self._sleep_budget(started, REDIS_ACQUIRE_ERROR_BACKOFF_SECONDS):
+                        break
+                    continue
+                if client is None:
+                    return None
+
+                await self._flush_pending_releases_async(client, started)
+                remaining = self._acquire_time_left(started)
+                if remaining <= 0:
+                    break
+
+                redis_limiter = RedisRateLimiter(client, provider_name, config)
+                token_in_doubt = True
+                try:
+                    success, wait_time, token = await asyncio.wait_for(
+                        redis_limiter.acquire(token), timeout=remaining
+                    )
+                except Exception as exc:
+                    eval_failed = True
+                    loop = asyncio.get_running_loop()
+                    if _is_redis_connection_failure(exc):
+                        self._mark_redis_unreachable(exc)
+                        await self._discard_loop_client(loop, client)
+                        return None
+                    if _is_redis_timeout(exc) or "different loop" in str(exc):
+                        await self._discard_loop_client(loop, client)
+                    logger.warning(
+                        "Redis acquire error for %s (%s: %s); not bypassing the global limit",
+                        provider_name,
+                        type(exc).__name__,
+                        exc,
+                    )
+                    if not await self._sleep_budget(started, REDIS_ACQUIRE_ERROR_BACKOFF_SECONDS):
+                        break
+                    continue
+                token_in_doubt = eval_failed
+
+                if success:
+                    leased = True
+                    self._mark_redis_healthy()
+                    self._remember_lease(token, provider_name, "redis")
+                    self._record_request_time(provider_name)
+                    return token
+
+                logger.debug(
+                    "Redis limit full for %s. Waiting %.2fs",
+                    provider_name,
+                    wait_time,
+                )
+                if not await self._sleep_budget(started, wait_time):
+                    break
+        finally:
+            if token_in_doubt and not leased:
+                # Runs on busy, fallback, and cancellation alike, so a lease an
+                # unanswered EVAL inserted cannot stick for the whole TTL.
+                self._release_redis_token(provider_name, token)
+
+        raise self._busy(provider_name, started, "Redis")
+
+    async def _acquire_memory(
+        self, provider_name: str, config: ProviderRateLimitConfig, started: float
+    ) -> str:
         """Per-worker limiter. Only used when Redis is not configured or is down."""
         lock, bucket, request_times, _concurrent = self._get_provider_state(provider_name)
         token = ""
@@ -879,32 +1058,42 @@ class DistributedSearchRateLimiter:
                         config.max_concurrent,
                     )
                     break
-            await asyncio.sleep(wait_time)
+            if not await self._sleep_budget(started, wait_time):
+                raise self._busy(provider_name, started, "in-memory")
+        return token
 
+    async def _delay_after_acquire(
+        self, provider_name: str, config: ProviderRateLimitConfig, token: str
+    ) -> None:
+        if config.delay_between_requests <= 0:
+            return
         try:
-            if config.delay_between_requests > 0:
-                await asyncio.sleep(config.delay_between_requests)
+            await asyncio.sleep(config.delay_between_requests)
         except BaseException:
             self.release(provider_name, token)
             raise
-        return token
 
     async def acquire(self, provider_name: str = "default") -> str:
         """
         Acquire permission to make a request.
 
-        Returns the lease token. Pass it to release(). When Redis is reachable,
-        a full limit raises SearchBusyError instead of using the local limiter.
+        Returns the lease token. Pass it to release(). Raises SearchBusyError
+        when no slot frees up within REDIS_ACQUIRE_MAX_SECONDS, or while Redis
+        is reachable but slow. The in-memory limiter is used only when Redis
+        is not configured or refuses connections.
         """
         config = self._get_provider_config(provider_name)
         await self._await_circuit(provider_name, config)
+        started = time.monotonic()
 
+        token: str | None = None
         if self._should_try_redis():
-            token = await self._acquire_redis_or_fallback(provider_name, config)
-            if token is not None:
-                return token
+            token = await self._acquire_redis_or_fallback(provider_name, config, started)
+        if token is None:
+            token = await self._acquire_memory(provider_name, config, started)
 
-        return await self._acquire_memory(provider_name, config)
+        await self._delay_after_acquire(provider_name, config, token)
+        return token
 
     @asynccontextmanager
     async def slot(self, provider_name: str = "default") -> AsyncIterator[str]:
@@ -931,7 +1120,8 @@ class DistributedSearchRateLimiter:
         Release one lease.
 
         A call with no token, or a second call with the same token, does not
-        remove someone else's slot. Redis release is a ZREM of this token.
+        remove someone else's slot. Redis release is a ZREM of this token,
+        sent together with any earlier releases still queued on this process.
         """
         if not token:
             logger.debug(
@@ -949,6 +1139,8 @@ class DistributedSearchRateLimiter:
 
         name, backend = record
         if backend == "memory":
+            if self.pending_release_count() and not self._redis_temporarily_down():
+                self._flush_pending_releases()
             self._release_memory_token(name, token)
             return
         self._release_redis_token(name, token)
@@ -977,6 +1169,7 @@ class DistributedSearchRateLimiter:
         stats = {
             "redis_enabled": self.use_redis,
             "redis_cooldown": self._redis_temporarily_down(),
+            "pending_lease_releases": self.pending_release_count(),
             "circuit_breaker_enabled": self.enable_circuit_breaker,
             "rate_limit_events": dict(self._rate_limit_events),
             "providers": {},

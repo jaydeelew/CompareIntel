@@ -6,21 +6,25 @@ the search timed out, and release decremented a slot that was never taken.
 """
 
 import asyncio
+import socket
 import threading
 import time
 from typing import Any
 
 import pytest
+import redis.exceptions as redis_exceptions
 
 from app.llm.streaming import WEB_FETCH_TIMEOUT_SECONDS, WEB_SEARCH_TIMEOUT_SECONDS
 from app.search.distributed_rate_limiter import (
     DEFAULT_LEASE_TTL_SECONDS,
     LEASE_TTL_MARGIN_SECONDS,
-    REDIS_ACQUIRE_MAX_RETRIES,
+    RELEASE_MAX_ATTEMPTS,
     CircuitState,
     DistributedSearchRateLimiter,
     ProviderRateLimitConfig,
     SearchBusyError,
+    _is_redis_connection_failure,
+    _is_redis_timeout,
 )
 
 pytestmark = pytest.mark.unit
@@ -93,19 +97,31 @@ class ForeignClient:
 
 
 class FakeSyncRedis:
-    """Synchronous Redis client used by the thread release path."""
+    """Synchronous Redis client used by the thread release path.
 
-    def __init__(self) -> None:
-        self.evals: list[tuple[str, str]] = []
+    `failures` ZREM calls time out before any succeed. `store` stands in for
+    the lease set so a test can see what a release actually removed.
+    """
+
+    def __init__(self, failures: int = 0, store: set[str] | None = None) -> None:
+        self.calls: list[tuple[str, tuple[str, ...]]] = []
         self.removed: set[str] = set()
+        self.failures = failures
+        self.store = store
 
-    def eval(self, script: str, numkeys: int, key: str, token: str) -> int:
-        assert "ZREM" in script
-        self.evals.append((key, token))
-        if token in self.removed:
-            return 0
-        self.removed.add(token)
-        return 1
+    def zrem(self, key: str, *tokens: str) -> int:
+        self.calls.append((key, tokens))
+        if self.failures > 0:
+            self.failures -= 1
+            raise redis_exceptions.TimeoutError("Timeout reading from socket")
+        removed = 0
+        for token in tokens:
+            if token not in self.removed:
+                self.removed.add(token)
+                removed += 1
+            if self.store is not None:
+                self.store.discard(token)
+        return removed
 
     def close(self) -> None:
         return None
@@ -269,7 +285,6 @@ def test_acquire_time_budget_raises_search_busy_without_bypass(
     elapsed = time.monotonic() - started
 
     assert elapsed < 2.0
-    assert evals["count"] < REDIS_ACQUIRE_MAX_RETRIES
     assert evals["count"] >= 1
     assert limiter.use_redis is True
     assert not limiter._redis_temporarily_down()
@@ -325,15 +340,16 @@ def test_only_the_acquiring_thread_releases_and_a_second_release_is_idempotent(
             tokens.append(token)
             acquired.set()
             assert other_finished.wait(timeout=2)
-            assert sync.evals == []
+            assert sync.calls == []
             limiter.release("brave", token)
-            assert sync.evals == [("rate_limit:brave:leases", token)]
+            assert sync.calls == [("rate_limit:brave:leases", (token,))]
             limiter.release("brave", token)
-            assert sync.evals == [
-                ("rate_limit:brave:leases", token),
-                ("rate_limit:brave:leases", token),
+            assert sync.calls == [
+                ("rate_limit:brave:leases", (token,)),
+                ("rate_limit:brave:leases", (token,)),
             ]
             assert sync.removed == {token}
+            assert limiter.pending_release_count() == 0
         except BaseException as exc:  # noqa: BLE001
             errors.append(exc)
         finally:
@@ -510,3 +526,347 @@ def test_memory_slot_context_manager_releases() -> None:
         assert limiter._concurrent_counts["memory"] == 0
 
     asyncio.run(run())
+
+
+def _caused_by(exc: BaseException, cause: BaseException) -> BaseException:
+    exc.__cause__ = cause
+    return exc
+
+
+@pytest.mark.parametrize(
+    ("exc", "is_timeout", "is_failure"),
+    [
+        # asyncio.wait_for and socket timeouts are the builtin on Python 3.11+.
+        (TimeoutError(), True, False),
+        (redis_exceptions.TimeoutError("Timeout reading from socket"), True, False),
+        (redis_exceptions.TimeoutError("Timeout connecting to server"), True, False),
+        (
+            _caused_by(
+                redis_exceptions.ConnectionError("Error while reading from localhost:6379"),
+                TimeoutError(110, "Connection timed out"),
+            ),
+            True,
+            False,
+        ),
+        (
+            _caused_by(
+                redis_exceptions.ConnectionError("Error 111 connecting to localhost:6391."),
+                ConnectionRefusedError(111, "Connection refused"),
+            ),
+            False,
+            True,
+        ),
+        (ConnectionRefusedError(111, "Connection refused"), False, True),
+        (ConnectionResetError(104, "Connection reset by peer"), False, True),
+        (socket.gaierror(-2, "Name or service not known"), False, True),
+        (RuntimeError("got Future attached to a different loop"), False, False),
+    ],
+)
+def test_only_non_timeout_connection_errors_count_as_unreachable(
+    exc: BaseException, is_timeout: bool, is_failure: bool
+) -> None:
+    assert _is_redis_timeout(exc) is is_timeout
+    assert _is_redis_connection_failure(exc) is is_failure
+
+
+@pytest.mark.timeout(10)
+@pytest.mark.parametrize("warm_client", [False, True])
+@pytest.mark.parametrize("slow_reply", ["hang", "redis_timeout"])
+def test_slow_ping_reports_busy_and_never_uses_the_memory_limiter(
+    monkeypatch: pytest.MonkeyPatch, warm_client: bool, slow_reply: str
+) -> None:
+    import app.search.distributed_rate_limiter as module
+
+    monkeypatch.setattr(module, "REDIS_ACQUIRE_MAX_SECONDS", 0.6)
+    monkeypatch.setattr(module, "REDIS_PING_TIMEOUT_SECONDS", 0.05)
+    monkeypatch.setattr(module, "REDIS_CONNECT_PING_TIMEOUT_SECONDS", 0.05)
+    monkeypatch.setattr(module, "REDIS_ACQUIRE_ERROR_BACKOFF_SECONDS", 0.05)
+    state = {"slow": False, "evals": 0}
+
+    def from_url(*_args: Any, **_kwargs: Any) -> LoopBoundClient:
+        client = LoopBoundClient(asyncio.get_running_loop())
+
+        async def ping() -> bool:
+            client._check_loop()
+            if state["slow"]:
+                if slow_reply == "hang":
+                    await asyncio.sleep(10)
+                raise redis_exceptions.TimeoutError("Timeout reading from socket")
+            return True
+
+        async def eval(script: str, numkeys: int, *args: Any) -> list[Any]:
+            state["evals"] += 1
+            return [1, 1, 1, "ok", "0", str(time.time())]
+
+        client.ping = ping  # type: ignore[method-assign]
+        client.eval = eval  # type: ignore[method-assign]
+        return client
+
+    monkeypatch.setattr(module.aioredis, "from_url", from_url)
+    limiter = _limiter()
+
+    async def run() -> None:
+        if warm_client:
+            assert await limiter._ensure_redis_connection() is not None
+        state["slow"] = True
+        with pytest.raises(SearchBusyError):
+            await limiter.acquire("brave")
+
+    asyncio.run(run())
+
+    assert state["evals"] == 0
+    assert not limiter._redis_temporarily_down()
+    assert limiter._concurrent_counts.get("brave", 0) == 0
+    assert limiter._leases == {}
+
+
+@pytest.mark.timeout(10)
+def test_time_budget_not_a_retry_count_caps_the_wait(monkeypatch: pytest.MonkeyPatch) -> None:
+    import app.search.distributed_rate_limiter as module
+
+    monkeypatch.setattr(module, "REDIS_ACQUIRE_MAX_SECONDS", 0.5)
+    monkeypatch.setattr(module, "REDIS_ACQUIRE_POLL_SECONDS", 0.001)
+    evals = {"count": 0}
+
+    def from_url(*_args: Any, **_kwargs: Any) -> LoopBoundClient:
+        client = LoopBoundClient(asyncio.get_running_loop())
+
+        async def eval(script: str, numkeys: int, *args: Any) -> list[Any]:
+            evals["count"] += 1
+            now = time.time()
+            return [0, 1, 1, "concurrent", str(now + 30), str(now)]
+
+        client.eval = eval  # type: ignore[method-assign]
+        return client
+
+    monkeypatch.setattr(module.aioredis, "from_url", from_url)
+    limiter = _limiter()
+
+    started = time.monotonic()
+    with pytest.raises(SearchBusyError):
+        asyncio.run(limiter.acquire("brave"))
+    elapsed = time.monotonic() - started
+
+    assert elapsed >= 0.45
+    # The old loop stopped after 100 polls, well inside the time budget.
+    assert evals["count"] > 100
+
+
+@pytest.mark.timeout(10)
+def test_in_memory_wait_is_capped_by_the_same_budget(monkeypatch: pytest.MonkeyPatch) -> None:
+    import app.search.distributed_rate_limiter as module
+
+    monkeypatch.setattr(module, "REDIS_ACQUIRE_MAX_SECONDS", 0.3)
+    limiter = DistributedSearchRateLimiter(
+        default_config=ProviderRateLimitConfig(100, 1, 0.0),
+        redis_url=None,
+        enable_circuit_breaker=False,
+    )
+
+    async def run() -> None:
+        held = await limiter.acquire("memory")
+        started = time.monotonic()
+        with pytest.raises(SearchBusyError):
+            await limiter.acquire("memory")
+        assert 0.25 <= time.monotonic() - started < 2.0
+        assert limiter._concurrent_counts["memory"] == 1
+        limiter.release("memory", held)
+        assert limiter._concurrent_counts["memory"] == 0
+
+    asyncio.run(run())
+
+
+@pytest.mark.timeout(10)
+def test_cancelling_an_in_flight_eval_removes_its_token(monkeypatch: pytest.MonkeyPatch) -> None:
+    import app.search.distributed_rate_limiter as module
+
+    store: set[str] = set()
+
+    def from_url(*_args: Any, **_kwargs: Any) -> LoopBoundClient:
+        client = LoopBoundClient(asyncio.get_running_loop())
+
+        async def eval(script: str, numkeys: int, *args: Any) -> list[Any]:
+            # Redis ran the script, but the reply never comes back.
+            store.add(args[-1])
+            await asyncio.Event().wait()
+            raise AssertionError("unreachable")
+
+        client.eval = eval  # type: ignore[method-assign]
+        return client
+
+    monkeypatch.setattr(module.aioredis, "from_url", from_url)
+    limiter = _limiter()
+    sync = FakeSyncRedis(store=store)
+    monkeypatch.setattr(limiter, "_get_sync_redis", lambda: sync)
+
+    async def run() -> None:
+        task = asyncio.create_task(limiter.acquire("brave"))
+        while not store:
+            await asyncio.sleep(0.01)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(run())
+
+    assert store == set()
+    assert len(sync.calls) == 1
+    assert limiter.pending_release_count() == 0
+    assert limiter._leases == {}
+
+
+@pytest.mark.timeout(10)
+def test_token_from_a_timed_out_eval_is_removed_when_acquire_gives_up(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import app.search.distributed_rate_limiter as module
+
+    monkeypatch.setattr(module, "REDIS_ACQUIRE_MAX_SECONDS", 0.4)
+    monkeypatch.setattr(module, "REDIS_ACQUIRE_ERROR_BACKOFF_SECONDS", 0.01)
+    store: set[str] = set()
+    calls = {"count": 0}
+
+    def from_url(*_args: Any, **_kwargs: Any) -> LoopBoundClient:
+        client = LoopBoundClient(asyncio.get_running_loop())
+
+        async def eval(script: str, numkeys: int, *args: Any) -> list[Any]:
+            calls["count"] += 1
+            if calls["count"] == 1:
+                raise redis_exceptions.TimeoutError("Timeout reading from socket")
+            if calls["count"] == 3:
+                # The timed-out EVAL lands late, after a clean "full" reply.
+                store.add(args[-1])
+            now = time.time()
+            return [0, 1, 1, "concurrent", str(now + 30), str(now)]
+
+        client.eval = eval  # type: ignore[method-assign]
+        return client
+
+    monkeypatch.setattr(module.aioredis, "from_url", from_url)
+    limiter = _limiter()
+    sync = FakeSyncRedis(store=store)
+    monkeypatch.setattr(limiter, "_get_sync_redis", lambda: sync)
+
+    with pytest.raises(SearchBusyError):
+        asyncio.run(limiter.acquire("brave"))
+
+    assert calls["count"] >= 3
+    assert store == set()
+    assert not limiter._redis_temporarily_down()
+    assert limiter.pending_release_count() == 0
+
+
+def test_release_retries_a_failed_zrem(monkeypatch: pytest.MonkeyPatch) -> None:
+    import app.search.distributed_rate_limiter as module
+
+    monkeypatch.setattr(module, "RELEASE_RETRY_BACKOFF_SECONDS", 0.01)
+    limiter = _limiter()
+    sync = FakeSyncRedis(failures=1)
+    monkeypatch.setattr(limiter, "_get_sync_redis", lambda: sync)
+    limiter._remember_lease("lease-1", "brave", "redis")
+
+    limiter.release("brave", "lease-1")
+
+    assert sync.calls == [
+        ("rate_limit:brave:leases", ("lease-1",)),
+        ("rate_limit:brave:leases", ("lease-1",)),
+    ]
+    assert sync.removed == {"lease-1"}
+    assert limiter.pending_release_count() == 0
+
+
+def test_a_release_that_keeps_failing_is_queued_and_sent_first_next_time(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import app.search.distributed_rate_limiter as module
+
+    monkeypatch.setattr(module, "RELEASE_RETRY_BACKOFF_SECONDS", 0.01)
+    limiter = _limiter()
+    sync = FakeSyncRedis(failures=RELEASE_MAX_ATTEMPTS)
+    monkeypatch.setattr(limiter, "_get_sync_redis", lambda: sync)
+    limiter._remember_lease("lost", "brave", "redis")
+
+    limiter.release("brave", "lost")
+
+    assert len(sync.calls) == RELEASE_MAX_ATTEMPTS
+    assert sync.removed == set()
+    assert limiter.pending_release_count() == 1
+    assert limiter.get_stats()["pending_lease_releases"] == 1
+
+    limiter._remember_lease("next", "brave", "redis")
+    limiter.release("brave", "next")
+
+    assert sync.calls[-1] == ("rate_limit:brave:leases", ("lost", "next"))
+    assert sync.removed == {"lost", "next"}
+    assert limiter.pending_release_count() == 0
+
+    limiter.release("brave", "lost")
+    assert sync.calls[-1] == ("rate_limit:brave:leases", ("lost",))
+    assert limiter.pending_release_count() == 0
+
+
+def test_a_memory_release_also_sends_queued_redis_releases(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    limiter = _limiter()
+    sync = FakeSyncRedis()
+    monkeypatch.setattr(limiter, "_get_sync_redis", lambda: sync)
+    limiter._queue_release("brave", "lost")
+    limiter._get_provider_state("brave")
+    limiter._concurrent_counts["brave"] = 1
+    limiter._memory_tokens["brave"] = {"memory-lease"}
+    limiter._remember_lease("memory-lease", "brave", "memory")
+
+    limiter.release("brave", "memory-lease")
+
+    assert sync.calls == [("rate_limit:brave:leases", ("lost",))]
+    assert limiter.pending_release_count() == 0
+    assert limiter._concurrent_counts["brave"] == 0
+
+
+def test_next_acquire_sends_queued_releases_before_its_eval(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import app.search.distributed_rate_limiter as module
+
+    events: list[tuple[Any, ...]] = []
+
+    def from_url(*_args: Any, **_kwargs: Any) -> LoopBoundClient:
+        client = LoopBoundClient(asyncio.get_running_loop())
+
+        async def zrem(key: str, *tokens: str) -> int:
+            client._check_loop()
+            events.append(("zrem", key, tokens))
+            return len(tokens)
+
+        async def eval(script: str, numkeys: int, *args: Any) -> list[Any]:
+            client._check_loop()
+            events.append(("eval", args[-1]))
+            return [1, 1, 1, "ok", "0", str(time.time())]
+
+        client.zrem = zrem  # type: ignore[attr-defined]
+        client.eval = eval  # type: ignore[method-assign]
+        return client
+
+    monkeypatch.setattr(module.aioredis, "from_url", from_url)
+    limiter = _limiter()
+    limiter._queue_release("brave", "lost-search")
+    limiter._queue_release("default", "lost-fetch")
+
+    token = asyncio.run(limiter.acquire("brave"))
+
+    assert events == [
+        ("zrem", "rate_limit:brave:leases", ("lost-search",)),
+        ("zrem", "rate_limit:default:leases", ("lost-fetch",)),
+        ("eval", token),
+    ]
+    assert limiter.pending_release_count() == 0
+
+
+def test_queued_release_is_dropped_once_the_lease_has_expired() -> None:
+    limiter = _limiter()
+    limiter._queue_release("brave", "old")
+    limiter._pending_releases["old"] = ("brave", time.monotonic() - 1.0)
+
+    assert limiter._pending_release_batches() == {}
+    assert limiter.pending_release_count() == 0
