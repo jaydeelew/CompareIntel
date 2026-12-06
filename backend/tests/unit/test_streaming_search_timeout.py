@@ -39,25 +39,40 @@ class _Limiter:
     def __init__(self) -> None:
         self.acquires = 0
         self.releases = 0
+        self.failures: list[str] = []
+        self.tokens: list[str | None] = []
 
-    async def acquire(self, provider_name: str) -> None:
+    async def acquire(self, provider_name: str = "default") -> str:
         self.acquires += 1
+        return f"lease-{self.acquires}"
 
-    def release(self, provider_name: str) -> None:
+    def release(self, provider_name: str = "default", token: str | None = None) -> None:
         self.releases += 1
+        self.tokens.append(token)
+
+    def record_failure(self, provider_name: str, error_type: str = "error") -> None:
+        self.failures.append(error_type)
+
+    def record_success(self, provider_name: str, response_time: float) -> None:
+        return None
 
 
 class _HangingSearch:
     def __init__(self, delay: float) -> None:
         self.delay = delay
         self.calls = 0
+        self.cancelled = False
 
     def get_provider_name(self) -> str:
         return "brave"
 
     async def search(self, query: str, max_results: int = 5) -> list[SearchResult]:
         self.calls += 1
-        await asyncio.sleep(self.delay)
+        try:
+            await asyncio.sleep(self.delay)
+        except asyncio.CancelledError:
+            self.cancelled = True
+            raise
         return [
             SearchResult(
                 title="Weather",
@@ -97,7 +112,7 @@ def test_search_timeout_surfaces_timeout_and_ends_the_stream(
             _chunks_for("I could not retrieve live weather."),
         ]
     )
-    search = _HangingSearch(delay=0.6)
+    search = _HangingSearch(delay=30.0)
     limiter = _Limiter()
 
     with (
@@ -130,3 +145,121 @@ def test_search_timeout_surfaces_timeout_and_ends_the_stream(
     assert "search_exec_error" not in follow_up
     assert "cannot access local variable" not in follow_up
     assert limiter.acquires == 1
+    assert limiter.releases == 1
+    assert limiter.tokens == ["lease-1"]
+    assert search.cancelled is True
+    assert limiter.failures == []
+
+
+class _BusyLimiter(_Limiter):
+    async def acquire(self, provider_name: str = "default") -> str:
+        self.acquires += 1
+        from app.search.distributed_rate_limiter import SearchBusyError
+
+        raise SearchBusyError(provider_name)
+
+
+@pytest.mark.timeout(10)
+def test_search_busy_does_not_count_as_provider_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.llm import streaming
+
+    markup = (
+        "Checking the forecast.\n"
+        '<tool_call>{"name":"search_web","arguments":{"query":"weather today"}}</tool_call>\n'
+    )
+    client = _Client(
+        [
+            _chunks_for(markup),
+            _chunks_for("Search is busy, so I cannot check live weather."),
+        ]
+    )
+    search = _HangingSearch(delay=30.0)
+    limiter = _BusyLimiter()
+
+    with (
+        patch(
+            "app.llm.streaming.require_configured_openrouter_api_key",
+            return_value="sk-test",
+        ),
+        patch("app.llm.streaming.get_rate_limiter", return_value=limiter),
+    ):
+        chunks = list(
+            streaming.call_openrouter_streaming(
+                prompt="What is the weather today?",
+                model_id="deepseek/deepseek-v4.1-flash-1017",
+                enable_web_search=True,
+                search_provider=search,
+                _client=client,
+            )
+        )
+
+    text = "".join(chunk for chunk in chunks if isinstance(chunk, str))
+    assert "Search is busy" in text
+    follow_up = json.dumps(client.calls[1]["messages"])
+    assert "Search busy" in follow_up
+    assert "SEARCH FAILED" in follow_up
+    assert limiter.failures == []
+    assert search.calls == 0
+    assert limiter.releases == 0
+
+
+@pytest.mark.timeout(10)
+def test_fetch_timeout_binds_the_error_and_cancels(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.llm import streaming
+
+    monkeypatch.setattr(streaming, "WEB_FETCH_KEEPALIVE_SECONDS", 0.02)
+    monkeypatch.setattr(streaming, "WEB_FETCH_TIMEOUT_SECONDS", 0.05)
+
+    state = {"cancelled": False, "calls": 0}
+
+    async def hang(url: str, max_length: int = 10000) -> str:
+        state["calls"] += 1
+        try:
+            await asyncio.sleep(30)
+        except asyncio.CancelledError:
+            state["cancelled"] = True
+            raise
+        return "page"
+
+    monkeypatch.setattr(streaming, "fetch_url_content", hang)
+
+    markup = (
+        "Opening the page.\n"
+        '<tool_call>{"name":"fetch_url","arguments":{"url":"https://example.com/weather"}}</tool_call>\n'
+    )
+    client = _Client(
+        [
+            _chunks_for(markup),
+            _chunks_for("I could not open that page."),
+        ]
+    )
+    limiter = _Limiter()
+
+    with (
+        patch(
+            "app.llm.streaming.require_configured_openrouter_api_key",
+            return_value="sk-test",
+        ),
+        patch("app.llm.streaming.get_rate_limiter", return_value=limiter),
+    ):
+        chunks = list(
+            streaming.call_openrouter_streaming(
+                prompt="Read https://example.com/weather",
+                model_id="deepseek/deepseek-v4.1-flash-1017",
+                enable_web_search=True,
+                search_provider=_HangingSearch(delay=30.0),
+                _client=client,
+            )
+        )
+
+    text = "".join(chunk for chunk in chunks if isinstance(chunk, str))
+    assert "I could not open that page." in text
+    follow_up = json.dumps(client.calls[1]["messages"])
+    assert "URL fetch timed out" in follow_up
+    assert "fetch_exec_error" not in follow_up
+    assert "cannot access local variable" not in follow_up
+    assert "UnboundLocal" not in text
+    assert state["calls"] == 1
+    assert state["cancelled"] is True
+    assert limiter.releases == 1
+    assert limiter.failures == []
