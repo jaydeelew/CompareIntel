@@ -40,6 +40,11 @@ logger = logging.getLogger(__name__)
 # Stream event shape for UI (also handled by comparison_stream SSE). Not persisted as assistant text.
 REASONING_STREAM_TYPE = "reasoning"
 
+# While a web search runs on a worker thread, yield a keepalive on this cadence
+# and abandon the wait after the timeout. Module-level so tests can shorten them.
+WEB_SEARCH_KEEPALIVE_SECONDS = 5.0
+WEB_SEARCH_TIMEOUT_SECONDS = 120.0
+
 
 def _message_content_length(content: Any) -> int:
     """Length of message content without exposing the text itself."""
@@ -1276,10 +1281,8 @@ def call_openrouter_streaming(
                                 # Yield keepalives every 5 seconds while waiting for search to complete
                                 # This ensures frontend timeout is reset during long search operations
                                 # Use 5 seconds to match ACTIVE_STREAMING_WINDOW in frontend
-                                KEEPALIVE_INTERVAL = 5.0  # Send keepalive every 5 seconds
-                                SEARCH_TIMEOUT = (
-                                    120.0  # Maximum time to wait for search (2 minutes)
-                                )
+                                KEEPALIVE_INTERVAL = WEB_SEARCH_KEEPALIVE_SECONDS
+                                SEARCH_TIMEOUT = WEB_SEARCH_TIMEOUT_SECONDS
                                 search_start_time = time.time()
 
                                 try:
@@ -1331,11 +1334,13 @@ def call_openrouter_streaming(
                                     # Search completed successfully, search_results is set
                                     # Ensure thread is properly joined to clean up resources
                                     search_thread.join(timeout=5.0)
-                                except Exception:
-                                    # Wait for thread to finish before handling error
+                                except Exception as exc:
+                                    # The wait timeout raises here while search_exception is still
+                                    # None (the worker is blocked, not failed). Assigning only
+                                    # inside `if search_exception` then raised UnboundLocalError
+                                    # and hid the real "search timed out" error.
                                     search_thread.join(timeout=5.0)
-                                    if search_exception:
-                                        search_exec_error = search_exception
+                                    search_exec_error = search_exception or exc
                                     error_msg = str(search_exec_error)
 
                                     try:
