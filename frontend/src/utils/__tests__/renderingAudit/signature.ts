@@ -194,13 +194,13 @@ function literalHtmlTagsOf(el: Element): string[] {
     const glyph = node.querySelector('.katex-html')?.textContent ?? ''
     node.replaceWith(document.createTextNode(glyph))
   })
-  clone
-    .querySelectorAll(`${BLOCK_CODE_SEL}, code, .katex-mathml`)
-    .forEach(node => node.remove())
+  clone.querySelectorAll(`${BLOCK_CODE_SEL}, code, .katex-mathml`).forEach(node => node.remove())
   // A less-than in one formula and a greater-than in the next block are not
   // a tag. Keep each block's text on its own line before scanning.
   clone
-    .querySelectorAll('p, div, li, td, th, tr, h1, h2, h3, h4, h5, h6, blockquote, pre, ul, ol, table, br, hr')
+    .querySelectorAll(
+      'p, div, li, td, th, tr, h1, h2, h3, h4, h5, h6, blockquote, pre, ul, ol, table, br, hr'
+    )
     .forEach(node => {
       node.parentNode?.insertBefore(document.createTextNode('\n'), node)
     })

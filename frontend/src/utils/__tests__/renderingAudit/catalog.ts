@@ -378,8 +378,7 @@ Bare URL: https://example.com/lab-bare-url/with/a/long/path
     title: 'nested GFM task item is a checkbox, not the literal "- [x]"',
     modelId: 'stepfun/step-5',
     promptName: '05-complex-scenarios',
-    sourceJson:
-      'frontend/src/utils/__tests__/fixtures/stepfun-step-5-05-complex-scenarios.json',
+    sourceJson: 'frontend/src/utils/__tests__/fixtures/stepfun-step-5-05-complex-scenarios.json',
     startRe: '^## 8\\. Task Lists',
   },
   {
@@ -388,8 +387,7 @@ Bare URL: https://example.com/lab-bare-url/with/a/long/path
     title: 'HTML tags and attributes are never implicit math',
     modelId: 'stepfun/step-5',
     promptName: '05-complex-scenarios',
-    sourceJson:
-      'frontend/src/utils/__tests__/fixtures/stepfun-step-5-05-complex-scenarios.json',
+    sourceJson: 'frontend/src/utils/__tests__/fixtures/stepfun-step-5-05-complex-scenarios.json',
     startRe: '^## 12\\. HTML and Math Mix',
   },
 ]
