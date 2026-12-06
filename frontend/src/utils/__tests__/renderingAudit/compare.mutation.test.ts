@@ -127,6 +127,16 @@ describe('compareSignatures mutation detection', () => {
     expect(signatureFromHtml(html).literalHtmlTags).toEqual(['<÷ align="center">'])
   })
 
+  it('fails when an inline HTML tag is escaped instead of rendered', () => {
+    const ref = signatureFromHtml('<p>Inline HTML: <b>Bold text</b> and <i>slant</i></p>')
+    const actual = signatureFromHtml(
+      '<p>Inline HTML: &lt;b&gt;Bold text&lt;/b&gt; and &lt;i&gt;slant&lt;/i&gt;</p>'
+    )
+    const result = compareSignatures(ref, actual)
+    expect(result.pass).toBe(false)
+    expect(result.diffs.some(d => d.field === 'literalHtmlTags')).toBe(true)
+  })
+
   it('fails when an HTML tag name is rewritten as a division sign', () => {
     const ref = signatureFromHtml('<div align="center"></div><p>Centered</p>')
     const actual = signatureFromHtml('<p>&lt;÷ align="center"&gt;</p><p>Centered</p>')

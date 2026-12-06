@@ -50,19 +50,24 @@ describe('stepfun/step-5 sections 8 and 12', () => {
     expect(root.textContent ?? '').not.toMatch(/- \[x\]/)
   })
 
-  it('section 12 matches the reference and never math-processes the div tag', () => {
+  it('section 12 matches the reference and renders raw HTML', () => {
     const { markdown, root } = section('35-html-tag-not-math')
     const result = compareSignatures(
       signatureFromHtml(renderReferenceHtml(markdown)),
       signatureFromElement(root)
     )
     expect(result.diffs, JSON.stringify(result.diffs, null, 2)).toEqual([])
-    const div = root.querySelector('div[align="center"]')
-    expect(div).toBeTruthy()
-    expect(root.textContent ?? '').not.toContain('÷')
-    expect(root.textContent ?? '').toContain('<b>')
-    expect(root.textContent ?? '').toContain('</b>')
-    expect(root.querySelector('b')).toBeNull()
+    const text = root.textContent ?? ''
+    expect(text).not.toContain('÷')
+    expect(text).not.toContain('<b>')
+    expect(text).not.toContain('</b>')
+    expect(text).not.toContain('<div')
+    expect(text).not.toContain('</div>')
+    expect(root.querySelector('div[align="center"]')).toBeTruthy()
+    expect(root.querySelector('b')?.textContent).toContain('Bold text')
+    const display = root.querySelector('.katex-display')
+    expect(display).toBeTruthy()
+    expect(display?.textContent ?? '').toMatch(/Centered/)
   })
 
   it('folds an indented task item into the parent task placeholder', () => {
