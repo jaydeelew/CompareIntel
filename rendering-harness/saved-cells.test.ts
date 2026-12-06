@@ -26,7 +26,8 @@ test('unique coverage uses the complete rerun, not the empty original', async ()
   // runs/2026-11-18-pr274 re-collected the five #259 models on all eight prompts.
   // runs/2026-11-23-drift-w48-g0 adds W48 group-0 replies; runs/2026-11-23-pr320 adds PR 320 new-model cells (01-06).
   // runs/2026-11-27-pr365 adds xiaomi/mimo-v2.6-pro prompts 01-06.
-  expect(cells).toHaveLength(600)
+  // runs/2026-12-05-drift-dec adds 11 net-new unique cells (partial drift batch).
+  expect(cells).toHaveLength(611)
   // Two 2026-11-18 replies are reasoning-only (finish_reason=length, no visible text). A third
   // (hy4-flash 06) is empty too, but the complete 2026-11-17 reply for that cell stays in the unique set.
   expect(
@@ -34,6 +35,7 @@ test('unique coverage uses the complete rerun, not the empty original', async ()
   ).toEqual([
     'google/gemini-2.5-pro:08-casual-prose',
     'google/gemini-4-carbon:08-casual-prose',
+    'openai/gpt-5-nano:08-casual-prose',
     'tencent/hy4-flash:08-casual-prose',
   ])
   const retired = cells.filter(cell => RETIRED_IDS.includes(cell.modelId))
@@ -50,7 +52,10 @@ test('unique coverage uses the complete rerun, not the empty original', async ()
       item => item.modelId === spec.slice(0, splitAt) && item.promptName === spec.slice(splitAt + 1)
     )
     expect(cell, spec).toBeTruthy()
-    expect(cell?.filePath, spec).toContain('/reruns/')
+    const fromCompleteRerun =
+      cell?.filePath.includes('/reruns/') ||
+      cell?.filePath.includes('/runs/2026-12-05-drift-dec/')
+    expect(fromCompleteRerun, spec).toBe(true)
     expect(cell?.response.trim().length, spec).toBeGreaterThan(0)
     expect(cell?.truncated, spec).toBe(false)
   }

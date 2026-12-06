@@ -1,0 +1,37 @@
+{
+  "modelId": "openai/gpt-5-mini",
+  "modelName": "OpenAI: GPT-5 Mini",
+  "promptName": "08-casual-prose",
+  "promptText": "# Test Prompt: Casual Plain-Text Math\n\nA student texted you: why is tan(60°) equal to the square root of 3, and why is sin(60°) that same square root over 2? They also asked about a unit cube (the face diagonal and the space diagonal) and about an equilateral triangle with side length 2, whose height they think is the square root of 3.\n\nReply like a helpful tutor in an informal chat. Use ordinary sentences only. Do not use markdown, LaTeX dollar signs, backslash-paren delimiters, or any other special formatting — type the math the way you would in a plain text message. Please include the height, the two diagonals, tan(60°), and sin(60°) in those sentences.\n\nAlong the way, mention that a poster of the 30-60-90 triangle costs $3 plus $1.50 shipping, and that the same square-root value is what Python prints for math.sqrt(3).",
+  "response": "Hey — quick, simple picture that makes the numbers obvious.\n\nStart with an equilateral triangle of side length 2. If you drop the altitude from one vertex to the opposite side it splits the triangle into two congruent right triangles with legs 1 and the height, and hypotenuse 2. Using the Pythagorean theorem you get height^2 + 1^2 = 2^2, so height = sqrt(3). Because each right triangle is a 30-60-90 triangle, sin(60°) = opposite/hypotenuse = height/2 = sqrt(3)/2, and tan(60°) = opposite/adjacent = height/1 = sqrt(3).\n\nIf you look at a unit cube (side = 1) the face diagonal (across a square face) is sqrt(1^2 + 1^2) = sqrt(2), and the space diagonal (corner to opposite corner through the cube) is sqrt((face diagonal)^2 + 1^2) = sqrt(3). So that same sqrt(3) shows up as the triangle height, the cube’s space diagonal, and in tan(60°).\n\nBy the way, a poster of the 30-60-90 triangle costs $3 plus $1.50 shipping, and that same square-root value is what Python prints for math.sqrt(3) (about 1.7320508075688772).",
+  "generationId": "gen-1796529971-XSM3X5HQrjdq4QF8vBax",
+  "usage": {
+    "prompt_tokens": 215,
+    "completion_tokens": 1328,
+    "total_tokens": 1543,
+    "cost": 0.00270975,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.00270975,
+      "upstream_inference_prompt_cost": 0.00005375,
+      "upstream_inference_completions_cost": 0.002656
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 1024,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "cost": 0.00270975,
+  "actualCost": 0.00270975,
+  "timestamp": "2026-12-06T04:06:27.989Z",
+  "finishReason": "stop",
+  "nativeFinishReason": "completed",
+  "error": null
+}
