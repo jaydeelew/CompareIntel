@@ -476,8 +476,8 @@ describe('bug 25: `$`100`, `$`0.99` follows CommonMark code-span pairing', () =>
     '- Code span containing single dollar: `` `$` `` and `` `$x$` ``',
   ].join('\n')
 
-  it('keeps the Step 5 Preview 05 currency line as CommonMark code + literal $ (not math)', () => {
-    const el = renderReply(STEP5_ESCAPED_SECTION, 'stepfun/step-5-preview')
+  it('keeps the Step 5 05 currency line as CommonMark code + literal $ (not math)', () => {
+    const el = renderReply(STEP5_ESCAPED_SECTION, 'stepfun/step-5')
     expectNoKatexErrors(el)
     expect(visibleText(el)).not.toContain('KaTeX parse error')
     const codes = Array.from(el.querySelectorAll('code')).map(c => c.textContent)

@@ -151,7 +151,7 @@ describe('inline code protection', () => {
     expect(restoreInlineCode(text, spans)).toContain('<code class="inline-code">`$x$`</code>')
   })
 
-  it('pairs `$`100`, `$`0.99` as CommonMark code spans, leaving bare $ literal (Step 5 Preview 05)', () => {
+  it('pairs `$`100`, `$`0.99` as CommonMark code spans, leaving bare $ literal (Step 5 05)', () => {
     const line = '- Escaped currency: `$`100`, `$`0.99, or literal `$` signs'
     const { text, spans } = extractInlineCode(line)
     expect(spans).toEqual(['$', ', ', '0.99, or literal '])

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-19T05:48:13.758Z",
+  "generatedAt": "2026-12-05T18:03:52.531Z",
   "standard": "whole affected section vs CommonMark/GFM + KaTeX",
   "reports": [
     {
@@ -356,7 +356,7 @@
       "bug": 25,
       "id": "25-escaped-currency-code",
       "title": "CommonMark `$`100 code-span pairing",
-      "modelId": "stepfun/step-5-preview",
+      "modelId": "stepfun/step-5",
       "promptName": "05-complex-scenarios",
       "verdict": "pass",
       "diffs": [],
@@ -463,6 +463,20 @@
       "visualPass": null,
       "screenshot": "screenshots/32-footnotes.png",
       "sourceExcerpt": "sections/32-footnotes.md"
+    },
+    {
+      "bug": 33,
+      "id": "33-table-column-alignment",
+      "title": "GFM table column alignment on th/td",
+      "modelId": "anthropic/claude-haiku-4.5",
+      "promptName": "07-rare-formats",
+      "verdict": "pass",
+      "diffs": [],
+      "sectionChars": 149,
+      "usedFullDocumentFallback": true,
+      "visualPass": null,
+      "screenshot": "screenshots/33-table-column-alignment.png",
+      "sourceExcerpt": "sections/33-table-column-alignment.md"
     }
   ]
 }

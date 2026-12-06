@@ -94,6 +94,11 @@ runs/2026-11-23-drift-w48-g0/*.png
 runs/2026-11-23-pr320/*.png
 runs/2026-11-23-pr320/*.phone.png
 runs/2026-11-23-pr320/*.dark.png
+!runs/2026-12-05-pr413/
+!runs/2026-12-05-pr413/**
+runs/2026-12-05-pr413/*.png
+runs/2026-12-05-pr413/*.phone.png
+runs/2026-12-05-pr413/*.dark.png
 # 20c screenshots and tarball are generated run artifacts (not committed)
 runs/2026-11-08-20c/*.png
 runs/2026-11-08-20c-artifacts.tar.gz

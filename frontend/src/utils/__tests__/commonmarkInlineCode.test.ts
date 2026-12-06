@@ -26,7 +26,7 @@ function codeContents(html: string): string[] {
 }
 
 describe('CommonMark code-span pairing (commonmark.js)', () => {
-  it('pairs the Step 5 Preview 05 escaped-currency line as spec §6.1', () => {
+  it('pairs the Step 5 05 escaped-currency line as spec §6.1', () => {
     const html = commonmarkHtml(STEP5_CURRENCY_LINE)
     expect(codeContents(html)).toEqual(['$', ', ', '0.99, or literal '])
     expect(html).toContain('</code>100<code>')
