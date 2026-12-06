@@ -198,6 +198,8 @@ def test_search_busy_does_not_count_as_provider_failure(monkeypatch: pytest.Monk
     follow_up = json.dumps(client.calls[1]["messages"])
     assert "Search busy" in follow_up
     assert "SEARCH FAILED" in follow_up
+    assert "NOTE: Search is busy" in follow_up
+    assert "rate limit error" not in follow_up
     assert limiter.failures == []
     assert search.calls == 0
     assert limiter.releases == 0

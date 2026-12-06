@@ -1409,7 +1409,7 @@ def call_openrouter_streaming(
                                     )
 
                                     # The worker releases its own lease in a finally block.
-                                    # Busy contains the words "rate limit" but is not a provider 429.
+                                    # Busy is limiter backpressure, not a provider 429.
                                     if _is_search_busy(search_exec_error):
                                         logger.warning(
                                             "Search busy for model %s: %s",
@@ -1534,10 +1534,10 @@ def call_openrouter_streaming(
                             error_content += "3. If you provide historical/average data as a fallback, clearly label it as such (e.g., 'I was unable to retrieve current weather data due to a search error, but typically in January...')\n\n"
 
                             # Add retry suggestions based on error type
-                            if "rate limit" in error_msg.lower() or "429" in error_msg:
+                            if "search busy" in error_msg.lower():
+                                error_content += "NOTE: Search is busy because all shared search slots are in use. Wait a moment and try again."
+                            elif "rate limit" in error_msg.lower() or "429" in error_msg:
                                 error_content += "NOTE: This appears to be a rate limit error. You may want to wait a moment and try again with a slightly modified query."
-                            elif "search busy" in error_msg.lower():
-                                error_content += "NOTE: Search is busy because the shared rate limit is full. Wait a moment and try again."
                             elif "timeout" in error_msg.lower():
                                 error_content += "NOTE: The search timed out. Try a more specific or shorter query."
                             else:

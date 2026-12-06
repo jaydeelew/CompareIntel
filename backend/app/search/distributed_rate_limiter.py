@@ -163,8 +163,10 @@ class SearchBusyError(Exception):
 
     def __init__(self, provider_name: str) -> None:
         self.provider_name = provider_name
+        # Callers match "rate limit" to mean a provider 429, so this text must not.
         super().__init__(
-            f"Search busy for {provider_name}: the shared rate limit is full. Try again shortly."
+            f"Search busy for {provider_name}: all shared search slots are in use. "
+            "Try again shortly."
         )
 
 

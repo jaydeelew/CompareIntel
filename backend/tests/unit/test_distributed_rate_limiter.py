@@ -870,3 +870,9 @@ def test_queued_release_is_dropped_once_the_lease_has_expired() -> None:
 
     assert limiter._pending_release_batches() == {}
     assert limiter.pending_release_count() == 0
+
+
+def test_busy_message_does_not_read_as_a_provider_rate_limit() -> None:
+    message = str(SearchBusyError("brave"))
+    assert message.startswith("Search busy for brave")
+    assert "rate limit" not in message.lower()
