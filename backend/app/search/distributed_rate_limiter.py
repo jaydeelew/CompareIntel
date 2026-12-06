@@ -647,18 +647,26 @@ class DistributedSearchRateLimiter:
             return self._leases.pop(token, None)
 
     def _get_sync_redis(self) -> Any:
-        """One shared sync client. from_url keeps the password, username, and TLS."""
+        """One shared sync client. from_url keeps the password, username, and TLS.
+
+        Releases run on many search threads at once. A normal pool keeps every
+        connection it opens, so a burst leaves one idle Redis client per thread.
+        One blocking connection is enough for ZREM and stays within that bound.
+        """
         if not self._redis_url or not REDIS_AVAILABLE or redis is None:
             raise RuntimeError("Redis sync client is unavailable")
         with self._redis_lock:
             if self._sync_client is None:
-                self._sync_client = redis.Redis.from_url(
+                pool = redis.BlockingConnectionPool.from_url(
                     self._redis_url,
+                    max_connections=1,
+                    timeout=2,
                     decode_responses=True,
                     socket_connect_timeout=2,
                     socket_timeout=2,
                     retry_on_timeout=False,
                 )
+                self._sync_client = redis.Redis(connection_pool=pool)
             return self._sync_client
 
     def _release_redis_token(self, provider_name: str, token: str) -> None:

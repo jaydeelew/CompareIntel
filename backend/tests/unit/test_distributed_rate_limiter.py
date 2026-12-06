@@ -377,6 +377,8 @@ def test_sync_client_preserves_auth_and_tls_url() -> None:
         assert pool.connection_kwargs["port"] == 6380
         assert pool.connection_kwargs["db"] == 3
         assert pool.connection_class.__name__ == "SSLConnection"
+        assert pool.max_connections == 1
+        assert type(pool).__name__ == "BlockingConnectionPool"
     finally:
         client.close()
 
