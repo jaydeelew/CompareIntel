@@ -36,3 +36,4 @@
 | 33 | 33-table-column-alignment | pass | n/a | none (markdown-it + KaTeX signatures match) |
 | 34 | 34-nested-task-list | pass | n/a | none (markdown-it + KaTeX signatures match) |
 | 35 | 35-html-tag-not-math | pass | n/a | none (markdown-it + KaTeX signatures match) |
+| 36 | 36-table-inline-row-skip | pass | n/a | none (markdown-it + KaTeX signatures match) |

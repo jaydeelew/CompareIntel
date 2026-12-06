@@ -49,6 +49,7 @@ import {
   preserveMathLineBreaks,
   sortMathDelimiters,
   normalizeInlineMathDelimiters,
+  normalizeDisplayMathDelimiters,
   isInsideRenderedMathHtml,
   collapseDoubleEscapedDelimiters,
   normalizeBackslashSpaceBeforeInlineDelim,
@@ -225,7 +226,7 @@ const LatexRenderer: React.FC<LatexRendererProps> = ({
 
   const mathRendererConfig = useMemo(
     () => ({
-      displayMathDelimiters: config.displayMathDelimiters,
+      displayMathDelimiters: normalizeDisplayMathDelimiters(config.displayMathDelimiters),
       inlineMathDelimiters: normalizeInlineMathDelimiters(config.inlineMathDelimiters),
       katexOptions: config.katexOptions,
     }),
@@ -948,7 +949,9 @@ const LatexRenderer: React.FC<LatexRendererProps> = ({
 
         // Stage 8.4: Render display math that was restored in Stage 8.3
         // Display math blocks restored here need to be rendered since they weren't rendered in Stage 6
-        const displayDelimiters = sortMathDelimiters(config.displayMathDelimiters)
+        const displayDelimiters = sortMathDelimiters(
+          normalizeDisplayMathDelimiters(config.displayMathDelimiters)
+        )
         displayDelimiters.forEach(({ pattern }) => {
           processed = processed.replace(pattern, (fullMatch, math, ...rest) => {
             const offset = rest[rest.length - 2]

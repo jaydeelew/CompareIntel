@@ -156,13 +156,14 @@ function tryMidFence(text: string, index: number): LineAdvance | null {
 function tableHasOpenDelimiter(slice: string): boolean {
   let rest = slice.replace(/```[\s\S]*?\n[ \t]{0,3}```[ \t]*\n/g, '')
   rest = rest.replace(/\$\$[\s\S]*?\$\$/g, '')
-  rest = rest.replace(/\\\[[\s\S]*?\\\]/g, '')
+  // `(?<!\\)` so a TeX row-skip `\\[2pt]` is not an unclosed `\[`.
+  rest = rest.replace(/(?<!\\)\\\[[\s\S]*?\\\]/g, '')
   rest = rest.replace(/\\\([\s\S]*?\\\)/g, '')
   for (const name of EXPLICIT_MATH_ENV_NAMES) {
     const re = new RegExp(String.raw`\\begin\{${name}\*?\}[\s\S]*?\\end\{${name}\*?\}`, 'g')
     rest = rest.replace(re, '')
   }
-  return /\$\$|\\\[|\\\(|^[ \t]{0,3}```|\\begin\{/.test(rest)
+  return /\$\$|(?<!\\)\\\[|\\\(|^[ \t]{0,3}```|\\begin\{/.test(rest)
 }
 
 function tryTable(text: string, index: number): LineAdvance | null {
