@@ -13,8 +13,12 @@ from app.services.link_preview_cache import (
     negative_preview_payload,
     set_cached_preview,
 )
-from app.services.link_preview_fetch import fetch_html_for_preview
-from app.services.link_preview_metadata import parse_link_preview_metadata
+from app.services.link_preview_fetch import (
+    fetch_html_for_preview,
+    html_prefix_complete,
+    is_bot_challenge_html,
+)
+from app.services.link_preview_metadata import parse_link_preview_metadata, truncate_html_head
 from app.utils.ssrf import (
     SSRFError,
     assert_hostname_resolves_public,
@@ -104,6 +108,38 @@ class TestMetadataParsing:
         assert data["image"] == "https://cdn.shop.example/assets/bottle.webp"
         assert data["price"] == "24.00"
 
+    def test_parses_amazon_product_image_and_price_from_body(self) -> None:
+        html = """
+        <html><head><title>Amazon.com: White Tissue Paper, 1000 Sheets</title></head>
+        <body>
+          <img id="landingImage" data-a-dynamic-image='{"https://m.media-amazon.com/images/I/71abc._AC_SX425_.jpg":[425,425],"https://m.media-amazon.com/images/I/71abc._AC_SX679_.jpg":[679,679]}' />
+          <span class="a-price"><span class="a-offscreen">$12.49</span></span>
+        </body></html>
+        """
+        data = parse_link_preview_metadata(html, "https://www.amazon.com/dp/B0TEST")
+        assert data["title"].startswith("Amazon.com: White Tissue Paper")
+        assert data["image"] == "https://m.media-amazon.com/images/I/71abc._AC_SX679_.jpg"
+        assert data["price"] == "12.49"
+        assert data["currency"] == "USD"
+        assert "error" not in data
+
+    def test_parses_amazon_search_result_image(self) -> None:
+        html = """
+        <html><head><title>Amazon.com : tissue paper</title></head>
+        <body>
+          <img class="s-image" src="https://m.media-amazon.com/images/I/71search.jpg" />
+          <span class="a-offscreen">$4.00</span>
+        </body></html>
+        """
+        data = parse_link_preview_metadata(html, "https://www.amazon.com/s?k=tissue+paper")
+        assert data["image"] == "https://m.media-amazon.com/images/I/71search.jpg"
+        assert data["price"] == "4.00"
+
+    def test_truncate_keeps_body_product_markup(self) -> None:
+        html = "<html><head><title>Shop</title></head><body><img id='landingImage' /></body></html>"
+        kept = truncate_html_head(html)
+        assert "landingImage" in kept
+
     def test_prefers_og_image_secure_url_and_unescapes_ampersands(self) -> None:
         html = """
         <html><head>
@@ -151,6 +187,19 @@ async def test_link_preview_route_uses_cache() -> None:
     ):
         result = await link_preview(request=request, url=url, user=None)
     assert result["title"] == "Cached"
+
+
+def test_html_prefix_waits_for_body_when_head_has_no_image() -> None:
+    head_only = b"<html><head><title>Amazon</title></head>" + b"x" * 5000
+    assert html_prefix_complete(head_only, max_bytes=50_000) is False
+    with_og = head_only + b'<meta property="og:image" content="https://cdn.example/a.jpg" />'
+    assert html_prefix_complete(with_og, max_bytes=50_000) is True
+    assert html_prefix_complete(head_only, max_bytes=len(head_only)) is True
+
+
+def test_bot_challenge_page_is_not_a_preview() -> None:
+    assert is_bot_challenge_html("<html><head><title>Robot or human?</title></head></html>")
+    assert not is_bot_challenge_html("<html><head><title>Tissue Paper</title></head></html>")
 
 
 @pytest.mark.asyncio
