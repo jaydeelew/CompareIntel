@@ -75,8 +75,7 @@ describe('stepfun/step-5 sections 8 and 12', () => {
 
   it('does not allowlist the fields that hid the two defects', () => {
     const entry = REFERENCE_ALLOWLIST.find(
-      item =>
-        item.modelId === 'stepfun/step-5' && item.promptName === '05-complex-scenarios'
+      item => item.modelId === 'stepfun/step-5' && item.promptName === '05-complex-scenarios'
     )
     expect(entry).toBeTruthy()
     expect(entry?.fields).not.toContain('taskChecks')
