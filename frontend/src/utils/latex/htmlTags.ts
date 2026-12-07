@@ -1,28 +1,15 @@
 /**
  * Author HTML is not math. Tag names and attributes (`<div align="center">`,
- * `</div>`, `<b>`) must survive every implicit-LaTeX pass unchanged.
+ * `</div>`, `<b>`) must survive every implicit-LaTeX pass unchanged, then
+ * come back as the original tags so the browser renders them.
  *
- * Safe tags match the markdown-it reference (`html: true` plus the same
- * allowlist). Every other tag is escaped to text, which is what that
- * reference shows.
+ * CommonMark raw HTML (`markdown-it` `html: true`) is the reference. This
+ * path does not add a sanitizer; the rendered string still goes through
+ * whatever the page already applies.
  */
 
 const HTML_TAG_RE = /<\/?[A-Za-z][\w:-]*\b[^<>]*>/g
 const AUTOLINK_TAG_RE = /^<\/?(?:https?:|mailto:)/i
-
-/** Tags the reference renderer leaves as HTML. */
-export const SAFE_AUTHOR_HTML_TAGS = new Set([
-  'br',
-  'sup',
-  'sub',
-  'details',
-  'summary',
-  'p',
-  'div',
-  'span',
-  // The reference keeps a raw `<dir>` tag (same exception as its strip pass).
-  'dir',
-])
 
 function isAutolinkAngle(tag: string): boolean {
   return AUTOLINK_TAG_RE.test(tag)
@@ -52,19 +39,16 @@ export interface ShieldedAuthorHtml {
 }
 
 /**
- * Lift author tags out of the math pipeline. Safe tags are restored as HTML.
- * Unsafe tags are restored as escaped text (`<b>` → the characters `<b>`).
+ * Lift author tags out of the math pipeline, then put the same tags back.
+ * `<b>Bold text</b>` stays a bold element. `<div align="center">` stays a
+ * div. Neither is rewritten to KaTeX or to the characters `<b>`.
  */
 export function shieldAuthorHtmlTags(text: string): ShieldedAuthorHtml {
   const vault: string[] = []
   const shielded = text.replace(HTML_TAG_RE, match => {
     if (isAutolinkAngle(match)) return match
-    const name = /^<\/?([A-Za-z][\w:-]*)/.exec(match)?.[1]?.toLowerCase() ?? ''
-    const stored = SAFE_AUTHOR_HTML_TAGS.has(name)
-      ? match
-      : match.replace(/</g, '&lt;').replace(/>/g, '&gt;')
     const token = `\uE014${vault.length}\uE015`
-    vault.push(stored)
+    vault.push(match)
     return token
   })
   return {

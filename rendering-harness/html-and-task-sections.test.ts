@@ -73,8 +73,13 @@ test.describe('stepfun/step-5 full sections', () => {
             literalTask: /- \[x\]/.test(text),
             hasCenterDiv: Boolean(div),
             divisionInTag: text.includes('÷'),
-            boldLiteral: text.includes('<b>') && text.includes('</b>'),
-            boldElement: Boolean(root?.querySelector('b')),
+            literalTags:
+              text.includes('<b>') ||
+              text.includes('</b>') ||
+              text.includes('<div') ||
+              text.includes('</div>'),
+            boldText: root?.querySelector('b')?.textContent || '',
+            display: Boolean(root?.querySelector('.katex-display')),
           }
         })
 
@@ -88,8 +93,9 @@ test.describe('stepfun/step-5 full sections', () => {
         } else {
           expect(audit.hasCenterDiv).toBe(true)
           expect(audit.divisionInTag).toBe(false)
-          expect(audit.boldLiteral).toBe(true)
-          expect(audit.boldElement).toBe(false)
+          expect(audit.literalTags).toBe(false)
+          expect(audit.boldText).toContain('Bold text')
+          expect(audit.display).toBe(true)
         }
       }
     }
