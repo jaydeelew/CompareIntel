@@ -5964,12 +5964,12 @@
       }
     },
     {
-      "id": "stepfun/step-5-preview",
-      "canonical_slug": "stepfun/step-5-preview-20261008",
-      "hugging_face_id": "stepfun-ai/Step-5-Preview",
-      "name": "StepFun: Step 5 Preview",
-      "created": 1791462849,
-      "description": "Step 5 Preview is StepFun's flagship model for agentic work, built on a sparse Mixture-of-Experts architecture (27B active / 600B total parameters). It performs strongly in software engineering and professional...",
+      "id": "stepfun/step-5",
+      "canonical_slug": "stepfun/step-5-20261130",
+      "hugging_face_id": "stepfun-ai/Step-5",
+      "name": "StepFun: Step 5",
+      "created": 1796019325,
+      "description": "Step 5 is StepFun\u2019s latest flagship model for agentic work, built on a sparse Mixture-of-Experts (MoE) architecture with 27B active and 600B total parameters. Compared with Step 5 Preview, it...",
       "context_length": 1048576,
       "architecture": {
         "modality": "text+image+video->text",
@@ -5990,8 +5990,8 @@
         "input_cache_read": "0.0000001"
       },
       "top_provider": {
-        "context_length": 1000000,
-        "max_completion_tokens": 64000,
+        "context_length": 1048576,
+        "max_completion_tokens": 943718,
         "is_moderated": false
       },
       "per_request_limits": null,
@@ -6007,7 +6007,6 @@
         "reasoning_effort",
         "repetition_penalty",
         "response_format",
-        "seed",
         "stop",
         "structured_outputs",
         "temperature",
@@ -6017,36 +6016,23 @@
         "top_logprobs",
         "top_p"
       ],
-      "default_parameters": {
-        "temperature": null,
-        "top_p": null,
-        "top_k": null,
-        "frequency_penalty": null,
-        "presence_penalty": null,
-        "repetition_penalty": null
-      },
+      "default_parameters": {},
       "supported_voices": null,
       "knowledge_cutoff": null,
       "expiration_date": null,
       "links": {
-        "details": "/api/v1/models/stepfun/step-5-preview-20261008/endpoints"
-      },
-      "benchmarks": {
-        "design_arena": [],
-        "artificial_analysis": {
-          "intelligence_index": 43.7,
-          "coding_index": null,
-          "agentic_index": null
-        }
+        "details": "/api/v1/models/stepfun/step-5-20261130/endpoints"
       },
       "reasoning": {
         "mandatory": true,
         "supported_efforts": [
+          "max",
+          "xhigh",
           "high",
           "medium",
           "low"
         ],
-        "default_effort": "medium"
+        "default_effort": "max"
       }
     },
     {

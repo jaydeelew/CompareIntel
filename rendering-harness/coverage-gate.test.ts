@@ -213,6 +213,7 @@ test('the current repo coverage gate passes', () => {
     'openai/gpt-5-nano',
     'openai/gpt-oss-120b',
     'qwen/qwen4-max',
+    'stepfun/step-5',
     'tencent/hy4-flash',
   ])
   expect(manifest.allowlist.every(entry => entry.reason.trim().length > 0)).toBe(true)

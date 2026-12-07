@@ -1,7 +1,7 @@
 /**
  * Sections 8 and 12 of the stepfun/step-5 complex-scenarios reply.
  * The whole heading section must match the markdown-it + KaTeX reference.
- * The step-5-preview allowlist (em/strong/visible text only) must not be
+ * The stepfun/step-5 allowlist (em/strong/visible text only) must not be
  * able to hide a missing checkbox or a rewritten HTML tag.
  */
 import { render } from '@testing-library/react'
@@ -80,8 +80,7 @@ describe('stepfun/step-5 sections 8 and 12', () => {
 
   it('does not allowlist the fields that hid the two defects', () => {
     const entry = REFERENCE_ALLOWLIST.find(
-      item =>
-        item.modelId === 'stepfun/step-5-preview' && item.promptName === '05-complex-scenarios'
+      item => item.modelId === 'stepfun/step-5' && item.promptName === '05-complex-scenarios'
     )
     expect(entry).toBeTruthy()
     expect(entry?.fields).not.toContain('taskChecks')

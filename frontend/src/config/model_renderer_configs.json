@@ -4318,7 +4318,7 @@
     }
   },
   {
-    "modelId": "stepfun/step-5-preview",
+    "modelId": "stepfun/step-5",
     "version": "1.0.0",
     "displayMathDelimiters": [
       {

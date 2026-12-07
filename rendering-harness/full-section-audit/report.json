@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T05:00:06.598Z",
+  "generatedAt": "2026-12-07T03:47:50.330Z",
   "standard": "whole affected section vs CommonMark/GFM + KaTeX",
   "reports": [
     {
@@ -356,7 +356,7 @@
       "bug": 25,
       "id": "25-escaped-currency-code",
       "title": "CommonMark `$`100 code-span pairing",
-      "modelId": "stepfun/step-5-preview",
+      "modelId": "stepfun/step-5",
       "promptName": "05-complex-scenarios",
       "verdict": "pass",
       "diffs": [],

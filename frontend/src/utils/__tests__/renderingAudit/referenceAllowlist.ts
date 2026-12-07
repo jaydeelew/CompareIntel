@@ -207,7 +207,7 @@ export const REFERENCE_ALLOWLIST: ReferenceAllowlistEntry[] = [
       'Two backslash-bracket integrals and the inverse matrix are ATX headings and literal text in the reference. We render all three as display math.',
   },
   {
-    modelId: 'stepfun/step-5-preview',
+    modelId: 'stepfun/step-5',
     promptName: '05-complex-scenarios',
     fields: ['emTexts', 'strongTexts', 'visibleText'],
     reason:
