@@ -244,6 +244,8 @@ MAIL_FROM=your-email@gmail.com
 | `OPENROUTER_MAX_OUTPUT_TOKENS` | ❌ No | `8192` | Per-request completion-token ceiling |
 | `SPEND_ALERT_EMAIL` | ❌ No | None | 50%/80% cap alerts; falls back to `NEW_USER_NOTIFICATION_EMAIL` |
 | `REDIS_ENABLED` / `REDIS_URL` | ❌ No | unset | Required in production for a global spend cap |
+| `METRICS_TOKEN` | ❌ No | unset | Bearer for `GET /internal/metrics/host`. Empty disables the route (404) |
+| `OPS_STATS_TOKEN` | ❌ No | unset | Bearer for `GET https://compareintel.com/internal/ops-stats`. Empty disables the route (404). Production nginx exact-match proxies this URL |
 
 ### Frontend
 

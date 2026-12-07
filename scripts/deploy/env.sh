@@ -88,11 +88,12 @@ check_backend_env() {
     if [ -f "$ENV_EXAMPLE" ]; then
         while IFS= read -r key; do
             [ -n "$key" ] && warn_keys+=("$key")
-        done < <(env_example_keys_matching "^(METRICS_TOKEN|SPEND_ALERT_EMAIL|OPENROUTER_.*_SPEND_CAP_USD)$")
+        done < <(env_example_keys_matching "^(METRICS_TOKEN|OPS_STATS_TOKEN|SPEND_ALERT_EMAIL|OPENROUTER_.*_SPEND_CAP_USD)$")
     fi
     if [ "${#warn_keys[@]}" -eq 0 ]; then
         warn_keys=(
             METRICS_TOKEN
+            OPS_STATS_TOKEN
             OPENROUTER_DAILY_SPEND_CAP_USD
             OPENROUTER_MONTHLY_SPEND_CAP_USD
             OPENROUTER_PAID_DAILY_SPEND_CAP_USD
