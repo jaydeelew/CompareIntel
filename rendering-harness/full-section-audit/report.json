@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T23:54:59.724Z",
+  "generatedAt": "2026-12-06T05:00:06.598Z",
   "standard": "whole affected section vs CommonMark/GFM + KaTeX",
   "reports": [
     {
@@ -505,6 +505,20 @@
       "visualPass": null,
       "screenshot": "screenshots/35-html-tag-not-math.png",
       "sourceExcerpt": "sections/35-html-tag-not-math.md"
+    },
+    {
+      "bug": 36,
+      "id": "36-table-inline-row-skip",
+      "title": "inline \\\\[2pt] in a GFM table cell is a matrix row break",
+      "modelId": "openai/gpt-oss-120b",
+      "promptName": "04-mixed-markdown-latex",
+      "verdict": "pass",
+      "diffs": [],
+      "sectionChars": 870,
+      "usedFullDocumentFallback": false,
+      "visualPass": null,
+      "screenshot": "screenshots/36-table-inline-row-skip.png",
+      "sourceExcerpt": "sections/36-table-inline-row-skip.md"
     }
   ]
 }
