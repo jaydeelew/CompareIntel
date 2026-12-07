@@ -104,7 +104,7 @@ describe('VerdictPanel', () => {
     expect(sources).toHaveTextContent('How people prefer coding answers')
     expect(sources).not.toHaveTextContent(/votes/i)
     expect(sources).not.toHaveTextContent(/percentile/i)
-    expect(screen.getByTestId('verdict-popular-asof')).toHaveTextContent('As of November 23, 2026')
+    expect(screen.getByTestId('verdict-popular-asof')).toHaveTextContent('As of December 4, 2026')
     const sourceLink = screen.getByRole('link', { name: /LM Arena Code Arena on arena.ai/i })
     expect(sourceLink).toHaveAttribute('href', 'https://arena.ai')
     expect(sourceLink).toHaveAttribute('target', '_blank')
