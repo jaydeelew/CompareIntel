@@ -1136,6 +1136,29 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       revealTimerRef.current = id
     }
 
+    const followUpCardFits = () => {
+      const tip = overlayRef.current
+      if (!tip) return false
+      const card = tip.getBoundingClientRect()
+      if (card.width < 2 || card.height < 2) return false
+      const view = readVisualViewportBox()
+      const viewBottom = view.top + view.height
+      if (card.top < view.top - 1 || card.left < -1 || card.right > window.innerWidth + 1) {
+        return false
+      }
+      if (card.bottom > viewBottom + 1) return false
+      const footer = document
+        .querySelector('nav[aria-label="Footer navigation"]')
+        ?.closest('footer')
+      if (footer instanceof HTMLElement) {
+        const foot = footer.getBoundingClientRect()
+        const overlapW = Math.min(card.right, foot.right) - Math.max(card.left, foot.left)
+        const overlapH = Math.min(card.bottom, foot.bottom) - Math.max(card.top, foot.top)
+        if (foot.height > 2 && overlapW > 1 && overlapH > 1) return false
+      }
+      return true
+    }
+
     const revealSettledStep = () => {
       if (cancelled || stepRef.current !== currentStep) return
       if (spotlightSettledRef.current && settledStepRef.current === currentStep) return
@@ -1156,16 +1179,41 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
         if (cancelled || stepRef.current !== currentStep) return
         if (spotlightSettledRef.current && settledStepRef.current === currentStep) return
         calculatePositions()
-        spotlightSettledRef.current = true
-        settledStepRef.current = currentStep
         if (currentStep === 'follow-up') {
-          // Position was written above, while the card was still hidden.
-          // Another write after the hide class comes off is the 20px float
-          // landing in the same paint as the card becoming opaque.
-          isStepTransitioningRef.current = false
-          setIsStepTransitioning(false)
-          setTutorialSpotlightSettling(false)
+          // The position state commits on the next turn. Measure that box
+          // while the card is still hidden and scroll it into view before
+          // the hide class comes off. A scroll after it is opaque is the
+          // jump Mobile Safari records, and freezing the seat left the card
+          // below the iPhone fold.
+          const finishFollowUp = (attempt: number) => {
+            window.setTimeout(() => {
+              if (cancelled || stepRef.current !== currentStep) return
+              if (!followUpCardFits() && attempt < 5) {
+                followUpSeatFrozenRef.current = false
+                scrollFollowUpHighlightIntoView({
+                  tooltipHeight: Math.max(
+                    overlayRef.current?.getBoundingClientRect().height || 0,
+                    tooltipEstimatedHeight
+                  ),
+                  arrowSize: MOBILE_TUTORIAL_ARROW_PX,
+                  preferred: 'below',
+                })
+                followUpSeatFrozenRef.current = true
+                calculatePositions()
+                finishFollowUp(attempt + 1)
+                return
+              }
+              spotlightSettledRef.current = true
+              settledStepRef.current = currentStep
+              isStepTransitioningRef.current = false
+              setIsStepTransitioning(false)
+              setTutorialSpotlightSettling(false)
+            }, 48)
+          }
+          finishFollowUp(0)
         } else {
+          spotlightSettledRef.current = true
+          settledStepRef.current = currentStep
           showSettledTooltip()
         }
       }, 32)
@@ -1415,6 +1463,13 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       if (!spotlightSettledRef.current || settledStepRef.current !== currentStep) return
       // Writes during the fade move the card while the transition sample is open.
       if (isStepTransitioningRef.current) return
+      // Step 7's entrance position was committed while the card was hidden.
+      // Writing it again after the card is opaque is the travel the transition
+      // sample records. The ring stays on the composer class.
+      if (currentStep === 'follow-up' && followUpSeatFrozenRef.current) {
+        getComposerElement()?.classList.add('mobile-tutorial-highlight')
+        return
+      }
       // A React render on focus replaces className and drops the prompt glow.
       if (currentStep === 'enter-prompt' || currentStep === 'enter-prompt-2') {
         getComposerElement()?.classList.add('mobile-tutorial-highlight')
@@ -2287,8 +2342,13 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       (isFollowUpPostSubmit && (isLoading || streamAnswerStarted)) ||
       reviewStillStreaming)
   )
+  // Once the first stream is done, keep the follow-up card mounted while it is
+  // still transparent. Unmounting it leaves only the 300px estimate, so the
+  // seat scroll cannot see the real card and the card opens below the fold.
+  const followUpCardHeldForMeasure =
+    step === 'follow-up' && !isLoading && isStepTransitioning && isFollowUpComposerReady()
   const hideTooltipWhileModelsWork =
-    isLoadingStreamingPhase ||
+    (isLoadingStreamingPhase && !followUpCardHeldForMeasure) ||
     ((isSubmitStep || step === 'follow-up' || step === 'view-follow-up-results') && isLoading) ||
     (isSubmitStep && streamAnswerStarted) ||
     (isFollowUpPostSubmit && streamAnswerStarted)
