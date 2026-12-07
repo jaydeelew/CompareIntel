@@ -555,6 +555,41 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
   }, [step, tutorialStarterEntries, tutorialSplitModelSteps, tutorialProviderNames])
 
   // Calculate target rect and tooltip position
+  // Rings only. The follow-up tooltip position is committed once, while the
+  // card is still hidden. Updating it again after the card is opaque is the
+  // travel Mobile Safari records. The holes still have to follow the results
+  // and the composer or the highlight sits off the target.
+  const publishFollowUpCutouts = useCallback(() => {
+    const resultsSection = document.querySelector('.results-section')
+    if (resultsSection instanceof HTMLElement) {
+      const r = resultsSection.getBoundingClientRect()
+      queueAnchoredRect(setBackdropRect, {
+        top: r.top,
+        left: r.left,
+        width: r.width,
+        height: r.height,
+        centerX: r.left + r.width / 2,
+        centerY: r.top + r.height / 2,
+      })
+    } else {
+      setBackdropRect(null)
+    }
+    const composer = getComposerElement()
+    if (composer) {
+      const r = composer.getBoundingClientRect()
+      queueAnchoredRect(setFollowUpComposerHoleRect, {
+        top: r.top,
+        left: r.left,
+        width: r.width,
+        height: r.height,
+        centerX: r.left + r.width / 2,
+        centerY: r.top + r.height / 2,
+      })
+    } else {
+      setFollowUpComposerHoleRect(null)
+    }
+  }, [])
+
   const calculatePositions = useCallback(() => {
     if (!targetElement || !step) return
 
@@ -625,9 +660,10 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     }
     queueAnchoredRect(setTargetRect, newTargetRect)
 
-    if (step === 'follow-up' || step === 'view-follow-up-results') {
+    if (step === 'follow-up') {
+      publishFollowUpCutouts()
+    } else if (step === 'view-follow-up-results') {
       const resultsSection = document.querySelector('.results-section') as HTMLElement | null
-      const composer = getComposerElement()
       if (resultsSection) {
         const r = resultsSection.getBoundingClientRect()
         queueAnchoredRect(setBackdropRect, {
@@ -641,19 +677,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       } else {
         setBackdropRect(null)
       }
-      if (step === 'follow-up' && composer) {
-        const r = composer.getBoundingClientRect()
-        queueAnchoredRect(setFollowUpComposerHoleRect, {
-          top: r.top,
-          left: r.left,
-          width: r.width,
-          height: r.height,
-          centerX: r.left + r.width / 2,
-          centerY: r.top + r.height / 2,
-        })
-      } else {
-        setFollowUpComposerHoleRect(null)
-      }
+      setFollowUpComposerHoleRect(null)
     } else if (TEXTAREA_STEPS.includes(step)) {
       // Keep the entire composer (prompt + toolbar) visible/bright for textarea steps (3 and 6).
       const composer = getComposerElement()
@@ -1017,7 +1041,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       }
       return nextTooltip
     })
-  }, [targetElement, step, tooltipEstimatedHeight])
+  }, [targetElement, step, tooltipEstimatedHeight, publishFollowUpCutouts])
 
   // Update positions on mount, scroll, resize
   useEffect(() => {
@@ -1468,6 +1492,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       // sample records. The ring stays on the composer class.
       if (currentStep === 'follow-up' && followUpSeatFrozenRef.current) {
         getComposerElement()?.classList.add('mobile-tutorial-highlight')
+        publishFollowUpCutouts()
         return
       }
       // A React render on focus replaces className and drops the prompt glow.
@@ -1600,7 +1625,14 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
         }
       }
     }
-  }, [targetElement, step, calculatePositions, tooltipEstimatedHeight, publishHistoryComposerFrame])
+  }, [
+    targetElement,
+    step,
+    calculatePositions,
+    tooltipEstimatedHeight,
+    publishHistoryComposerFrame,
+    publishFollowUpCutouts,
+  ])
 
   useEffect(() => {
     if (!step || (!isSelectModelTutorialStep(step) && step !== 'expand-starter-provider-2')) {
