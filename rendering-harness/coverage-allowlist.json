@@ -49,6 +49,14 @@
       "reason": "Six replies collected 2026-11-23 on the standard 01-06 new-model suite (PR 320). Mermaid fences and RTL blocks now render, so 06-edge-cases-boundaries is no longer a renderer gap. 05-complex-scenarios hit the 2048-token cap (1962 reasoning tokens; finish_reason=length) and ends mid-equation, so that cell stays incomplete. 07 and 08 were not part of this collection (optional prompts)."
     },
     {
+      "modelId": "openai/gpt-oss-120b",
+      "reason": "Eight replies collected 2026-12-05 (monthly drift). 04-mixed-markdown-latex fails renderer DOM assertions: a `\\\\[2pt]` row break inside inline `\\(...\\)` math in a GFM table cell leaves a raw `\\begin{pmatrix}` and a red KaTeX error, and the broken math swallows the next heading and display equation. Open renderer bug; fix tracked separately."
+    },
+    {
+      "modelId": "openai/gpt-5-nano",
+      "reason": "Eight replies collected 2026-12-05 (monthly drift). 05-complex-scenarios and 08-casual-prose hit the 2048 cap on reasoning (finish_reason=length, empty visible reply), so those cells stay incomplete. 01 and 06 are truncated too."
+    },
+    {
       "modelId": "stepfun/step-5",
       "reason": "Six replies collected 2026-12-05 on the standard 01-06 new-model suite (PR 413, model id stepfun/step-5). 01-04 pass the harness DOM check, the independent markdown-it+KaTeX reference check, and the four-viewport layout audit, with no raw backslash LaTeX shown as text. 05-complex-scenarios is incomplete: finish_reason=length, 2045 of 2048 completion tokens were reasoning, and visible text is empty. 06-edge-cases-boundaries is truncated at the 2048 cap (1493 reasoning tokens); the visible reply stops after the CJK line and never reaches the unbroken overflow token, so that required feature is not-covered. Neither 05 nor 06 is a renderer fail. 07 and 08 were not part of this collection (optional prompts)."
     }

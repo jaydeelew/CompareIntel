@@ -1015,7 +1015,7 @@ describe('renderer bug 4: underscore emphasis and backslash escapes', () => {
   })
 })
 
-describe('full fixture sections for bugs 01–29', () => {
+describe('full fixture sections for catalogued renderer bugs', () => {
   it.each(BUG_CASES.map(c => [c.id, c] as const))(
     '%s has no KaTeX errors or leaked placeholders',
     (_id, bug) => {

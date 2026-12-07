@@ -29,6 +29,7 @@ export {
   unmatchedExplicitMathEnvOpens,
   wrappingSingleDollarSpan,
   normalizeInlineMathDelimiters,
+  normalizeDisplayMathDelimiters,
   type MathRendererConfig,
 } from './mathRenderer'
 export { markBlockquotes, renderBlockquoteMarkers } from './blockquotes'

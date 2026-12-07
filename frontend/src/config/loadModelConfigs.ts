@@ -68,7 +68,8 @@ function createDelimiterPatterns(
         name = 'single-dollar'
         break
       case 'bracket':
-        pattern = /\\\[\s*([\s\S]*?)\s*\\\]/g
+        // A preceding backslash is a TeX row break (`\\[2pt]`), not an opener.
+        pattern = /(?<!\\)\\\[\s*([\s\S]*?)\s*\\\]/g
         name = 'bracket'
         break
       case 'paren':
