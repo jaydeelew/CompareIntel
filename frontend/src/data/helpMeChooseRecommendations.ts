@@ -128,7 +128,14 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
       },
       {
         modelId: 'google/gemma-4-26b-a4b-it',
-        evidence: 'Avg. $0.20/1M tokens. Fetched 2026-12-07.',
+        evidence: 'Avg. $0.18/1M tokens. Fetched 2026-12-07.',
+        source_type: 'rating_site',
+        source_name: 'OpenRouter list prices',
+        as_of: '2026-12-07',
+      },
+      {
+        modelId: 'minimax/minimax-m3.1-flash',
+        evidence: 'Avg. $0.19/1M tokens. Fetched 2026-12-07.',
         source_type: 'rating_site',
         source_name: 'OpenRouter list prices',
         as_of: '2026-12-07',
@@ -192,13 +199,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
       {
         modelId: 'deepseek/deepseek-v3.2',
         evidence: 'Avg. $0.35/1M tokens. Fetched 2026-12-07.',
-        source_type: 'rating_site',
-        source_name: 'OpenRouter list prices',
-        as_of: '2026-12-07',
-      },
-      {
-        modelId: 'minimax/minimax-m3.1-flash',
-        evidence: 'Avg. $0.38/1M tokens. Fetched 2026-12-07.',
         source_type: 'rating_site',
         source_name: 'OpenRouter list prices',
         as_of: '2026-12-07',
