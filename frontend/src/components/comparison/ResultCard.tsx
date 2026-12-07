@@ -106,7 +106,10 @@ export interface ResultCardProps {
   streamingReasoning?: string
   /** True once visible answer tokens have arrived for this model in the current stream. */
   streamAnswerStarted?: boolean
-  /** Session had web search enabled for this comparison. */
+  /**
+   * Session had web search enabled. Link previews are not gated on this:
+   * a reply can contain retailer links with the toggle off.
+   */
   webSearchEnabled?: boolean
   /** Model is no longer in the catalog. Past messages stay readable. */
   retired?: boolean
@@ -143,7 +146,6 @@ export const ResultCard: React.FC<ResultCardProps> = ({
   onToggleFavorite,
   streamingReasoning = '',
   streamAnswerStarted = false,
-  webSearchEnabled = false,
   retired = false,
   swipeHint = null,
 }) => {
@@ -295,7 +297,6 @@ export const ResultCard: React.FC<ResultCardProps> = ({
   const latestAssistantContent =
     lastAssistantIndex >= 0 ? safeMessages[lastAssistantIndex]?.content || '' : ''
   const showLinkPreviews =
-    webSearchEnabled &&
     Boolean(model?.supports_web_search) &&
     !isProcessing &&
     latestAssistantContent.trim().length > 0 &&
