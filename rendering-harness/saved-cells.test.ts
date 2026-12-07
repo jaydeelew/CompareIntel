@@ -28,17 +28,21 @@ test('unique coverage uses the complete rerun, not the empty original', async ()
   // runs/2026-11-27-pr365 adds xiaomi/mimo-v2.6-pro prompts 01-06.
   // runs/2026-12-05-pr413 adds stepfun/step-5 prompts 01-06 (preview-era replies remain archived).
   // runs/2026-12-05-drift-dec adds 11 net-new unique cells (partial drift batch).
-  expect(cells).toHaveLength(617)
+  // runs/2026-12-07-pr429 adds PR 429 lineup cells (amazon/ergo-1.0, minimax/minimax-m4,
+  // qwen/qwen4-35b-a3b, z-ai/glm-5.4, and fresh deepseek/deepseek-v4.1-flash attempts).
+  expect(cells).toHaveLength(641)
   // Two 2026-11-18 replies are reasoning-only (finish_reason=length, no visible text). A third
   // (hy4-flash 06) is empty too, but the complete 2026-11-17 reply for that cell stays in the unique set.
   expect(
     cells.filter(cell => cell.emptyVisible || cell.error).map(cell => `${cell.modelId}:${cell.promptName}`).sort()
   ).toEqual([
+    'amazon/ergo-1.0:01-math-basics',
     'google/gemini-2.5-pro:08-casual-prose',
     'google/gemini-4-carbon:08-casual-prose',
     'openai/gpt-5-nano:08-casual-prose',
     'stepfun/step-5:05-complex-scenarios',
     'tencent/hy4-flash:08-casual-prose',
+    'z-ai/glm-5.4:06-edge-cases-boundaries',
   ])
   const retired = cells.filter(cell => RETIRED_IDS.includes(cell.modelId))
   expect(retired).toHaveLength(12)
