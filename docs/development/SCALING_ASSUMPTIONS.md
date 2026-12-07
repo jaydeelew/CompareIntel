@@ -144,7 +144,7 @@ Trimming memory (worker count, cache sizes, image pruning) is the first step; th
 
 `GET /internal/metrics/host` (Bearer `METRICS_TOKEN`; returns 404 when the token is unset, 401 when it is wrong). Not in public API docs. Cheap `/proc` + `statvfs` snapshot, safe to poll about once a minute.
 
-Production nginx (`nginx/nginx.ssl.conf` via `docker-compose.ssl.yml`, and `nginx/nginx.prod.conf`) exact-match proxies **only** this path to the backend. Other `/internal/*` paths are not proxied. Nginx does not authenticate; the backend token check is the only auth. Header: `Authorization: Bearer <token>` (same as the FastAPI `Header()` on that route).
+Production nginx (`nginx/nginx.ssl.conf` via `docker-compose.ssl.yml`, and `nginx/nginx.prod.conf`) exact-match proxies this path and `/internal/ops-stats` to the backend. Every other `/internal` path stays unproxied. Nginx does not authenticate; the backend token check is the only auth. Header: `Authorization: Bearer <token>` (same as the FastAPI `Header()` on that route).
 
 ```bash
 # Valid token → JSON snapshot (memory/swap/disk/load/oom).
@@ -165,10 +165,16 @@ Thresholds encoded on the response as `ok` / `warn` / `critical` per metric:
 
 `GET /internal/ops-stats` (Bearer `OPS_STATS_TOKEN`; returns 404 when the token is unset or empty, 401 when it is missing or wrong, 429 above 6 requests per minute per IP). Not in the public OpenAPI schema. The internal router is mounted at `/internal`, so this is not `/api/internal/ops-stats`.
 
-Production nginx exact-match proxies **only** `/internal/metrics/host`. This path is not proxied. Call the backend directly (on the host, or inside the backend container), not through the public site:
+Production nginx (`nginx/nginx.ssl.conf` and `nginx/nginx.prod.conf`) exact-match proxies this path to the backend, the same way as `/internal/metrics/host`. Nginx forwards `Authorization` and does not authenticate. `OPS_STATS_TOKEN` on the backend is the only auth. Every other `/internal` path stays unproxied.
+
+Public URL: `https://compareintel.com/internal/ops-stats`
 
 ```bash
-curl -H "Authorization: Bearer $OPS_STATS_TOKEN" http://127.0.0.1:8000/internal/ops-stats
+# Valid token → JSON snapshot (redis, database, tables, users, version).
+curl -H "Authorization: Bearer $OPS_STATS_TOKEN" https://compareintel.com/internal/ops-stats
+
+# Missing or wrong token → 401, never stats.
+curl -i https://compareintel.com/internal/ops-stats
 ```
 
 The JSON has no emails, names, user ids, or prompts:

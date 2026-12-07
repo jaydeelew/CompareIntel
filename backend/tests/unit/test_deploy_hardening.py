@@ -176,6 +176,10 @@ class TestNginxSslSpaRouting:
         assert "return 301 /privacy-policy$is_args$args;" in text
         assert "location ~ ^/c/[A-Za-z0-9]+$" in text
         assert "location = /internal/metrics/host" in text
+        assert "location = /internal/ops-stats" in text
+        prod = (REPO_ROOT / "nginx" / "nginx.prod.conf").read_text()
+        assert "location = /internal/ops-stats" in prod
+        assert "location = /internal/metrics/host" in prod
         assert "location ~* \\.(js|css)$" in text
 
     def test_nginx_helper_tests_before_reload(self):
