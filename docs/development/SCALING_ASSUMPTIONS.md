@@ -161,6 +161,34 @@ Thresholds encoded on the response as `ok` / `warn` / `critical` per metric:
 | Memory | available < 15%, or swap used > 50% | available < 5%, swap used > 80%, or `oom_kill` from `/proc/vmstat` has increased from 0 |
 | Disk (`/` and the Docker data dir if it is a distinct volume) | used > 80% | used > 90% |
 
+### Ops stats
+
+`GET /internal/ops-stats` (Bearer `OPS_STATS_TOKEN`; returns 404 when the token is unset or empty, 401 when it is missing or wrong, 429 above 6 requests per minute per IP). Not in the public OpenAPI schema. The internal router is mounted at `/internal`, so this is not `/api/internal/ops-stats`.
+
+Production nginx exact-match proxies **only** `/internal/metrics/host`. This path is not proxied. Call the backend directly (on the host, or inside the backend container), not through the public site:
+
+```bash
+curl -H "Authorization: Bearer $OPS_STATS_TOKEN" http://127.0.0.1:8000/internal/ops-stats
+```
+
+The JSON has no emails, names, user ids, or prompts:
+
+| Field | Contents |
+|-------|----------|
+| `redis` | `used_memory`, `used_memory_peak`, `maxmemory`, `evicted_keys`, `connected_clients` from Redis `INFO`. If Redis is down, those fields are null and `error` is a string. |
+| `database.size_bytes` | `pg_database_size(current_database())` on Postgres, or `page_count * page_size` on SQLite. |
+| `tables` | Row counts for `conversations` and `conversation_messages`. |
+| `users` | `total`, `signups_24h`, `signups_7d` (counts on `users.created_at`). |
+| `version` | App version, `git_commit` when `GIT_SHA` or `SENTRY_RELEASE` is set, and `server_time` in ISO UTC. |
+
+Counts are `COUNT(*)` (and a range count on the indexed `users.created_at` column). Safe to call about once a day. The per-IP limit is in-process, so each Gunicorn worker has its own window.
+
+`users.created_at` is indexed by migration `0020_users_created_at_idx`. After pulling this change, apply it locally:
+
+```bash
+cd backend && source venv/bin/activate && alembic upgrade head
+```
+
 ---
 
 ## Scaling Considerations
