@@ -45,10 +45,13 @@ class Settings(BaseSettings):
     # Bearer token for GET /internal/metrics/host (Pulse). Unset/empty disables the endpoint (404).
     metrics_token: str | None = None
 
-    @field_validator("metrics_token", mode="before")
+    # Bearer token for GET /internal/ops-stats. Unset/empty disables the endpoint (404).
+    ops_stats_token: str | None = None
+
+    @field_validator("metrics_token", "ops_stats_token", mode="before")
     @classmethod
-    def parse_metrics_token(cls, v):
-        """Treat empty env strings as unset so the metrics endpoint stays disabled."""
+    def parse_optional_bearer_token(cls, v):
+        """Treat empty env strings as unset so the endpoint stays disabled."""
         if v == "" or v is None:
             return None
         return v

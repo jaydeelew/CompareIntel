@@ -31,9 +31,9 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 echo "📈 Nginx host-metrics proxy"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 if node scripts/check-nginx-metrics-proxy.js; then
-  echo -e "${GREEN}✓ production nginx exact-match proxies /internal/metrics/host${NC}"
+  echo -e "${GREEN}✓ production nginx exact-match proxies /internal/metrics/host and /internal/ops-stats${NC}"
 else
-  echo -e "${RED}❌ production nginx is missing the /internal/metrics/host proxy${NC}"
+  echo -e "${RED}❌ production nginx is missing an exact-match /internal metrics or ops-stats proxy${NC}"
   FAILED=1
 fi
 echo ""
