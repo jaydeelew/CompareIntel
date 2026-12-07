@@ -13,6 +13,11 @@ export interface BugCase {
   stopRe?: string
   /** Stop at the next heading of this level or higher. Default: the start heading's level. */
   stopHeadingLevel?: number
+  /**
+   * End the section at the first later line matching this, exclusive.
+   * Use when the affected region crosses a same-level heading.
+   */
+  endBeforeRe?: string
 }
 
 export const BUG_CASES: BugCase[] = [
@@ -389,5 +394,16 @@ Bare URL: https://example.com/lab-bare-url/with/a/long/path
     promptName: '05-complex-scenarios',
     sourceJson: 'frontend/src/utils/__tests__/fixtures/stepfun-step-5-05-complex-scenarios.json',
     startRe: '^## 12\\. HTML and Math Mix',
+  },
+  {
+    bug: 36,
+    id: '36-table-inline-row-skip',
+    title: 'inline \\\\[2pt] in a GFM table cell is a matrix row break',
+    modelId: 'openai/gpt-oss-120b',
+    promptName: '04-mixed-markdown-latex',
+    sourceJson:
+      'frontend/src/utils/__tests__/fixtures/openai-gpt-oss-120b-04-mixed-markdown-latex.json',
+    startRe: 'Linear Algebra with Lists',
+    endBeforeRe: 'Quick Recap',
   },
 ]
