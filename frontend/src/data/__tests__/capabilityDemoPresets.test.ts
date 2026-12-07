@@ -1,3 +1,7 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
 import { describe, it, expect } from 'vitest'
 
 import type { ModelsByProvider, User } from '../../types'
@@ -247,6 +251,65 @@ describe('pickTwoDemoModels', () => {
     const result = pickTwoDemoModels('natural-language', withThinking, false, null)
     expect(result).not.toBeNull()
     expect(result).not.toContain('qwen/qwen3.8-max-0902')
+  })
+
+  it('text demos stay on non-thinking anonymous lineup models', () => {
+    const here = dirname(fileURLToPath(import.meta.url))
+    const registryPath = [
+      join(here, '../../../../backend/data/models_registry.json'),
+      '/data/models_registry.json',
+    ].find(candidate => existsSync(candidate))
+    expect(registryPath, 'models_registry.json').toBeTruthy()
+    const registry = JSON.parse(readFileSync(registryPath!, 'utf-8')) as {
+      models_by_provider: Record<
+        string,
+        Array<{
+          id: string
+          is_thinking_model?: boolean
+          supports_image_generation?: boolean
+          available?: boolean
+        }>
+      >
+      unregistered_tier_models: string[]
+      image_unregistered_tier_models: string[]
+      free_tier_additional_models: string[]
+    }
+    const anonymous = new Set([
+      ...registry.unregistered_tier_models,
+      ...registry.image_unregistered_tier_models,
+    ])
+    const free = new Set(registry.free_tier_additional_models)
+    const byId = new Map<string, { is_thinking_model?: boolean }>()
+    const catalog: ModelsByProvider = {}
+    for (const [provider, models] of Object.entries(registry.models_by_provider)) {
+      catalog[provider] = models.map(model => {
+        byId.set(model.id, model)
+        const tier_access = anonymous.has(model.id)
+          ? 'unregistered'
+          : free.has(model.id)
+            ? 'free'
+            : 'paid'
+        return { ...model, provider, tier_access, available: model.available ?? true }
+      })
+    }
+
+    expect(byId.get('qwen/qwen4-35b-a3b')?.is_thinking_model).toBe(true)
+    expect(anonymous.has('qwen/qwen4-35b-a3b')).toBe(true)
+
+    for (const [tileId, preset] of Object.entries(CAPABILITY_DEMO_PRESETS)) {
+      if ((preset.mode ?? 'text') === 'image') continue
+      for (const id of preset.preferredModelIds) {
+        expect(anonymous.has(id), `${tileId} ${id}`).toBe(true)
+        expect(byId.get(id)?.is_thinking_model, `${tileId} ${id}`).not.toBe(true)
+      }
+      const pair = pickTwoDemoModels(tileId, catalog, false, null)
+      expect(pair, tileId).not.toBeNull()
+      for (const id of pair!) {
+        expect(anonymous.has(id), `${tileId} picked ${id}`).toBe(true)
+        expect(byId.get(id)?.is_thinking_model, `${tileId} picked ${id}`).not.toBe(true)
+      }
+      expect(pair).not.toContain('qwen/qwen4-35b-a3b')
+    }
   })
 
   it('falls back to same-provider pair when only one provider available', () => {

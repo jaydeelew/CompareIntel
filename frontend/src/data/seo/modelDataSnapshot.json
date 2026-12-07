@@ -3131,7 +3131,7 @@
 {
       "id": "amazon/ergo-1.0",
       "slug": "ergo-1-0",
-      "name": "Amazon Ergo",
+      "name": "Ergo",
       "provider": "Amazon",
       "category": "Language",
       "description_registry": "Amazon Ergo is an open-weight agentic reasoning model built for enterprise agent and software development work.",

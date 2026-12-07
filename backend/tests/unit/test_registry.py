@@ -394,24 +394,34 @@ class TestCatalogLineup:
             "amazon/ergo-1.0"
         ]
         ergo = data["models_by_provider"]["Amazon"][0]
-        assert ergo["name"] == "Amazon Ergo"
+        assert ergo["name"] == "Ergo"
         assert ergo["is_thinking_model"] is True
         assert ergo["supports_web_search"] is True
         assert ergo["supports_image_generation"] is False
         assert ergo["knowledge_cutoff"] is None
         assert "supports_vision_probed" not in ergo
+        qwen4 = next(
+            model
+            for model in data["models_by_provider"]["Qwen"]
+            if model["id"] == "qwen/qwen4-35b-a3b"
+        )
+        assert qwen4["is_thinking_model"] is True
         assert "deepseek/deepseek-v4.1-flash" in data["unregistered_tier_models"]
+        assert "qwen/qwen4-35b-a3b" in data["unregistered_tier_models"]
         assert "deepseek/deepseek-v4.1-flash" not in data["free_tier_additional_models"]
+        assert "qwen/qwen4-35b-a3b" not in data["free_tier_additional_models"]
         for model_id in (
             "z-ai/glm-5.4",
             "minimax/minimax-m4",
-            "qwen/qwen4-35b-a3b",
             "amazon/ergo-1.0",
-            "black-forest-labs/flux-3-1-image",
             "minimax/minimax-h3-image",
         ):
             assert model_id in data["free_tier_additional_models"]
             assert model_id not in data["unregistered_tier_models"]
+        assert "black-forest-labs/flux-3-1-image" in data["image_free_tier_additional_models"]
+        assert "black-forest-labs/flux-3-1-image" not in data["free_tier_additional_models"]
+        assert "black-forest-labs/flux-3-1-image" not in data["unregistered_tier_models"]
+        assert "black-forest-labs/flux-3-image" not in data["free_tier_additional_models"]
         for model_id in (
             "black-forest-labs/flux-3-1-image",
             "minimax/minimax-h3-image",
