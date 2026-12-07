@@ -63,7 +63,6 @@ import {
   focusTutorialPromptTextarea,
   setTutorialSpotlightSettling,
   trackTutorialMotion,
-  waitForRectFrames,
   waitForRectStable,
   waitForTutorialLayoutSettle,
   watchTutorialFrameSize,
@@ -316,6 +315,9 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
   // card. A scroll on every frame pulls the page back under the finger.
   const reviewScrollSeatedRef = useRef(false)
   const followUpScrollSeatedRef = useRef(false)
+  // Set once the last pre-reveal seat scroll has run. Later interval scrolls
+  // would move the card after it is opaque.
+  const followUpSeatFrozenRef = useRef(false)
   // History → save keeps the composer cutout mounted. Replaying its opacity
   // transition (or swapping in the full-screen dim) leaves Mobile Safari at a
   // partial opacity, so step 10's ring paints fainter than step 9's.
@@ -332,6 +334,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     }
     reviewScrollSeatedRef.current = false
     followUpScrollSeatedRef.current = false
+    followUpSeatFrozenRef.current = false
   }, [step])
 
   // Skip or finish while still on history/save unmounts this overlay without
@@ -1219,10 +1222,58 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
           if (!rect || rect.width < 1 || rect.height < 1) return null
           return { top: rect.top, left: rect.left, height: rect.height }
         }
-        await waitForRectFrames(readComposerBox, { frames: 2, timeoutMs: 800 })
+        // The first result card is visible before the formatted answer mounts.
+        // A 32ms pair of matching frames, or a short pause on the pending
+        // placeholder, counted as settled on Mobile Safari: the card became
+        // opaque, the renderer grew the reply, and the seating scroll moved
+        // it back. Height only — a seat scroll changes viewport top and must
+        // not look like the reply is still growing. The quiet has to survive
+        // one yielded task so that mount's layout is included.
+        const readResultsHeight = () => {
+          const results = document.querySelector('.results-section')
+          if (!(results instanceof HTMLElement)) return null
+          if (results.querySelector('[data-renderer-pending="true"]')) return null
+          if (isLoadingRef.current) return null
+          const height = results.getBoundingClientRect().height
+          return height > 1 ? height : null
+        }
+        const waitForFormattedResults = (quietMs: number, timeoutMs: number) =>
+          new Promise<void>(resolve => {
+            const start = performance.now()
+            let last: number | null = null
+            let stableSince = start
+            let yielded = false
+            const timer = window.setInterval(() => {
+              const next = readResultsHeight()
+              if (last == null || next == null || Math.abs(next - last) > 2) {
+                stableSince = performance.now()
+                yielded = false
+              }
+              last = next
+              const quiet = next != null && performance.now() - stableSince >= quietMs
+              if (performance.now() - start >= timeoutMs) {
+                window.clearInterval(timer)
+                resolve()
+                return
+              }
+              if (!quiet) return
+              if (!yielded) {
+                yielded = true
+                stableSince = performance.now()
+                return
+              }
+              window.clearInterval(timer)
+              resolve()
+            }, 32)
+          })
+        followUpSeatFrozenRef.current = false
+        await waitForFormattedResults(140, 1600)
         if (cancelled || stepRef.current !== currentStep) return
         placeFollowUp()
-        await waitForRectFrames(readComposerBox, { frames: 2, timeoutMs: 800 })
+        followUpSeatFrozenRef.current = true
+        await waitForRectStable(readComposerBox, { timeoutMs: 320, quietMs: 96 })
+        if (cancelled || stepRef.current !== currentStep) return
+        await waitOutRestartedComposerFloat()
         if (cancelled || stepRef.current !== currentStep) return
         if (!readComposerBox()) {
           tooltipShownForStepRef.current = currentStep
@@ -1990,17 +2041,16 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
         window.clearInterval(intervalId)
         return
       }
+      if (followUpSeatFrozenRef.current) return
       const scrollTop = getTutorialScrollRoot().getScrollTop()
-      // The card can fade in before the formatted reply has its real height.
-      // That growth pushes the card past the iPhone fold or onto the footer.
-      // Keep correcting until it is clear, and stop as soon as the user scrolls.
+      // Seating scrolls run only while the card is hidden. Once it is opaque,
+      // another correction is a visible jump: the reply growth moves the card
+      // one way and this interval scrolls it back. Reveal waits until the
+      // results height and the composer have already been still.
       if (spotlightSettledRef.current) {
-        if (seatedTop == null) seatedTop = scrollTop
-        else if (Math.abs(scrollTop - seatedTop) > 1) {
-          window.clearInterval(intervalId)
-          return
-        }
         followUpScrollSeatedRef.current = true
+        window.clearInterval(intervalId)
+        return
       }
       const composer = readPortaledFollowUpComposerRect()
       const view = readVisualViewportBox()

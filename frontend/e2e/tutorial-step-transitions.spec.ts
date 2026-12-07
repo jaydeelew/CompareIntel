@@ -140,7 +140,35 @@ async function watchTransition(
   })
 
   await action()
-  await page.waitForTimeout(1200)
+  // The follow-up card stays hidden until the formatted answer has mounted.
+  // A fixed 1200ms tail ended before that card on a slow WebKit, so keep
+  // sampling until it has been opaque, and never less than the original tail.
+  const tailStart = Date.now()
+  const minTailMs = 1200
+  const maxTailMs = 3200
+  let opaqueSince = 0
+  while (Date.now() - tailStart < maxTailMs) {
+    const opaque = await page.evaluate(() => {
+      const tip = document.querySelector(
+        '.tutorial-tooltip, .mobile-tutorial-tooltip'
+      ) as HTMLElement | null
+      if (!tip) return false
+      const hidden =
+        tip.classList.contains('mobile-tutorial-tooltip--transitioning') ||
+        tip.classList.contains('tutorial-tooltip--settling') ||
+        document.documentElement.classList.contains('tutorial-spotlight-settling')
+      const opacity = Number(getComputedStyle(tip).opacity)
+      return !hidden && opacity > 0.9
+    })
+    if (opaque) {
+      if (opaqueSince === 0) opaqueSince = Date.now()
+    } else {
+      opaqueSince = 0
+    }
+    const elapsed = Date.now() - tailStart
+    if (elapsed >= minTailMs && opaqueSince !== 0 && Date.now() - opaqueSince >= 400) break
+    await page.waitForTimeout(40)
+  }
 
   const samples = await page.evaluate(() => {
     const w = window as Window & { __ttSamples?: TooltipSample[]; __ttTimer?: number }
