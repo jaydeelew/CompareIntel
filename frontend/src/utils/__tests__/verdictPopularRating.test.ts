@@ -90,7 +90,7 @@ describe('popularRatingForPrompt', () => {
         name: 'LM Arena Code Arena',
         measures: 'How people prefer coding answers',
         href: 'https://arena.ai',
-        asOf: '2026-11-23',
+        asOf: '2026-12-04',
       },
     ])
   })
