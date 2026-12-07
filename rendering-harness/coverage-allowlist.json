@@ -59,6 +59,26 @@
     {
       "modelId": "stepfun/step-5",
       "reason": "Six replies collected 2026-12-05 on the standard 01-06 new-model suite (PR 413, model id stepfun/step-5). 01-04 pass the harness DOM check, the independent markdown-it+KaTeX reference check, and the four-viewport layout audit, with no raw backslash LaTeX shown as text. 05-complex-scenarios is incomplete: finish_reason=length, 2045 of 2048 completion tokens were reasoning, and visible text is empty. 06-edge-cases-boundaries is truncated at the 2048 cap (1493 reasoning tokens); the visible reply stops after the CJK line and never reaches the unbroken overflow token, so that required feature is not-covered. Neither 05 nor 06 is a renderer fail. 07 and 08 were not part of this collection (optional prompts)."
+    },
+    {
+      "modelId": "deepseek/deepseek-v4.1-flash",
+      "reason": "Replaces deepseek/deepseek-v4-flash. Renderer config carried from that predecessor. Historical harness replies stay archived under deepseek/deepseek-v4-flash. Older files already labeled deepseek/deepseek-v4.1-flash are the retired pre-1017 captures, not replies for the 20260910 model, so they are not treated as coverage for this id. No new paid collection. Benchmark evidence is stale until the weekly refresh."
+    },
+    {
+      "modelId": "z-ai/glm-5.4",
+      "reason": "Replaces z-ai/glm-5. Renderer config carried from that predecessor. Historical harness replies stay archived under z-ai/glm-5. No new paid collection. Benchmark evidence is stale until the weekly refresh."
+    },
+    {
+      "modelId": "minimax/minimax-m4",
+      "reason": "Replaces minimax/minimax-m2.5. Renderer config carried from that predecessor. Historical harness replies stay archived under minimax/minimax-m2.5. No new paid collection. Benchmark evidence is stale until the weekly refresh."
+    },
+    {
+      "modelId": "qwen/qwen4-35b-a3b",
+      "reason": "Replaces qwen/qwen3-30b-a3b-instruct-2507. Renderer config carried from that predecessor. Historical harness replies stay archived under the old id. No new paid collection. Benchmark evidence is stale until the weekly refresh."
+    },
+    {
+      "modelId": "amazon/ergo-1.0",
+      "reason": "New Amazon provider model with no predecessor replies. Uses the built-in default renderer. No new paid collection. No benchmark row until the weekly refresh."
     }
   ]
 }

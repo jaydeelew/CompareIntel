@@ -773,7 +773,7 @@
     }
   },
   {
-    "modelId": "qwen/qwen3-30b-a3b-instruct-2507",
+    "modelId": "qwen/qwen4-35b-a3b",
     "version": "1.0.0",
     "displayMathDelimiters": [
       {
@@ -1487,7 +1487,7 @@
     }
   },
   {
-    "modelId": "minimax/minimax-m2.5",
+    "modelId": "minimax/minimax-m4",
     "version": "1.0.0",
     "displayMathDelimiters": [
       {
@@ -1935,7 +1935,7 @@
     }
   },
   {
-    "modelId": "z-ai/glm-5",
+    "modelId": "z-ai/glm-5.4",
     "version": "1.0.0",
     "displayMathDelimiters": [
       {
@@ -2393,7 +2393,7 @@
     }
   },
   {
-    "modelId": "deepseek/deepseek-v4-flash",
+    "modelId": "deepseek/deepseek-v4.1-flash",
     "version": "1.0.0",
     "displayMathDelimiters": [
       {

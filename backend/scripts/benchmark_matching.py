@@ -247,6 +247,25 @@ def match_lineup_name(label: str, model_id_to_name: dict[str, str]) -> str | Non
     unique = list(dict.fromkeys(hits))
     if len(unique) == 1:
         return unique[0]
+    # A YYYYMMDD leaderboard name matches every undated sibling, because a
+    # snapshot on only one side is the same version when that sibling is
+    # alone. When a lineup model carries that date as its release code
+    # (DeepSeek-V4.1-Flash-20261017 is the 1017 snapshot, not the later
+    # undated V4.1 Flash), keep the dated model and do not guess.
+    _family, _versions, label_bare, label_snap = version_signature(label)
+    if len(unique) > 1 and label_snap and not label_bare:
+        dated: list[str] = []
+        for model_id in unique:
+            display = model_id_to_name[model_id]
+            slug = model_id.split("/", 1)[-1]
+            for candidate in (display, slug):
+                _c_family, _c_versions, bare, snap = version_signature(candidate)
+                if bare == label_snap or snap == label_snap:
+                    dated.append(model_id)
+                    break
+        dated = list(dict.fromkeys(dated))
+        if len(dated) == 1:
+            return dated[0]
     return None
 
 

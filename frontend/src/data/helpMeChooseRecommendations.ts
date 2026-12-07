@@ -106,13 +106,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-12-07',
       },
       {
-        modelId: 'deepseek/deepseek-v4-flash',
-        evidence: 'Avg. $0.14/1M tokens. Fetched 2026-12-07.',
-        source_type: 'rating_site',
-        source_name: 'OpenRouter list prices',
-        as_of: '2026-12-07',
-      },
-      {
         modelId: 'mistralai/mistral-small-3.2-24b-instruct',
         evidence: 'Avg. $0.14/1M tokens. Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -141,14 +134,14 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-12-07',
       },
       {
-        modelId: 'qwen/qwen3-30b-a3b-instruct-2507',
-        evidence: 'Avg. $0.20/1M tokens. Fetched 2026-12-07.',
+        modelId: 'xiaomi/mimo-v2.6-flash',
+        evidence: 'Avg. $0.21/1M tokens. Fetched 2026-12-07.',
         source_type: 'rating_site',
         source_name: 'OpenRouter list prices',
         as_of: '2026-12-07',
       },
       {
-        modelId: 'xiaomi/mimo-v2.6-flash',
+        modelId: 'qwen/qwen4-35b-a3b',
         evidence: 'Avg. $0.21/1M tokens. Fetched 2026-12-07.',
         source_type: 'rating_site',
         source_name: 'OpenRouter list prices',
@@ -164,6 +157,13 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
       {
         modelId: 'openai/gpt-5-nano',
         evidence: 'Avg. $0.22/1M tokens. Fetched 2026-12-07.',
+        source_type: 'rating_site',
+        source_name: 'OpenRouter list prices',
+        as_of: '2026-12-07',
+      },
+      {
+        modelId: 'deepseek/deepseek-v4.1-flash',
+        evidence: 'Avg. $0.27/1M tokens. Fetched 2026-12-07.',
         source_type: 'rating_site',
         source_name: 'OpenRouter list prices',
         as_of: '2026-12-07',
@@ -269,13 +269,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
       {
         modelId: 'z-ai/glm-5.3',
         evidence: 'Avg. $0.73/1M tokens. Fetched 2026-12-07.',
-        source_type: 'rating_site',
-        source_name: 'OpenRouter list prices',
-        as_of: '2026-12-07',
-      },
-      {
-        modelId: 'minimax/minimax-m2.5',
-        evidence: 'Avg. $0.75/1M tokens. Fetched 2026-12-07.',
         source_type: 'rating_site',
         source_name: 'OpenRouter list prices',
         as_of: '2026-12-07',
@@ -696,7 +689,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-12-04',
       },
       {
-        modelId: 'deepseek/deepseek-v4-flash',
+        modelId: 'deepseek/deepseek-v4.1-flash',
         evidence:
           'Percentile 69.5% within this board. Code Arena (LMArena webdev overall, arena.ai): Arena Score 1582 (published 2026-12-04, 4777 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -808,7 +801,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-12-04',
       },
       {
-        modelId: 'z-ai/glm-5',
+        modelId: 'z-ai/glm-5.4',
         evidence:
           'Percentile 38.4% within this board. Code Arena (LMArena webdev overall, arena.ai): Arena Score 1435 (published 2026-12-04, 7410 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -848,7 +841,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-12-04',
       },
       {
-        modelId: 'minimax/minimax-m2.5',
+        modelId: 'minimax/minimax-m4',
         evidence:
           'Percentile 27.4% within this board. Code Arena (LMArena webdev overall, arena.ai): Arena Score 1386 (published 2026-12-04, 7572 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -1116,7 +1109,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'z-ai/glm-5',
+        modelId: 'z-ai/glm-5.4',
         evidence:
           'Creative Writing (LMArena text, arena.ai): Arena Score 1447 (published 2026-11-22, 4799 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -1196,7 +1189,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'deepseek/deepseek-v4-flash',
+        modelId: 'deepseek/deepseek-v4.1-flash',
         evidence:
           'Creative Writing (LMArena text, arena.ai): Arena Score 1411 (published 2026-11-22, 8493 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -1564,7 +1557,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-29',
       },
       {
-        modelId: 'black-forest-labs/flux.2-flex',
+        modelId: 'black-forest-labs/flux-3-1-image',
         evidence:
           'Text-to-Image Arena (lmarena.ai): 1156 (published 2026-11-29, 152703 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -1896,7 +1889,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'z-ai/glm-5',
+        modelId: 'z-ai/glm-5.4',
         evidence:
           'Math (LMArena text, arena.ai): Arena Score 1443 (published 2026-11-22, 1676 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -1904,7 +1897,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'deepseek/deepseek-v4-flash',
+        modelId: 'deepseek/deepseek-v4.1-flash',
         evidence:
           'Math (LMArena text, arena.ai): Arena Score 1441 (published 2026-11-22, 2590 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -1936,7 +1929,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'qwen/qwen3-30b-a3b-instruct-2507',
+        modelId: 'qwen/qwen4-35b-a3b',
         evidence:
           'Math (LMArena text, arena.ai): Arena Score 1416 (published 2026-11-22, 6015 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -1968,7 +1961,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'minimax/minimax-m2.5',
+        modelId: 'minimax/minimax-m4',
         evidence:
           'Math (LMArena text, arena.ai): Arena Score 1392 (published 2026-11-22, 2517 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -2276,7 +2269,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'z-ai/glm-5',
+        modelId: 'z-ai/glm-5.4',
         evidence:
           'Hard prompts (LMArena text, arena.ai): Arena Score 1478 (published 2026-11-22, 17977 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -2324,7 +2317,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'deepseek/deepseek-v4-flash',
+        modelId: 'deepseek/deepseek-v4.1-flash',
         evidence:
           'Hard prompts (LMArena text, arena.ai): Arena Score 1459 (published 2026-11-22, 34171 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -2364,7 +2357,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'qwen/qwen3-30b-a3b-instruct-2507',
+        modelId: 'qwen/qwen4-35b-a3b',
         evidence:
           'Hard prompts (LMArena text, arena.ai): Arena Score 1447 (published 2026-11-22, 53157 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -2396,7 +2389,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'minimax/minimax-m2.5',
+        modelId: 'minimax/minimax-m4',
         evidence:
           'Hard prompts (LMArena text, arena.ai): Arena Score 1418 (published 2026-11-22, 26559 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -2640,7 +2633,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-30',
       },
       {
-        modelId: 'z-ai/glm-5',
+        modelId: 'z-ai/glm-5.4',
         evidence:
           'Percentile 82.9% within this board. Longer queries (LMArena text, arena.ai): Arena Score 1468 (published 2026-11-22, 10944 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -2696,7 +2689,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'deepseek/deepseek-v4-flash',
+        modelId: 'deepseek/deepseek-v4.1-flash',
         evidence:
           'Percentile 75.7% within this board. Longer queries (LMArena text, arena.ai): Arena Score 1449 (published 2026-11-22, 22976 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -2752,7 +2745,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-30',
       },
       {
-        modelId: 'qwen/qwen3-30b-a3b-instruct-2507',
+        modelId: 'qwen/qwen4-35b-a3b',
         evidence:
           'Percentile 67.6% within this board. Longer queries (LMArena text, arena.ai): Arena Score 1433 (published 2026-11-22, 26857 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -2784,7 +2777,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'minimax/minimax-m2.5',
+        modelId: 'minimax/minimax-m4',
         evidence:
           'Percentile 57.2% within this board. Longer queries (LMArena text, arena.ai): Arena Score 1406 (published 2026-11-22, 16034 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -3100,7 +3093,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'z-ai/glm-5',
+        modelId: 'z-ai/glm-5.4',
         evidence:
           'Non-English (LMArena text, arena.ai): Arena Score 1439 (published 2026-11-22, 16167 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -3164,7 +3157,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'deepseek/deepseek-v4-flash',
+        modelId: 'deepseek/deepseek-v4.1-flash',
         evidence:
           'Non-English (LMArena text, arena.ai): Arena Score 1424 (published 2026-11-22, 28311 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -3172,7 +3165,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'qwen/qwen3-30b-a3b-instruct-2507',
+        modelId: 'qwen/qwen4-35b-a3b',
         evidence:
           'Non-English (LMArena text, arena.ai): Arena Score 1410 (published 2026-11-22, 56674 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -3236,7 +3229,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'minimax/minimax-m2.5',
+        modelId: 'minimax/minimax-m4',
         evidence:
           'Non-English (LMArena text, arena.ai): Arena Score 1369 (published 2026-11-22, 23796 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -3512,7 +3505,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-12-07',
       },
       {
-        modelId: 'deepseek/deepseek-v4-flash',
+        modelId: 'deepseek/deepseek-v4.1-flash',
         evidence:
           'Percentile 77.6% within this board. Legal and government prompts (LMArena text, arena.ai): Arena Score 1458 (published 2026-11-22, 4014 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -3536,7 +3529,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'z-ai/glm-5',
+        modelId: 'z-ai/glm-5.4',
         evidence:
           'Percentile 72.7% within this board. LegalBench (vals.ai): 84.06%. Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -3600,7 +3593,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-12-07',
       },
       {
-        modelId: 'qwen/qwen3-30b-a3b-instruct-2507',
+        modelId: 'qwen/qwen4-35b-a3b',
         evidence:
           'Percentile 67.3% within this board. Legal and government prompts (LMArena text, arena.ai): Arena Score 1433 (published 2026-11-22, 6574 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -3688,7 +3681,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'minimax/minimax-m2.5',
+        modelId: 'minimax/minimax-m4',
         evidence:
           'Percentile 38.0% within this board. LegalBench (vals.ai): 79.96%. Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -3940,7 +3933,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'z-ai/glm-5',
+        modelId: 'z-ai/glm-5.4',
         evidence:
           'Medicine and healthcare prompts (LMArena text, arena.ai): Arena Score 1478 (published 2026-11-22, 2111 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -4028,7 +4021,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'deepseek/deepseek-v4-flash',
+        modelId: 'deepseek/deepseek-v4.1-flash',
         evidence:
           'Medicine and healthcare prompts (LMArena text, arena.ai): Arena Score 1461 (published 2026-11-22, 3689 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -4076,7 +4069,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'qwen/qwen3-30b-a3b-instruct-2507',
+        modelId: 'qwen/qwen4-35b-a3b',
         evidence:
           'Medicine and healthcare prompts (LMArena text, arena.ai): Arena Score 1457 (published 2026-11-22, 5870 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -4148,7 +4141,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'minimax/minimax-m2.5',
+        modelId: 'minimax/minimax-m4',
         evidence:
           'Medicine and healthcare prompts (LMArena text, arena.ai): Arena Score 1407 (published 2026-11-22, 3190 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -4450,7 +4443,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'z-ai/glm-5',
+        modelId: 'z-ai/glm-5.4',
         evidence:
           'Hard prompts (LMArena text, arena.ai): Arena Score 1478 (published 2026-11-22, 17977 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -4498,7 +4491,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'deepseek/deepseek-v4-flash',
+        modelId: 'deepseek/deepseek-v4.1-flash',
         evidence:
           'Hard prompts (LMArena text, arena.ai): Arena Score 1459 (published 2026-11-22, 34171 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -4538,7 +4531,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'qwen/qwen3-30b-a3b-instruct-2507',
+        modelId: 'qwen/qwen4-35b-a3b',
         evidence:
           'Hard prompts (LMArena text, arena.ai): Arena Score 1447 (published 2026-11-22, 53157 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -4570,7 +4563,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'minimax/minimax-m2.5',
+        modelId: 'minimax/minimax-m4',
         evidence:
           'Hard prompts (LMArena text, arena.ai): Arena Score 1418 (published 2026-11-22, 26559 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -5026,7 +5019,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'z-ai/glm-5',
+        modelId: 'z-ai/glm-5.4',
         evidence:
           'Overall (LMArena text, style control, arena.ai): Arena Score 1457 (published 2026-11-22, 28916 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -5082,7 +5075,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'deepseek/deepseek-v4-flash',
+        modelId: 'deepseek/deepseek-v4.1-flash',
         evidence:
           'Overall (LMArena text, style control, arena.ai): Arena Score 1439 (published 2026-11-22, 51018 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -5114,7 +5107,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'qwen/qwen3-30b-a3b-instruct-2507',
+        modelId: 'qwen/qwen4-35b-a3b',
         evidence:
           'Overall (LMArena text, style control, arena.ai): Arena Score 1422 (published 2026-11-22, 97518 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -5146,7 +5139,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-22',
       },
       {
-        modelId: 'minimax/minimax-m2.5',
+        modelId: 'minimax/minimax-m4',
         evidence:
           'Overall (LMArena text, style control, arena.ai): Arena Score 1391 (published 2026-11-22, 42349 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',

@@ -200,8 +200,10 @@ test('the current repo coverage gate passes', () => {
   const onDisk = fs.readFileSync(path.join(harnessRoot, 'coverage.json'), 'utf8')
   expect(onDisk).toBe(stableManifest(manifest))
   expect(manifest.allowlist.map(entry => entry.modelId)).toEqual([
+    'amazon/ergo-1.0',
     'anthropic/claude-fable-5.2',
     'anthropic/claude-haiku-4.5',
+    'deepseek/deepseek-v4.1-flash',
     'google/gemini-3-flash-preview',
     'google/gemini-3.1-flash-lite-preview',
     'google/gemini-4-carbon',
@@ -209,12 +211,15 @@ test('the current repo coverage gate passes', () => {
     'google/gemini-4-neon',
     'google/gemma-4-31b-it',
     'meta-llama/llama-4-scout',
+    'minimax/minimax-m4',
     'mistralai/mistral-large-4-0',
     'openai/gpt-5-nano',
     'openai/gpt-oss-120b',
+    'qwen/qwen4-35b-a3b',
     'qwen/qwen4-max',
     'stepfun/step-5',
     'tencent/hy4-flash',
+    'z-ai/glm-5.4',
   ])
   expect(manifest.allowlist.every(entry => entry.reason.trim().length > 0)).toBe(true)
   expect(manifest.promptHashes['08-casual-prose']).toBeTruthy()

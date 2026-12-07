@@ -1259,6 +1259,11 @@ class TestStrictVersionAliases:
             match_lineup_name("DeepSeek-V4.1-Flash-20261017 (Max)", names)
             == "deepseek/deepseek-v4.1-flash-1017"
         )
+        assert match_lineup_name("DeepSeek V4.1 Flash", names) == "deepseek/deepseek-v4.1-flash"
+        assert (
+            match_lineup_name("DeepSeek-V4.1-Flash-20261017 (Max)", names)
+            != "deepseek/deepseek-v4.1-flash"
+        )
         assert (
             match_lineup_name("claude-opus-4-6 (thinking)*", names) == "anthropic/claude-opus-4.6"
         )
