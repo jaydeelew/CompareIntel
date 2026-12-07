@@ -67,10 +67,15 @@ async function shot(page: Page, testInfo: TestInfo, name: string): Promise<void>
 }
 
 /**
- * Scroll the page in a few large jumps with no wait between them. The highlight
- * and tooltip must already match their targets on that same turn and on the
- * next frame. A position:fixed overlay updated from a scroll listener fails
- * the same-turn check.
+ * Fling the page in a few large jumps. The highlight and tooltip must move
+ * with their targets on the same turn the scroll position changes. A
+ * position:fixed overlay updated from a scroll listener fails that check.
+ *
+ * Mobile Safari keeps painting after that turn: a leftover smooth scroll, the
+ * compositor, and the tutorial's 48ms position timer each move the ring on a
+ * later frame. Sampling that one frame fails a different step on every run.
+ * Wait until the scroll offset and the highlight geometry are quiet, then
+ * assert the settled lock. The same-turn check still runs before the wait.
  */
 async function expectHighlightLockedDuringFastScroll(page: Page, label: string): Promise<void> {
   await expect
@@ -327,43 +332,6 @@ async function expectHighlightLockedDuringFastScroll(page: Page, label: string):
         )
       })
 
-    // The history list closes on the click that opens the next step. Give that
-    // frame one paint to catch the composer before the fling.
-    clearLocks()
-    let rest = pair()
-    const frameDeadline = performance.now() + 2500
-    while (!framesTight(rest) && performance.now() < frameDeadline) {
-      clearLocks()
-      await new Promise<void>(resolve => {
-        requestAnimationFrame(() => resolve())
-      })
-      rest = pair()
-    }
-    if (rest.length === 0) return 'no cutout'
-    const problems: string[] = []
-    for (const item of rest) {
-      if (item.position !== 'absolute') problems.push(`cutout position ${item.position}`)
-      if (!item.target) {
-        problems.push('cutout has no highlight')
-        continue
-      }
-      const sides = outsetOf(item)
-      if (!sides) continue
-      const [topOut, leftOut, rightOut, bottomOut] = sides
-      const uniform = Math.max(...sides) - Math.min(...sides) <= 2
-      const outsetOk = sides.every(side => side >= -1 && side <= 20)
-      if (!uniform || !outsetOk) {
-        const stepName = document.documentElement.dataset.tutorialStep ?? ''
-        problems.push(
-          `rest outset t${topOut.toFixed(1)} l${leftOut.toFixed(1)} r${rightOut.toFixed(1)} b${bottomOut.toFixed(1)} ${item.targetClass} step ${stepName}`
-        )
-      }
-    }
-    const tipRest = visibleTip()
-    if (tipRest && !tipRest.fullscreen && tipRest.position !== 'absolute') {
-      problems.push(`tooltip position ${tipRest.position}`)
-    }
-
     const app = document.querySelector('.app') as HTMLElement | null
     const doc = (document.scrollingElement as HTMLElement | null) ?? document.documentElement
     const scrollRange = (el: HTMLElement | null) =>
@@ -371,108 +339,237 @@ async function expectHighlightLockedDuringFastScroll(page: Page, label: string):
     // `.app` is the overflow scroller when it clips. Otherwise the document
     // pans the page (and `.app` moves with it). Scroll the one that can move.
     const scroller = scrollRange(app) >= scrollRange(doc) && scrollRange(app) > 1 ? app! : doc
-    const start = scroller.scrollTop
-    const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight)
-    const jumps = [260, 540, -320, 780]
-    let moved = 0
-    for (const jump of jumps) {
-      const before = pair()
-      const tipBefore = visibleTip()
-      const next = Math.max(0, Math.min(max, scroller.scrollTop + jump))
-      if (Math.abs(next - scroller.scrollTop) < 40) continue
-      scroller.scrollTop = next
-      moved += 1
-      const framesTarget = (item: (typeof before)[number]) => {
-        if (!item.target) return false
-        const topOut = item.target.top - item.cutout.top
-        const leftOut = item.target.left - item.cutout.left
-        const rightOut =
-          item.cutout.left + item.cutout.width - (item.target.left + item.target.width)
-        const bottomOut =
-          item.cutout.top + item.cutout.height - (item.target.top + item.target.height)
-        const sides = [topOut, leftOut, rightOut, bottomOut]
-        return (
-          Math.max(...sides) - Math.min(...sides) <= 2 &&
-          sides.every(side => side >= -1 && side <= 20)
-        )
-      }
-      const check = (after: ReturnType<typeof pair>, when: string) => {
-        const afterByLock = new Map(after.map(item => [item.lock, item]))
-        for (const prev of before) {
-          const item = afterByLock.get(prev.lock)
-          if (!item || !item.target || !prev.target) {
-            problems.push(`${when} jump ${jump} lost ${prev.targetClass || 'cutout'}`)
-            continue
-          }
-          const dCutTop = item.cutout.top - prev.cutout.top
-          const dTgtTop = item.target.top - prev.target.top
-          const dCutLeft = item.cutout.left - prev.cutout.left
-          const dTgtLeft = item.target.left - prev.target.left
-          if (Math.abs(dCutTop - dTgtTop) > 2 || Math.abs(dCutLeft - dTgtLeft) > 2) {
-            problems.push(
-              `${when} jump ${jump} ${item.targetClass} cutout Δ ${dCutTop.toFixed(1)},${dCutLeft.toFixed(1)} target Δ ${dTgtTop.toFixed(1)},${dTgtLeft.toFixed(1)}`
-            )
-          }
-        }
-        for (const item of after) {
-          if (before.some(prev => prev.lock === item.lock)) continue
-          if (!framesTarget(item)) {
-            problems.push(`${when} jump ${jump} new cutout off ${item.targetClass}`)
-          }
-        }
-        const tipAfter = visibleTip()
-        if (
-          tipBefore &&
-          tipAfter &&
-          !tipAfter.fullscreen &&
-          before[0]?.target &&
-          after[0]?.target
-        ) {
-          const dTip = tipAfter.top - tipBefore.top
-          const dTgt = after[0].target.top - before[0].target.top
-          // Step 8 moves the card from above the results to just under the
-          // panel once the top edge leaves the viewport. That jump is the
-          // seat change. Same-side motion still has to match the panel.
-          const reviewFlip =
-            document.documentElement.dataset.tutorialStep === 'view-follow-up-results' &&
-            tipBefore.arrow !== '' &&
-            tipAfter.arrow !== tipBefore.arrow
-          if (reviewFlip) {
-            const results = document.querySelector('.results-section')?.getBoundingClientRect()
-            const overlaps = (box: DOMRect | undefined) => {
-              if (!box || box.width < 2 || box.height < 2) return false
-              const overlapW =
-                Math.min(tipAfter.right, box.right) - Math.max(tipAfter.left, box.left)
-              const overlapH =
-                Math.min(tipAfter.bottom, box.bottom) - Math.max(tipAfter.top, box.top)
-              return overlapW > 1 && overlapH > 1
-            }
-            if (!results) {
-              problems.push(`${when} review flip lost the results panel`)
-            } else if (overlaps(results)) {
-              problems.push(`${when} review flip covers the results`)
-            } else if (tipAfter.arrow === 'up') {
-              const gap = tipAfter.top - results.bottom
-              if (gap < -2 || gap > 28) {
-                problems.push(`${when} review flip gap ${gap.toFixed(1)}`)
-              }
-            } else if (tipAfter.arrow === 'down' && tipAfter.bottom > results.top + 2) {
-              problems.push(`${when} review flip arrow down but the card is not above the panel`)
-            }
-          } else if (Math.abs(dTip - dTgt) > 2) {
-            problems.push(`${when} tooltip Δ ${dTip.toFixed(1)} target Δ ${dTgt.toFixed(1)}`)
-          }
-        }
-      }
-      check(pair(), 'sync')
-      await new Promise<void>(resolve => {
-        requestAnimationFrame(() => resolve())
-      })
-      check(pair(), 'frame')
+    // An in-flight smooth scroll keeps updating layout after scrollTop is set.
+    // WebKit then reports the ring and the target a frame apart. Freeze it.
+    const touched: Array<{ el: HTMLElement; previous: string }> = []
+    const pinInstant = (el: HTMLElement | null) => {
+      if (!el || touched.some(item => item.el === el)) return
+      touched.push({ el, previous: el.style.scrollBehavior })
+      el.style.scrollBehavior = 'auto'
+      el.scrollTo({ top: el.scrollTop, left: el.scrollLeft, behavior: 'auto' })
     }
-    scroller.scrollTop = start
-    if (moved === 0) problems.push('page did not scroll')
-    return problems.length === 0 ? 'ok' : problems.join(' | ')
+    const restoreScrollBehavior = () => {
+      for (const item of touched) item.el.style.scrollBehavior = item.previous
+    }
+    pinInstant(scroller)
+    if (document.scrollingElement instanceof HTMLElement) pinInstant(document.scrollingElement)
+
+    const near = (a: number, b: number) => Math.abs(a - b) <= 2
+    const sameBoxes = (prev: ReturnType<typeof pair>, next: ReturnType<typeof pair>) => {
+      if (prev.length !== next.length) return false
+      for (let index = 0; index < prev.length; index += 1) {
+        const beforeBox = prev[index]!
+        const afterBox = next[index]!
+        if (beforeBox.targetClass !== afterBox.targetClass) return false
+        if (
+          !near(beforeBox.cutout.top, afterBox.cutout.top) ||
+          !near(beforeBox.cutout.left, afterBox.cutout.left) ||
+          !near(beforeBox.cutout.width, afterBox.cutout.width) ||
+          !near(beforeBox.cutout.height, afterBox.cutout.height)
+        ) {
+          return false
+        }
+        if (!beforeBox.target || !afterBox.target) return !beforeBox.target && !afterBox.target
+        if (
+          !near(beforeBox.target.top, afterBox.target.top) ||
+          !near(beforeBox.target.left, afterBox.target.left)
+        ) {
+          return false
+        }
+      }
+      return true
+    }
+    const misalignment = (items: ReturnType<typeof pair>) => {
+      const stepName = document.documentElement.dataset.tutorialStep ?? ''
+      if (items.length === 0) return `no cutout step ${stepName}`
+      const detail = items
+        .map(item => {
+          if (item.position !== 'absolute') return `cutout position ${item.position}`
+          const sides = outsetOf(item)
+          if (!sides) return `no target ${item.targetClass}`
+          return `outset t${sides[0].toFixed(1)} l${sides[1].toFixed(1)} r${sides[2].toFixed(1)} b${sides[3].toFixed(1)} ${item.targetClass}`
+        })
+        .join('; ')
+      return `${detail} step ${stepName}`
+    }
+    // Stay within 2px of the first quiet sample for 260ms. That outlasts the
+    // tutorial's 48ms tracker and the 200ms resize follow-up. A larger move
+    // starts the window over, so a one-frame WebKit correction is not the
+    // sample we assert.
+    const waitUntilHighlightQuiet = async (timeoutMs: number): Promise<string | null> => {
+      const deadline = performance.now() + timeoutMs
+      let anchor: {
+        items: ReturnType<typeof pair>
+        tipTop: number | null
+        scroll: number
+        at: number
+      } | null = null
+      let lastProblem = 'highlight did not settle'
+      while (performance.now() < deadline) {
+        // The first sample can lock the follow-up composer ring to the input
+        // wrapper. The toolbar sits below that wrapper, so the bottom outset
+        // stays near 56px and a sticky lock never looks at the composer again.
+        // Pair from scratch each sample. The fling keeps the locks from the
+        // last quiet sample so the same-turn check still tracks one target.
+        clearLocks()
+        const items = pair()
+        const tip = visibleTip()
+        const tight = framesTight(items)
+        const tipOk = !tip || tip.fullscreen || tip.position === 'absolute'
+        const sample = {
+          items,
+          tipTop: tip && !tip.fullscreen ? tip.top : null,
+          scroll: scroller.scrollTop,
+          at: performance.now(),
+        }
+        const tipHeld =
+          anchor != null &&
+          (anchor.tipTop === sample.tipTop ||
+            (anchor.tipTop !== null &&
+              sample.tipTop !== null &&
+              near(anchor.tipTop, sample.tipTop)))
+        const held =
+          anchor != null &&
+          tipHeld &&
+          Math.abs(anchor.scroll - sample.scroll) <= 1 &&
+          sameBoxes(anchor.items, sample.items)
+        if (tight && tipOk && held && anchor != null && sample.at - anchor.at >= 260) return null
+        if (!tight || !tipOk || !held) {
+          anchor = tight && tipOk ? sample : null
+          if (!tight) lastProblem = misalignment(items)
+          else if (!tipOk) lastProblem = `tooltip position ${tip?.position ?? 'missing'}`
+          else lastProblem = 'highlight still moving'
+        }
+        await new Promise<void>(resolve => {
+          requestAnimationFrame(() => {
+            window.setTimeout(resolve, 50)
+          })
+        })
+      }
+      return lastProblem
+    }
+
+    try {
+      // History and save close their panel on the click that opens the next
+      // step. Pair again once that click's layout has gone quiet.
+      clearLocks()
+      const beforeFling = await waitUntilHighlightQuiet(4000)
+      if (beforeFling) return `before fling: ${beforeFling}`
+
+      const problems: string[] = []
+      const start = scroller.scrollTop
+      const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight)
+      const jumps = [260, 540, -320, 780]
+      let moved = 0
+      for (const jump of jumps) {
+        const before = pair()
+        const tipBefore = visibleTip()
+        const next = Math.max(0, Math.min(max, scroller.scrollTop + jump))
+        if (Math.abs(next - scroller.scrollTop) < 40) continue
+        scroller.scrollTop = next
+        moved += 1
+        const framesTarget = (item: (typeof before)[number]) => {
+          if (!item.target) return false
+          const topOut = item.target.top - item.cutout.top
+          const leftOut = item.target.left - item.cutout.left
+          const rightOut =
+            item.cutout.left + item.cutout.width - (item.target.left + item.target.width)
+          const bottomOut =
+            item.cutout.top + item.cutout.height - (item.target.top + item.target.height)
+          const sides = [topOut, leftOut, rightOut, bottomOut]
+          return (
+            Math.max(...sides) - Math.min(...sides) <= 2 &&
+            sides.every(side => side >= -1 && side <= 20)
+          )
+        }
+        const check = (after: ReturnType<typeof pair>, when: string) => {
+          const used = new Set<string>()
+          const afterByLock = new Map(after.map(item => [item.lock, item]))
+          for (const prev of before) {
+            let item = prev.lock ? afterByLock.get(prev.lock) : undefined
+            if (!item) {
+              item = after.find(
+                candidate =>
+                  !used.has(candidate.lock) && candidate.targetClass === prev.targetClass
+              )
+            }
+            if (item) used.add(item.lock)
+            if (!item || !item.target || !prev.target) {
+              problems.push(`${when} jump ${jump} lost ${prev.targetClass || 'cutout'}`)
+              continue
+            }
+            const dCutTop = item.cutout.top - prev.cutout.top
+            const dTgtTop = item.target.top - prev.target.top
+            const dCutLeft = item.cutout.left - prev.cutout.left
+            const dTgtLeft = item.target.left - prev.target.left
+            if (Math.abs(dCutTop - dTgtTop) > 2 || Math.abs(dCutLeft - dTgtLeft) > 2) {
+              problems.push(
+                `${when} jump ${jump} ${item.targetClass} cutout Δ ${dCutTop.toFixed(1)},${dCutLeft.toFixed(1)} target Δ ${dTgtTop.toFixed(1)},${dTgtLeft.toFixed(1)}`
+              )
+            }
+          }
+          for (const item of after) {
+            if (used.has(item.lock)) continue
+            if (!framesTarget(item)) {
+              problems.push(`${when} jump ${jump} new cutout off ${item.targetClass}`)
+            }
+          }
+          const tipAfter = visibleTip()
+          if (
+            tipBefore &&
+            tipAfter &&
+            !tipAfter.fullscreen &&
+            before[0]?.target &&
+            after[0]?.target
+          ) {
+            const dTip = tipAfter.top - tipBefore.top
+            const dTgt = after[0].target.top - before[0].target.top
+            // Step 8 moves the card from above the results to just under the
+            // panel once the top edge leaves the viewport. That jump is the
+            // seat change. Same-side motion still has to match the panel.
+            const reviewFlip =
+              document.documentElement.dataset.tutorialStep === 'view-follow-up-results' &&
+              tipBefore.arrow !== '' &&
+              tipAfter.arrow !== tipBefore.arrow
+            if (reviewFlip) {
+              const results = document.querySelector('.results-section')?.getBoundingClientRect()
+              const overlaps = (box: DOMRect | undefined) => {
+                if (!box || box.width < 2 || box.height < 2) return false
+                const overlapW =
+                  Math.min(tipAfter.right, box.right) - Math.max(tipAfter.left, box.left)
+                const overlapH =
+                  Math.min(tipAfter.bottom, box.bottom) - Math.max(tipAfter.top, box.top)
+                return overlapW > 1 && overlapH > 1
+              }
+              if (!results) {
+                problems.push(`${when} review flip lost the results panel`)
+              } else if (overlaps(results)) {
+                problems.push(`${when} review flip covers the results`)
+              } else if (tipAfter.arrow === 'up') {
+                const gap = tipAfter.top - results.bottom
+                if (gap < -2 || gap > 28) {
+                  problems.push(`${when} review flip gap ${gap.toFixed(1)}`)
+                }
+              } else if (tipAfter.arrow === 'down' && tipAfter.bottom > results.top + 2) {
+                problems.push(`${when} review flip arrow down but the card is not above the panel`)
+              }
+            } else if (Math.abs(dTip - dTgt) > 2) {
+              problems.push(`${when} tooltip Δ ${dTip.toFixed(1)} target Δ ${dTgt.toFixed(1)}`)
+            }
+          }
+        }
+        // Same turn as the scroll write, before any listener or timer runs.
+        check(pair(), 'sync')
+        const drifted = await waitUntilHighlightQuiet(2500)
+        if (drifted) problems.push(`settled jump ${jump} ${drifted}`)
+        else check(pair(), 'settled')
+      }
+      scroller.scrollTop = start
+      if (moved === 0) problems.push('page did not scroll')
+      return problems.length === 0 ? 'ok' : problems.join(' | ')
+    } finally {
+      restoreScrollBehavior()
+    }
   })
   expect(report, `${label} highlight should stay on its target`).toBe('ok')
 }

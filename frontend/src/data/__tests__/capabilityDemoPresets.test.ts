@@ -40,6 +40,9 @@ const FIXTURE: ModelsByProvider = {
   xAI: [m('x-ai/grok-4.20', 'xAI')],
   DeepSeek: [m('deepseek/deepseek-v4.1-flash-1017', 'DeepSeek')],
   OpenAI: [m('openai/gpt-oss-120b', 'OpenAI')],
+  Meta: [m('meta-llama/llama-4-scout', 'Meta')],
+  Microsoft: [m('microsoft/phi-4', 'Microsoft')],
+  Qwen: [m('qwen/qwen3-coder-next', 'Qwen')],
 }
 
 describe('CAPABILITY_DEMO_PRESETS', () => {
@@ -52,6 +55,13 @@ describe('CAPABILITY_DEMO_PRESETS', () => {
         'image-creation',
       ])
     )
+  })
+
+  it('image-creation hints are the two anonymous Google image models', () => {
+    expect(CAPABILITY_DEMO_PRESETS['image-creation'].preferredModelIds).toEqual([
+      'google/gemini-2.5-flash-image',
+      'google/gemini-3.1-flash-lite-image',
+    ])
   })
 
   it('each preset has a non-empty prompt and buttonLabel', () => {
@@ -81,6 +91,34 @@ describe('pickTwoDemoModels', () => {
     const preferred = new Set(preset.preferredModelIds)
     const matchCount = result!.filter(id => preferred.has(id)).length
     expect(matchCount).toBeGreaterThanOrEqual(1)
+  })
+
+  it('pins the three text demos to selectable unregistered models', () => {
+    expect(CAPABILITY_DEMO_PRESETS['natural-language'].preferredModelIds).toEqual([
+      'meta-llama/llama-4-scout',
+      'microsoft/phi-4',
+    ])
+    expect(CAPABILITY_DEMO_PRESETS['code-generation'].preferredModelIds).toEqual([
+      'qwen/qwen3-coder-next',
+      'meta-llama/llama-4-scout',
+    ])
+    expect(CAPABILITY_DEMO_PRESETS['formatted-math'].preferredModelIds).toEqual([
+      'meta-llama/llama-4-scout',
+      'qwen/qwen3-coder-next',
+    ])
+    expect(CAPABILITY_DEMO_PRESETS['formatted-math'].prompt).not.toMatch(/[$\\]/)
+    expect(pickTwoDemoModels('natural-language', FIXTURE, false, null)).toEqual([
+      'meta-llama/llama-4-scout',
+      'microsoft/phi-4',
+    ])
+    expect(pickTwoDemoModels('code-generation', FIXTURE, false, null)).toEqual([
+      'qwen/qwen3-coder-next',
+      'meta-llama/llama-4-scout',
+    ])
+    expect(pickTwoDemoModels('formatted-math', FIXTURE, false, null)).toEqual([
+      'meta-llama/llama-4-scout',
+      'qwen/qwen3-coder-next',
+    ])
   })
 
   it('returns null when fewer than 2 selectable models', () => {
@@ -129,6 +167,26 @@ describe('pickTwoDemoModels', () => {
     }
     const freeUser = { subscription_tier: 'free' } as User
     expect(pickTwoDemoModels('image-creation', textOnly, true, freeUser)).toBeNull()
+  })
+
+  it('picks both anonymous Google image models, including the thinking lite model', () => {
+    const anonymousImages: ModelsByProvider = {
+      Google: [
+        m('google/gemini-2.5-flash-image', 'Google', 'unregistered', {
+          supports_image_generation: true,
+        }),
+        m('google/gemini-3.1-flash-lite-image', 'Google', 'unregistered', {
+          supports_image_generation: true,
+          is_thinking_model: true,
+        }),
+        m('google/gemini-3-pro-image', 'Google', 'paid', { supports_image_generation: true }),
+      ],
+      OpenAI: [m('openai/gpt-5-image', 'OpenAI', 'paid', { supports_image_generation: true })],
+    }
+    expect(pickTwoDemoModels('image-creation', anonymousImages, false, null)).toEqual([
+      'google/gemini-2.5-flash-image',
+      'google/gemini-3.1-flash-lite-image',
+    ])
   })
 
   it('returns null for image-mode tile for unregistered users (no image models at unregistered tier)', () => {

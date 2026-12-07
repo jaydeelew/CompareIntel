@@ -134,7 +134,11 @@ test.describe('Hero selected-model icons', () => {
     await dismissTutorialOverlay(page)
     // Desktop navbar folds ~5s after load. Folded vs open changes hero
     // min-height by --navbar-height (736 vs 800 at this viewport).
-    await expect(page.getByTestId('selected-model-icons')).toHaveCount(0)
+    // The badge row stays mounted when nothing is selected, with no icons.
+    await expect(page.getByTestId('selected-model-icons')).toHaveClass(
+      /selected-model-icons--reserved/
+    )
+    await expect(page.getByTestId('selected-model-icon')).toHaveCount(0)
     const before = await measureOpenHeroLayout(page)
     expect(before).not.toBeNull()
 
@@ -205,7 +209,11 @@ test.describe('Hero selected-model icons', () => {
     await waitForHero(page)
     await dismissTutorialOverlay(page)
 
-    await expect(page.getByTestId('selected-model-icons')).toHaveCount(0)
+    // The badge row stays mounted when nothing is selected, with no icons.
+    await expect(page.getByTestId('selected-model-icons')).toHaveClass(
+      /selected-model-icons--reserved/
+    )
+    await expect(page.getByTestId('selected-model-icon')).toHaveCount(0)
 
     const before = await measureHeroLayout(page)
     expect(before).not.toBeNull()

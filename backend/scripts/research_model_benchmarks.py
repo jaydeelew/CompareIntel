@@ -155,7 +155,7 @@ CATEGORY_SOURCE_META: dict[str, dict[str, str]] = {
     },
     "long-context": {
         "source_type": "rating_site",
-        "source_name": "LMArena Document Arena",
+        "source_name": "LMArena Document Arena + Longer queries",
     },
     "multilingual": {
         "source_type": "rating_site",
@@ -163,7 +163,7 @@ CATEGORY_SOURCE_META: dict[str, dict[str, str]] = {
     },
     "legal": {
         "source_type": "rating_site",
-        "source_name": "VALS LegalBench",
+        "source_name": "VALS LegalBench + LMArena legal prompts",
     },
     "medical": {
         "source_type": "rating_site",
@@ -173,8 +173,8 @@ CATEGORY_SOURCE_META: dict[str, dict[str, str]] = {
         "source_type": "rating_site",
         "source_name": "LMArena hard prompts",
         "source_note": (
-            "No dedicated product benchmark. This is the LMArena hard-prompts board, "
-            "the same public rating as Best for reasoning."
+            "Product Comparison has no dedicated public leaderboard and uses the same "
+            "LMArena hard-prompts board as Best for reasoning."
         ),
     },
     "web-research": {
@@ -556,8 +556,6 @@ def get_model_id_to_name_map() -> dict[str, str]:
 MATH_SLUG_TO_MODEL_ID: dict[str, str] = {
     "o3": "openai/o3",
     "gpt-oss-120b": "openai/gpt-oss-120b",
-    "gemini-2-5-pro": "google/gemini-2.5-pro",
-    "gemini-2-5-flash": "google/gemini-2.5-flash",
 }
 
 # VALS model slug (e.g. google_gemini-3-pro-preview) -> our registry model_id
@@ -1126,9 +1124,6 @@ VISION_ARENA_SLUG_TO_MODEL_ID: dict[str, str] = {
     "claude-sonnet-4-6": "anthropic/claude-sonnet-4.6",
     "grok-4.5": "x-ai/grok-4.5",
     "kimi-k3": "moonshotai/kimi-k3",
-    "gemini-2.5-pro": "google/gemini-2.5-pro",
-    "gemini-2.5-flash": "google/gemini-2.5-flash",
-    "gemini-2.5-flash-preview-09-2025": "google/gemini-2.5-flash",
     "grok-4.20": "x-ai/grok-4.20",
     "qwen3.5-397b-a17b": "qwen/qwen3.5-397b-a17b",
     "qwen3-vl-235b-a22b-thinking": "qwen/qwen3-vl-235b-a22b-thinking",

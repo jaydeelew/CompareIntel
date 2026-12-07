@@ -207,11 +207,11 @@ export const REFERENCE_ALLOWLIST: ReferenceAllowlistEntry[] = [
       'Two backslash-bracket integrals and the inverse matrix are ATX headings and literal text in the reference. We render all three as display math.',
   },
   {
-    modelId: 'stepfun/step-5-preview',
+    modelId: 'stepfun/step-5',
     promptName: '05-complex-scenarios',
     fields: ['emTexts', 'strongTexts', 'visibleText'],
     reason:
-      'One extra strong and one extra italic around a formula in task-list prose. The reference emphasis lists differ slightly from the product span extraction.',
+      'One extra strong and one extra italic around a formula in task-list prose. The reference emphasis lists differ slightly from the product span extraction. taskChecks and literalHtmlTags are compared and are not listed here, so a missing nested checkbox or a rewritten HTML tag fails this cell.',
   },
   {
     modelId: 'z-ai/glm-5',

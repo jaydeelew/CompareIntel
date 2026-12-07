@@ -117,35 +117,37 @@ class TestRedisRateLimiterAcquireRelease:
     @pytest.mark.asyncio
     async def test_acquire_succeeds_under_limit(self, redis_rate_limiter):
         """Acquire should succeed when under the rate limit."""
-        success, wait_time = await redis_rate_limiter.acquire()
+        success, wait_time, token = await redis_rate_limiter.acquire()
         assert success is True
         assert wait_time == 0.0
+        assert token
 
         # Cleanup
-        await redis_rate_limiter.release()
+        await redis_rate_limiter.release(token)
 
     @pytest.mark.asyncio
     async def test_acquire_enforces_concurrent_limit(self, redis_rate_limiter):
         """Acquire should fail when concurrent limit (2) is exceeded."""
         # Acquire 2 slots (the concurrent limit)
-        s1, _ = await redis_rate_limiter.acquire()
-        s2, _ = await redis_rate_limiter.acquire()
+        s1, _, token1 = await redis_rate_limiter.acquire()
+        s2, _, token2 = await redis_rate_limiter.acquire()
         assert s1 is True
         assert s2 is True
 
         # Third acquire should fail (concurrent limit = 2)
-        s3, wait_time = await redis_rate_limiter.acquire()
+        s3, wait_time, _token3 = await redis_rate_limiter.acquire()
         assert s3 is False
         assert wait_time >= 0
 
         # Release one and retry
-        await redis_rate_limiter.release()
-        s4, _ = await redis_rate_limiter.acquire()
+        await redis_rate_limiter.release(token1)
+        s4, _, token4 = await redis_rate_limiter.acquire()
         assert s4 is True
 
-        # Cleanup
-        await redis_rate_limiter.release()
-        await redis_rate_limiter.release()
+        # Cleanup. A second release of the same token removes nothing.
+        await redis_rate_limiter.release(token2)
+        await redis_rate_limiter.release(token4)
+        await redis_rate_limiter.release(token4)
 
     @pytest.mark.asyncio
     async def test_acquire_enforces_per_minute_limit(self, redis_client, rate_limit_config):
@@ -168,33 +170,31 @@ class TestRedisRateLimiterAcquireRelease:
         # Acquire 3 times (the per-minute limit)
         results = []
         for _ in range(3):
-            success, _ = await limiter.acquire()
+            success, _, token = await limiter.acquire()
             results.append(success)
-            await limiter.release()
+            await limiter.release(token)
 
         assert all(results), f"First 3 acquires should succeed: {results}"
 
         # 4th acquire should fail (per-minute limit = 3)
-        success, wait_time = await limiter.acquire()
+        success, wait_time, _token = await limiter.acquire()
         assert success is False
         assert wait_time > 0  # Should indicate time to wait
 
     @pytest.mark.asyncio
-    async def test_release_decrements_concurrent_counter(self, redis_rate_limiter, redis_client):
-        """Release should decrement the concurrent counter in Redis."""
-        # Acquire a slot
-        await redis_rate_limiter.acquire()
+    async def test_release_removes_one_lease(self, redis_rate_limiter, redis_client):
+        """Release should remove the lease member and ignore the legacy counter."""
+        await redis_client.set(f"{redis_rate_limiter.key_prefix}:concurrent", "-5")
+        _success, _wait, token = await redis_rate_limiter.acquire()
 
-        # Check the concurrent key exists
-        concurrent_key = f"{redis_rate_limiter.key_prefix}:concurrent"
-        value_before = await redis_client.get(concurrent_key)
-        assert value_before is not None
+        leases_key = f"{redis_rate_limiter.key_prefix}:leases"
+        assert await redis_client.zcard(leases_key) == 1
+        assert await redis_client.get(f"{redis_rate_limiter.key_prefix}:concurrent") is None
 
-        # Release
-        await redis_rate_limiter.release()
-
-        value_after = await redis_client.get(concurrent_key)
-        assert int(value_after) < int(value_before)
+        removed = await redis_rate_limiter.release(token)
+        assert int(removed) == 1
+        assert await redis_client.zcard(leases_key) == 0
+        assert int(await redis_rate_limiter.release(token)) == 0
 
 
 class TestDistributedLimiterFallback:

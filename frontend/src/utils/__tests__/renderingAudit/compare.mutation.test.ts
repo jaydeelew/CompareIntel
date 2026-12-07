@@ -103,6 +103,48 @@ describe('compareSignatures mutation detection', () => {
     expect(result.diffs.some(d => d.field === 'blockquoteCount')).toBe(true)
   })
 
+  it('fails when a nested task checkbox is flattened to literal text', () => {
+    const ref = signatureFromHtml(
+      '<ul><li><input type="checkbox" checked disabled> Parent<ul><li><input type="checkbox" checked disabled> Child</li></ul></li></ul>'
+    )
+    const actual = signatureFromHtml(
+      '<ul><li><input type="checkbox" checked disabled> Parent - [x] Child</li></ul>'
+    )
+    const result = compareSignatures(ref, actual)
+    expect(result.pass).toBe(false)
+    expect(result.diffs.some(d => d.field === 'taskChecks')).toBe(true)
+  })
+
+  it('does not treat a math less-than as an HTML tag', () => {
+    const html =
+      '<p>x <span class="katex"><span class="katex-html">&lt;0</span></span></p><p>later &gt; 1</p>'
+    expect(signatureFromHtml(html).literalHtmlTags).toEqual([])
+  })
+
+  it('sees a tag name that KaTeX split out of the tag', () => {
+    const html =
+      '<p>&lt;<span class="katex"><span class="katex-html">÷</span></span> align="center"&gt;</p>'
+    expect(signatureFromHtml(html).literalHtmlTags).toEqual(['<÷ align="center">'])
+  })
+
+  it('fails when an inline HTML tag is escaped instead of rendered', () => {
+    const ref = signatureFromHtml('<p>Inline HTML: <b>Bold text</b> and <i>slant</i></p>')
+    const actual = signatureFromHtml(
+      '<p>Inline HTML: &lt;b&gt;Bold text&lt;/b&gt; and &lt;i&gt;slant&lt;/i&gt;</p>'
+    )
+    const result = compareSignatures(ref, actual)
+    expect(result.pass).toBe(false)
+    expect(result.diffs.some(d => d.field === 'literalHtmlTags')).toBe(true)
+  })
+
+  it('fails when an HTML tag name is rewritten as a division sign', () => {
+    const ref = signatureFromHtml('<div align="center"></div><p>Centered</p>')
+    const actual = signatureFromHtml('<p>&lt;÷ align="center"&gt;</p><p>Centered</p>')
+    const result = compareSignatures(ref, actual)
+    expect(result.pass).toBe(false)
+    expect(result.diffs.some(d => d.field === 'literalHtmlTags')).toBe(true)
+  })
+
   it('fails when an ordered list is changed to bullets', () => {
     const ref = signatureFromHtml('<ol><li>alpha</li><li>beta</li></ol>')
     const actual = signatureFromHtml('<ul><li>alpha</li><li>beta</li></ul>')

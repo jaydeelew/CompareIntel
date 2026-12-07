@@ -284,7 +284,7 @@ describe('ResultsDisplay mobile tab swipe', () => {
     )
 
     const hint = screen.getByTestId('results-tab-swipe-hint')
-    expect(hint).toHaveTextContent('Swipe or tap ‹ › to switch models')
+    expect(hint).toHaveTextContent('Swipe to switch models')
     const body = document.querySelector('.conversation-content')
     const header = document.querySelector('.result-header')
     expect(body).toBeTruthy()

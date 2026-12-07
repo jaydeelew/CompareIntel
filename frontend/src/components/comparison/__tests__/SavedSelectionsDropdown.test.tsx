@@ -68,7 +68,7 @@ describe('SavedSelectionsDropdown default selection label tooltip', () => {
     const label = screen.getByText('Starter Selection')
     expect(label).toHaveClass('default-selection-name')
     expect(label).not.toHaveAttribute('title')
-    expect(label).toHaveAttribute('aria-label', 'Model Alpha, Model Beta')
+    expect(label).toHaveAttribute('aria-label', 'Starter Selection, Model Alpha, Model Beta')
 
     const tooltipWrapper = container.querySelector('.default-selection-name-tooltip')
     expect(tooltipWrapper).toBeInTheDocument()

@@ -15,13 +15,55 @@ import {
   userManuallyScrolledCard,
   writeCardScrollSnapshot,
 } from '../../utils/alignLatestUserPrompt'
-import { isErrorMessage } from '../../utils/error'
+import { isErrorMessage, isOutputTruncated } from '../../utils/error'
 import { humanizeModelId } from '../../utils/retiredConversationModels'
 import { MessageBubble } from '../conversation/MessageBubble'
 import { LogoExpandFlash, StyledTooltip } from '../shared'
 
 import { BestResponseButton } from './BestResponseButton'
 import { ReasoningCollapsible } from './ReasoningCollapsible'
+
+const SWIPE_HINT_ROW_MS = 250
+
+function prefersReducedMotion(): boolean {
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+}
+
+/** In-flow row under the card header. Collapses when the hint is dismissed. */
+function SwipeHintRow({ hint }: { hint: React.ReactNode }) {
+  const visible = hint != null
+  const retainedRef = useRef(hint)
+  if (visible) retainedRef.current = hint
+  const [phase, setPhase] = useState<'off' | 'open' | 'closing'>(visible ? 'open' : 'off')
+
+  useEffect(() => {
+    if (visible) {
+      setPhase('open')
+      return
+    }
+    if (prefersReducedMotion()) {
+      setPhase('off')
+      return
+    }
+    setPhase(current => (current === 'off' ? 'off' : 'closing'))
+  }, [visible])
+
+  useEffect(() => {
+    if (phase !== 'closing') return
+    const timer = window.setTimeout(() => setPhase('off'), SWIPE_HINT_ROW_MS + 30)
+    return () => window.clearTimeout(timer)
+  }, [phase])
+
+  if (phase === 'off' || retainedRef.current == null) return null
+
+  return (
+    <div
+      className={`results-tab-swipe-hint-slot${phase === 'closing' ? ' results-tab-swipe-hint-slot--closing' : ''}`}
+    >
+      <div className="results-tab-swipe-hint-slot-inner">{retainedRef.current}</div>
+    </div>
+  )
+}
 
 export interface Model {
   id: string
@@ -64,7 +106,10 @@ export interface ResultCardProps {
   streamingReasoning?: string
   /** True once visible answer tokens have arrived for this model in the current stream. */
   streamAnswerStarted?: boolean
-  /** Session had web search enabled for this comparison. */
+  /**
+   * Session had web search enabled. Link previews are not gated on this:
+   * a reply can contain retailer links with the toggle off.
+   */
   webSearchEnabled?: boolean
   /** Model is no longer in the catalog. Past messages stay readable. */
   retired?: boolean
@@ -101,7 +146,6 @@ export const ResultCard: React.FC<ResultCardProps> = ({
   onToggleFavorite,
   streamingReasoning = '',
   streamAnswerStarted = false,
-  webSearchEnabled = false,
   retired = false,
   swipeHint = null,
 }) => {
@@ -116,8 +160,22 @@ export const ResultCard: React.FC<ResultCardProps> = ({
   const isImageGenModel = model?.supports_image_generation === true
 
   const hasError = (isError || isErrorMessage(latestMessage?.content)) && !hasImages
-  const statusText = isProcessing ? 'Process' : hasError ? 'Failed' : 'Success'
-  const statusClass = isProcessing ? 'process' : hasError ? 'error' : 'success'
+  const outputTruncated =
+    !hasError && safeMessages.some(message => isOutputTruncated(message.content))
+  const statusText = isProcessing
+    ? 'Process'
+    : hasError
+      ? 'Failed'
+      : outputTruncated
+        ? 'Truncated'
+        : 'Success'
+  const statusClass = isProcessing
+    ? 'process'
+    : hasError
+      ? 'error'
+      : outputTruncated
+        ? 'truncated'
+        : 'success'
 
   const { isSmallLayout } = useResponsive()
   const showBestResponse = Boolean(showFavorite && !isTutorialActive && onToggleFavorite)
@@ -239,7 +297,6 @@ export const ResultCard: React.FC<ResultCardProps> = ({
   const latestAssistantContent =
     lastAssistantIndex >= 0 ? safeMessages[lastAssistantIndex]?.content || '' : ''
   const showLinkPreviews =
-    webSearchEnabled &&
     Boolean(model?.supports_web_search) &&
     !isProcessing &&
     latestAssistantContent.trim().length > 0 &&
@@ -434,7 +491,7 @@ export const ResultCard: React.FC<ResultCardProps> = ({
           <span className={`status ${statusClass}`}>{statusText}</span>
         </div>
       </div>
-      {swipeHint}
+      <SwipeHintRow hint={swipeHint} />
       <div className="result-card-response">
         {showBestResponse && favoriteSelected ? (
           <LogoExpandFlash active className="result-card-logo-flash" testId="logo-expand-flash" />

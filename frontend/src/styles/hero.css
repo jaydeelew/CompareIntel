@@ -132,17 +132,21 @@
 }
 
 /* Desktop (non-mobile breakpoint): hero fills viewport below navbar so first paint at scroll-top
-   (e.g. F11 fullscreen) does not reveal the models section; extra height is gradient below content. */
+   (e.g. F11 fullscreen) does not reveal the models section; extra height is gradient below content.
+   --hero-prompt-extra is 0 while the prompt is empty, so the default stack stays put. A taller
+   prompt adds exactly that growth to the hero bottom. */
 @media (min-width: 769px) {
   .hero-section {
-    min-height: calc(100vh - var(--navbar-height, 64px));
-    min-height: calc(100svh - var(--navbar-height, 64px));
+    min-height: calc(100vh - var(--navbar-height, 64px) + var(--hero-prompt-extra, 0px));
+    min-height: calc(100svh - var(--navbar-height, 64px) + var(--hero-prompt-extra, 0px));
+    min-height: calc(100dvh - var(--navbar-height, 64px) + var(--hero-prompt-extra, 0px));
   }
 
   /* Folded navbar (max-height: 0) takes no flow space; subtracting navbar here left a ~64px gap. */
   .app:has(.app-header-shell--folded) .hero-section {
-    min-height: 100vh;
-    min-height: 100svh;
+    min-height: calc(100vh + var(--hero-prompt-extra, 0px));
+    min-height: calc(100svh + var(--hero-prompt-extra, 0px));
+    min-height: calc(100dvh + var(--hero-prompt-extra, 0px));
   }
 }
 
@@ -752,6 +756,20 @@
   cursor: pointer;
   transform-style: preserve-3d;
   -webkit-tap-highlight-color: transparent;
+}
+
+.hero-section .capability-tile.capability-tile--locked {
+  cursor: default;
+  /* Opacity here flattens preserve-3d. The rotated back face then paints a
+     hairline just above tiles whose top edge is not on a device pixel. */
+}
+
+.hero-section .capability-tile.capability-tile--locked .capability-tile-front {
+  opacity: 0.45;
+}
+
+.hero-section .capability-tile.capability-tile--locked:not(.flipped) .capability-tile-back {
+  visibility: hidden;
 }
 
 .capability-tile.flipped {
@@ -1368,6 +1386,62 @@ video.capability-tile-image-lightbox-img {
   flex-shrink: 0;
 }
 
+/* Chase-light across the static row, left to right, then wrap.
+   Every ring shares one rest color and opacity. Sizes and positions stay
+   on the circles. One 4s pass: each dot eases up and back, and the next
+   begins while the previous fades. */
+@keyframes hero-view-toggle-dot-glow {
+  0%,
+  40%,
+  100% {
+    opacity: var(--dot-rest);
+    stroke: currentColor;
+  }
+
+  10%,
+  30% {
+    opacity: calc((var(--dot-rest) + var(--dot-peak)) / 2);
+    stroke: color-mix(in srgb, currentColor 50%, #fff);
+  }
+
+  20% {
+    opacity: var(--dot-peak);
+    stroke: #fff;
+  }
+}
+
+.hero-view-toggle svg circle {
+  --dot-rest: 0.72;
+  --dot-peak: 1;
+  --dot-glow-duration: 4s;
+  opacity: var(--dot-rest);
+  stroke: currentColor;
+  animation: hero-view-toggle-dot-glow var(--dot-glow-duration) linear infinite;
+}
+
+/* Negative delays start mid-loop. Smaller offsets peak sooner, so the light runs left to right. */
+.hero-view-toggle svg circle:nth-child(2) {
+  animation-delay: calc(var(--dot-glow-duration) * -0.8);
+}
+
+.hero-view-toggle svg circle:nth-child(3) {
+  animation-delay: calc(var(--dot-glow-duration) * -0.6);
+}
+
+.hero-view-toggle svg circle:nth-child(4) {
+  animation-delay: calc(var(--dot-glow-duration) * -0.4);
+}
+
+.hero-view-toggle svg circle:nth-child(5) {
+  animation-delay: calc(var(--dot-glow-duration) * -0.2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-view-toggle svg circle {
+    animation: none;
+  }
+}
+
 /* Disable hover lift on touch / no-hover devices only — not by viewport width.
    Narrow desktop windows (where the subtitle wraps) still use the same animation as wide layouts. */
 @media (hover: none), (pointer: coarse) {
@@ -1625,6 +1699,26 @@ video.capability-tile-image-lightbox-img {
   text-align: center;
   margin: 0;
   letter-spacing: -0.025em;
+}
+
+/* The heading reset above does not reach the button. Outside .hero-input-section
+   the UA button background and border paint a light box behind "Start over". */
+.composer-below-results-stack .select-models-heading-link,
+.composer-below-results-stack .select-models-heading-link:hover,
+.composer-below-results-stack .select-models-heading-link:focus,
+.composer-below-results-stack .select-models-heading-link:active {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  text-decoration: none;
 }
 
 /* Tighter gap above footer than hero (usage preview uses 2.5rem bottom margin by default) */
@@ -1956,6 +2050,7 @@ video.capability-tile-image-lightbox-img {
 .composer-toolbar:has(.history-toggle-button:focus-visible),
 .composer-toolbar:has(.saved-selections-button:hover),
 .composer-toolbar:has(.saved-selections-button:focus-visible),
+.composer-toolbar:has(.default-selection-name:focus-visible),
 .composer-toolbar:has(.token-usage-indicator:hover) {
   z-index: 4;
 }
@@ -2113,16 +2208,21 @@ video.capability-tile-image-lightbox-img {
   }
 }
 
-/* Hero pricing line. Absolutely positioned inside the hero's existing bottom padding
-   (useCenteredPricingLine places it below credits + icons), so it adds no hero height.
-   The hero is a blue gradient in both themes, so the text is always light. */
+/* Hero pricing line. Portaled onto .hero-section so this bottom edge is the hero
+   border, not the transformed composer. 1rem is the resting gap under the line.
+   The line stays that far from the hero bottom when the prompt grows, a demo
+   card opens, or provider badges appear. It adds no in-flow height. Width is
+   capped to the viewport so wrapped lines stay on screen. The hero is a blue
+   gradient in both themes, so the text is always light. */
 .hero-pricing-line {
   position: absolute;
   left: 50%;
-  bottom: 3rem; /* Fallback; useCenteredPricingLine sets top to center it below the credits line */
+  bottom: 1rem;
   transform: translateX(-50%);
-  width: calc(100% - 3rem);
-  max-width: 900px;
+  box-sizing: border-box;
+  width: min(900px, calc(100% - 2rem));
+  max-width: calc(100vw - 2rem);
+  white-space: normal;
   text-align: center;
   margin: 0;
   font-size: 0.8125rem;
@@ -2160,6 +2260,7 @@ video.capability-tile-image-lightbox-img {
   .hero-pricing-line {
     font-size: 0.75rem;
     width: calc(100% - 2rem);
+    max-width: calc(100vw - 2rem);
   }
 }
 
@@ -3228,9 +3329,7 @@ video.capability-tile-image-lightbox-img {
     cursor: pointer;
     position: relative;
     overflow: hidden;
-    transition:
-      transform 0.2s ease,
-      box-shadow 0.2s ease;
+    transition: box-shadow 0.2s ease;
     box-shadow:
       0 3px 14px rgba(6, 182, 212, 0.25),
       0 0 20px rgba(6, 182, 212, 0.08);
@@ -3252,7 +3351,6 @@ video.capability-tile-image-lightbox-img {
   }
 
   .capability-tile-demo-btn:active {
-    transform: scale(0.96);
     box-shadow:
       0 1px 6px rgba(6, 182, 212, 0.3),
       0 0 12px rgba(6, 182, 212, 0.1);
@@ -3628,9 +3726,41 @@ video.capability-tile-image-lightbox-img {
 @media (max-width: 480px) {
   .hero-section {
     box-sizing: border-box;
-    min-height: calc(100vh - var(--navbar-height, 64px));
-    min-height: calc(100svh - var(--navbar-height, 64px));
-    padding-top: 2rem;
+    /* The pin is the toolbar-shown height, measured once at load (min of svh,
+       innerHeight, and visualViewport). A height-only resize leaves it alone,
+       so the hero does not grow when the toolbar hides. min and max match, so
+       a tall stack cannot push the pricing line past that box. --hero-gap-scale
+       is the default stack's fit, locked at load. A taller prompt does not
+       shrink the gaps; the pricing line moves below the screen and the page
+       scrolls. The 5rem bottom
+       padding keeps the line's 16px gap. svh is the fallback before the pin. */
+    --hero-row-height: calc(4.75rem + (11rem - 4.75rem) * var(--hero-gap-scale, 1));
+    /* Same clamp as the phone "Enter Your Prompt" heading (Sora 700, line-height 1.2). */
+    --hero-prompt-font-size: clamp(0.875rem, 3.5vw, 1.125rem);
+    /* Gap from the heading box bottom up to the bottom of the lowercase 'p'
+       in "Prompt". Measured in Chrome against Sora 700: 8.125px at 14px
+       (384px wide) and 7.375px at 18px, i.e. 0.671875rem - 0.1875*font-size.
+       The 2rem heading is centered, so this tracks the font as the width changes. */
+    --hero-prompt-descender-gap: calc(0.671875rem - 0.1875 * var(--hero-prompt-font-size));
+    /* Square. The 10px is twice the 5px glass inset (1px border + 4px padding),
+       so the opaque face, not the outer rim, lands on that descender. The
+       2.25rem is the centered card's reach to the heading box before the gap.
+       The badge row stays mounted when no models are selected, and the phone
+       heading box is a fixed 2rem, so this size does not grow when the heading
+       text changes or the model row is empty. */
+    --hero-flipped-card-size: calc(
+      var(--hero-row-height) + (4.5rem * var(--hero-gap-scale, 1)) + 2.25rem + 10px -
+        (2 * var(--hero-prompt-descender-gap))
+    );
+    min-height: calc(
+      var(--hero-stable-viewport, 100svh) - var(--navbar-height, 64px) +
+        var(--hero-prompt-extra, 0px)
+    );
+    max-height: calc(
+      var(--hero-stable-viewport, 100svh) - var(--navbar-height, 64px) +
+        var(--hero-prompt-extra, 0px)
+    );
+    padding-top: calc(2rem * var(--hero-gap-scale, 1));
     padding-bottom: 5rem;
   }
 
@@ -3640,12 +3770,16 @@ video.capability-tile-image-lightbox-img {
   }
 
   .hero-title {
-    margin-top: clamp(0.75rem, 3vw, 1.25rem);
-    margin-bottom: 0.625rem;
+    margin-top: clamp(
+      calc(0.75rem * var(--hero-gap-scale, 1)),
+      calc(3vw * var(--hero-gap-scale, 1)),
+      calc(1.25rem * var(--hero-gap-scale, 1))
+    );
+    margin-bottom: calc(0.625rem * var(--hero-gap-scale, 1));
   }
 
   .hero-subtitle {
-    margin-bottom: 1.25rem;
+    margin-bottom: calc(1.25rem * var(--hero-gap-scale, 1));
   }
 
   /* Phone widths only: line 1 is "Where human intelligence judges", line 2 is
@@ -3667,13 +3801,92 @@ video.capability-tile-image-lightbox-img {
     margin-top: -2.5rem;
   }
 
+  /* 11rem at scale 1, the cap 384x780 already hits. On a short screen the
+     same scale that tightens the other gaps gives the slack back, down to
+     the 76px tiles. The flipped lock uses that same height. */
   .hero-capabilities {
-    min-height: clamp(9rem, 26vh, 11rem);
-    margin-bottom: 1rem;
+    min-height: var(--hero-row-height);
+    margin-bottom: calc(1rem * var(--hero-gap-scale, 1));
   }
 
-  .hero-capabilities:has(.capability-tile.flipped) {
-    min-height: clamp(9rem, 26vh, 11rem);
+  /* The flipped card is taller than this slot. Keep the row locked so a
+     flip does not move the dots, the composer, the badges, or the price.
+     The open card is the shared phone size below, centered on the logo. */
+  .hero-capabilities:has(.capability-tile.flipped),
+  .hero-capabilities:has(.capability-tile-wrapper--elevated) {
+    position: relative;
+    height: var(--hero-row-height);
+    min-height: var(--hero-row-height);
+    max-height: var(--hero-row-height);
+  }
+
+  .hero-section:has(.capability-tile.flipped) .hero-subtitle {
+    visibility: hidden;
+  }
+
+  /* Same box for "Enter Your Prompt", "Help me choose models", and "Start over",
+     so a heading swap cannot change the stack or the flipped card. */
+  .follow-up-header {
+    height: 2rem;
+    min-height: 2rem;
+    max-height: 2rem;
+  }
+
+  .hero-section .capability-tile-demo-btn {
+    margin-top: 0.5rem;
+    padding: 0.75rem 1.75rem;
+    font-size: 0.95rem;
+    min-height: 44px;
+  }
+
+  /* Out of flow only while .flipped is present, centered on the phone logo
+     flash. That overlay sits 0.875rem below the row top and the same amount
+     past the row bottom, and the image is flex-centered, so its center is
+     0.875rem below the row midpoint. The return removes .flipped immediately
+     and leaves --elevated for 750ms; this rule does not apply then, so the
+     0.7s rotateY (cubic-bezier(0.4, 0, 0.2, 1), origin center) plays on the
+     icon back in its grid cell. */
+  .hero-section .hero-capabilities > .capability-tile-wrapper:has(.flipped) {
+    position: absolute;
+    left: 50%;
+    top: calc(50% + 0.875rem);
+    bottom: auto;
+    transform: translate(-50%, -50%);
+    width: var(--hero-flipped-card-size);
+    height: var(--hero-flipped-card-size);
+    border-radius: 1.25rem;
+    margin: 0;
+  }
+
+  /* Fill the shared box. The 4px padding, translucent border, gradient rim,
+     and shadow stay on the shell from the 900px rules. The face below is
+     the only opaque layer. */
+  .hero-section
+    .hero-capabilities
+    > .capability-tile-wrapper:has(.flipped)
+    .capability-tile.flipped {
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    border-radius: 1.25rem;
+  }
+
+  .hero-section .capability-tile.flipped .capability-tile-back {
+    flex: 1 1 auto;
+    align-self: stretch;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    justify-content: center;
+    align-items: center;
+    border-radius: calc(1.25rem - 5px);
+    background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  [data-theme='light'] .hero-section .capability-tile.flipped .capability-tile-back {
+    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
   }
 
   .hero-capabilities > .capability-tile-wrapper {
@@ -3701,8 +3914,8 @@ video.capability-tile-image-lightbox-img {
 
   .hero-input-section {
     margin-top: 0;
-    gap: 0.5rem;
-    padding: 1.25rem 0.25rem 0;
+    gap: calc(0.5rem * var(--hero-gap-scale, 1));
+    padding: calc(1.25rem * var(--hero-gap-scale, 1)) 0.25rem 0;
   }
 
   .hero-view-toggle-wrap {
@@ -3798,6 +4011,55 @@ video.capability-tile-image-lightbox-img {
 
   .hero-subtitle {
     font-size: clamp(0.825rem, 4vw, 1.15rem);
+  }
+}
+
+/* Short laptop windows (1024x768): the pinned pricing box needs a full icon
+   slot under the credits line. Pull the composer stack up against the
+   capability row, and return that space as bottom padding so the
+   content-driven hero stays 870px.
+   185px is the Chromium bottom padding that balances the top-padding cut
+   (2rem), the capability-margin cut, a 1.5rem subtitle-margin cut, and
+   removing the 3.75rem gap above the composer. */
+@media (min-width: 901px) and (max-width: 1100px) and (max-height: 820px) {
+  .hero-section {
+    padding-top: 1rem;
+    padding-bottom: calc(4rem + 185px);
+  }
+
+  .hero-subtitle {
+    margin-bottom: 1rem;
+  }
+
+  .hero-capabilities {
+    margin-bottom: 0;
+  }
+
+  .hero-input-section {
+    margin-top: 0;
+  }
+}
+/* Narrow windows (about 700–900px wide) give the capability row a 17rem slot
+   that pushes the credits line below the fold, so a pinned pricing box would
+   cover the composer. Shorten that slot only when the window is also short.
+   Taller tablets (768x1024) and the 1024x768 baseline stay on the 17rem slot.
+   769–900px also adds a tablet top nudge; on a short window that nudge drops
+   the icon row through the pricing line, so keep the plain 3rem top padding. */
+@media (min-width: 600px) and (max-width: 900px) and (max-height: 950px) {
+  .hero-capabilities,
+  .hero-capabilities:has(.capability-tile.flipped) {
+    min-height: 8.5rem;
+    margin-bottom: 1rem;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 900px) and (max-height: 950px) {
+  .hero-section {
+    padding-top: 3rem;
+  }
+
+  .hero-input-section {
+    margin-top: 1rem;
   }
 }
 

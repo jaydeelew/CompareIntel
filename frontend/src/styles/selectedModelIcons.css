@@ -3,9 +3,13 @@
  *
  * Must not add in-flow height: the row is absolutely positioned at the bottom
  * of `.usage-preview-container` and paints into that container’s margin-bottom.
- * Pricing-line centering (useCenteredPricingLine) stays relative to credits.
+ * useCenteredPricingLine then translates the row so the discs sit about one
+ * disc-height below the credits line. Selecting models does not change the
+ * hero height. The pricing line is anchored to the hero border, so a taller
+ * prompt moves that border down and the line keeps its gap.
  */
 
+/* Empty selection keeps this same box (see .selected-model-icons--reserved). */
 .selected-model-icons,
 .usage-preview-container > .selected-model-icons {
   display: flex;
@@ -27,6 +31,12 @@
   line-height: 0;
   color: inherit;
   max-width: 100%;
+}
+
+.selected-model-icons--reserved,
+.selected-model-icons--reserved .selected-model-icons-track {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .selected-model-icons-track {

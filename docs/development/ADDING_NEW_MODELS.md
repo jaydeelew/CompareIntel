@@ -25,16 +25,27 @@ Adding a model in the admin UI calls `add_model` / `add_model_stream` in `backen
 
 For a text model the handler:
 
-1. Builds the registry row in memory. It does not write `models_registry.json` yet.
-2. Runs `python scripts/setup_model_renderer.py <model_id> --defer-coverage --defer-config-write --proposal-out <temp>`.
-3. That script calls OpenRouter with the eight files in `rendering-harness/prompts` only when a complete saved reply is missing. It validates the model id before that call. It pattern-analyzes the replies and returns a renderer config in the proposal file. It does not write the registry or `model_renderer_configs.json`.
-4. It renders the saved replies offline (`npm run harness -- --render-only`) when `npm` and `rendering-harness/node_modules` are available.
-5. If the render fails or cannot start, the attempt directory is deleted and neither catalog file changes. The response says **Rendering harness failed** or that the harness **did not run**. It does not report success.
-6. If the render passes, the handler validates the registry and the renderer configs together, then renames both files into place. A coverage-manifest failure rolls both files back.
+1. Checks OpenRouter's `/api/v1/models/<id>/endpoints` list before anything is written. An empty list or a delisted model is refused. If that request cannot be read, the add continues and the summary includes a warning.
+2. Builds the registry row in memory, including image tier lists for image models. Under $0.50 joins `image_unregistered_tier_models`. Every added image model joins `image_free_tier_additional_models`, including paid image models, and paid image models stay off the text free and unregistered lists. It does not write `models_registry.json` yet.
+3. Runs `python scripts/setup_model_renderer.py <model_id> --defer-coverage --defer-config-write --proposal-out <temp>`.
+4. That script calls OpenRouter with the eight files in `rendering-harness/prompts` only when a complete saved reply is missing. It validates the model id before that call. It pattern-analyzes the replies and returns a renderer config in the proposal file. It does not write the registry or `model_renderer_configs.json`.
+5. It renders the saved replies offline (`npm run harness -- --render-only`) when `npm` and `rendering-harness/node_modules` are available.
+6. If the render fails or cannot start, the attempt directory is deleted and neither catalog file changes. The response says **Rendering harness failed** or that the harness **did not run**. It does not report success.
+7. If the render passes, the handler validates the registry and the renderer configs together, then renames both files into place. A coverage-manifest failure rolls both files back.
 
 Image models skip the harness and the renderer config. The handler still probes aspect ratios, validates the registry, and saves it atomically.
 
-The OpenRouter snapshot upsert and the Help Me Choose benchmark script run after the catalog commit. They do not roll back the catalog if they fail.
+After the catalog commit the handler also:
+
+- Updates `backend/app/llm/tokens.py` when OpenRouter names a Hugging Face id, and refreshes the token-limit cache. The tokenizer map and `KNOWN_NO_TEMPERATURE_MODEL_IDS` are written only after the checks below pass, so a dev-server reload does not interrupt them.
+- Updates `frontend/src/data/seo/modelDataSnapshot.json` and regenerates `frontend/src/data/generated/seoCatalog.json`. The sitemap is regenerated only when the public page paths change.
+- Updates the vision fallback, `KNOWN_NO_TEMPERATURE_MODEL_IDS`, and the starter list when the new model qualifies.
+- Runs `research_model_benchmarks.py` best-effort. It does not invent scores.
+- Runs `python3 backend/scripts/check_model_catalog.py --base-ref origin/master` and `npm run check-coverage` in `rendering-harness`.
+
+If those checks fail, every file this add wrote is restored, including the registry and renderer config. The final message lists the files that changed and asks the admin to commit them and open a pull request. The admin screen does not commit or push.
+
+Delete removes the same tokenizer, temperature, vision, starter, and SEO snapshot entries when they name the model. Capability-demo presets, extension screenshots, and e2e specs that still name it are reported as warnings. Delete does not re-run the catalog or harness checks, and it does not roll the delete back if a later step fails.
 
 ## Path B: CLI
 

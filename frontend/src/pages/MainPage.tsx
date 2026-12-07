@@ -71,6 +71,7 @@ import {
   ANONYMOUS_STARTER_SYSTEM_KEY,
   isStarterSelectionDismissed,
   markStarterSelectionDismissed,
+  clearStarterSelectionDismissed,
 } from '../hooks'
 import type { TutorialStep } from '../hooks/useTutorial'
 import { ApiError, isCancellationError } from '../services/api/errors'
@@ -374,6 +375,11 @@ export function MainPage() {
   const [capabilityDemoComposerPause, setCapabilityDemoComposerPause] = useState(false)
   const capabilityDemoSubmitTimeoutRef = useRef<ReturnType<typeof window.setTimeout> | null>(null)
   const capabilityDemoScheduledPromptRef = useRef<string | null>(null)
+  // Model ids the capability demo just applied. Matching selections must not
+  // dismiss Starter Selection; a later user edit clears this.
+  const demoOverrideKeyRef = useRef<string | null>(null)
+  // Set only when the user clears the selection themselves. A demo must not.
+  const userDismissedStarterRef = useRef(false)
   const capabilityDemoWantTabsAttentionAfterThisRunRef = useRef(false)
   const capabilityDemoComparisonLoadingSeenRef = useRef(false)
   const prevIsLoadingForCapabilityDemoTabsRef = useRef(isLoading)
@@ -464,6 +470,7 @@ export function MainPage() {
     setError,
     accurateInputTokens,
     onDeselectToEmpty: () => {
+      userDismissedStarterRef.current = true
       setDefaultSelectionOverridden(true)
       markStarterSelectionDismissed()
     },
@@ -1306,6 +1313,8 @@ export function MainPage() {
    * or clear entirely, snap to defaults compatible with the current selection. Skips pure “add
    * only” updates so manual image config isn’t reset when adding another model.
    */
+  const imageConfigUserTier = isAuthenticated ? user?.subscription_tier || 'free' : 'unregistered'
+
   const prevSelectedModelsForAdvancedRef = useRef<string[] | null>(null)
   useEffect(() => {
     const prev = prevSelectedModelsForAdvancedRef.current
@@ -1322,12 +1331,13 @@ export function MainPage() {
 
     const { aspectRatio: r, imageSize: s } = getDefaultCompatibleConfig(
       selectedModels,
-      modelsByProvider
+      modelsByProvider,
+      imageConfigUserTier
     )
     setAspectRatio(r)
     setImageSize(s)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refs read for history-load guard only
-  }, [selectedModels, modelsByProvider])
+  }, [selectedModels, modelsByProvider, imageConfigUserTier])
 
   // Effective max tokens cap: minimum of selected models' limits (matches backend logic)
   const effectiveMaxTokens = useMemo(() => {
@@ -1368,7 +1378,7 @@ export function MainPage() {
 
     const selectionKey = [...selectedModels].sort().join(',')
 
-    if (!hasCommonImageConfig(selectedModels, modelsByProvider)) {
+    if (!hasCommonImageConfig(selectedModels, modelsByProvider, imageConfigUserTier)) {
       setModelsDropdownOpen('advanced')
       if (imageConflictImpossibleDismissedKeyRef.current !== selectionKey) {
         setImageConfigConflict({
@@ -1385,7 +1395,8 @@ export function MainPage() {
       selectedModels,
       aspectRatio,
       imageSize,
-      modelsByProvider
+      modelsByProvider,
+      imageConfigUserTier
     )
 
     if (incompatible.length === 0) {
@@ -1399,7 +1410,8 @@ export function MainPage() {
 
     const { aspectRatio: r, imageSize: s } = getDefaultCompatibleConfig(
       selectedModels,
-      modelsByProvider
+      modelsByProvider,
+      imageConfigUserTier
     )
     if (r !== aspectRatio || s !== imageSize) {
       setAspectRatio(r)
@@ -1417,29 +1429,34 @@ export function MainPage() {
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- justLoadedFromHistoryRef / isScrollingToTopFromHistoryRef
-  }, [selectedModels, modelsByProvider, aspectRatio, imageSize, imageModelIds])
+  }, [selectedModels, modelsByProvider, aspectRatio, imageSize, imageModelIds, imageConfigUserTier])
 
   const imageGenerationNoSharedImageOptions = useMemo(() => {
     const imageIds = selectedModels.filter(id => modelSupportsImageGeneration(id, modelsByProvider))
     if (imageIds.length === 0) return false
-    return !hasCommonImageConfig(selectedModels, modelsByProvider)
-  }, [selectedModels, modelsByProvider])
+    return !hasCommonImageConfig(selectedModels, modelsByProvider, imageConfigUserTier)
+  }, [selectedModels, modelsByProvider, imageConfigUserTier])
 
   const isImageGenerationConfigBlocked = useMemo(() => {
     const imageIds = selectedModels.filter(id => modelSupportsImageGeneration(id, modelsByProvider))
     if (imageIds.length === 0) return false
-    if (!hasCommonImageConfig(selectedModels, modelsByProvider)) return true
+    if (!hasCommonImageConfig(selectedModels, modelsByProvider, imageConfigUserTier)) return true
     return (
-      getIncompatibleModelsForConfig(selectedModels, aspectRatio, imageSize, modelsByProvider)
-        .length > 0
+      getIncompatibleModelsForConfig(
+        selectedModels,
+        aspectRatio,
+        imageSize,
+        modelsByProvider,
+        imageConfigUserTier
+      ).length > 0
     )
-  }, [selectedModels, modelsByProvider, aspectRatio, imageSize])
+  }, [selectedModels, modelsByProvider, aspectRatio, imageSize, imageConfigUserTier])
 
   const revealImageConfigConflict = useCallback(() => {
     const imageIds = selectedModels.filter(id => modelSupportsImageGeneration(id, modelsByProvider))
     setModelsDropdownOpen('advanced')
     if (imageIds.length === 0) return
-    if (!hasCommonImageConfig(selectedModels, modelsByProvider)) {
+    if (!hasCommonImageConfig(selectedModels, modelsByProvider, imageConfigUserTier)) {
       setImageConfigConflict({
         conflictType: 'no-common-config',
         incompatibleModelIds: imageIds,
@@ -1450,7 +1467,8 @@ export function MainPage() {
       selectedModels,
       aspectRatio,
       imageSize,
-      modelsByProvider
+      modelsByProvider,
+      imageConfigUserTier
     )
     if (incompatible.length > 0) {
       setImageConfigConflict({
@@ -1458,7 +1476,7 @@ export function MainPage() {
         incompatibleModelIds: incompatible,
       })
     }
-  }, [selectedModels, modelsByProvider, aspectRatio, imageSize])
+  }, [selectedModels, modelsByProvider, aspectRatio, imageSize, imageConfigUserTier])
 
   // Image config options: derived from registry; unsupported options are disabled in UI.
   // Use allModelsByProvider (full model set) for capability lookup so we have complete
@@ -1466,10 +1484,18 @@ export function MainPage() {
   const allModelsByProvider = modelsByProvider
   const imageConfigOptions = useMemo(() => {
     const supportedRatios = getSupportedAspectRatiosForModels(selectedModels, allModelsByProvider)
-    const supportedSizes = getSupportedImageSizesForModels(selectedModels, allModelsByProvider)
+    const supportedSizes = getSupportedImageSizesForModels(
+      selectedModels,
+      allModelsByProvider,
+      imageConfigUserTier
+    )
     const allRatios = getAllKnownAspectRatios(allModelsByProvider)
     const allSizes = getAllKnownImageSizes(allModelsByProvider)
-    const defaults = getDefaultCompatibleConfig(selectedModels, allModelsByProvider)
+    const defaults = getDefaultCompatibleConfig(
+      selectedModels,
+      allModelsByProvider,
+      imageConfigUserTier
+    )
     return {
       supportedAspectRatios: supportedRatios,
       supportedImageSizes: supportedSizes,
@@ -1478,7 +1504,7 @@ export function MainPage() {
       defaultAspectRatio: defaults.aspectRatio,
       defaultImageSize: defaults.imageSize,
     }
-  }, [selectedModels, allModelsByProvider])
+  }, [selectedModels, allModelsByProvider, imageConfigUserTier])
 
   const handleAspectRatioChange = useCallback((newRatio: string) => {
     setAspectRatio(newRatio)
@@ -2309,6 +2335,16 @@ export function MainPage() {
   // during initial load (models still loading), do not set overridden=true so the
   // Load default selection effect can run first and populate selectedModels.
   useEffect(() => {
+    const selectionKey = [...selectedModels]
+      .map(id => String(id))
+      .sort()
+      .join('\0')
+    const demoDriven =
+      demoOverrideKeyRef.current !== null && demoOverrideKeyRef.current === selectionKey
+    if (!demoDriven) {
+      demoOverrideKeyRef.current = null
+    }
+
     const defaultSelection = getDefaultSelection()
     if (!defaultSelection) {
       return
@@ -2321,11 +2357,9 @@ export function MainPage() {
       if (stillLoading) {
         return
       }
-      // User deselected all models - hide default name since selection doesn't match
+      // Hide the default name. Do not dismiss Starter Selection here: this also
+      // runs when Start over or a demo clears the row, and that must still reload.
       setDefaultSelectionOverridden(true)
-      if (defaultSelection.systemKey === ANONYMOUS_STARTER_SYSTEM_KEY) {
-        markStarterSelectionDismissed()
-      }
       return
     }
 
@@ -2340,7 +2374,10 @@ export function MainPage() {
       setDefaultSelectionOverridden(false)
     } else {
       setDefaultSelectionOverridden(true)
-      if (defaultSelection.systemKey === ANONYMOUS_STARTER_SYSTEM_KEY) {
+      // A real change away from Starter Selection has to survive in-app
+      // navigation. A capability demo does not, and Start over clears a demo
+      // flag unless the user emptied the selection themselves.
+      if (!demoDriven && defaultSelection.systemKey === ANONYMOUS_STARTER_SYSTEM_KEY) {
         markStarterSelectionDismissed()
       }
     }
@@ -2390,16 +2427,32 @@ export function MainPage() {
   const handleNewComparison = () => {
     setIsFollowUpMode(false)
     setInput('')
+    // The selection effect used to mark Starter Selection dismissed whenever the
+    // models were not the starter, including a capability demo. That flag then
+    // made this handler skip the reload. Only an explicit deselect keeps it.
+    if (!userDismissedStarterRef.current) {
+      clearStarterSelectionDismissed()
+    }
+    demoOverrideKeyRef.current = null
     setDefaultSelectionOverridden(false)
-    setSelectedModels([])
+    // Empty the per-mode caches before applying the default, so a mode switch
+    // cannot restore the demo pair or an empty cache over the load.
+    clearAllModeCachesRef.current()
+    setOriginalSelectedModels([])
+    const defaultSelection = getDefaultSelection()
+    const starterBlocked =
+      defaultSelection?.systemKey === ANONYMOUS_STARTER_SYSTEM_KEY && isStarterSelectionDismissed()
+    if (defaultSelection && !starterBlocked) {
+      handleLoadModelSelection(defaultSelection.id)
+    } else {
+      setSelectedModels([])
+    }
     collapseAllDropdowns()
     clearStreamingReasoningUi()
     setConversations([])
     setResponse(null)
     setClosedCards(new Set())
     setError(null)
-    setOriginalSelectedModels([])
-    clearAllModeCachesRef.current()
     setIsModelsHidden(false)
     setCurrentVisibleComparisonId(null)
     setModelErrors({})
@@ -2740,7 +2793,7 @@ export function MainPage() {
 
   const handleCapabilityDemo = useCallback(
     (tileId: string) => {
-      if (isLoading || tutorialState.isActive) return
+      if (isLoading || tutorialState.isActive || isFollowUpMode) return
       const preset = CAPABILITY_DEMO_PRESETS[tileId]
       if (!preset) return
 
@@ -2756,6 +2809,10 @@ export function MainPage() {
 
       clearCapabilityDemoPendingSubmit()
 
+      demoOverrideKeyRef.current = [...pair]
+        .map(id => String(id))
+        .sort()
+        .join('\0')
       flushSync(() => {
         setInput(preset.prompt)
         setSelectedModels(pair!)
@@ -2792,6 +2849,7 @@ export function MainPage() {
     },
     [
       isLoading,
+      isFollowUpMode,
       tutorialState.isActive,
       modelsByProvider,
       isAuthenticated,
@@ -3242,7 +3300,12 @@ export function MainPage() {
             onShowPremiumModelsModal: () => setShowPremiumModelsToggleModal(true),
             onCollapseAllDropdowns: collapseAllDropdowns,
             onShowDisabledButtonInfo: setDisabledButtonInfo,
-            onClearAllModels: () => setSelectedModels([]),
+            onClearAllModels: () => {
+              userDismissedStarterRef.current = true
+              setDefaultSelectionOverridden(true)
+              markStarterSelectionDismissed()
+              setSelectedModels([])
+            },
             onSetDefaultSelectionOverridden: setDefaultSelectionOverridden,
             onClearConversations: () => {
               clearStreamingReasoningUi()

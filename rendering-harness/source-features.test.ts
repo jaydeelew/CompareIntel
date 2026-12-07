@@ -96,7 +96,7 @@ test.describe('Source feature detection vs renderer loss', () => {
     expect(geminiSrc.hasInlineMath).toBe(false)
   })
 
-  test('CommonMark `$`100` leftover dollars are not a math span (Step 5 Preview 05)', () => {
+  test('CommonMark `$`100` leftover dollars are not a math span (Step 5 05)', () => {
     const line = '- Escaped currency: `$`100`, `$`0.99, or literal `$` signs'
     const src = detectSourceFeatures(line)
     expect(src.hasInlineMath).toBe(false)

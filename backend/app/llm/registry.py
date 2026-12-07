@@ -53,7 +53,6 @@ KNOWN_NON_VISION_MODEL_IDS: frozenset[str] = frozenset()
 KNOWN_NO_TEMPERATURE_MODEL_IDS: frozenset[str] = frozenset(
     {
         "openai/gpt-5-image",
-        "openai/gpt-5-image-mini",
         "openai/gpt-image-2.6-sunburst",
         "openai/gpt-image-2.6-flare",
     }
@@ -667,9 +666,88 @@ def _load_registry() -> dict[str, Any]:
     return data
 
 
+def _tier_id_set(data: dict[str, Any], key: str) -> set[str]:
+    raw = data.get(key) or []
+    if not isinstance(raw, list):
+        return set()
+    return {str(item) for item in raw if item}
+
+
+def unregistered_access_model_ids(data: dict[str, Any]) -> set[str]:
+    """Model ids an anonymous visitor may select.
+
+    ``unregistered_tier_models`` is the general allowlist. Image models approved
+    for anonymous use live in ``image_unregistered_tier_models``. Both lists
+    grant ``tier_access`` ``unregistered``. A model that is only on the image
+    list must not be reported as free.
+    """
+    return _tier_id_set(data, "unregistered_tier_models") | _tier_id_set(
+        data, "image_unregistered_tier_models"
+    )
+
+
+# Anonymous callers may request only this resolution. Free and paid callers keep
+# the sizes stored on the model (``image_sizes``). Keyed by model id so other
+# models are unchanged.
+UNREGISTERED_IMAGE_RESOLUTION_CAP: dict[str, str] = {
+    "google/gemini-3.1-flash-lite-image": "1K",
+}
+
+
+def _normalize_image_size(value: object) -> str | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text:
+        return None
+    return text.upper()
+
+
+def enforce_unregistered_image_resolution(
+    model_ids: list[str],
+    image_config: dict[str, Any] | None,
+    tier: str,
+) -> tuple[dict[str, Any] | None, str | None]:
+    """Apply the anonymous 1K cap.
+
+    Returns ``(image_config, error_detail)``. Free and paid tiers are returned
+    unchanged, including a higher requested size. A missing size on a capped
+    model is filled with the cap so the provider is not left to pick one.
+    """
+    if tier != "unregistered":
+        return image_config, None
+
+    capped_ids = [
+        model_id for model_id in model_ids if model_id in UNREGISTERED_IMAGE_RESOLUTION_CAP
+    ]
+    if not capped_ids:
+        return image_config, None
+
+    caps = {UNREGISTERED_IMAGE_RESOLUTION_CAP[model_id].upper() for model_id in capped_ids}
+    if len(caps) != 1:
+        return (
+            image_config,
+            "The selected image models do not share a resolution available without an account.",
+        )
+    cap = next(iter(caps))
+    canonical = UNREGISTERED_IMAGE_RESOLUTION_CAP[capped_ids[0]]
+
+    cfg = dict(image_config) if isinstance(image_config, dict) else {}
+    requested = _normalize_image_size(cfg.get("image_size"))
+    if requested is not None and requested != cap:
+        subject = capped_ids[0] if len(capped_ids) == 1 else ", ".join(capped_ids)
+        verb = "is" if len(capped_ids) == 1 else "are"
+        return (
+            image_config,
+            f"{subject} {verb} limited to {canonical} resolution for visitors who are not signed in.",
+        )
+    cfg["image_size"] = canonical
+    return cfg, None
+
+
 _registry = _load_registry()
 MODELS_BY_PROVIDER = _registry["models_by_provider"]
-UNREGISTERED_TIER_MODELS = set(_registry["unregistered_tier_models"])
+UNREGISTERED_TIER_MODELS = unregistered_access_model_ids(_registry)
 FREE_TIER_MODELS = UNREGISTERED_TIER_MODELS.union(_registry["free_tier_additional_models"])
 OPENROUTER_MODELS = []
 for provider, models in MODELS_BY_PROVIDER.items():
@@ -715,7 +793,7 @@ def reload_registry() -> None:
         OPENROUTER_MODELS
     _registry = _load_registry()
     MODELS_BY_PROVIDER = _registry["models_by_provider"]
-    UNREGISTERED_TIER_MODELS = set(_registry["unregistered_tier_models"])
+    UNREGISTERED_TIER_MODELS = unregistered_access_model_ids(_registry)
     FREE_TIER_MODELS = UNREGISTERED_TIER_MODELS.union(_registry["free_tier_additional_models"])
     OPENROUTER_MODELS = []
     for provider, models in MODELS_BY_PROVIDER.items():

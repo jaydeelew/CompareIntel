@@ -10,6 +10,7 @@ import {
   extractDisplayMath,
   extractInlineMath,
   isInsideOuterDisplayMath,
+  normalizeDisplayMathDelimiters,
   normalizeInlineMathDelimiters,
   restoreDisplayMath,
   renderMathContent,
@@ -193,6 +194,42 @@ describe('collapseDoubleEscapedDelimiters - keep array row-skip \\[dim]', () => 
   it('still collapses double-escaped \\[ display delimiters', () => {
     expect(collapseDoubleEscapedDelimiters('\\\\[E = mc^2\\\\]')).toBe('\\[E = mc^2\\]')
     expect(collapseDoubleEscapedDelimiters('\\\\(x = 5\\\\)')).toBe('\\(x = 5\\)')
+  })
+
+  it('does not open display math at a \\\\[2pt] row skip inside inline math', () => {
+    const source = [
+      '\\[',
+      'A=\\begin{pmatrix}a & b\\\\[2pt] c & d\\end{pmatrix}.',
+      '\\]',
+      '',
+      '| **Inverse** (if \\(\\det(A)\\neq0\\)) | \\(\\displaystyle A^{-1}= \\frac{1}{ad-bc}\\begin{pmatrix} d & -b\\\\[2pt] -c & a\\end{pmatrix}\\) |',
+      '',
+      '---',
+      '',
+      '## Real-World Context',
+      '',
+      'paragraph stays',
+      '',
+      '\\[',
+      'C(q)=100+5q',
+      '\\]',
+    ].join('\n')
+    const collapsed = collapseDoubleEscapedDelimiters(source)
+    expect(collapsed).toContain('\\\\[2pt]')
+    expect(collapsed).not.toMatch(/(?<!\\)\\\[2pt\]/)
+    const normalized = normalizeDisplayMathDelimiters(parenFirstConfig.displayMathDelimiters)
+    expect(normalized[0].pattern.source.startsWith('(?<!\\\\)')).toBe(true)
+    const { text, mathBlocks } = extractDisplayMath(source, parenFirstConfig.displayMathDelimiters)
+    expect(mathBlocks).toHaveLength(2)
+    expect(mathBlocks[0]).toContain('\\\\[2pt]')
+    expect(mathBlocks[0]).not.toContain('Real-World')
+    expect(mathBlocks[1]).toContain('C(q)=100+5q')
+    expect(text).toContain('## Real-World Context')
+    expect(text).toContain('paragraph stays')
+    expect(text).toContain('\\\\[2pt] -c')
+    const inline = extractInlineMath(text, parenFirstConfig.inlineMathDelimiters)
+    expect(inline.mathBlocks.some(block => /pmatrix/.test(block) && /2pt/.test(block))).toBe(true)
+    expect(inline.text).toContain('## Real-World Context')
   })
 
   it('does not count \\[6pt] as an outer display-math open', () => {

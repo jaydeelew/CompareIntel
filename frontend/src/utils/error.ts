@@ -277,6 +277,17 @@ export function formatError(
  * isErrorMessage('This is a normal response'); // false
  * ```
  */
+/** Appended by the backend when the provider stops because the output cap was hit. */
+const OUTPUT_TRUNCATION_MARKERS = [
+  'Response truncated - model reached maximum output length.',
+  'Response stopped - credits exhausted.',
+]
+
+export function isOutputTruncated(content: string | null | undefined): boolean {
+  if (!content || typeof content !== 'string') return false
+  return OUTPUT_TRUNCATION_MARKERS.some(marker => content.includes(marker))
+}
+
 export function isErrorMessage(content: string | null | undefined): boolean {
   if (!content || typeof content !== 'string') {
     return false

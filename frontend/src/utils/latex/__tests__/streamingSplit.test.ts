@@ -178,4 +178,13 @@ describe('splitStreamingRender', () => {
   it('hides a trailing backslash that may still become a delimiter', () => {
     expect(visible('Done.\n\n\\')).toBe('Done.\n\n')
   })
+
+  it('does not hold a growing table cell on a TeX \\\\[2pt] row skip', () => {
+    const source =
+      '| Property | Formula |\n| --- | --- |\n| Inverse | \\(\\begin{pmatrix} d & -b\\\\[2pt] -c & a\\end{pmatrix}\\) |'
+    const split = splitStreamingRender(source)
+    expect(split.held).toBe('')
+    expect(visible(source)).toContain('pmatrix')
+    expect(visible(source)).toContain('\\\\[2pt]')
+  })
 })

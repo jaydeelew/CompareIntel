@@ -38,13 +38,21 @@ const LEGACY_DISPLAY_NAME = 'Test Comparison'
 /** In-memory only: cleared on full page reload so Starter Selection can apply again on the next visit. */
 let starterSelectionDismissedThisSession = false
 
-/** True when the user explicitly changed away from the managed starter default (deselect), not on Start over. */
+/**
+ * True when the user explicitly deselected away from Starter Selection this session.
+ * A capability demo must not set this. Start over clears a stale demo-set flag.
+ */
 export function isStarterSelectionDismissed(): boolean {
   return starterSelectionDismissedThisSession
 }
 
 export function markStarterSelectionDismissed(): void {
   starterSelectionDismissedThisSession = true
+}
+
+/** Drop a session dismiss that a demo (or an older build) set. An explicit deselect sets it again. */
+export function clearStarterSelectionDismissed(): void {
+  starterSelectionDismissedThisSession = false
 }
 
 /** Test helper: simulates a fresh browser tab after reload. */

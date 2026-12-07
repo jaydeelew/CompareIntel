@@ -14,6 +14,7 @@ import { Link } from 'react-router-dom'
 
 import { BREAKPOINT_MOBILE, DAILY_CREDIT_LIMITS, TIER_PRICING } from '../../config/constants'
 import { useSpeechRecognition, useResponsive } from '../../hooks'
+import { heroPromptExtraPx } from '../../hooks/computeHeroPricingLineTop'
 import { useCenteredPricingLine } from '../../hooks/useCenteredPricingLine'
 import type { TutorialStep } from '../../hooks/useTutorial'
 import type { User, ModelConversation } from '../../types'
@@ -35,6 +36,7 @@ import {
 } from './FileUpload'
 import { FormHeader } from './FormHeader'
 import { HistoryDropdown } from './HistoryDropdown'
+import { MicPermissionPanel } from './MicPermissionPanel'
 import { SavedSelectionsDropdown } from './SavedSelectionsDropdown'
 import { SelectedModelIcons } from './SelectedModelIcons'
 import { TokenUsageDisplay, type TokenUsageInfo } from './TokenUsageDisplay'
@@ -189,6 +191,12 @@ export const ComparisonForm = memo<ComparisonFormProps>(
       tutorialIsActive && (tutorialStep === 'history-dropdown' || tutorialStep === 'save-selection')
 
     const { showHistoryDropdown, setShowHistoryDropdown } = historyProps
+    const [savedSelectionsCloseRequest, setSavedSelectionsCloseRequest] = useState(0)
+    const handleStartOver = () => {
+      setShowHistoryDropdown(false)
+      setSavedSelectionsCloseRequest(request => request + 1)
+      onNewComparison()
+    }
     const { attachedFiles, setAttachedFiles, onExpandFiles } = fileProps
 
     const [webSearchEnabledInternal, setWebSearchEnabledInternal] = useState(false)
@@ -259,6 +267,13 @@ export const ComparisonForm = memo<ComparisonFormProps>(
     const mobileBaseInputRef = useRef<string>('')
     const pricingLineRef = useRef<HTMLDivElement>(null)
     const showHeroPricingLine = !isFollowUpMode && !isAuthenticated
+    // The line is portaled onto the hero so `bottom: 1rem` is the hero border.
+    // The composer’s transform would otherwise be the containing block.
+    const [pricingHost, setPricingHost] = useState<HTMLElement | null>(null)
+    useLayoutEffect(() => {
+      const hero = document.querySelector('.hero-section')
+      if (hero instanceof HTMLElement) setPricingHost(hero)
+    }, [])
     const pricingLayoutRevision = useMemo(
       () =>
         [
@@ -269,6 +284,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
           selectedModels.length,
           creditsRemaining,
           isLoading ? 1 : 0,
+          pricingHost ? 1 : 0,
         ].join('|'),
       [
         isFollowUpMode,
@@ -278,6 +294,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
         selectedModels.length,
         creditsRemaining,
         isLoading,
+        pricingHost,
       ]
     )
     useCenteredPricingLine(pricingLineRef, showHeroPricingLine, pricingLayoutRevision)
@@ -315,6 +332,9 @@ export const ComparisonForm = memo<ComparisonFormProps>(
       startListening: startSpeechListening,
       stopListening: stopSpeechListening,
       error: speechError,
+      micGuide,
+      micGuideBusy,
+      dismissMicGuide,
       browserSupport: speechBrowserSupport,
     } = useSpeechRecognition(handleSpeechResult)
 
@@ -648,6 +668,15 @@ export const ComparisonForm = memo<ComparisonFormProps>(
         ? cssMinHeight
         : Math.min(Math.max(scrollHeight, minHeight), maxHeight)
       textarea.style.height = `${newHeight}px`
+      // Grow the hero by the same amount the prompt box grew. 0 while empty, so
+      // the default stack stays at its pre-#403 offset from the hero top.
+      const hero = textarea.closest('.hero-section')
+      if (hero instanceof HTMLElement) {
+        hero.style.setProperty(
+          '--hero-prompt-extra',
+          `${heroPromptExtraPx(newHeight, cssMinHeight)}px`
+        )
+      }
       if (scrollHeight > maxHeight) {
         textarea.style.overflowY = 'auto'
       } else {
@@ -988,6 +1017,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
               }
               hideTooltip={!showComposerStyledTooltips}
               tooltipUsePortal={showComposerStyledTooltips}
+              closeRequest={savedSelectionsCloseRequest}
             />
 
             <div className="textarea-actions">
@@ -1371,31 +1401,39 @@ export const ComparisonForm = memo<ComparisonFormProps>(
         {isFollowUpMode && conversations.length > 0 && (
           <ContextWarning tokenUsageInfo={tokenUsageInfo} renderUsagePreview={renderUsagePreview} />
         )}
-        {showHeroPricingLine && (
-          <div
-            className="hero-pricing-line"
-            ref={attachPricingLineRef ? pricingLineRef : undefined}
-          >
-            <span className="hero-pricing-free">
-              {DAILY_CREDIT_LIMITS.unregistered} free credits/day, {DAILY_CREDIT_LIMITS.free} with a
-              free account
-            </span>
-            <span className="hero-pricing-separator"> • </span>
-            <span className="hero-pricing-paid">
-              Paid plans from $
-              {Math.min(
-                ...Object.entries(TIER_PRICING)
-                  .filter(([tier]) => tier !== 'free' && tier !== 'unregistered')
-                  .map(([, price]) => price)
-              )}
-              /month
-            </span>
-            <span className="hero-pricing-separator"> • </span>
-            <Link to="/pricing" className="hero-pricing-link">
-              See plans
-            </Link>
-          </div>
-        )}
+        {showHeroPricingLine &&
+          (() => {
+            const pricingLine = (
+              <div
+                className="hero-pricing-line"
+                ref={attachPricingLineRef ? pricingLineRef : undefined}
+              >
+                <span className="hero-pricing-free">
+                  {DAILY_CREDIT_LIMITS.unregistered} free credits/day, {DAILY_CREDIT_LIMITS.free}{' '}
+                  with a free account
+                </span>
+                <span className="hero-pricing-separator"> • </span>
+                <span className="hero-pricing-paid">
+                  Paid plans from $
+                  {Math.min(
+                    ...Object.entries(TIER_PRICING)
+                      .filter(([tier]) => tier !== 'free' && tier !== 'unregistered')
+                      .map(([, price]) => price)
+                  )}
+                  /month
+                </span>
+                <span className="hero-pricing-separator"> • </span>
+                <Link to="/pricing" className="hero-pricing-link">
+                  See plans
+                </Link>
+              </div>
+            )
+            // Only the hero copy is anchored to the section. The below-results
+            // copy stays in its stack, where CSS hides it.
+            return attachPricingLineRef && pricingHost
+              ? createPortal(pricingLine, pricingHost)
+              : pricingLine
+          })()}
       </>
     )
 
@@ -1406,7 +1444,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
           selectedModels={selectedModels}
           isLoading={isLoading}
           tutorialIsActive={tutorialIsActive}
-          onNewComparison={onNewComparison}
+          onNewComparison={handleStartOver}
           modelsSectionRef={modelsSectionRef}
           onOpenHelpMeChoose={onOpenHelpMeChoose}
         />
@@ -1422,7 +1460,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
           selectedModels={selectedModels}
           isLoading={isLoading}
           tutorialIsActive={tutorialIsActive}
-          onNewComparison={onNewComparison}
+          onNewComparison={handleStartOver}
           modelsSectionRef={modelsSectionRef}
           onOpenHelpMeChoose={onOpenHelpMeChoose}
           interactive={false}
@@ -1489,6 +1527,15 @@ export const ComparisonForm = memo<ComparisonFormProps>(
         ) : (
           stackedComposerUnit
         )}
+
+        {micGuide ? (
+          <MicPermissionPanel
+            guide={micGuide}
+            busy={micGuideBusy}
+            onDismiss={dismissMicGuide}
+            onRetry={startSpeechListening}
+          />
+        ) : null}
 
         <DisabledButtonInfoModal
           isOpen={disabledButtonInfo.button !== null}

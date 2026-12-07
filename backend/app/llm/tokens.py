@@ -220,7 +220,7 @@ def _get_huggingface_model_name(model_id: str) -> str | None:
         "z-ai/glm-5.3": "zai-org/GLM-5.3",
         "z-ai/glm-5.3-flash": "zai-org/GLM-5.3-Flash",
         "tencent/hy4": "tencent/Hy4",
-        "stepfun/step-5-preview": "stepfun-ai/Step-5-Preview",
+        "stepfun/step-5": "stepfun-ai/Step-5",
     }
     return hf_model_map.get(base_id) or hf_model_map.get(model_id)
 

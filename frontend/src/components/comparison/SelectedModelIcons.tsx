@@ -115,8 +115,25 @@ export function SelectedModelIcons({ selectedModels, modelsByProvider }: Selecte
     [useModalForTooltips]
   )
 
+  // Always occupy the badge row. An empty selection keeps the same 44px box
+  // (hidden) so hero gap scale, the flipped card, and the composer do not move.
   if (items.length === 0) {
-    return null
+    return (
+      <div
+        ref={containerRef}
+        className="selected-model-icons selected-model-icons--reserved"
+        data-testid="selected-model-icons"
+        aria-hidden="true"
+      >
+        <ul className="selected-model-icons-track">
+          <li>
+            <span className="selected-model-icon-button">
+              <span className="provider-carousel-item-inner selected-model-icon-inner" />
+            </span>
+          </li>
+        </ul>
+      </div>
+    )
   }
 
   const trackStyle = fit.fitted

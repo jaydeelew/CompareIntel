@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-19T05:48:13.758Z",
+  "generatedAt": "2026-12-07T03:47:50.330Z",
   "standard": "whole affected section vs CommonMark/GFM + KaTeX",
   "reports": [
     {
@@ -356,7 +356,7 @@
       "bug": 25,
       "id": "25-escaped-currency-code",
       "title": "CommonMark `$`100 code-span pairing",
-      "modelId": "stepfun/step-5-preview",
+      "modelId": "stepfun/step-5",
       "promptName": "05-complex-scenarios",
       "verdict": "pass",
       "diffs": [],
@@ -463,6 +463,62 @@
       "visualPass": null,
       "screenshot": "screenshots/32-footnotes.png",
       "sourceExcerpt": "sections/32-footnotes.md"
+    },
+    {
+      "bug": 33,
+      "id": "33-table-column-alignment",
+      "title": "GFM table column alignment on th/td",
+      "modelId": "anthropic/claude-haiku-4.5",
+      "promptName": "07-rare-formats",
+      "verdict": "pass",
+      "diffs": [],
+      "sectionChars": 149,
+      "usedFullDocumentFallback": true,
+      "visualPass": null,
+      "screenshot": "screenshots/33-table-column-alignment.png",
+      "sourceExcerpt": "sections/33-table-column-alignment.md"
+    },
+    {
+      "bug": 34,
+      "id": "34-nested-task-list",
+      "title": "nested GFM task item is a checkbox, not the literal \"- [x]\"",
+      "modelId": "stepfun/step-5",
+      "promptName": "05-complex-scenarios",
+      "verdict": "pass",
+      "diffs": [],
+      "sectionChars": 349,
+      "usedFullDocumentFallback": false,
+      "visualPass": null,
+      "screenshot": "screenshots/34-nested-task-list.png",
+      "sourceExcerpt": "sections/34-nested-task-list.md"
+    },
+    {
+      "bug": 35,
+      "id": "35-html-tag-not-math",
+      "title": "HTML tags and attributes are never implicit math",
+      "modelId": "stepfun/step-5",
+      "promptName": "05-complex-scenarios",
+      "verdict": "pass",
+      "diffs": [],
+      "sectionChars": 199,
+      "usedFullDocumentFallback": false,
+      "visualPass": null,
+      "screenshot": "screenshots/35-html-tag-not-math.png",
+      "sourceExcerpt": "sections/35-html-tag-not-math.md"
+    },
+    {
+      "bug": 36,
+      "id": "36-table-inline-row-skip",
+      "title": "inline \\\\[2pt] in a GFM table cell is a matrix row break",
+      "modelId": "openai/gpt-oss-120b",
+      "promptName": "04-mixed-markdown-latex",
+      "verdict": "pass",
+      "diffs": [],
+      "sectionChars": 870,
+      "usedFullDocumentFallback": false,
+      "visualPass": null,
+      "screenshot": "screenshots/36-table-inline-row-skip.png",
+      "sourceExcerpt": "sections/36-table-inline-row-skip.md"
     }
   ]
 }

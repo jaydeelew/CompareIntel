@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { useResponsive } from '../../hooks'
@@ -154,6 +154,11 @@ export interface SavedSelectionsDropdownProps {
   tooltipUsePortal?: boolean
   /** Extra classes for the bookmark button (tutorial highlight). */
   triggerClassName?: string
+  /**
+   * Incremented by Start Over. Closes this menu on mobile and desktop, including
+   * a list left open when the tutorial ends.
+   */
+  closeRequest?: number
 }
 
 export function SavedSelectionsDropdown({
@@ -165,6 +170,7 @@ export function SavedSelectionsDropdown({
   hideTooltip = false,
   tooltipUsePortal = false,
   triggerClassName = '',
+  closeRequest = 0,
 }: SavedSelectionsDropdownProps) {
   const {
     savedModelSelections,
@@ -189,11 +195,35 @@ export function SavedSelectionsDropdown({
     bottomY: number
   } | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+  const nameToggleRef = useRef<HTMLButtonElement>(null)
+  const savedSelectionsPanelId = useId()
   const { useModalForTooltips } = useResponsive()
+
+  const toggleSavedSelectionsDropdown = () => {
+    setShowDropdown(!showDropdown)
+    setIsInSaveMode(false)
+    setSaveSelectionName('')
+    setSaveSelectionError(null)
+  }
+
+  useEffect(() => {
+    if (closeRequest === 0) return
+    setShowDropdown(false)
+    setIsInSaveMode(false)
+    setSaveSelectionName('')
+    setSaveSelectionError(null)
+  }, [closeRequest])
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as HTMLElement
+      const rawTarget = event.target
+      const target =
+        rawTarget instanceof Element
+          ? rawTarget
+          : rawTarget instanceof Node
+            ? rawTarget.parentElement
+            : null
+      if (!target || !containerRef.current) return
       // The tutorial card sits outside this menu. A press on its Done button
       // must not close the menu first: Firefox drops the click when the card
       // moves between mousedown and mouseup, and the tour never finishes.
@@ -202,9 +232,15 @@ export function SavedSelectionsDropdown({
           '#tutorial-portal-root, #mobile-tutorial-portal-root, .tutorial-tooltip, .mobile-tutorial-tooltip'
         )
       )
+      // The selection name is the same toggle as the bookmark. Treating that
+      // press as outside closes the menu on mousedown, then the click opens it.
+      const onNameToggle = Boolean(
+        rawTarget instanceof Node && nameToggleRef.current?.contains(rawTarget)
+      )
       if (
         showDropdown &&
         containerRef.current &&
+        !onNameToggle &&
         !containerRef.current.contains(target) &&
         !target.closest('.saved-selections-dropdown') &&
         !onTutorialCard
@@ -228,9 +264,21 @@ export function SavedSelectionsDropdown({
     : ''
 
   const defaultSelectionName = defaultSelection ? (
-    <span className="default-selection-name" aria-label={defaultSelectionTooltipText}>
+    <button
+      type="button"
+      ref={nameToggleRef}
+      className="default-selection-name"
+      aria-label={
+        defaultSelectionTooltipText
+          ? `${defaultSelection.name}, ${defaultSelectionTooltipText}`
+          : defaultSelection.name
+      }
+      aria-expanded={useModalForTooltips ? undefined : showDropdown}
+      aria-controls={useModalForTooltips ? undefined : savedSelectionsPanelId}
+      onClick={useModalForTooltips ? undefined : toggleSavedSelectionsDropdown}
+    >
       {defaultSelection.name}
-    </span>
+    </button>
   ) : null
 
   const triggerButton = (
@@ -240,13 +288,10 @@ export function SavedSelectionsDropdown({
         .filter(Boolean)
         .join(' ')}
       aria-label="Save or load model selections"
+      aria-expanded={showDropdown}
+      aria-controls={savedSelectionsPanelId}
       data-testid="saved-selections-trigger"
-      onClick={() => {
-        setShowDropdown(!showDropdown)
-        setIsInSaveMode(false)
-        setSaveSelectionName('')
-        setSaveSelectionError(null)
-      }}
+      onClick={toggleSavedSelectionsDropdown}
     >
       <svg
         width="18"
@@ -274,7 +319,14 @@ export function SavedSelectionsDropdown({
           </StyledTooltip>
         )}
         {!defaultSelectionOverridden && defaultSelectionName ? (
-          hideTooltip ? (
+          useModalForTooltips ? (
+            <StyledTooltip
+              text={defaultSelectionTooltipText}
+              className="default-selection-name-tooltip"
+            >
+              {defaultSelectionName}
+            </StyledTooltip>
+          ) : hideTooltip ? (
             defaultSelectionName
           ) : (
             <StyledTooltip
@@ -291,7 +343,11 @@ export function SavedSelectionsDropdown({
       {showDropdown &&
         (() => {
           const dropdownPanel = (
-            <div className="saved-selections-dropdown" data-testid="saved-selections-dropdown">
+            <div
+              id={savedSelectionsPanelId}
+              className="saved-selections-dropdown"
+              data-testid="saved-selections-dropdown"
+            >
               <div className="saved-selections-content">
                 <div className="saved-selections-header">
                   <div className="saved-selections-header-title-cluster">

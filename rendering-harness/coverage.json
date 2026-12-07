@@ -32,10 +32,10 @@
     "google/gemini-2.5-flash-image",
     "google/gemini-3-pro-image",
     "google/gemini-3.1-flash-image",
+    "google/gemini-3.1-flash-lite-image",
     "google/gemini-nano-banana-2.1",
     "microsoft/mai-image-2.7",
     "openai/gpt-5-image",
-    "openai/gpt-5-image-mini",
     "openai/gpt-image-2.6-flare",
     "openai/gpt-image-2.6-sunburst",
     "qwen/qwen-image-2.1-pro",
@@ -50,10 +50,6 @@
     {
       "modelId": "anthropic/claude-haiku-4.5",
       "reason": "Eight replies collected 2026-11-23 (weekly drift W48 group 0). 06-edge-cases-boundaries and 07-rare-formats fail renderer DOM checks: mermaid fence and RTL text (open gaps, same as 2026-11-18 allowlist); 07 also fails table column alignment (GFM :---: / ---: dropped by the renderer; fix in flight)."
-    },
-    {
-      "modelId": "google/gemini-2.5-pro",
-      "reason": "Eight drift replies collected 2026-11-23 (W48 group 0). 04, 05, 07, and 08 hit finish_reason=length at the 2048 cap (08 empty/reasoning-only); coverage keeps older complete replies for 04–05 where the new attempts truncated. 06 fails mermaid and RTL; 07 fails table alignment, mermaid, and currency-beside-math in the clipped tail. Open renderer and cap issues."
     },
     {
       "modelId": "google/gemini-3-flash-preview",
@@ -88,8 +84,20 @@
       "reason": "Eight drift replies collected 2026-11-23 (W48 group 0). 05-complex-scenarios and 06-edge-cases-boundaries truncated at the 2048 cap (05 fails code-blocks because the tail is an unclosed fence, not a renderer loss); coverage keeps the older complete 05 where the new attempt truncated. 07 fails table alignment, mermaid, and RTL. Open renderer gaps."
     },
     {
+      "modelId": "openai/gpt-5-nano",
+      "reason": "Eight replies collected 2026-12-05 (monthly drift). 05-complex-scenarios and 08-casual-prose hit the 2048 cap on reasoning (finish_reason=length, empty visible reply), so those cells stay incomplete. 01 and 06 are truncated too."
+    },
+    {
+      "modelId": "openai/gpt-oss-120b",
+      "reason": "Eight replies collected 2026-12-05 (monthly drift). 04-mixed-markdown-latex fails renderer DOM assertions: a `\\\\[2pt]` row break inside inline `\\(...\\)` math in a GFM table cell leaves a raw `\\begin{pmatrix}` and a red KaTeX error, and the broken math swallows the next heading and display equation. Open renderer bug; fix tracked separately."
+    },
+    {
       "modelId": "qwen/qwen4-max",
       "reason": "Eight replies collected 2026-11-18. 02, 06 and 07 fail renderer DOM assertions; 05-complex-scenarios hit the 2048 cap and shows escaped underscores (file\\_name) wrongly. Open renderer gaps."
+    },
+    {
+      "modelId": "stepfun/step-5",
+      "reason": "Six replies collected 2026-12-05 on the standard 01-06 new-model suite (PR 413, model id stepfun/step-5). 01-04 pass the harness DOM check, the independent markdown-it+KaTeX reference check, and the four-viewport layout audit, with no raw backslash LaTeX shown as text. 05-complex-scenarios is incomplete: finish_reason=length, 2045 of 2048 completion tokens were reasoning, and visible text is empty. 06-edge-cases-boundaries is truncated at the 2048 cap (1493 reasoning tokens); the visible reply stops after the CJK line and never reaches the unbroken overflow token, so that required feature is not-covered. Neither 05 nor 06 is a renderer fail. 07 and 08 were not part of this collection (optional prompts)."
     },
     {
       "modelId": "tencent/hy4-flash",
@@ -605,74 +613,6 @@
       "08-casual-prose": {
         "status": "not-covered",
         "replyPath": null
-      }
-    },
-    "google/gemini-2.5-flash": {
-      "01-math-basics": {
-        "status": "pass",
-        "replyPath": "runs/2026-11-08-21/google_gemini-2.5-flash_01-math-basics.json"
-      },
-      "02-markdown-formatting": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-21/google_gemini-2.5-flash_02-markdown-formatting.json"
-      },
-      "03-code-blocks": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-21/google_gemini-2.5-flash_03-code-blocks.json"
-      },
-      "04-mixed-markdown-latex": {
-        "status": "pass",
-        "replyPath": "runs/2026-11-08-21/google_gemini-2.5-flash_04-mixed-markdown-latex.json"
-      },
-      "05-complex-scenarios": {
-        "status": "pass",
-        "replyPath": "runs/2026-11-08-21/google_gemini-2.5-flash_05-complex-scenarios.json"
-      },
-      "06-edge-cases-boundaries": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-21/google_gemini-2.5-flash_06-edge-cases-boundaries.json"
-      },
-      "07-rare-formats": {
-        "status": "not-covered",
-        "replyPath": null
-      },
-      "08-casual-prose": {
-        "status": "not-covered",
-        "replyPath": null
-      }
-    },
-    "google/gemini-2.5-pro": {
-      "01-math-basics": {
-        "status": "pass",
-        "replyPath": "runs/2026-11-23-drift-w48-g0/google_gemini-2.5-pro_01-math-basics.json"
-      },
-      "02-markdown-formatting": {
-        "status": "pass",
-        "replyPath": "runs/2026-11-23-drift-w48-g0/google_gemini-2.5-pro_02-markdown-formatting.json"
-      },
-      "03-code-blocks": {
-        "status": "pass",
-        "replyPath": "runs/2026-11-23-drift-w48-g0/google_gemini-2.5-pro_03-code-blocks.json"
-      },
-      "04-mixed-markdown-latex": {
-        "status": "pass",
-        "replyPath": "runs/2026-11-08-15/google_gemini-2.5-pro_04-mixed-markdown-latex.json"
-      },
-      "05-complex-scenarios": {
-        "status": "pass",
-        "replyPath": "runs/2026-11-08-15/google_gemini-2.5-pro_05-complex-scenarios.json"
-      },
-      "06-edge-cases-boundaries": {
-        "status": "fail",
-        "replyPath": "runs/2026-11-23-drift-w48-g0/google_gemini-2.5-pro_06-edge-cases-boundaries.json"
-      },
-      "07-rare-formats": {
-        "status": "incomplete",
-        "replyPath": "runs/2026-11-23-drift-w48-g0/google_gemini-2.5-pro_07-rare-formats.json"
-      },
-      "08-casual-prose": {
-        "status": "incomplete",
-        "replyPath": "runs/2026-11-23-drift-w48-g0/google_gemini-2.5-pro_08-casual-prose.json"
       }
     },
     "google/gemini-3.6-flash": {
@@ -1494,35 +1434,35 @@
     "openai/gpt-5-mini": {
       "01-math-basics": {
         "status": "pass",
-        "replyPath": "runs/2026-11-08-08/openai_gpt-5-mini_01-math-basics.json"
+        "replyPath": "runs/2026-12-05-drift-dec/openai_gpt-5-mini_01-math-basics.json"
       },
       "02-markdown-formatting": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-08/openai_gpt-5-mini_02-markdown-formatting.json"
+        "status": "pass",
+        "replyPath": "runs/2026-12-05-drift-dec/openai_gpt-5-mini_02-markdown-formatting.json"
       },
       "03-code-blocks": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-08/openai_gpt-5-mini_03-code-blocks.json"
+        "status": "pass",
+        "replyPath": "runs/2026-12-05-drift-dec/openai_gpt-5-mini_03-code-blocks.json"
       },
       "04-mixed-markdown-latex": {
         "status": "pass",
-        "replyPath": "runs/2026-11-08-08/openai_gpt-5-mini_04-mixed-markdown-latex.json"
+        "replyPath": "runs/2026-12-05-drift-dec/openai_gpt-5-mini_04-mixed-markdown-latex.json"
       },
       "05-complex-scenarios": {
-        "status": "pass",
-        "replyPath": "runs/2026-11-08-08/openai_gpt-5-mini_05-complex-scenarios.json"
+        "status": "not-covered",
+        "replyPath": "runs/2026-12-05-drift-dec/openai_gpt-5-mini_05-complex-scenarios.json"
       },
       "06-edge-cases-boundaries": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-08/openai_gpt-5-mini_06-edge-cases-boundaries.json"
+        "status": "pass",
+        "replyPath": "runs/2026-12-05-drift-dec/openai_gpt-5-mini_06-edge-cases-boundaries.json"
       },
       "07-rare-formats": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "pass",
+        "replyPath": "runs/2026-12-05-drift-dec/openai_gpt-5-mini_07-rare-formats.json"
       },
       "08-casual-prose": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "pass",
+        "replyPath": "runs/2026-12-05-drift-dec/openai_gpt-5-mini_08-casual-prose.json"
       }
     },
     "openai/gpt-5-nano": {
@@ -1531,16 +1471,16 @@
         "replyPath": "runs/2026-11-08-02/reruns/openai_gpt-5-nano_01-math-basics.json"
       },
       "02-markdown-formatting": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-02/reruns/openai_gpt-5-nano_02-markdown-formatting.json"
+        "status": "pass",
+        "replyPath": "runs/2026-12-05-drift-dec/openai_gpt-5-nano_02-markdown-formatting.json"
       },
       "03-code-blocks": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-02/reruns/openai_gpt-5-nano_03-code-blocks.json"
+        "status": "pass",
+        "replyPath": "runs/2026-12-05-drift-dec/openai_gpt-5-nano_03-code-blocks.json"
       },
       "04-mixed-markdown-latex": {
         "status": "pass",
-        "replyPath": "runs/2026-11-08-02/reruns/openai_gpt-5-nano_04-mixed-markdown-latex.json"
+        "replyPath": "runs/2026-12-05-drift-dec/openai_gpt-5-nano_04-mixed-markdown-latex.json"
       },
       "05-complex-scenarios": {
         "status": "not-covered",
@@ -1551,12 +1491,12 @@
         "replyPath": "runs/2026-11-08-02/reruns/openai_gpt-5-nano_06-edge-cases-boundaries.json"
       },
       "07-rare-formats": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "pass",
+        "replyPath": "runs/2026-12-05-drift-dec/openai_gpt-5-nano_07-rare-formats.json"
       },
       "08-casual-prose": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "incomplete",
+        "replyPath": "runs/2026-12-05-drift-dec/openai_gpt-5-nano_08-casual-prose.json"
       }
     },
     "openai/gpt-5.1-codex-max": {
@@ -1766,35 +1706,35 @@
     "openai/gpt-5.4-pro": {
       "01-math-basics": {
         "status": "pass",
-        "replyPath": "runs/2026-11-08-20c/openai_gpt-5.4-pro_01-math-basics.json"
+        "replyPath": "runs/2026-12-05-drift-dec/openai_gpt-5.4-pro_01-math-basics.json"
       },
       "02-markdown-formatting": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-20c/openai_gpt-5.4-pro_02-markdown-formatting.json"
+        "status": "pass",
+        "replyPath": "runs/2026-12-05-drift-dec/openai_gpt-5.4-pro_02-markdown-formatting.json"
       },
       "03-code-blocks": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-20c/openai_gpt-5.4-pro_03-code-blocks.json"
+        "status": "pass",
+        "replyPath": "runs/2026-12-05-drift-dec/openai_gpt-5.4-pro_03-code-blocks.json"
       },
       "04-mixed-markdown-latex": {
         "status": "pass",
-        "replyPath": "runs/2026-11-08-20c/openai_gpt-5.4-pro_04-mixed-markdown-latex.json"
+        "replyPath": "runs/2026-12-05-drift-dec/openai_gpt-5.4-pro_04-mixed-markdown-latex.json"
       },
       "05-complex-scenarios": {
         "status": "pass",
-        "replyPath": "runs/2026-11-08-20c/openai_gpt-5.4-pro_05-complex-scenarios.json"
+        "replyPath": "runs/2026-12-05-drift-dec/openai_gpt-5.4-pro_05-complex-scenarios.json"
       },
       "06-edge-cases-boundaries": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-20c/openai_gpt-5.4-pro_06-edge-cases-boundaries.json"
+        "status": "pass",
+        "replyPath": "runs/2026-12-05-drift-dec/openai_gpt-5.4-pro_06-edge-cases-boundaries.json"
       },
       "07-rare-formats": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "pass",
+        "replyPath": "runs/2026-12-05-drift-dec/openai_gpt-5.4-pro_07-rare-formats.json"
       },
       "08-casual-prose": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "pass",
+        "replyPath": "runs/2026-12-05-drift-dec/openai_gpt-5.4-pro_08-casual-prose.json"
       }
     },
     "openai/gpt-5.5": {
@@ -2038,35 +1978,35 @@
     "openai/gpt-oss-120b": {
       "01-math-basics": {
         "status": "pass",
-        "replyPath": "runs/2026-11-08-07/openai_gpt-oss-120b_01-math-basics.json"
+        "replyPath": "runs/2026-12-05-drift-dec/openai_gpt-oss-120b_01-math-basics.json"
       },
       "02-markdown-formatting": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-07/openai_gpt-oss-120b_02-markdown-formatting.json"
+        "status": "pass",
+        "replyPath": "runs/2026-12-05-drift-dec/openai_gpt-oss-120b_02-markdown-formatting.json"
       },
       "03-code-blocks": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-07/openai_gpt-oss-120b_03-code-blocks.json"
+        "status": "pass",
+        "replyPath": "runs/2026-12-05-drift-dec/openai_gpt-oss-120b_03-code-blocks.json"
       },
       "04-mixed-markdown-latex": {
-        "status": "pass",
-        "replyPath": "runs/2026-11-08-07/openai_gpt-oss-120b_04-mixed-markdown-latex.json"
+        "status": "fail",
+        "replyPath": "runs/2026-12-05-drift-dec/openai_gpt-oss-120b_04-mixed-markdown-latex.json"
       },
       "05-complex-scenarios": {
         "status": "pass",
-        "replyPath": "runs/2026-11-08-07/openai_gpt-oss-120b_05-complex-scenarios.json"
+        "replyPath": "runs/2026-12-05-drift-dec/openai_gpt-oss-120b_05-complex-scenarios.json"
       },
       "06-edge-cases-boundaries": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-07/openai_gpt-oss-120b_06-edge-cases-boundaries.json"
+        "status": "pass",
+        "replyPath": "runs/2026-12-05-drift-dec/openai_gpt-oss-120b_06-edge-cases-boundaries.json"
       },
       "07-rare-formats": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "pass",
+        "replyPath": "runs/2026-12-05-drift-dec/openai_gpt-oss-120b_07-rare-formats.json"
       },
       "08-casual-prose": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "pass",
+        "replyPath": "runs/2026-12-05-drift-dec/openai_gpt-oss-120b_08-casual-prose.json"
       }
     },
     "openai/o3": {
@@ -2106,65 +2046,65 @@
     "qwen/qwen3-30b-a3b-instruct-2507": {
       "01-math-basics": {
         "status": "pass",
-        "replyPath": "runs/2026-11-08-04/qwen_qwen3-30b-a3b-instruct-2507_01-math-basics.json"
+        "replyPath": "runs/2026-12-05-drift-dec/qwen_qwen3-30b-a3b-instruct-2507_01-math-basics.json"
       },
       "02-markdown-formatting": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-04/qwen_qwen3-30b-a3b-instruct-2507_02-markdown-formatting.json"
+        "status": "pass",
+        "replyPath": "runs/2026-12-05-drift-dec/qwen_qwen3-30b-a3b-instruct-2507_02-markdown-formatting.json"
       },
       "03-code-blocks": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-04/qwen_qwen3-30b-a3b-instruct-2507_03-code-blocks.json"
+        "status": "pass",
+        "replyPath": "runs/2026-12-05-drift-dec/qwen_qwen3-30b-a3b-instruct-2507_03-code-blocks.json"
       },
       "04-mixed-markdown-latex": {
         "status": "pass",
-        "replyPath": "runs/2026-11-08-04/qwen_qwen3-30b-a3b-instruct-2507_04-mixed-markdown-latex.json"
+        "replyPath": "runs/2026-12-05-drift-dec/qwen_qwen3-30b-a3b-instruct-2507_04-mixed-markdown-latex.json"
       },
       "05-complex-scenarios": {
         "status": "pass",
         "replyPath": "runs/2026-11-08-04/reruns/qwen_qwen3-30b-a3b-instruct-2507_05-complex-scenarios.json"
       },
       "06-edge-cases-boundaries": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-04/qwen_qwen3-30b-a3b-instruct-2507_06-edge-cases-boundaries.json"
+        "status": "pass",
+        "replyPath": "runs/2026-12-05-drift-dec/qwen_qwen3-30b-a3b-instruct-2507_06-edge-cases-boundaries.json"
       },
       "07-rare-formats": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "pass",
+        "replyPath": "runs/2026-12-05-drift-dec/qwen_qwen3-30b-a3b-instruct-2507_07-rare-formats.json"
       },
       "08-casual-prose": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "pass",
+        "replyPath": "runs/2026-12-05-drift-dec/qwen_qwen3-30b-a3b-instruct-2507_08-casual-prose.json"
       }
     },
     "qwen/qwen3-coder": {
       "01-math-basics": {
         "status": "pass",
-        "replyPath": "runs/2026-11-08-07/qwen_qwen3-coder_01-math-basics.json"
+        "replyPath": "runs/2026-12-05-drift-dec/qwen_qwen3-coder_01-math-basics.json"
       },
       "02-markdown-formatting": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-07/qwen_qwen3-coder_02-markdown-formatting.json"
+        "status": "pass",
+        "replyPath": "runs/2026-12-05-drift-dec/qwen_qwen3-coder_02-markdown-formatting.json"
       },
       "03-code-blocks": {
         "status": "not-covered",
-        "replyPath": "runs/2026-11-08-07/qwen_qwen3-coder_03-code-blocks.json"
+        "replyPath": "runs/2026-12-05-drift-dec/qwen_qwen3-coder_03-code-blocks.json"
       },
       "04-mixed-markdown-latex": {
         "status": "pass",
-        "replyPath": "runs/2026-11-08-07/qwen_qwen3-coder_04-mixed-markdown-latex.json"
+        "replyPath": "runs/2026-12-05-drift-dec/qwen_qwen3-coder_04-mixed-markdown-latex.json"
       },
       "05-complex-scenarios": {
         "status": "pass",
-        "replyPath": "runs/2026-11-08-07/qwen_qwen3-coder_05-complex-scenarios.json"
+        "replyPath": "runs/2026-12-05-drift-dec/qwen_qwen3-coder_05-complex-scenarios.json"
       },
       "06-edge-cases-boundaries": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-07/qwen_qwen3-coder_06-edge-cases-boundaries.json"
+        "status": "pass",
+        "replyPath": "runs/2026-12-05-drift-dec/qwen_qwen3-coder_06-edge-cases-boundaries.json"
       },
       "07-rare-formats": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "pass",
+        "replyPath": "runs/2026-12-05-drift-dec/qwen_qwen3-coder_07-rare-formats.json"
       },
       "08-casual-prose": {
         "status": "not-covered",
@@ -2375,30 +2315,30 @@
         "replyPath": "runs/2026-11-18-pr274/qwen_qwen4-max_08-casual-prose.json"
       }
     },
-    "stepfun/step-5-preview": {
+    "stepfun/step-5": {
       "01-math-basics": {
         "status": "pass",
-        "replyPath": "runs/2026-11-08-10/stepfun_step-5-preview_01-math-basics.json"
+        "replyPath": "runs/2026-12-05-pr413/stepfun_step-5_01-math-basics.json"
       },
       "02-markdown-formatting": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-10/stepfun_step-5-preview_02-markdown-formatting.json"
+        "status": "pass",
+        "replyPath": "runs/2026-12-05-pr413/stepfun_step-5_02-markdown-formatting.json"
       },
       "03-code-blocks": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-10/stepfun_step-5-preview_03-code-blocks.json"
+        "status": "pass",
+        "replyPath": "runs/2026-12-05-pr413/stepfun_step-5_03-code-blocks.json"
       },
       "04-mixed-markdown-latex": {
         "status": "pass",
-        "replyPath": "runs/2026-11-08-10/stepfun_step-5-preview_04-mixed-markdown-latex.json"
+        "replyPath": "runs/2026-12-05-pr413/stepfun_step-5_04-mixed-markdown-latex.json"
       },
       "05-complex-scenarios": {
-        "status": "pass",
-        "replyPath": "runs/2026-11-08-10/stepfun_step-5-preview_05-complex-scenarios.json"
+        "status": "incomplete",
+        "replyPath": "runs/2026-12-05-pr413/stepfun_step-5_05-complex-scenarios.json"
       },
       "06-edge-cases-boundaries": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-10/stepfun_step-5-preview_06-edge-cases-boundaries.json"
+        "status": "incomplete",
+        "replyPath": "runs/2026-12-05-pr413/stepfun_step-5_06-edge-cases-boundaries.json"
       },
       "07-rare-formats": {
         "status": "not-covered",
@@ -2853,16 +2793,16 @@
     }
   },
   "totals": {
-    "registryModels": 100,
-    "textModels": 81,
+    "registryModels": 98,
+    "textModels": 79,
     "imageModels": 19,
-    "allowlisted": 13,
-    "cells": 648,
-    "pass": 274,
-    "notCovered": 347,
+    "allowlisted": 15,
+    "cells": 632,
+    "pass": 291,
+    "notCovered": 313,
     "fail": 20,
-    "incomplete": 7,
+    "incomplete": 8,
     "sourceIssue": 0,
-    "missing": 142
+    "missing": 129
   }
 }

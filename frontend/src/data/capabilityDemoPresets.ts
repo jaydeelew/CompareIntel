@@ -24,26 +24,26 @@ export interface CapabilityDemoPreset {
 export const CAPABILITY_DEMO_PRESETS: Record<string, CapabilityDemoPreset> = {
   'natural-language': {
     prompt:
-      'What are three practical pros and three practical cons of working remotely full-time versus working in an office? Be concise and give real-world examples.',
-    preferredModelIds: ['google/gemini-2.5-flash', 'deepseek/deepseek-v4.1-flash-1017'],
+      'Should the town keep a keeper in its last lighthouse, or automate the light and spend the savings on the harbor school? In under 120 words, take a side with one markdown heading, exactly three bullets, and a two-column table of exactly two rows with one short phrase per cell. Close with a single sentence in your own voice.',
+    preferredModelIds: ['meta-llama/llama-4-scout', 'microsoft/phi-4'],
     buttonLabel: 'Try a comparison',
   },
   'code-generation': {
     prompt:
-      'Write a JavaScript function called `deepEqual(a, b)` that returns true if two values are deeply equal (handles objects, arrays, null, and primitives). Include brief inline comments and two example test cases.',
-    preferredModelIds: ['anthropic/claude-haiku-4.5', 'google/gemini-2.5-flash'],
+      'Write a Python function binary_search(nums, target) that returns the index of target in a sorted list, or -1. Use one fenced python block under 15 lines, then two sentences on why the bounds stay correct.',
+    preferredModelIds: ['qwen/qwen3-coder-next', 'meta-llama/llama-4-scout'],
     buttonLabel: 'Try a comparison',
   },
   'formatted-math': {
     prompt:
-      'Prove the identity: the sum from k=1 to n of k² equals n(n+1)(2n+1)/6. Show each step clearly using formatted mathematical notation (LaTeX).',
-    preferredModelIds: ['deepseek/deepseek-v4.1-flash-1017', 'google/gemini-2.5-flash'],
+      'A keeper rows 3 miles out and 3 miles back on each of 4 calm days, and stays ashore on 3 storm days. How many miles does the keeper row that week? In under 120 words, state the total first, then four numbered steps, then a two-column table of exactly two rows with one short phrase per cell.',
+    preferredModelIds: ['meta-llama/llama-4-scout', 'qwen/qwen3-coder-next'],
     buttonLabel: 'Try a comparison',
   },
   'image-creation': {
     prompt:
       'Two humanoid robots arm-wrestling at an official arm-wrestling table, competing to prove which is the more advanced AI. Include a referee robot, a large promotion banner reading "AI SUPREMACY", dramatic arena lighting, and a roaring crowd of human spectators.',
-    preferredModelIds: ['google/gemini-2.5-flash-image', 'openai/gpt-5-image-mini'],
+    preferredModelIds: ['google/gemini-2.5-flash-image', 'google/gemini-3.1-flash-lite-image'],
     buttonLabel: 'Try a comparison',
     mode: 'image',
   },
@@ -82,7 +82,9 @@ export function pickTwoDemoModels(
       } else {
         if (m.supports_image_generation) continue
       }
-      if (m.is_thinking_model) continue
+      // Text demos skip thinking models so the sample stays fast. Image demos
+      // keep them: the anonymous image pair includes Gemini 3.1 Flash Lite Image.
+      if (!wantsImage && m.is_thinking_model) continue
       selectable.push({ id: String(m.id), provider })
     }
   }

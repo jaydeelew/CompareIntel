@@ -100,7 +100,7 @@ const TABLE_ROW_RE = /^\s*\|/
 function isValidCurrencyLikeMathSpan(segment: string, open: number, close: number): boolean {
   const content = segment.slice(open + 1, close)
   if (!content.trim()) return false
-  // `$`code`$` leftover after inline-code extraction is not math (Step 5 Preview 05).
+  // `$`code`$` leftover after inline-code extraction is not math (Step 5 05 fixture).
   if (content.includes(INLINE_CODE_OPEN)) return false
   const opensOnDigit = /\d/.test(segment.charAt(open + 1))
   if (/\s$/.test(content) && opensOnDigit) return false

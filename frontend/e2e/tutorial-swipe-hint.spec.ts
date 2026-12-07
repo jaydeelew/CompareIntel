@@ -140,7 +140,7 @@ async function shot(page: Page, testInfo: TestInfo, width: number): Promise<void
 async function expectHintOutsideResponse(page: Page): Promise<void> {
   const hint = page.getByTestId('results-tab-swipe-hint')
   await expect(hint).toBeVisible()
-  await expect(hint).toContainText('Swipe or tap ‹ › to switch models')
+  await expect(hint).toContainText('Swipe to switch models')
   const placement = await page.evaluate(() => {
     const hintEl = document.querySelector('.results-tab-swipe-hint')
     const header = document.querySelector('.result-header')

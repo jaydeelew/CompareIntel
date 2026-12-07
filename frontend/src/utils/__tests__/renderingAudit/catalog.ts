@@ -1,4 +1,4 @@
-/** Full-section audit catalog for previously fixed renderer bugs 01–29. */
+/** Full-section audit catalog for previously fixed renderer bugs. */
 
 export interface BugCase {
   bug: number
@@ -13,6 +13,11 @@ export interface BugCase {
   stopRe?: string
   /** Stop at the next heading of this level or higher. Default: the start heading's level. */
   stopHeadingLevel?: number
+  /**
+   * End the section at the first later line matching this, exclusive.
+   * Use when the affected region crosses a same-level heading.
+   */
+  endBeforeRe?: string
 }
 
 export const BUG_CASES: BugCase[] = [
@@ -272,7 +277,7 @@ export const BUG_CASES: BugCase[] = [
     bug: 25,
     id: '25-escaped-currency-code',
     title: 'CommonMark `$`100 code-span pairing',
-    modelId: 'stepfun/step-5-preview',
+    modelId: 'stepfun/step-5',
     promptName: '05-complex-scenarios',
     sourceJson:
       'rendering-harness/runs/2026-11-08-10/stepfun_step-5-preview_05-complex-scenarios.json',
@@ -371,5 +376,34 @@ Bare URL: https://example.com/lab-bare-url/with/a/long/path
 | $\\alpha$ | $x^2$ | $1$ | a \\| b |
 `,
     startRe: '^## Table with alignment',
+  },
+  {
+    bug: 34,
+    id: '34-nested-task-list',
+    title: 'nested GFM task item is a checkbox, not the literal "- [x]"',
+    modelId: 'stepfun/step-5',
+    promptName: '05-complex-scenarios',
+    sourceJson: 'frontend/src/utils/__tests__/fixtures/stepfun-step-5-05-complex-scenarios.json',
+    startRe: '^## 8\\. Task Lists',
+  },
+  {
+    bug: 35,
+    id: '35-html-tag-not-math',
+    title: 'HTML tags and attributes are never implicit math',
+    modelId: 'stepfun/step-5',
+    promptName: '05-complex-scenarios',
+    sourceJson: 'frontend/src/utils/__tests__/fixtures/stepfun-step-5-05-complex-scenarios.json',
+    startRe: '^## 12\\. HTML and Math Mix',
+  },
+  {
+    bug: 36,
+    id: '36-table-inline-row-skip',
+    title: 'inline \\\\[2pt] in a GFM table cell is a matrix row break',
+    modelId: 'openai/gpt-oss-120b',
+    promptName: '04-mixed-markdown-latex',
+    sourceJson:
+      'frontend/src/utils/__tests__/fixtures/openai-gpt-oss-120b-04-mixed-markdown-latex.json',
+    startRe: 'Linear Algebra with Lists',
+    endBeforeRe: 'Quick Recap',
   },
 ]

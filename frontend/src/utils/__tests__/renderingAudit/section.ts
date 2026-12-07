@@ -87,6 +87,9 @@ export function loadBugSection(bug: BugCase): { markdown: string; section: strin
   if (bug.inlineContent) {
     return { markdown, section: markdown.replace(/\s+$/, '') + '\n' }
   }
+  if (bug.endBeforeRe) {
+    return { markdown, section: extractSection(markdown, bug.startRe, bug.endBeforeRe) }
+  }
   const section = extractHeadingSection(markdown, bug.startRe, bug.stopHeadingLevel)
   return { markdown, section }
 }

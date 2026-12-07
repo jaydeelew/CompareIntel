@@ -21,12 +21,15 @@ export {
   isInsideRenderedMathHtml,
   isInsideOuterDisplayMath,
   collapseDoubleEscapedDelimiters,
+  normalizeBackslashSpaceBeforeInlineDelim,
+  releaseDisplayMathWrappedInInlineDelimiters,
   EXPLICIT_MATH_ENV_NAMES,
   EXPLICIT_MATH_ENV_RE,
   findMatchedExplicitMathEnvs,
   unmatchedExplicitMathEnvOpens,
   wrappingSingleDollarSpan,
   normalizeInlineMathDelimiters,
+  normalizeDisplayMathDelimiters,
   type MathRendererConfig,
 } from './mathRenderer'
 export { markBlockquotes, renderBlockquoteMarkers } from './blockquotes'

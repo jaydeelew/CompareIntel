@@ -1,4 +1,4 @@
-# Full-section renderer audit (bugs 01–29)
+# Full-section renderer audit
 
 Jack’s bar: a fix counts only if the **whole affected section** is correct, not just the targeted defect.
 

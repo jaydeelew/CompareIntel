@@ -89,6 +89,19 @@ describe('fixLatexIssues', () => {
       expect(fixLatexIssues(input)).toBe(input)
     })
 
+    it('does not rewrite div inside an HTML tag or its attributes', () => {
+      const input = '<div align="center">\n\n$$x$$\n\n</div>\nInline HTML: <b>Bold text</b>'
+      const output = fixLatexIssues(input)
+      expect(output).toContain('<div align="center">')
+      expect(output).toContain('</div>')
+      expect(output).not.toContain('\\div')
+      expect(output).not.toContain('÷')
+    })
+
+    it('still converts a bare div word outside HTML tags', () => {
+      expect(fixLatexIssues('a div b')).toBe('a \\div b')
+    })
+
     it('converts other math operators but not "times" word', () => {
       const input = 'x leq 5 and x neq 0 but how many times is x positive?'
       const output = fixLatexIssues(input)

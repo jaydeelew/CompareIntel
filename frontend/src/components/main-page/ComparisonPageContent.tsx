@@ -207,6 +207,7 @@ export function ComparisonPageContent({
         onCarouselProviderClick={onCarouselProviderClick}
         capabilityDemoLabels={capabilityDemoLabels}
         onCapabilityDemo={onCapabilityDemo}
+        capabilityTilesLocked={isFollowUpMode}
       >
         <ErrorBoundary>
           <ComparisonForm
