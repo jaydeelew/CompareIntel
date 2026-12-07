@@ -179,6 +179,26 @@ def _reasoning_stream_payload(delta: Any, choice: Any) -> dict[str, Any] | None:
     return {"type": REASONING_STREAM_TYPE, "content": text}
 
 
+def reasoning_only_answer_notice(
+    content: str,
+    *,
+    saw_reasoning: bool,
+    finish_reason: str | None,
+    has_image: bool,
+) -> str | None:
+    """Visible error when a thinking model ends with no answer text.
+
+    Reasoning tokens share the output budget. If that budget is spent, or the
+    provider closes the stream after reasoning only, the card must finish with
+    an error instead of staying on the reasoning panel with an empty reply.
+    """
+    if has_image or not saw_reasoning or content.strip():
+        return None
+    if finish_reason in {"length", "max_tokens", "max_output_tokens"}:
+        return "Error: This model used its output limit on reasoning and did not return an answer."
+    return "Error: This model finished reasoning without a visible answer."
+
+
 def _normalize_image_url_key(url: str) -> str:
     """Return a canonical key for image URL deduplication.
 
@@ -718,6 +738,7 @@ def call_openrouter_streaming(
 
             full_answer_content = ""
             finish_reason = None
+            saw_reasoning = False
             repetition_detected = False  # Set True when detect_repetition stops the stream
             usage_data = None
             image_count = 0
@@ -766,6 +787,7 @@ def call_openrouter_streaming(
 
                     rp = _reasoning_stream_payload(delta, chunk.choices[0])
                     if rp:
+                        saw_reasoning = True
                         yield rp
 
                     # Handle tool calls (for web search) - accumulate across chunks
@@ -2333,6 +2355,7 @@ def call_openrouter_streaming(
 
                             rp_cont = _reasoning_stream_payload(delta, chunk.choices[0])
                             if rp_cont:
+                                saw_reasoning = True
                                 yield rp_cont
 
                             # Handle tool calls in continuation (recursive)
@@ -2726,6 +2749,7 @@ def call_openrouter_streaming(
 
                                         rp_inc = _reasoning_stream_payload(delta, chunk.choices[0])
                                         if rp_inc:
+                                            saw_reasoning = True
                                             yield rp_inc
 
                                         if hasattr(delta, "content") and delta.content:
@@ -2777,15 +2801,24 @@ def call_openrouter_streaming(
 
             # After streaming completes, handle finish_reason warnings.
             # Repetition detection already yielded its own notice and sets finish_reason.
-            notice = truncation_notice(
-                finish_reason,
-                repetition_detected=repetition_detected,
-                credits_limited=credits_limited,
+            reasoning_gap = reasoning_only_answer_notice(
+                full_answer_content,
+                saw_reasoning=saw_reasoning,
+                finish_reason=finish_reason,
+                has_image=image_count > 0,
             )
-            if notice:
-                yield notice
-            elif finish_reason == "content_filter":
-                yield "\n\n⚠️ **Note:** Response stopped by content filter."
+            if reasoning_gap:
+                yield reasoning_gap
+            else:
+                notice = truncation_notice(
+                    finish_reason,
+                    repetition_detected=repetition_detected,
+                    credits_limited=credits_limited,
+                )
+                if notice:
+                    yield notice
+                elif finish_reason == "content_filter":
+                    yield "\n\n⚠️ **Note:** Response stopped by content filter."
 
             if is_image_generation and image_count > 0 and usage_data is None:
                 return {"image_count": image_count, "model_id": model_id}
