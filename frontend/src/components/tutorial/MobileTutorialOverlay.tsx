@@ -172,6 +172,105 @@ function queueAnchoredRect(
   setRect(prev => commitAnchoredRect(prev, stamped))
 }
 
+// Same 2px spread as the highlight sample's framesTight check. Each outset also
+// has to sit on the 8px frame, so a ring that is evenly padded but shifted off
+// the live box does not count as matched.
+const FOLLOW_UP_CUTOUT_EDGE_PX = 2
+
+function followUpRingMatchesTarget(target: DOMRect, ring: DOMRect): boolean {
+  const pad = TUTORIAL_FRAME_OUTSET_PX
+  const sides = [
+    target.top - ring.top,
+    target.left - ring.left,
+    ring.right - target.right,
+    ring.bottom - target.bottom,
+  ]
+  return (
+    Math.max(...sides) - Math.min(...sides) <= FOLLOW_UP_CUTOUT_EDGE_PX &&
+    sides.every(side => Math.abs(side - pad) <= FOLLOW_UP_CUTOUT_EDGE_PX)
+  )
+}
+
+function followUpRingsMatchLiveTargets(): boolean {
+  const results = document.querySelector('.results-section')
+  const composer = getComposerElement()
+  const resultsRing = document.querySelector('.mobile-tutorial-backdrop-follow-up-results-ring')
+  const composerRing = document.querySelector('.mobile-tutorial-backdrop-follow-up-composer-ring')
+  if (
+    !(results instanceof HTMLElement) ||
+    !(composer instanceof HTMLElement) ||
+    !(resultsRing instanceof HTMLElement) ||
+    !(composerRing instanceof HTMLElement)
+  ) {
+    return false
+  }
+  const resultsBox = results.getBoundingClientRect()
+  const composerBox = composer.getBoundingClientRect()
+  return (
+    followUpRingMatchesTarget(resultsBox, resultsRing.getBoundingClientRect()) &&
+    followUpRingMatchesTarget(composerBox, composerRing.getBoundingClientRect())
+  )
+}
+
+function MobileFollowUpRings({
+  enter,
+  results,
+  composer,
+  resultsAnchorY,
+  composerAnchorY,
+  resultsRadius,
+  composerRadius,
+  frameShadow,
+}: {
+  enter: boolean
+  results: { top: number; left: number; width: number; height: number }
+  composer: { top: number; left: number; width: number; height: number }
+  resultsAnchorY: number
+  composerAnchorY: number
+  resultsRadius: number
+  composerRadius: number
+  frameShadow: string
+}) {
+  const enterClass = enter ? ' mobile-tutorial-backdrop-cutout--enter' : ''
+  const ringStyle = (
+    box: { top: number; left: number; width: number; height: number },
+    radius: number
+  ) => ({
+    position: 'absolute' as const,
+    top: `${box.top}px`,
+    left: `${box.left}px`,
+    width: `${box.width}px`,
+    height: `${box.height}px`,
+    borderRadius: `${radius}px`,
+    boxShadow: frameShadow,
+    zIndex: 9999,
+    pointerEvents: 'none' as const,
+    background: 'transparent',
+  })
+  return (
+    <>
+      <TutorialFollowUpDim
+        maskId="mobile-tutorial-follow-up-dim-mask"
+        color="rgba(0, 0, 0, 0.65)"
+        holes={[
+          { ...results, rx: resultsRadius },
+          { ...composer, rx: composerRadius },
+        ]}
+      />
+      <div
+        className={`mobile-tutorial-backdrop-cutout${enterClass} mobile-tutorial-backdrop-follow-up-results-ring`}
+        data-scroll-anchor-y={resultsAnchorY}
+        style={ringStyle(results, resultsRadius)}
+      />
+      <div
+        className={`mobile-tutorial-backdrop-cutout${enterClass} mobile-tutorial-backdrop-follow-up-composer-ring`}
+        data-scroll-anchor-y={composerAnchorY}
+        style={ringStyle(composer, composerRadius)}
+      />
+    </>
+  )
+}
+
 // Mobile-specific step configurations (can override desktop positions and descriptions)
 const MOBILE_STEP_OVERRIDES: Partial<
   Record<
@@ -318,6 +417,10 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
   // Set once the last pre-reveal seat scroll has run. Later interval scrolls
   // would move the card after it is opaque.
   const followUpSeatFrozenRef = useRef(false)
+  // Step 7's two rings stay mounted after the reveal. Swapping the backdrop
+  // branch remounts them, and tutorial-frame-in starts again at opacity 0.2.
+  const followUpRingsRevealedRef = useRef(false)
+  const [followUpRingsRevealed, setFollowUpRingsRevealed] = useState(false)
   // History → save keeps the composer cutout mounted. Replaying its opacity
   // transition (or swapping in the full-screen dim) leaves Mobile Safari at a
   // partial opacity, so step 10's ring paints fainter than step 9's.
@@ -335,6 +438,10 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     reviewScrollSeatedRef.current = false
     followUpScrollSeatedRef.current = false
     followUpSeatFrozenRef.current = false
+    if (step !== 'follow-up') {
+      followUpRingsRevealedRef.current = false
+      setFollowUpRingsRevealed(false)
+    }
   }, [step])
 
   // Skip or finish while still on history/save unmounts this overlay without
@@ -398,6 +505,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       frozenPairRef.current = null
     }
     setPreserveComposerRing(prev === 'history-dropdown' && step === 'save-selection')
+    if (step !== 'follow-up') followUpRingsRevealedRef.current = false
     if (!step) {
       spotlightSettledRef.current = false
       settledStepRef.current = null
@@ -560,6 +668,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
   // travel Mobile Safari records. The holes still have to follow the results
   // and the composer or the highlight sits off the target.
   const publishFollowUpCutouts = useCallback(() => {
+    const keepMounted = followUpRingsRevealedRef.current
     const resultsSection = document.querySelector('.results-section')
     if (resultsSection instanceof HTMLElement) {
       const r = resultsSection.getBoundingClientRect()
@@ -571,7 +680,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
         centerX: r.left + r.width / 2,
         centerY: r.top + r.height / 2,
       })
-    } else {
+    } else if (!keepMounted) {
       setBackdropRect(null)
     }
     const composer = getComposerElement()
@@ -585,10 +694,26 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
         centerX: r.left + r.width / 2,
         centerY: r.top + r.height / 2,
       })
-    } else {
+    } else if (!keepMounted) {
       setFollowUpComposerHoleRect(null)
     }
   }, [])
+
+  // The results section can grow after the first placement. ResizeObserver
+  // misses a move that does not change the border box, and a sample taken
+  // before the reveal consumes the size change. Keep writing both holes until
+  // each ring matches the live box within the highlight sample's 2px rule.
+  useLayoutEffect(() => {
+    if (step !== 'follow-up' || !followUpRingsRevealed) return
+    const publishIfDrifted = () => {
+      if (stepRef.current !== 'follow-up' || !followUpRingsRevealedRef.current) return
+      if (followUpRingsMatchLiveTargets()) return
+      publishFollowUpCutouts()
+    }
+    publishIfDrifted()
+    const id = window.setInterval(publishIfDrifted, 48)
+    return () => window.clearInterval(id)
+  }, [step, followUpRingsRevealed, publishFollowUpCutouts])
 
   const calculatePositions = useCallback(() => {
     if (!targetElement || !step) return
@@ -1227,6 +1352,9 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
                 finishFollowUp(attempt + 1)
                 return
               }
+              followUpRingsRevealedRef.current = true
+              publishFollowUpCutouts()
+              setFollowUpRingsRevealed(true)
               spotlightSettledRef.current = true
               settledStepRef.current = currentStep
               isStepTransitioningRef.current = false
@@ -2494,96 +2622,59 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
         }
       : undefined
 
+  // Once step 7 is revealed, keep the two rings in this branch even if the
+  // streaming flag or the transition flag flickers. Leaving it remounts the
+  // nodes and tutorial-frame-in starts again at opacity 0.2.
+  const holdFollowUpRings = Boolean(
+    step === 'follow-up' && followUpRingsRevealed && backdropRect && followUpComposerHoleRect
+  )
+  const showFollowUpRings =
+    holdFollowUpRings ||
+    (Boolean(useFollowUpDualCutout) && !(isStepTransitioning && !preserveComposerRing))
+  const placeFollowUpHole = (rect: TargetRect) => ({
+    ...scrollContentOffset({
+      top: rect.top - cutoutPadding,
+      left: rect.left - cutoutPadding,
+      anchorX: rect.anchorX,
+      anchorY: rect.anchorY,
+    }),
+    width: rect.width + cutoutPadding * 2,
+    height: rect.height + cutoutPadding * 2,
+  })
   const followUpVResults =
-    useFollowUpDualCutout && backdropRect
-      ? {
-          ...scrollContentOffset({
-            top: backdropRect.top - cutoutPadding,
-            left: backdropRect.left - cutoutPadding,
-            anchorX: backdropRect.anchorX,
-            anchorY: backdropRect.anchorY,
-          }),
-          width: backdropRect.width + cutoutPadding * 2,
-          height: backdropRect.height + cutoutPadding * 2,
-        }
-      : null
+    showFollowUpRings && backdropRect ? placeFollowUpHole(backdropRect) : null
   const followUpVComposer =
-    useFollowUpDualCutout && followUpComposerHoleRect
-      ? {
-          ...scrollContentOffset({
-            top: followUpComposerHoleRect.top - cutoutPadding,
-            left: followUpComposerHoleRect.left - cutoutPadding,
-            anchorX: followUpComposerHoleRect.anchorX,
-            anchorY: followUpComposerHoleRect.anchorY,
-          }),
-          width: followUpComposerHoleRect.width + cutoutPadding * 2,
-          height: followUpComposerHoleRect.height + cutoutPadding * 2,
-        }
+    showFollowUpRings && followUpComposerHoleRect
+      ? placeFollowUpHole(followUpComposerHoleRect)
       : null
 
   const overlayUi = (
     <>
       {/* Backdrop: during loading/streaming, single box-shadow cutout; otherwise dual follow-up or normal */}
       {showBackdrop &&
-        (isLoadingStreamingPhase && cutoutStyle ? (
+        (showFollowUpRings && followUpVResults && followUpVComposer ? (
+          <MobileFollowUpRings
+            enter={!followUpRingsRevealed}
+            results={followUpVResults}
+            composer={followUpVComposer}
+            resultsAnchorY={backdropRect?.anchorY ?? 0}
+            composerAnchorY={followUpComposerHoleRect?.anchorY ?? 0}
+            resultsRadius={followUpBrResults}
+            composerRadius={followUpBrComposer}
+            frameShadow={tutorialFrameShadow}
+          />
+        ) : isLoadingStreamingPhase && cutoutStyle ? (
           <div
             className="mobile-tutorial-backdrop-cutout mobile-tutorial-backdrop-cutout--enter"
             style={cutoutStyle}
           />
         ) : isStepTransitioning && !preserveComposerRing ? (
           <div className="mobile-tutorial-backdrop" />
-        ) : !isLoadingStreamingPhase ? (
-          useFollowUpDualCutout && followUpVResults && followUpVComposer ? (
-            <>
-              <TutorialFollowUpDim
-                maskId="mobile-tutorial-follow-up-dim-mask"
-                color="rgba(0, 0, 0, 0.65)"
-                holes={[
-                  { ...followUpVResults, rx: followUpBrResults },
-                  { ...followUpVComposer, rx: followUpBrComposer },
-                ]}
-              />
-              <div
-                className="mobile-tutorial-backdrop-cutout mobile-tutorial-backdrop-cutout--enter mobile-tutorial-backdrop-follow-up-results-ring"
-                data-scroll-anchor-y={backdropRect?.anchorY ?? 0}
-                style={{
-                  position: 'absolute',
-                  top: `${followUpVResults.top}px`,
-                  left: `${followUpVResults.left}px`,
-                  width: `${followUpVResults.width}px`,
-                  height: `${followUpVResults.height}px`,
-                  borderRadius: `${followUpBrResults}px`,
-                  boxShadow: tutorialFrameShadow,
-                  zIndex: 9999,
-                  pointerEvents: 'none',
-                  background: 'transparent',
-                }}
-              />
-              <div
-                className="mobile-tutorial-backdrop-cutout mobile-tutorial-backdrop-cutout--enter mobile-tutorial-backdrop-follow-up-composer-ring"
-                data-scroll-anchor-y={followUpComposerHoleRect?.anchorY ?? 0}
-                style={{
-                  position: 'absolute',
-                  top: `${followUpVComposer.top}px`,
-                  left: `${followUpVComposer.left}px`,
-                  width: `${followUpVComposer.width}px`,
-                  height: `${followUpVComposer.height}px`,
-                  borderRadius: `${followUpBrComposer}px`,
-                  boxShadow: tutorialFrameShadow,
-                  zIndex: 9999,
-                  pointerEvents: 'none',
-                  background: 'transparent',
-                }}
-              />
-            </>
-          ) : cutoutStyle ? (
-            <div
-              className={`mobile-tutorial-backdrop-cutout mobile-tutorial-backdrop-cutout--enter${fadeCutout ? ' mobile-tutorial-backdrop-cutout--transitioning' : ''}`}
-              style={cutoutStyle}
-            />
-          ) : (
-            <div className="mobile-tutorial-backdrop" />
-          )
+        ) : !isLoadingStreamingPhase && cutoutStyle ? (
+          <div
+            className={`mobile-tutorial-backdrop-cutout mobile-tutorial-backdrop-cutout--enter${fadeCutout ? ' mobile-tutorial-backdrop-cutout--transitioning' : ''}`}
+            style={cutoutStyle}
+          />
         ) : (
           <div className="mobile-tutorial-backdrop" />
         ))}
