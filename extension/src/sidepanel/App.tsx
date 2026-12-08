@@ -17,6 +17,7 @@ import { ExtensionComparisonShell } from './components/ExtensionComparisonShell'
 import { RecentChatsSection } from './components/RecentChatsSection'
 import { SettingsModal } from './components/SettingsModal'
 import { sendTabContextMessage } from './messaging'
+import { subscribeToOpenedTab } from './subscribeToOpenedTab'
 import { subscribeToTabChanges } from './subscribeToTabChanges'
 import { fetchPanelScope } from './settingsMessaging'
 import type { ExtensionShellPersistedState } from './types/shellState'
@@ -109,9 +110,16 @@ export function App() {
     }
 
     refreshActiveTab().catch(() => undefined)
-    return subscribeToTabChanges(() => {
+    const unsubscribeTabs = subscribeToTabChanges(() => {
       void refreshActiveTab().catch(() => undefined)
     })
+    const unsubscribeOpen = subscribeToOpenedTab(() => {
+      void refreshActiveTab().catch(() => undefined)
+    })
+    return () => {
+      unsubscribeTabs()
+      unsubscribeOpen()
+    }
   }, [panelScope])
 
   const refreshCredits = useCallback(() => {
