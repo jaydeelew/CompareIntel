@@ -2229,7 +2229,20 @@ video.capability-tile-image-lightbox-img {
   line-height: 1.4;
   color: #ffffff;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  /* Above .hero-content (z-index: 4) so icons and the credits line cannot cover
+     this text. An open composer panel cannot beat that on its own: it lives
+     inside .hero-content, and the phone hero is height-locked, so the panel
+     grows into this line. The rule below drops the line under that layer. */
   z-index: 10;
+}
+
+/* Saved selections and history panels are inside .hero-content. While one is
+   open, paint this line under that layer so the panel (and the credits row
+   and model icons in the same layer) covers it instead of the reverse.
+   z-index 3 stays above the watermark (1) and the carousel wrapper (0). */
+.hero-section:has(.saved-selections-dropdown) > .hero-pricing-line,
+.hero-section:has(.history-inline-list) > .hero-pricing-line {
+  z-index: 3;
 }
 
 .hero-pricing-free,
