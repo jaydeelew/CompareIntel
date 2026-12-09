@@ -13,10 +13,17 @@ on:
       - '**.md'
       - 'docs/**'
       - '.gitignore'
+  # Full cross-browser matrix on master. 09:00 UTC is 03:00 America/Chicago
+  # standard time and 04:00 daylight time (about 3 AM Central).
+  # This event runs that matrix only. It does not submit IndexNow or deploy.
+  schedule:
+    - cron: '0 9 * * *'
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # Schedule shares refs/heads/master with push. A separate group keeps the
+  # nightly run from cancelling the master push that gates a deploy.
+  group: ${{ github.workflow }}-${{ github.ref }}${{ case(github.event_name == 'schedule', '-nightly', '') }}
   cancel-in-progress: true
 
 env:
@@ -116,7 +123,7 @@ jobs:
   frontend-lint:
     name: Frontend Lint & Type Check
     needs: detect-changes
-    if: needs.detect-changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch'
+    if: github.event_name != 'schedule' && (needs.detect-changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -149,7 +156,7 @@ jobs:
   frontend-test:
     name: Frontend Unit Tests
     needs: detect-changes
-    if: needs.detect-changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch'
+    if: github.event_name != 'schedule' && (needs.detect-changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -194,7 +201,7 @@ jobs:
   frontend-build:
     name: Frontend Build & Bundle Analysis
     needs: detect-changes
-    if: needs.detect-changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch'
+    if: github.event_name != 'schedule' && (needs.detect-changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -272,6 +279,7 @@ jobs:
     name: Lighthouse Performance
     needs: [detect-changes, frontend-build]
     if: |
+      github.event_name != 'schedule' &&
       (needs.detect-changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch') &&
       needs.frontend-build.result == 'success'
     runs-on: ubuntu-latest
@@ -315,7 +323,7 @@ jobs:
   backend-lint:
     name: Backend Lint & Type Check
     needs: detect-changes
-    if: needs.detect-changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch'
+    if: github.event_name != 'schedule' && (needs.detect-changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -350,7 +358,7 @@ jobs:
   backend-test:
     name: Backend Tests
     needs: detect-changes
-    if: needs.detect-changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch'
+    if: github.event_name != 'schedule' && (needs.detect-changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -483,8 +491,13 @@ jobs:
     # Dependabot pull_request runs do not receive Actions secrets (GitHub treats them like
     # forks). Do not use pull_request_target to work around that. configure-e2e-env falls
     # back to placeholder credentials + backend mock mode instead.
+    # Nightly schedule runs the cross-browser matrix only. Smoke, accessibility,
+    # and this job stay on pull_request, push, and workflow_dispatch. They use a
+    # narrower Chromium grep and finish before the matrix long pole, so dropping
+    # them would not shorten the wait for a green master push.
     if: |
       !cancelled() &&
+      github.event_name != 'schedule' &&
       (needs.detect-changes.outputs.frontend == 'true' || needs.detect-changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.frontend-build.result == 'success' || needs.frontend-build.result == 'skipped') &&
       (needs.backend-test.result == 'success' || needs.backend-test.result == 'skipped')
@@ -589,10 +602,12 @@ jobs:
     name: E2E Tests - Cross-Browser & Mobile
     needs: [detect-changes, frontend-build, backend-test]
     # See e2e-test-critical: !cancelled() keeps this from being skipped when a needed job is skipped.
+    # schedule and workflow_dispatch run even when the last commit did not touch
+    # frontend or backend (paths-filter on schedule diffs only that commit).
     if: |
       !cancelled() &&
-      (github.event_name == 'pull_request' || github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch') &&
-      (needs.detect-changes.outputs.frontend == 'true' || needs.detect-changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch') &&
+      (github.event_name == 'pull_request' || github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || needs.detect-changes.outputs.frontend == 'true' || needs.detect-changes.outputs.backend == 'true') &&
       (needs.frontend-build.result == 'success' || needs.frontend-build.result == 'skipped') &&
       (needs.backend-test.result == 'success' || needs.backend-test.result == 'skipped')
     runs-on: ubuntu-24.04
@@ -609,13 +624,13 @@ jobs:
     
     strategy:
       fail-fast: false
+      # Job name stays "E2E Tests - Cross-Browser & Mobile (<project>)".
+      # push to master queues chromium and Mobile Safari only. The other
+      # projects are not created, so they are not skipped checks.
+      # pull_request, schedule, and workflow_dispatch keep all five.
+      # Mobile Safari - iPhone 12 is the mobile project that has caught real bugs.
       matrix:
-        project:
-          - chromium
-          - firefox
-          - webkit
-          - 'Mobile Safari - iPhone 12'
-          - 'Mobile Chrome - Pixel 5'
+        project: ${{ fromJSON(case(github.event_name == 'push' && github.ref == 'refs/heads/master', '["chromium","Mobile Safari - iPhone 12"]', '["chromium","firefox","webkit","Mobile Safari - iPhone 12","Mobile Chrome - Pixel 5"]')) }}
     
     steps:
       - name: Checkout code
@@ -721,8 +736,11 @@ jobs:
     needs: [detect-changes, frontend-build, backend-test]
     # !cancelled() is required: without a status function GitHub adds an implicit success(),
     # which skips this job whenever frontend-build or backend-test was skipped.
+    # Nightly schedule runs the cross-browser matrix only. These Chromium jobs
+    # stay on pull_request, push, and workflow_dispatch.
     if: |
       !cancelled() &&
+      github.event_name != 'schedule' &&
       (needs.detect-changes.outputs.frontend == 'true' || needs.detect-changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.frontend-build.result == 'success' || needs.frontend-build.result == 'skipped') &&
       (needs.backend-test.result == 'success' || needs.backend-test.result == 'skipped')
@@ -815,8 +833,11 @@ jobs:
     needs: [detect-changes, frontend-build, backend-test]
     # !cancelled() is required: without a status function GitHub adds an implicit success(),
     # which skips this job whenever frontend-build or backend-test was skipped.
+    # Nightly schedule runs the cross-browser matrix only. These Chromium jobs
+    # stay on pull_request, push, and workflow_dispatch.
     if: |
       !cancelled() &&
+      github.event_name != 'schedule' &&
       (needs.detect-changes.outputs.frontend == 'true' || needs.detect-changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.frontend-build.result == 'success' || needs.frontend-build.result == 'skipped') &&
       (needs.backend-test.result == 'success' || needs.backend-test.result == 'skipped')
@@ -903,7 +924,7 @@ jobs:
   security-scan:
     name: Security Scan
     needs: detect-changes
-    if: needs.detect-changes.outputs.frontend == 'true' || needs.detect-changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch'
+    if: github.event_name != 'schedule' && (needs.detect-changes.outputs.frontend == 'true' || needs.detect-changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     
@@ -969,6 +990,8 @@ jobs:
   submit-indexnow:
     name: Submit URLs to IndexNow (SEO)
     needs: detect-changes
+    # Push to master only. schedule and workflow_dispatch must not ping
+    # IndexNow: a full-matrix run is not a deploy.
     if: |
       github.event_name == 'push' &&
       github.ref == 'refs/heads/master' &&
@@ -1002,7 +1025,7 @@ jobs:
   rendering-harness-test:
     name: Rendering Harness Tests
     needs: detect-changes
-    if: needs.detect-changes.outputs.rendering-harness == 'true' || github.event_name == 'workflow_dispatch'
+    if: github.event_name != 'schedule' && (needs.detect-changes.outputs.rendering-harness == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 90
     
@@ -1157,7 +1180,7 @@ jobs:
   extension-test:
     name: Extension Tests
     needs: detect-changes
-    if: needs.detect-changes.outputs.extension == 'true' || github.event_name == 'workflow_dispatch'
+    if: github.event_name != 'schedule' && (needs.detect-changes.outputs.extension == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     
@@ -1189,7 +1212,7 @@ jobs:
   e2e-test-prerendered:
     name: E2E Tests - Prerendered Build
     needs: detect-changes
-    if: needs.detect-changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch'
+    if: github.event_name != 'schedule' && (needs.detect-changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -1263,6 +1286,8 @@ jobs:
           {
             echo "## CI Results"
             echo ""
+            echo "Event: \`${{ github.event_name }}\` on \`${{ github.ref }}\`"
+            echo ""
             echo "| Job | Status |"
             echo "|-----|--------|"
             echo "| Detect Changes | ${{ needs.detect-changes.result }} |"
@@ -1291,7 +1316,9 @@ jobs:
             local name="$1"
             local result="$2"
             # success and skipped both keep the gate green (path filters, optional jobs).
-            # failure is the only result that must fail CI Success.
+            # A reduced cross-browser matrix does not create the projects it omits,
+            # so those are not skipped results. failure is the only result that
+            # must fail CI Success. One failed matrix project fails this whole job.
             if [[ "$result" == "failure" ]]; then
               FAILED_JOBS+=("$name")
               echo "::error title=CI job failed::$name ($result)"
@@ -1308,6 +1335,16 @@ jobs:
           check_job "E2E Smoke Tests" "${{ needs.e2e-test-smoke.result }}"
           check_job "E2E Tests (Critical)" "${{ needs.e2e-test-critical.result }}"
           check_job "E2E Tests (Cross-browser)" "${{ needs.e2e-test-browsers.result }}"
+          # schedule and workflow_dispatch exist to run the matrix. A skipped or
+          # cancelled job there means it did not complete. Push and pull_request
+          # may skip it when path filters match nothing; that stays green.
+          if [[ "${{ github.event_name }}" == "schedule" || "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            browser_result="${{ needs.e2e-test-browsers.result }}"
+            if [[ "$browser_result" == "skipped" || "$browser_result" == "cancelled" ]]; then
+              FAILED_JOBS+=("E2E Tests (Cross-browser)")
+              echo "::error title=CI job failed::E2E Tests (Cross-browser) did not complete on ${{ github.event_name }} ($browser_result)"
+            fi
+          fi
           check_job "E2E Tests (Accessibility)" "${{ needs.e2e-test-accessibility.result }}"
           check_job "E2E Tests (Prerendered)" "${{ needs.e2e-test-prerendered.result }}"
           check_job "Security Scan" "${{ needs.security-scan.result }}"
