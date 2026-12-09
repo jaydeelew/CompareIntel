@@ -13,17 +13,10 @@ on:
       - '**.md'
       - 'docs/**'
       - '.gitignore'
-  # Full cross-browser matrix on master. 09:00 UTC is 03:00 America/Chicago
-  # standard time and 04:00 daylight time (about 3 AM Central).
-  # This event runs that matrix only. It does not submit IndexNow or deploy.
-  schedule:
-    - cron: '0 9 * * *'
   workflow_dispatch:
 
 concurrency:
-  # Schedule shares refs/heads/master with push. A separate group keeps the
-  # nightly run from cancelling the master push that gates a deploy.
-  group: ${{ github.workflow }}-${{ github.ref }}${{ case(github.event_name == 'schedule', '-nightly', '') }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -123,7 +116,7 @@ jobs:
   frontend-lint:
     name: Frontend Lint & Type Check
     needs: detect-changes
-    if: github.event_name != 'schedule' && (needs.detect-changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch')
+    if: needs.detect-changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -156,7 +149,7 @@ jobs:
   frontend-test:
     name: Frontend Unit Tests
     needs: detect-changes
-    if: github.event_name != 'schedule' && (needs.detect-changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch')
+    if: needs.detect-changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -201,7 +194,7 @@ jobs:
   frontend-build:
     name: Frontend Build & Bundle Analysis
     needs: detect-changes
-    if: github.event_name != 'schedule' && (needs.detect-changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch')
+    if: needs.detect-changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -279,7 +272,6 @@ jobs:
     name: Lighthouse Performance
     needs: [detect-changes, frontend-build]
     if: |
-      github.event_name != 'schedule' &&
       (needs.detect-changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch') &&
       needs.frontend-build.result == 'success'
     runs-on: ubuntu-latest
@@ -323,7 +315,7 @@ jobs:
   backend-lint:
     name: Backend Lint & Type Check
     needs: detect-changes
-    if: github.event_name != 'schedule' && (needs.detect-changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch')
+    if: needs.detect-changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -358,7 +350,7 @@ jobs:
   backend-test:
     name: Backend Tests
     needs: detect-changes
-    if: github.event_name != 'schedule' && (needs.detect-changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch')
+    if: needs.detect-changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -491,18 +483,16 @@ jobs:
     # Dependabot pull_request runs do not receive Actions secrets (GitHub treats them like
     # forks). Do not use pull_request_target to work around that. configure-e2e-env falls
     # back to placeholder credentials + backend mock mode instead.
-    # Nightly schedule runs the cross-browser matrix only. Smoke, accessibility,
-    # and this job stay on pull_request, push, and workflow_dispatch. They use a
-    # narrower Chromium grep and finish before the matrix long pole, so dropping
-    # them would not shorten the wait for a green master push.
     if: |
       !cancelled() &&
-      github.event_name != 'schedule' &&
       (needs.detect-changes.outputs.frontend == 'true' || needs.detect-changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.frontend-build.result == 'success' || needs.frontend-build.result == 'skipped') &&
       (needs.backend-test.result == 'success' || needs.backend-test.result == 'skipped')
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    # Run 2234 spent 15.6 min here (13.5 min of tests). Four-way browser
+    # shards target about 12 min, so an unsharded run would be the long pole.
+    # Two shards keep this under that: ~7 min of tests plus ~2.5 min of setup.
+    timeout-minutes: 30
     
     env:
       DATABASE_URL: sqlite:///./test-e2e.db
@@ -512,6 +502,11 @@ jobs:
       CI: true
       PLAYWRIGHT_BASE_URL: http://localhost:5173
       BACKEND_URL: http://localhost:8000
+
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     
     steps:
       - name: Checkout code
@@ -575,43 +570,114 @@ jobs:
           PLAYWRIGHT_TRACE: retain-on-failure
           E2E_LOG_API_REQUESTS: '1'
         run: |
-          # Run critical user journey tests on Chromium only for speed
-          # These tests cover: registration, login, comparison, conversation management
+          # Chromium only. --shard splits the grep by test across two jobs.
+          # blob replaces the config HTML reporter; the merge job builds one report.
           npm run test:e2e -- \
             --project=chromium \
             --grep="(Unregistered User Journey|Registration and Onboarding|Authenticated User Comparison Flow|Conversation Management|Advanced Features|Navigation and Content Pages|Mobile Platform Tests|PWA Features|Results Display Regression)" \
-            --timeout=90000
+            --shard=${{ matrix.shard }}/2 \
+            --timeout=90000 \
+            --reporter=list \
+            --reporter=blob
       
-      - name: Upload Playwright report
+      - name: Upload blob report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: critical-blob-${{ matrix.shard }}
+          path: frontend/blob-report/
+          retention-days: 7
+          if-no-files-found: ignore
+      
+      - name: Upload Playwright screenshots
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-screenshots-critical-${{ matrix.shard }}
+          path: frontend/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  e2e-critical-report:
+    name: E2E Tests - Critical User Flows Report
+    needs: [e2e-test-critical]
+    # Skipped when critical flows are skipped (path filters). Runs after a
+    # failure so the HTML report still includes the shards that finished.
+    if: |
+      !cancelled() &&
+      (needs.e2e-test-critical.result == 'success' || needs.e2e-test-critical.result == 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Download shard blob reports
+        uses: actions/download-artifact@v8
+        with:
+          pattern: critical-blob-*
+          path: all-blob-reports
+
+      - name: Merge blob reports into HTML
+        working-directory: frontend
+        run: |
+          set -euo pipefail
+          mkdir -p ../merged-blobs
+          count=0
+          while IFS= read -r -d '' zip; do
+            parent=$(basename "$(dirname "$zip")")
+            safe=$(printf '%s' "$parent" | tr -c 'A-Za-z0-9._-' '-')
+            cp "$zip" "../merged-blobs/${safe}-$(basename "$zip")"
+            count=$((count + 1))
+          done < <(find ../all-blob-reports -type f -name '*.zip' -print0)
+          echo "Found ${count} critical blob reports"
+          if [[ "${{ needs.e2e-test-critical.result }}" == "success" && "$count" -ne 2 ]]; then
+            echo "Expected 2 blob reports after a green critical-flow run"
+            find ../all-blob-reports -type f -print
+            exit 1
+          fi
+          if [[ "$count" -eq 0 ]]; then
+            echo "No blob reports to merge"
+            exit 1
+          fi
+          npx playwright merge-reports --reporter=html ../merged-blobs
+
+      - name: Upload merged HTML report
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: playwright-report-critical
           path: frontend/playwright-report/
           retention-days: 7
-      
-      - name: Upload Playwright screenshots
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-screenshots-critical
-          path: frontend/test-results/
-          retention-days: 7
+          if-no-files-found: ignore
 
   e2e-test-browsers:
     name: E2E Tests - Cross-Browser & Mobile
     needs: [detect-changes, frontend-build, backend-test]
     # See e2e-test-critical: !cancelled() keeps this from being skipped when a needed job is skipped.
-    # schedule and workflow_dispatch run even when the last commit did not touch
-    # frontend or backend (paths-filter on schedule diffs only that commit).
     if: |
       !cancelled() &&
-      (github.event_name == 'pull_request' || github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') &&
-      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || needs.detect-changes.outputs.frontend == 'true' || needs.detect-changes.outputs.backend == 'true') &&
+      (github.event_name == 'pull_request' || github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch') &&
+      (needs.detect-changes.outputs.frontend == 'true' || needs.detect-changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.frontend-build.result == 'success' || needs.frontend-build.result == 'skipped') &&
       (needs.backend-test.result == 'success' || needs.backend-test.result == 'skipped')
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    # One project used to take ~40 min (Pixel 5 test step 39.4 min on run 2234).
+    # Setup around that was ~2.5 min and is already cached (npm, pip, Playwright
+    # browsers). Four shards: 39.4/4 + 2.5 ≈ 12 min, inside a 10–15 min target.
+    # N=3 would leave Pixel 5 near 16 min. A hung shard should not wait 90 min.
+    timeout-minutes: 45
     
     env:
       DATABASE_URL: sqlite:///./test-e2e.db
@@ -624,13 +690,17 @@ jobs:
     
     strategy:
       fail-fast: false
-      # Job name stays "E2E Tests - Cross-Browser & Mobile (<project>)".
-      # push to master queues chromium and Mobile Safari only. The other
-      # projects are not created, so they are not skipped checks.
-      # pull_request, schedule, and workflow_dispatch keep all five.
-      # Mobile Safari - iPhone 12 is the mobile project that has caught real bugs.
+      # Push and pull_request both run every project. Each project is split
+      # into four shards so the jobs run in parallel. Check name stays
+      # "E2E Tests - Cross-Browser & Mobile (<project>, <shard>)".
       matrix:
-        project: ${{ fromJSON(case(github.event_name == 'push' && github.ref == 'refs/heads/master', '["chromium","Mobile Safari - iPhone 12"]', '["chromium","firefox","webkit","Mobile Safari - iPhone 12","Mobile Chrome - Pixel 5"]')) }}
+        project:
+          - chromium
+          - firefox
+          - webkit
+          - 'Mobile Safari - iPhone 12'
+          - 'Mobile Chrome - Pixel 5'
+        shard: [1, 2, 3, 4]
     
     steps:
       - name: Checkout code
@@ -707,40 +777,111 @@ jobs:
           mkdir -p data
           touch data/.gitkeep || true
       
-      - name: Run E2E tests on ${{ matrix.project }}
+      - name: Run E2E tests on ${{ matrix.project }} shard ${{ matrix.shard }}/4
         working-directory: frontend
         env:
           PLAYWRIGHT_TRACE: retain-on-failure
           E2E_LOG_API_REQUESTS: '1'
         run: |
-          npm run test:e2e -- --project="${{ matrix.project }}" --timeout=90000
+          # blob replaces the config HTML reporter; the merge job builds one report.
+          npm run test:e2e -- \
+            --project="${{ matrix.project }}" \
+            --shard=${{ matrix.shard }}/4 \
+            --timeout=90000 \
+            --reporter=list \
+            --reporter=blob
       
-      - name: Upload Playwright report
+      - name: Upload blob report
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report-${{ matrix.project }}
-          path: frontend/playwright-report/
+          name: cross-browser-blob-${{ strategy.job-index }}
+          path: frontend/blob-report/
           retention-days: 7
+          if-no-files-found: ignore
       
       - name: Upload Playwright screenshots
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-screenshots-${{ matrix.project }}
+          name: playwright-screenshots-${{ matrix.shard }}-${{ matrix.project }}
           path: frontend/test-results/
           retention-days: 7
+          if-no-files-found: ignore
+
+  e2e-browser-report:
+    name: E2E Tests - Cross-Browser Report
+    needs: [e2e-test-browsers]
+    # Skipped when the matrix is skipped (path filters). Runs after a shard
+    # failure so the HTML report still includes the shards that finished.
+    # CI Success waits for this job, so a missing report fails the gate, and
+    # a skipped matrix does not.
+    if: |
+      !cancelled() &&
+      (needs.e2e-test-browsers.result == 'success' || needs.e2e-test-browsers.result == 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Download shard blob reports
+        uses: actions/download-artifact@v8
+        with:
+          pattern: cross-browser-blob-*
+          path: all-blob-reports
+
+      - name: Merge blob reports into HTML
+        working-directory: frontend
+        run: |
+          set -euo pipefail
+          mkdir -p ../merged-blobs
+          count=0
+          while IFS= read -r -d '' zip; do
+            parent=$(basename "$(dirname "$zip")")
+            safe=$(printf '%s' "$parent" | tr -c 'A-Za-z0-9._-' '-')
+            cp "$zip" "../merged-blobs/${safe}-$(basename "$zip")"
+            count=$((count + 1))
+          done < <(find ../all-blob-reports -type f -name '*.zip' -print0)
+          echo "Found ${count} cross-browser blob reports"
+          if [[ "${{ needs.e2e-test-browsers.result }}" == "success" && "$count" -ne 20 ]]; then
+            echo "Expected 20 blob reports after a green cross-browser run (5 projects x 4 shards)"
+            find ../all-blob-reports -type f -print
+            exit 1
+          fi
+          if [[ "$count" -eq 0 ]]; then
+            echo "No blob reports to merge"
+            exit 1
+          fi
+          npx playwright merge-reports --reporter=html ../merged-blobs
+
+      - name: Upload merged HTML report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-cross-browser
+          path: frontend/playwright-report/
+          retention-days: 7
+          if-no-files-found: ignore
 
   e2e-test-smoke:
     name: Smoke (Playwright)
     needs: [detect-changes, frontend-build, backend-test]
     # !cancelled() is required: without a status function GitHub adds an implicit success(),
     # which skips this job whenever frontend-build or backend-test was skipped.
-    # Nightly schedule runs the cross-browser matrix only. These Chromium jobs
-    # stay on pull_request, push, and workflow_dispatch.
     if: |
       !cancelled() &&
-      github.event_name != 'schedule' &&
       (needs.detect-changes.outputs.frontend == 'true' || needs.detect-changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.frontend-build.result == 'success' || needs.frontend-build.result == 'skipped') &&
       (needs.backend-test.result == 'success' || needs.backend-test.result == 'skipped')
@@ -833,11 +974,8 @@ jobs:
     needs: [detect-changes, frontend-build, backend-test]
     # !cancelled() is required: without a status function GitHub adds an implicit success(),
     # which skips this job whenever frontend-build or backend-test was skipped.
-    # Nightly schedule runs the cross-browser matrix only. These Chromium jobs
-    # stay on pull_request, push, and workflow_dispatch.
     if: |
       !cancelled() &&
-      github.event_name != 'schedule' &&
       (needs.detect-changes.outputs.frontend == 'true' || needs.detect-changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.frontend-build.result == 'success' || needs.frontend-build.result == 'skipped') &&
       (needs.backend-test.result == 'success' || needs.backend-test.result == 'skipped')
@@ -924,7 +1062,7 @@ jobs:
   security-scan:
     name: Security Scan
     needs: detect-changes
-    if: github.event_name != 'schedule' && (needs.detect-changes.outputs.frontend == 'true' || needs.detect-changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch')
+    if: needs.detect-changes.outputs.frontend == 'true' || needs.detect-changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     
@@ -990,8 +1128,6 @@ jobs:
   submit-indexnow:
     name: Submit URLs to IndexNow (SEO)
     needs: detect-changes
-    # Push to master only. schedule and workflow_dispatch must not ping
-    # IndexNow: a full-matrix run is not a deploy.
     if: |
       github.event_name == 'push' &&
       github.ref == 'refs/heads/master' &&
@@ -1025,7 +1161,7 @@ jobs:
   rendering-harness-test:
     name: Rendering Harness Tests
     needs: detect-changes
-    if: github.event_name != 'schedule' && (needs.detect-changes.outputs.rendering-harness == 'true' || github.event_name == 'workflow_dispatch')
+    if: needs.detect-changes.outputs.rendering-harness == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     
@@ -1180,7 +1316,7 @@ jobs:
   extension-test:
     name: Extension Tests
     needs: detect-changes
-    if: github.event_name != 'schedule' && (needs.detect-changes.outputs.extension == 'true' || github.event_name == 'workflow_dispatch')
+    if: needs.detect-changes.outputs.extension == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     
@@ -1212,7 +1348,7 @@ jobs:
   e2e-test-prerendered:
     name: E2E Tests - Prerendered Build
     needs: detect-changes
-    if: github.event_name != 'schedule' && (needs.detect-changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch')
+    if: needs.detect-changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -1269,7 +1405,9 @@ jobs:
       backend-test,
       e2e-test-smoke,
       e2e-test-critical,
+      e2e-critical-report,
       e2e-test-browsers,
+      e2e-browser-report,
       e2e-test-accessibility,
       e2e-test-prerendered,
       security-scan,
@@ -1286,8 +1424,6 @@ jobs:
           {
             echo "## CI Results"
             echo ""
-            echo "Event: \`${{ github.event_name }}\` on \`${{ github.ref }}\`"
-            echo ""
             echo "| Job | Status |"
             echo "|-----|--------|"
             echo "| Detect Changes | ${{ needs.detect-changes.result }} |"
@@ -1299,7 +1435,9 @@ jobs:
             echo "| Backend Tests | ${{ needs.backend-test.result }} |"
             echo "| E2E Smoke Tests | ${{ needs.e2e-test-smoke.result }} |"
             echo "| E2E Tests (Critical) | ${{ needs.e2e-test-critical.result }} |"
+            echo "| E2E Tests (Critical report) | ${{ needs.e2e-critical-report.result }} |"
             echo "| E2E Tests (Cross-browser) | ${{ needs.e2e-test-browsers.result }} |"
+            echo "| E2E Tests (Cross-browser report) | ${{ needs.e2e-browser-report.result }} |"
             echo "| E2E Tests (Accessibility) | ${{ needs.e2e-test-accessibility.result }} |"
             echo "| E2E Tests (Prerendered) | ${{ needs.e2e-test-prerendered.result }} |"
             echo "| Security Scan | ${{ needs.security-scan.result }} |"
@@ -1316,9 +1454,8 @@ jobs:
             local name="$1"
             local result="$2"
             # success and skipped both keep the gate green (path filters, optional jobs).
-            # A reduced cross-browser matrix does not create the projects it omits,
-            # so those are not skipped results. failure is the only result that
-            # must fail CI Success. One failed matrix project fails this whole job.
+            # A sharded job is failure when any shard fails, and success when every
+            # shard that ran succeeded. failure is the only result that fails CI Success.
             if [[ "$result" == "failure" ]]; then
               FAILED_JOBS+=("$name")
               echo "::error title=CI job failed::$name ($result)"
@@ -1334,17 +1471,9 @@ jobs:
           check_job "Backend Tests" "${{ needs.backend-test.result }}"
           check_job "E2E Smoke Tests" "${{ needs.e2e-test-smoke.result }}"
           check_job "E2E Tests (Critical)" "${{ needs.e2e-test-critical.result }}"
+          check_job "E2E Tests (Critical report)" "${{ needs.e2e-critical-report.result }}"
           check_job "E2E Tests (Cross-browser)" "${{ needs.e2e-test-browsers.result }}"
-          # schedule and workflow_dispatch exist to run the matrix. A skipped or
-          # cancelled job there means it did not complete. Push and pull_request
-          # may skip it when path filters match nothing; that stays green.
-          if [[ "${{ github.event_name }}" == "schedule" || "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            browser_result="${{ needs.e2e-test-browsers.result }}"
-            if [[ "$browser_result" == "skipped" || "$browser_result" == "cancelled" ]]; then
-              FAILED_JOBS+=("E2E Tests (Cross-browser)")
-              echo "::error title=CI job failed::E2E Tests (Cross-browser) did not complete on ${{ github.event_name }} ($browser_result)"
-            fi
-          fi
+          check_job "E2E Tests (Cross-browser report)" "${{ needs.e2e-browser-report.result }}"
           check_job "E2E Tests (Accessibility)" "${{ needs.e2e-test-accessibility.result }}"
           check_job "E2E Tests (Prerendered)" "${{ needs.e2e-test-prerendered.result }}"
           check_job "Security Scan" "${{ needs.security-scan.result }}"

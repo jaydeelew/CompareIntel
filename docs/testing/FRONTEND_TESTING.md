@@ -1517,9 +1517,8 @@ All tests and checks run as part of the **CI Workflow** (`.github/workflows/ci.y
    - Backend Tests (`backend-test`) - unit, integration, and E2E tests with coverage
 
 3. **E2E Tests:**
-   - Cross-browser (`e2e-test-browsers`): Chromium, Firefox, WebKit, Mobile Safari (iPhone 12), and Mobile Chrome (Pixel 5) on pull requests, manual runs, and the nightly schedule
-   - A push to `master` runs that matrix on Chromium and Mobile Safari (iPhone 12) only
-   - Smoke, accessibility, critical user flows, and the prerendered build stay on their Chromium jobs for pull requests and pushes
+   - Cross-browser (`e2e-test-browsers`) on Chromium, Firefox, WebKit, Mobile Safari (iPhone 12), and Mobile Chrome (Pixel 5). Push and pull request both run all five. Each project is four Playwright shards.
+   - Critical user flows are two Chromium shards. Smoke, accessibility, and the prerendered build stay on their single Chromium jobs.
 
 4. **Additional Checks:**
    - Security scanning (`security-scan`)
@@ -1534,10 +1533,9 @@ The bundle size check is part of the `frontend-build` job in the CI workflow:
 
 **When Workflows Trigger:**
 
-- **Push events**: On pushes to `master` branch (excluding markdown/docs changes). Cross-browser E2E is Chromium and Mobile Safari (iPhone 12) only.
-- **Pull requests**: On all pull requests to `master` branch. Cross-browser E2E is the full five-project matrix.
-- **Nightly schedule**: 09:00 UTC (03:00 America/Chicago standard time, 04:00 daylight time). Full cross-browser matrix on `master`. Does not submit IndexNow or run the other CI jobs.
-- **Manual triggers**: Via `workflow_dispatch` (full CI, including the five-project matrix; cannot be skipped)
+- **Push events**: On pushes to `master` branch (excluding markdown/docs changes)
+- **Pull requests**: On all pull requests to `master` branch
+- **Manual triggers**: Via `workflow_dispatch` (always runs, cannot be skipped)
 
 **Skipping CI/CD Workflows:**
 
