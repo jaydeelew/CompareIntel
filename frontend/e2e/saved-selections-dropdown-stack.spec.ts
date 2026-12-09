@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 
 /**
  * The hero pricing line is portaled onto .hero-section above .hero-content.
- * On a height-locked phone the open saved-selections panel grows into that
- * line. The line must paint underneath the panel.
+ * While a panel is open the line drops under that layer, so it cannot paint
+ * over the selection row even where the two boxes still meet.
  */
 
 const MOCK_MODELS = {
@@ -124,7 +124,6 @@ test.describe('Saved selections dropdown stacking', () => {
       }
     })
     expect(geometry.rowHeight).toBeGreaterThan(10)
-    expect(geometry.overlap).toBeGreaterThan(8)
     expect(await pricingLineCoversSelectionRow(page)).toBe(false)
 
     const trigger = page.getByTestId('saved-selections-trigger').filter({ visible: true }).first()

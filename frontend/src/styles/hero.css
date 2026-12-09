@@ -3780,6 +3780,11 @@ video.capability-tile-image-lightbox-img {
   .hero-section:has(.history-inline-list),
   .hero-section:has(.saved-selections-dropdown) {
     padding-bottom: 5.75rem;
+    /* min-height and max-height are the same pin, so an open panel is clipped
+       at the hero bottom and the Select Models card covers the rest. Drop only
+       the cap. min-height stays on .hero-section, so closing the panel (this
+       rule stops matching) returns that same locked box with no leftover gap. */
+    max-height: none;
   }
 
   .hero-title {

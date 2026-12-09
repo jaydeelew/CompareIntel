@@ -44,6 +44,19 @@ describe('saved selections composer toolbar layout CSS', () => {
     expect(Number(open?.[1])).toBeLessThan(Number(resting?.[1]))
   })
 
+  it('lifts the phone hero height cap while a composer panel is open', () => {
+    const phoneStart = heroCss.indexOf('@media (max-width: 480px)')
+    const phone = heroCss.slice(phoneStart)
+    expect(phone).toMatch(/\.hero-section\s*\{[^}]*max-height:\s*calc\(/)
+    expect(phone).toMatch(
+      /\.hero-section:has\(\.history-inline-list\),\s*\.hero-section:has\(\.saved-selections-dropdown\)\s*\{[^}]*max-height:\s*none/
+    )
+    const openRule = phone.match(
+      /\.hero-section:has\(\.history-inline-list\),\s*\.hero-section:has\(\.saved-selections-dropdown\)\s*\{[^}]*\}/
+    )
+    expect(openRule?.[0]).not.toMatch(/min-height:/)
+  })
+
   it('keeps ellipsis truncation on long default selection names', () => {
     expect(resultsCss).toMatch(/\.default-selection-name\s*\{[^}]*text-overflow:\s*ellipsis/)
     expect(resultsCss).toMatch(/\.default-selection-name\s*\{[^}]*min-width:\s*0/)
