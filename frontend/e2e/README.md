@@ -44,7 +44,7 @@ Tests are organized by user journey and functionality:
 - **`11-pwa-features.spec.ts`**: Install prompt / PWA-oriented behavior
 - **`17-clipboard-copy.spec.ts`**: Rendering-harness clipboard paste (KaTeX, tables, code; Chromium only)
 
-CI runs a **focused Chromium subset** (`ci.yml`) matching these journeys (see `--grep=` in **E2E Tests — Critical User Flows**); full **`npm run test:e2e`** still exercises every spec locally and in cross-browser jobs.
+CI runs a **focused Chromium subset** (`ci.yml`) matching these journeys (see `--grep=` in **E2E Tests — Critical User Flows**), split into two shards. Full **`npm run test:e2e`** still exercises every spec locally and in cross-browser jobs. Those jobs run chromium, firefox, webkit, Mobile Safari (iPhone 12), and Mobile Chrome (Pixel 5), each split into four shards, on both pull requests and pushes to `master`.
 
 ## E2E Test Coverage
 

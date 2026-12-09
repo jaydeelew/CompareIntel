@@ -1517,8 +1517,8 @@ All tests and checks run as part of the **CI Workflow** (`.github/workflows/ci.y
    - Backend Tests (`backend-test`) - unit, integration, and E2E tests with coverage
 
 3. **E2E Tests:**
-   - Full-stack E2E tests (`e2e-test`) - including mobile device testing (iPhone 12, Pixel 5)
-   - Runs on Chromium, Firefox, WebKit, and mobile browsers
+   - Cross-browser (`e2e-test-browsers`) on Chromium, Firefox, WebKit, Mobile Safari (iPhone 12), and Mobile Chrome (Pixel 5). Push and pull request both run all five. Each project is four Playwright shards.
+   - Critical user flows are two Chromium shards. Smoke, accessibility, and the prerendered build stay on their single Chromium jobs.
 
 4. **Additional Checks:**
    - Security scanning (`security-scan`)
