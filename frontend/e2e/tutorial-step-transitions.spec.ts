@@ -170,6 +170,15 @@ async function watchTransition(
     await page.waitForTimeout(40)
   }
 
+  // The poll above already required 400ms of opacity. WebKit can fire the
+  // in-page 32ms sampler closer to 100ms while a comparison is mounting, so
+  // that confirmed visible stretch is only four or five samples and the
+  // frame-count gate fails even though the card finished visible. Keep the
+  // sampler running a little longer once the card is opaque.
+  if (opaqueSince !== 0) {
+    await page.waitForTimeout(400)
+  }
+
   const samples = await page.evaluate(() => {
     const w = window as Window & { __ttSamples?: TooltipSample[]; __ttTimer?: number }
     if (w.__ttTimer) window.clearInterval(w.__ttTimer)
