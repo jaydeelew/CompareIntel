@@ -124,6 +124,96 @@ export function removePageContext(saved: SavedPageContext[], url: string): Saved
   return saved.filter((context) => normalizePageUrl(context.url) !== key)
 }
 
+export function pageHost(url: string): string {
+  try {
+    return new URL(url).host
+  } catch {
+    return ''
+  }
+}
+
+export interface ActiveTabSnapshot {
+  tab: { tabId: number; url: string; title: string; favIconUrl?: string } | null
+  restrictionMessage: string | null
+  actionInvocationId?: number
+}
+
+export interface PageContextAttachmentState {
+  sharePageContext: boolean
+  pageContexts: SavedPageContext[]
+  appliedInvocationId: number
+}
+
+export interface PageContextAttachmentResult extends PageContextAttachmentState {
+  accessMessage: string | null
+  expand: boolean
+}
+
+/**
+ * Toolbar clicks attach the opening tab. Later polls keep that chip until the
+ * user removes it, and do not swap it for a tab Chrome will not let us read.
+ */
+export function applyActiveTabSnapshot(
+  state: PageContextAttachmentState,
+  snapshot: ActiveTabSnapshot,
+): PageContextAttachmentResult {
+  const invocationId = snapshot.actionInvocationId ?? 0
+  const isNewInvocation = invocationId > state.appliedInvocationId
+  const appliedInvocationId = Math.max(state.appliedInvocationId, invocationId)
+
+  if (isNewInvocation) {
+    if (snapshot.tab) {
+      return {
+        sharePageContext: true,
+        pageContexts: replaceActiveContext(state.pageContexts, snapshot.tab, true),
+        appliedInvocationId,
+        accessMessage: null,
+        expand: true,
+      }
+    }
+    return {
+      sharePageContext: false,
+      pageContexts: replaceActiveContext(state.pageContexts, null, false),
+      appliedInvocationId,
+      accessMessage: snapshot.restrictionMessage,
+      expand: true,
+    }
+  }
+
+  const pageContexts = replaceActiveContext(
+    state.pageContexts,
+    snapshot.tab,
+    state.sharePageContext,
+  )
+  const hasActive = pageContexts.some((context) => context.source === 'active')
+  return {
+    sharePageContext: state.sharePageContext,
+    pageContexts,
+    appliedInvocationId,
+    accessMessage: hasActive ? null : snapshot.restrictionMessage,
+    expand: false,
+  }
+}
+
+/** Tab ids for every attached page chip. Removing a chip drops it from submit. */
+export function tabIdsForPageContexts(
+  contexts: SavedPageContext[],
+  openTabs: Array<{ tabId: number; url: string }>,
+): number[] {
+  const byUrl = new Map(
+    openTabs.map((tab) => [normalizePageUrl(tab.url), tab.tabId] as const),
+  )
+  const tabIds: number[] = []
+  const seen = new Set<number>()
+  for (const context of contexts) {
+    const tabId = context.tabId ?? byUrl.get(normalizePageUrl(context.url))
+    if (tabId == null || seen.has(tabId)) continue
+    seen.add(tabId)
+    tabIds.push(tabId)
+  }
+  return tabIds
+}
+
 export function matchOpenTabsToContexts(
   contexts: SavedPageContext[],
   openTabs: Array<{ tabId: number; url: string }>

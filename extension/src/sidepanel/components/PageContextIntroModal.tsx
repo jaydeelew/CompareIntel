@@ -14,15 +14,14 @@ export function PageContextIntroModal({ onAcknowledge }: PageContextIntroModalPr
         <ul className="page-context-intro-list">
           <li>
             Page text and your current selection are read only when you submit a comparison with
-            page context on — not when the side panel opens, and not in the background on every
-            website.
+            page context on — not in the background on every website.
           </li>
           <li>Extracted text is included in your prompt and sent to the AI providers you choose.</li>
           <li>You can turn page context off anytime with the toggle above the prompt.</li>
         </ul>
         <p className="page-context-intro-note">
-          Chrome cannot inject into chrome:// pages or the Chrome Web Store. On a normal website,
-          click the CompareIntel toolbar icon if reading fails.
+          The page you open CompareIntel from is included until you remove it. Chrome doesn&apos;t
+          allow reading chrome:// pages or the Chrome Web Store.
         </p>
         <button type="button" onClick={onAcknowledge}>
           Got it

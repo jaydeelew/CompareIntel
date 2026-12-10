@@ -11,14 +11,16 @@ import {
 import { acceptHandoffTokensFromSender, authorizeRuntimeMessage } from '../shared/extensionSender'
 import { bindHandoffTab, claimHandoffTokens, consumeHandoff, storeHandoff } from '../shared/handoff'
 import type { CiExternalMessage } from '../shared/messages'
+import { ATTACH_OPENED_TAB } from '../shared/openedTab'
 import { isAllowedWebAppOrigin } from '../shared/webAppOrigins'
 import {
   applyPanelScope,
   handleNewTab,
   handleTabActivated,
   handleTabRemoved,
+  handleToolbarActionClick,
   initializeSidePanel,
-  openPanelForTab,
+  openPanelFromActionClick,
   openUrlWithoutSidePanel,
 } from './sidePanelController'
 import { TabContextManager } from './tabContextManager'
@@ -81,11 +83,16 @@ browser.tabs.onActivated.addListener((activeInfo) => {
   void handleTabActivated(activeInfo.tabId, activeInfo.windowId)
 })
 
-browser.action.onClicked.addListener(async (tab) => {
-  if (tab.id) {
-    tabContextManager.rememberInvokedTab(tab)
-    await openPanelForTab(tab.id)
-  }
+browser.action.onClicked.addListener((tab) => {
+  handleToolbarActionClick(tab, {
+    rememberInvokedTab: (invoked) => {
+      tabContextManager.noteToolbarInvocation(invoked)
+    },
+    openPanel: openPanelFromActionClick,
+    notifyPanel: () => {
+      void browser.runtime.sendMessage({ type: ATTACH_OPENED_TAB }).catch(() => undefined)
+    },
+  })
 })
 
 browser.runtime.onMessageExternal.addListener(
