@@ -42,6 +42,11 @@ export interface TokenUsageDisplayProps {
   tooltipUsePortal?: boolean
   /** Capacity info modal when touch-first composer chrome is active (narrow viewport without fine pointer) */
   isMobileLayout?: boolean
+  /**
+   * Mobile composer: omit the ring, its tooltip, and the info sheet.
+   * Token counting and over-capacity callbacks still run.
+   */
+  hideIndicator?: boolean
 }
 
 function formatCapacityChars(tokens: number): string {
@@ -95,6 +100,7 @@ export function TokenUsageDisplay({
   hideTooltip = false,
   tooltipUsePortal = false,
   isMobileLayout = false,
+  hideIndicator = false,
 }: TokenUsageDisplayProps) {
   const debouncedInput = useDebounce(input, 600)
   const [accurateTokenCounts, setAccurateTokenCounts] = useState<{
@@ -282,6 +288,8 @@ export function TokenUsageDisplay({
   }, [selectedModels, input, modelsByProvider, accurateTokenCounts, conversationHistoryTokens])
 
   const { percentage, totalInputTokens, limitingModel } = tokenUsagePercentageInfo
+
+  if (hideIndicator) return null
 
   if (!isFollowUpMode && input.trim().length === 0) return null
 

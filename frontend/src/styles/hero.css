@@ -2613,20 +2613,28 @@ video.capability-tile-image-lightbox-img {
 .voice-button.active {
   background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
   border-color: #ef4444;
-  color: white;
+  color: #fff;
   box-shadow: 0 4px 16px rgba(239, 68, 68, 0.4);
 }
 
+/* Hover (and sticky touch hover) is more specific than .active and would
+   otherwise paint the mic in --primary-light on the red recording fill. */
 .voice-button.active:hover:not(:disabled) {
   background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
   border-color: #dc2626;
+  color: #fff;
   box-shadow:
     0 8px 24px rgba(239, 68, 68, 0.5),
     0 0 30px rgba(239, 68, 68, 0.2);
 }
 
 .voice-button.active svg {
+  color: #fff;
   animation: pulse-recording 1.5s ease-in-out infinite;
+}
+
+.voice-button.active svg path {
+  stroke: #fff;
 }
 
 @keyframes pulse-recording {
@@ -2652,9 +2660,16 @@ video.capability-tile-image-lightbox-img {
 .voice-button.active:focus,
 .voice-button.active:focus-visible {
   border-color: #ef4444;
+  color: #fff;
   box-shadow:
     0 4px 16px rgba(239, 68, 68, 0.4),
     0 0 0 3px rgba(239, 68, 68, 0.3);
+}
+
+.voice-button.active:focus svg path,
+.voice-button.active:focus-visible svg path,
+.voice-button.active:hover:not(:disabled) svg path {
+  stroke: #fff;
 }
 
 .voice-button:disabled {
@@ -3065,6 +3080,74 @@ video.capability-tile-image-lightbox-img {
   border-color: var(--border-strong) !important;
   color: var(--text-muted) !important;
   opacity: 0.82;
+}
+
+/* Keyboard focus ring. :focus from a tap stays outline-free; :focus-visible does not. */
+.file-upload-button:focus-visible,
+.voice-button:focus-visible,
+.submit-button:focus-visible,
+.web-search-button:focus-visible {
+  outline: 2px solid var(--primary-color) !important;
+  outline-offset: 2px;
+}
+
+/* Touch keeps :hover after a tap. Inactive composer controls must fall back to
+   the resting grey, not the accent border and icon. Active states stay put. */
+@media (hover: none), (pointer: coarse) {
+  .file-upload-button:hover:not(:disabled),
+  .voice-button:hover:not(:disabled):not(.active) {
+    background: var(--bg-card) !important;
+    border-color: var(--border-strong) !important;
+    color: var(--text-muted) !important;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+
+  .file-upload-button:hover:not(:disabled) svg,
+  .voice-button:hover:not(:disabled):not(.active) svg {
+    color: var(--text-muted) !important;
+  }
+
+  .submit-button:not(.submit-ready):not(.submit-progress-outline):hover:not(:disabled) {
+    background: var(--bg-card) !important;
+    border-color: var(--border-strong) !important;
+    color: var(--text-muted) !important;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+
+  .submit-button:not(.submit-ready):not(.submit-progress-outline):hover:not(:disabled) svg,
+  .submit-button:not(.submit-ready):not(.submit-progress-outline):hover:not(:disabled) svg path {
+    color: var(--text-muted) !important;
+    stroke: var(--text-muted) !important;
+  }
+
+  .submit-button.submit-progress-outline:not(.submit-ready):hover:not(:disabled) {
+    background: var(--bg-card) !important;
+    border-color: #10b981 !important;
+    color: var(--text-muted) !important;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+
+  .submit-button.submit-progress-outline:not(.submit-ready):hover:not(:disabled) svg,
+  .submit-button.submit-progress-outline:not(.submit-ready):hover:not(:disabled) svg path {
+    color: var(--text-muted) !important;
+    stroke: var(--text-muted) !important;
+  }
+
+  .web-search-button:hover:not(:disabled):not(.active) {
+    background: var(--bg-card) !important;
+    border-color: var(--border-strong) !important;
+    color: var(--text-muted) !important;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+
+  .web-search-button:hover:not(:disabled):not(.active) svg circle,
+  .web-search-button:hover:not(:disabled):not(.active) svg path {
+    stroke: var(--text-muted) !important;
+  }
 }
 
 /* Note styling */

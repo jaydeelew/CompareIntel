@@ -15,21 +15,33 @@ import { addFileInfoSheetMessage } from '../addFileInfoSheetMessage'
 import { ComparisonForm } from '../ComparisonForm'
 import type { HistoryProps, SelectionProps } from '../ComparisonFormTypes'
 
-const desktopResponsive = () => ({
-  isSmallLayout: false,
+const layoutStub = vi.hoisted(() => ({
   isMobileLayout: false,
   isTabletLayout: false,
-  isCapabilityIconRowLayout: false,
-  isWideLayout: true,
-  viewportWidth: 1200,
-  useModalForTooltips: false,
   isTouchDevice: false,
   prefersFinePointerHover: true,
+}))
+
+const desktopResponsive = () => ({
+  isSmallLayout: false,
+  isMobileLayout: layoutStub.isMobileLayout,
+  isTabletLayout: layoutStub.isTabletLayout,
+  isCapabilityIconRowLayout: false,
+  isWideLayout: !layoutStub.isMobileLayout,
+  viewportWidth: layoutStub.isMobileLayout ? 390 : 1200,
+  useModalForTooltips: layoutStub.isMobileLayout || layoutStub.isTabletLayout,
+  isTouchDevice: layoutStub.isTouchDevice,
+  prefersFinePointerHover: layoutStub.prefersFinePointerHover,
 })
 
 const speechStub = vi.hoisted(() => ({
   isSupported: false,
   browserSupport: 'none' as 'native' | 'none',
+  isListening: false,
+}))
+
+const tokenUsageSpy = vi.hoisted(() => ({
+  props: null as { hideIndicator?: boolean } | null,
 }))
 
 vi.mock('../ActionButtonTooltipModal', () => ({ ActionButtonTooltipModal: () => null }))
@@ -47,7 +59,12 @@ vi.mock('../FileUpload', () => ({
 }))
 vi.mock('../HistoryDropdown', () => ({ HistoryDropdown: () => null }))
 vi.mock('../SavedSelectionsDropdown', () => ({ SavedSelectionsDropdown: () => null }))
-vi.mock('../TokenUsageDisplay', () => ({ TokenUsageDisplay: () => null }))
+vi.mock('../TokenUsageDisplay', () => ({
+  TokenUsageDisplay: (props: { hideIndicator?: boolean }) => {
+    tokenUsageSpy.props = props
+    return null
+  },
+}))
 
 vi.mock('../../../hooks', async importOriginal => {
   const actual = await importOriginal<typeof import('../../../hooks')>()
@@ -55,7 +72,7 @@ vi.mock('../../../hooks', async importOriginal => {
     ...actual,
     useResponsive: () => desktopResponsive(),
     useSpeechRecognition: () => ({
-      isListening: false,
+      isListening: speechStub.isListening,
       isSupported: speechStub.isSupported,
       startListening: vi.fn(),
       stopListening: vi.fn(),
@@ -138,6 +155,12 @@ describe('ComparisonForm', () => {
   beforeEach(() => {
     speechStub.isSupported = false
     speechStub.browserSupport = 'none'
+    speechStub.isListening = false
+    layoutStub.isMobileLayout = false
+    layoutStub.isTabletLayout = false
+    layoutStub.isTouchDevice = false
+    layoutStub.prefersFinePointerHover = true
+    tokenUsageSpy.props = null
   })
 
   it('renders composer textarea', () => {
@@ -218,9 +241,37 @@ describe('ComparisonForm', () => {
     speechStub.isSupported = true
     speechStub.browserSupport = 'native'
     renderComparisonForm()
-    expect(screen.getByRole('button', { name: /start voice input/i })).toBeInTheDocument()
+    const mic = screen.getByRole('button', { name: /start voice input/i })
+    expect(mic).toBeInTheDocument()
+    expect(mic).not.toHaveClass('active')
     expect(screen.queryByTestId('voice-mode-toggle')).not.toBeInTheDocument()
     expect(screen.queryByTestId('voice-composer')).not.toBeInTheDocument()
+  })
+
+  it('keeps the input capacity indicator on the desktop composer', () => {
+    renderComparisonForm({ input: 'hello' })
+    expect(tokenUsageSpy.props?.hideIndicator).toBe(false)
+  })
+
+  it('drops the input capacity indicator from the mobile composer', () => {
+    layoutStub.isMobileLayout = true
+    layoutStub.isTouchDevice = true
+    layoutStub.prefersFinePointerHover = false
+    renderComparisonForm({ input: 'hello' })
+    expect(tokenUsageSpy.props?.hideIndicator).toBe(true)
+  })
+
+  it('marks the mic active while recording so the icon can paint white', () => {
+    speechStub.isSupported = true
+    speechStub.browserSupport = 'native'
+    speechStub.isListening = true
+    renderComparisonForm()
+    const mic = screen.getByRole('button', { name: /stop recording/i })
+    expect(mic).toHaveClass('voice-button', 'active')
+    const [capsule, stand] = mic.querySelectorAll('path')
+    expect(capsule).toHaveAttribute('stroke', 'currentColor')
+    expect(capsule).toHaveAttribute('fill', 'currentColor')
+    expect(stand).toHaveAttribute('stroke', 'currentColor')
   })
 
   it.each<[TutorialStep, string]>([
