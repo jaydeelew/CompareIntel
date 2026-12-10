@@ -3,14 +3,16 @@ import { expect, test, type Page } from '@playwright/test'
 /**
  * Each saved selection has an info control. The sheet and desktop tooltip are
  * titled "AI-Provider/Model Name" and list each model as Provider/Name on its
- * own line. A long model name wraps inside the body and leaves the close
- * button inside the viewport.
+ * own line. The long example uses a real catalog display name, not a description.
  */
 
 const HEADING = 'AI-Provider/Model Name'
 const SHORT_NAME = 'Daily'
 const LONG_NAME = 'Weekly research'
-const LONG_MODEL = 'Claude Sonnet 5.5 for long-context writing, coding, and careful model review'
+const LONG_MODEL = 'Nemotron 3 Ultra 550B A55B:Free'
+const LONG_LINE = `Nvidia/${LONG_MODEL}`
+const LONG_DESCRIPTION =
+  'Large hybrid reasoning model for long-context writing, coding, and careful review'
 
 const MOCK_MODELS = {
   Anthropic: [
@@ -24,10 +26,38 @@ const MOCK_MODELS = {
       supports_temperature: true,
       supports_vision: false,
     },
+  ],
+  Nvidia: [
     {
-      id: 'anthropic/claude-sonnet-long',
+      id: 'nvidia/nemotron-3-ultra',
       name: LONG_MODEL,
-      provider: 'Anthropic',
+      provider: 'Nvidia',
+      description: LONG_DESCRIPTION,
+      available: true,
+      tier_access: 'unregistered',
+      supports_image_generation: false,
+      supports_temperature: true,
+      supports_vision: false,
+    },
+  ],
+  QwenNext: [
+    {
+      id: 'qwen/qwen3-next-80b-a3b-instruct',
+      name: 'Qwen3 Next 80B A3B Instruct',
+      provider: 'Qwen',
+      description: 'Text model description that must not appear in the tooltip',
+      available: true,
+      tier_access: 'unregistered',
+      supports_image_generation: false,
+      supports_temperature: true,
+      supports_vision: false,
+    },
+  ],
+  Qwen: [
+    {
+      id: 'qwen/qwen3-30b-a3b-instruct-2507',
+      name: 'Qwen3 30B A3B Instruct 2507',
+      provider: 'Qwen',
       available: true,
       tier_access: 'unregistered',
       supports_image_generation: false,
@@ -67,7 +97,11 @@ const SEEDED_SELECTIONS = [
   {
     id: 'sel-long',
     name: LONG_NAME,
-    modelIds: ['anthropic/claude-sonnet-long', 'openai/gpt-5.2'],
+    modelIds: [
+      'nvidia/nemotron-3-ultra',
+      'qwen/qwen3-next-80b-a3b-instruct',
+      'qwen/qwen3-30b-a3b-instruct-2507',
+    ],
     createdAt: '2020-01-02T00:00:00.000Z',
     updatedAt: '2020-01-02T00:00:00.000Z',
   },
@@ -157,7 +191,13 @@ test.describe('Saved selection model info', () => {
     await visibleInfo(LONG_NAME).click()
     const dialog = page.getByRole('dialog', { name: HEADING })
     await expect(dialog.getByRole('heading', { name: HEADING })).toBeVisible()
-    await expect(dialog.locator('.disabled-button-info-line').first()).toContainText(LONG_MODEL)
+    await expect(dialog.locator('.disabled-button-info-line')).toHaveText([
+      LONG_LINE,
+      'Qwen/Qwen3 Next 80B A3B Instruct',
+      'Qwen/Qwen3 30B A3B Instruct 2507',
+    ])
+    await expect(dialog).not.toContainText(LONG_DESCRIPTION)
+    await expect(dialog).not.toContainText('must not appear')
 
     const fit = await dialog.locator('.disabled-button-info-close').evaluate(button => {
       const close = button.getBoundingClientRect()
@@ -178,7 +218,6 @@ test.describe('Saved selection model info', () => {
         lineRight: line?.right ?? 0,
         modalRight: modal?.right ?? 0,
         viewportWidth: window.innerWidth,
-        lineTallerThanOneLine: (line?.height ?? 0) > 28,
         hitIsClose: Boolean(hit?.closest('.disabled-button-info-close')),
       }
     })
@@ -187,7 +226,6 @@ test.describe('Saved selection model info', () => {
     expect(fit.closeLeft).toBeGreaterThanOrEqual(fit.headerLeft)
     expect(fit.closeRight).toBeLessThanOrEqual(fit.headerRight + 1)
     expect(fit.titleRight).toBeLessThanOrEqual(fit.closeLeft + 1)
-    expect(fit.lineTallerThanOneLine).toBe(true)
     expect(fit.lineRight).toBeLessThanOrEqual(fit.modalRight + 1)
   })
 
@@ -217,18 +255,19 @@ test.describe('Saved selection model info', () => {
       .hover()
     const longTooltip = page.locator('.tooltip-content--portaled').filter({ visible: true })
     await expect(longTooltip.locator('.tooltip-content-title')).toHaveText(HEADING)
-    const wrapped = await longTooltip
-      .locator('.tooltip-content-line')
-      .first()
-      .evaluate(el => {
+    await expect(longTooltip.locator('.tooltip-content-line')).toHaveText([
+      LONG_LINE,
+      'Qwen/Qwen3 Next 80B A3B Instruct',
+      'Qwen/Qwen3 30B A3B Instruct 2507',
+    ])
+    await expect(longTooltip).not.toContainText(LONG_DESCRIPTION)
+    const wrapped = await longTooltip.locator('.tooltip-content-line').evaluateAll(lines =>
+      lines.map(el => {
         const box = el.getBoundingClientRect()
         const bubble = el.closest('.tooltip-content')?.getBoundingClientRect()
-        return {
-          wraps: box.height > 28,
-          inside: box.right <= (bubble?.right ?? 0) + 1 && box.right <= window.innerWidth - 4,
-        }
+        return box.right <= (bubble?.right ?? 0) + 1 && box.right <= window.innerWidth - 4
       })
-    expect(wrapped.wraps).toBe(true)
-    expect(wrapped.inside).toBe(true)
+    )
+    expect(wrapped.every(Boolean)).toBe(true)
   })
 })

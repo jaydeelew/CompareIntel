@@ -199,9 +199,9 @@ describe('Saved selection model info', () => {
     expect(screen.getByRole('button', { name: `Close ${MODELS_HEADING}` })).toBeInTheDocument()
   })
 
-  it('puts each model on its own wrapping line in the sheet body', async () => {
+  it('lists provider and model name only, never the model description', async () => {
     const user = userEvent.setup()
-    const longModel = `${'Supercalifragilistic'.repeat(4)} Preview`
+    const description = 'Large hybrid reasoning model for long-context writing and coding'
     const longSelection: SelectionProps = {
       ...listedSelection,
       savedModelSelections: [
@@ -219,11 +219,12 @@ describe('Saved selection model info', () => {
         selectionProps={longSelection}
         selectedModels={['model-long']}
         modelsByProvider={{
-          Anthropic: [
+          Nvidia: [
             {
               id: 'model-long',
-              name: longModel,
-              provider: 'Anthropic',
+              name: 'Nemotron 3 Ultra 550B A55B:Free',
+              provider: 'Nvidia',
+              description,
             } as never,
           ],
           OpenAI: [{ id: 'model-b', name: 'GPT 5.2', provider: 'OpenAI' } as never],
@@ -238,9 +239,9 @@ describe('Saved selection model info', () => {
 
     const dialog = screen.getByRole('dialog', { name: MODELS_HEADING })
     const lines = dialog.querySelectorAll('.disabled-button-info-line')
-    expect(lines[0]).toHaveClass('disabled-button-info-line')
-    expect(lines[0]).toHaveTextContent(`Anthropic/${longModel}`)
+    expect(lines[0]).toHaveTextContent('Nvidia/Nemotron 3 Ultra 550B A55B:Free')
     expect(lines[1]).toHaveTextContent('OpenAI/GPT 5.2')
+    expect(dialog).not.toHaveTextContent(description)
     expect(screen.getByRole('button', { name: `Close ${MODELS_HEADING}` })).toBeInTheDocument()
   })
 
