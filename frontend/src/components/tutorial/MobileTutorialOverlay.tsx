@@ -2091,6 +2091,13 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       }
       followUpRound = followUpAdvance.round
       followUpStreamingRoundRef.current = followUpRound
+      // Step 7 seats the composer on its own. The streaming pin is for the
+      // first comparison and for step 7's own request. Running it before that
+      // request starts — centering a leftover processing panel, or pinning the
+      // results once a loading blip looks like a new round — scrolls the page
+      // after the seat. A scroll during the finger's fling is the jump Mobile
+      // Safari records as the highlight moving.
+      const followUpSeatOwnsScroll = current === 'follow-up' && !followUpRound
       if (isSubmit && loading) framedDuringLoad = true
       const active =
         (isSubmit &&
@@ -2155,7 +2162,9 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
         const desiredTop =
           box.height >= viewH - 24 ? viewTop + 12 : viewTop + Math.max(12, (viewH - box.height) / 2)
         const inView = box.height > 2 && box.top >= viewTop - 2 && box.bottom <= viewTop + viewH + 2
-        if (!inView) scrollTutorialElementToViewportY(loadingSection, desiredTop)
+        if (!inView && !followUpSeatOwnsScroll) {
+          scrollTutorialElementToViewportY(loadingSection, desiredTop)
+        }
         publish(loadingSection.getBoundingClientRect())
         return
       }
@@ -2171,7 +2180,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
         loadingSection.classList.add('mobile-tutorial-highlight')
         loadingSection.style.pointerEvents = 'auto'
         loadingSection.style.position = 'relative'
-        if (followUpPost && !hasScrolledToLoading) {
+        if (followUpPost && !hasScrolledToLoading && !followUpSeatOwnsScroll) {
           hasScrolledToLoading = true
           cancelDeferredScrolls.push(
             deferScroll(() => {
@@ -2195,7 +2204,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
           current === 'submit-comparison' || (current === 'follow-up' && !followUpStarted)
         const pinStreamingResults =
           started && (current === 'submit-comparison' || followUpRound || (isReview && loading))
-        if (pinStreamingResults && !userMovedResults) {
+        if (pinStreamingResults && !userMovedResults && !followUpSeatOwnsScroll) {
           const root = getTutorialScrollRoot()
           const scrollTop = root.getScrollTop()
           // After the first pin, any further movement is the user's. Correcting
@@ -2215,6 +2224,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
         } else if (
           !pinStreamingResults &&
           !followUpRound &&
+          !followUpSeatOwnsScroll &&
           !firstComparisonHandoff &&
           !holdFirstStream &&
           !isReview &&
