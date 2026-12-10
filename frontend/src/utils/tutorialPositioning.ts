@@ -604,7 +604,12 @@ export function advanceFollowUpStreamingRound(state: {
     return { sawIdle: false, round: false, startedRound: false }
   }
   const sawIdle = state.sawIdle || (!state.loading && !state.followUpSubmitStarted)
-  const rising = state.loading && (state.followUpSubmitStarted || sawIdle)
+  // A new request clears streamAnswerStarted before its processing panel mounts.
+  // The first comparison's finished stream leaves that flag set. A loading blip
+  // while it is still set is not a new round: latching one pins the results for
+  // the rest of step 7 and scrolls the page under the finger.
+  const rising =
+    state.loading && (state.followUpSubmitStarted || (sawIdle && !state.streamAnswerStarted))
   // Cancel before any token: release the round so the composer can seat again.
   // A finished stream keeps streamAnswerStarted, so the results pin stays up
   // until the step changes.
