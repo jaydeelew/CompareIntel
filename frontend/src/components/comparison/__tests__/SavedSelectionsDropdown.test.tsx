@@ -77,9 +77,14 @@ describe('SavedSelectionsDropdown default selection label tooltip', () => {
 
     const tooltipWrapper = container.querySelector('.default-selection-name-tooltip')
     expect(tooltipWrapper).toBeInTheDocument()
-    expect(tooltipWrapper?.querySelector('.tooltip-content')).toHaveTextContent(
-      'Model Alpha, Model Beta'
+    const tooltip = tooltipWrapper?.querySelector('.tooltip-content')
+    expect(tooltip?.querySelector('.tooltip-content-title')).toHaveTextContent(
+      'AI-Provider/Model Name'
     )
+    const lines = tooltip?.querySelectorAll('.tooltip-content-line')
+    expect(lines).toHaveLength(2)
+    expect(lines?.[0]).toHaveTextContent('OpenAI/Model Alpha')
+    expect(lines?.[1]).toHaveTextContent('OpenAI/Model Beta')
   })
 
   it('omits StyledTooltip wrapper when composer tooltips are hidden', () => {
@@ -122,11 +127,11 @@ const listedSelection: SelectionProps = {
 }
 
 const catalog = {
-  OpenAI: [
-    { id: 'model-a', name: 'Claude Sonnet 5.5' } as never,
-    { id: 'model-b', name: 'GPT 5.2' } as never,
-  ],
+  Anthropic: [{ id: 'model-a', name: 'Claude Sonnet 5.5', provider: 'Anthropic' } as never],
+  OpenAI: [{ id: 'model-b', name: 'GPT 5.2', provider: 'OpenAI' } as never],
 }
+
+const MODELS_HEADING = 'AI-Provider/Model Name'
 
 function renderDropdown(selectionProps: SelectionProps = listedSelection) {
   return render(
@@ -156,71 +161,90 @@ describe('Saved selection model info', () => {
     vi.mocked(listedSelection.onLoadModelSelection).mockClear()
   })
 
-  it('titles the mobile sheet with the saved selection name', async () => {
+  it('titles the mobile sheet with the provider/model heading and lists each model on its own line', async () => {
     const user = userEvent.setup()
     renderDropdown()
 
     await user.click(screen.getByTestId('saved-selections-trigger'))
     await user.click(screen.getByRole('button', { name: 'Show models in Daily' }))
 
-    const dialog = screen.getByRole('dialog', { name: 'Daily' })
+    const dialog = screen.getByRole('dialog', { name: MODELS_HEADING })
     expect(dialog).toHaveAttribute('aria-modal', 'true')
-    expect(screen.getByRole('heading', { name: 'Daily' })).toHaveClass('disabled-button-info-title')
+    expect(screen.getByRole('heading', { name: MODELS_HEADING })).toHaveClass(
+      'disabled-button-info-title'
+    )
     expect(screen.queryByRole('heading', { name: 'Info' })).not.toBeInTheDocument()
-    expect(dialog).toHaveTextContent('Claude Sonnet 5.5, GPT 5.2')
-    expect(screen.getByRole('button', { name: 'Close Daily' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Daily' })).not.toBeInTheDocument()
+    const lines = dialog.querySelectorAll('.disabled-button-info-line')
+    expect(lines).toHaveLength(2)
+    expect(lines[0]).toHaveTextContent('Anthropic/Claude Sonnet 5.5')
+    expect(lines[1]).toHaveTextContent('OpenAI/GPT 5.2')
+    expect(screen.getByRole('button', { name: `Close ${MODELS_HEADING}` })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Got it' })).toBeInTheDocument()
     expect(listedSelection.onLoadModelSelection).not.toHaveBeenCalled()
   })
 
-  it('titles the default-selection sheet with that selection name', async () => {
+  it('uses the same heading and model lines for the default-selection sheet', async () => {
     const user = userEvent.setup()
     renderDropdown()
 
     await user.click(screen.getByRole('button', { name: 'Daily, Claude Sonnet 5.5, GPT 5.2' }))
 
-    expect(screen.getByRole('heading', { name: 'Daily' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: MODELS_HEADING })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Info' })).not.toBeInTheDocument()
-    expect(screen.getByRole('dialog')).toHaveTextContent('Claude Sonnet 5.5, GPT 5.2')
-    expect(screen.getByRole('button', { name: 'Close Daily' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Daily' })).not.toBeInTheDocument()
+    const lines = screen.getByRole('dialog').querySelectorAll('.disabled-button-info-line')
+    expect(lines[0]).toHaveTextContent('Anthropic/Claude Sonnet 5.5')
+    expect(lines[1]).toHaveTextContent('OpenAI/GPT 5.2')
+    expect(screen.getByRole('button', { name: `Close ${MODELS_HEADING}` })).toBeInTheDocument()
   })
 
-  it('wraps a long selection name in the sheet header beside the close button', async () => {
+  it('puts each model on its own wrapping line in the sheet body', async () => {
     const user = userEvent.setup()
-    const longName = `${'Supercalifragilistic'.repeat(4)} selection`
+    const longModel = `${'Supercalifragilistic'.repeat(4)} Preview`
     const longSelection: SelectionProps = {
       ...listedSelection,
       savedModelSelections: [
         {
           id: 'sel-long',
-          name: longName,
-          modelIds: ['model-a', 'model-b'],
+          name: 'Weekly',
+          modelIds: ['model-long', 'model-b'],
           createdAt: '2020-01-01T00:00:00.000Z',
           updatedAt: '2020-01-01T00:00:00.000Z',
         },
       ],
-      getDefaultSelectionId: () => 'sel-long',
-      getDefaultSelection: () => ({
-        id: 'sel-long',
-        name: longName,
-        modelIds: ['model-a', 'model-b'],
-        createdAt: '2020-01-01T00:00:00.000Z',
-        updatedAt: '2020-01-01T00:00:00.000Z',
-      }),
     }
-    renderDropdown(longSelection)
+    render(
+      <SavedSelectionsDropdown
+        selectionProps={longSelection}
+        selectedModels={['model-long']}
+        modelsByProvider={{
+          Anthropic: [
+            {
+              id: 'model-long',
+              name: longModel,
+              provider: 'Anthropic',
+            } as never,
+          ],
+          OpenAI: [{ id: 'model-b', name: 'GPT 5.2', provider: 'OpenAI' } as never],
+        }}
+        isFollowUpMode={false}
+        hideTooltip
+      />
+    )
 
     await user.click(screen.getByTestId('saved-selections-trigger'))
-    await user.click(screen.getByRole('button', { name: `Show models in ${longName}` }))
+    await user.click(screen.getByRole('button', { name: 'Show models in Weekly' }))
 
-    const heading = screen.getByRole('heading', { name: longName })
-    const close = screen.getByRole('button', { name: `Close ${longName}` })
-    expect(heading).toHaveClass('disabled-button-info-title')
-    expect(heading.parentElement).toContainElement(close)
-    expect(screen.queryByRole('heading', { name: 'Info' })).not.toBeInTheDocument()
+    const dialog = screen.getByRole('dialog', { name: MODELS_HEADING })
+    const lines = dialog.querySelectorAll('.disabled-button-info-line')
+    expect(lines[0]).toHaveClass('disabled-button-info-line')
+    expect(lines[0]).toHaveTextContent(`Anthropic/${longModel}`)
+    expect(lines[1]).toHaveTextContent('OpenAI/GPT 5.2')
+    expect(screen.getByRole('button', { name: `Close ${MODELS_HEADING}` })).toBeInTheDocument()
   })
 
-  it('uses the selection name as the desktop tooltip heading', async () => {
+  it('uses the provider/model heading on the desktop tooltip', async () => {
     mockUseResponsive.mockReturnValue({
       isSmallLayout: false,
       isMobileLayout: false,
@@ -245,10 +269,14 @@ describe('Saved selection model info', () => {
       expect(portaled).toBeTruthy()
       return portaled
     })
-    expect(tooltip?.querySelector('.tooltip-content-title')).toHaveTextContent('Daily')
-    expect(tooltip).toHaveTextContent('Claude Sonnet 5.5, GPT 5.2')
+    expect(tooltip?.querySelector('.tooltip-content-title')).toHaveTextContent(MODELS_HEADING)
+    const lines = tooltip?.querySelectorAll('.tooltip-content-line')
+    expect(lines).toHaveLength(2)
+    expect(lines?.[0]).toHaveTextContent('Anthropic/Claude Sonnet 5.5')
+    expect(lines?.[1]).toHaveTextContent('OpenAI/GPT 5.2')
     expect(tooltip?.querySelector('h3')).toBeNull()
     expect(tooltip).not.toHaveTextContent('Info')
+    expect(tooltip).not.toHaveTextContent('Daily')
   })
 })
 
@@ -277,5 +305,12 @@ describe('saved selection info header CSS', () => {
 
   it('wraps a long name inside the desktop tooltip heading', () => {
     expect(componentsCss).toMatch(/\.tooltip-content-title\s*\{[^}]*overflow-wrap:\s*anywhere/)
+  })
+
+  it('wraps each provider/model line in the sheet and the desktop tooltip', () => {
+    expect(modalCss).toMatch(/\.disabled-button-info-line\s*\{[^}]*display:\s*block/)
+    expect(modalCss).toMatch(/\.disabled-button-info-line\s*\{[^}]*overflow-wrap:\s*anywhere/)
+    expect(componentsCss).toMatch(/\.tooltip-content-line\s*\{[^}]*display:\s*block/)
+    expect(componentsCss).toMatch(/\.tooltip-content-line\s*\{[^}]*overflow-wrap:\s*anywhere/)
   })
 })

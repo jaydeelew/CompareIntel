@@ -42,23 +42,39 @@ interface StyledTooltipProps {
   usePortal?: boolean
   /**
    * Heading for the touch sheet. When omitted, the sheet is titled "Info".
-   * A saved selection passes its name so the sheet is not a generic "Info" dialog.
    */
   modalTitle?: string
   /**
    * Heading inside the hover tooltip. Omit to keep a single-line tooltip.
-   * Set when the desktop popover should name the subject the same way the sheet does.
+   * Set when the desktop popover should use the same heading as the sheet.
    */
   tooltipHeading?: string
 }
 
+function TooltipMessage({ text }: { text: string }) {
+  const lines = text.split('\n')
+  if (lines.length === 1) return <span className="tooltip-content-body">{text}</span>
+  return (
+    <span className="tooltip-content-body">
+      {lines.map((line, index) => (
+        <span key={index} className="tooltip-content-line">
+          {line}
+        </span>
+      ))}
+    </span>
+  )
+}
+
 function TooltipText({ heading, text }: { heading?: string; text: string }) {
   const title = heading?.trim()
-  if (!title) return text
+  if (!title) {
+    if (!text.includes('\n')) return text
+    return <TooltipMessage text={text} />
+  }
   return (
     <>
       <span className="tooltip-content-title">{title}</span>
-      <span className="tooltip-content-body">{text}</span>
+      <TooltipMessage text={text} />
     </>
   )
 }
@@ -127,7 +143,17 @@ function TooltipModal({
           </button>
         </div>
         <div className="disabled-button-info-content">
-          <p>{text}</p>
+          {text.includes('\n') ? (
+            <p>
+              {text.split('\n').map((line, index) => (
+                <span key={index} className="disabled-button-info-line">
+                  {line}
+                </span>
+              ))}
+            </p>
+          ) : (
+            <p>{text}</p>
+          )}
         </div>
         <div className="disabled-button-info-footer">
           <button className="disabled-button-info-button" onClick={onClose} type="button">

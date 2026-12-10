@@ -13,6 +13,8 @@ import { SavedModelSelectionsInfoModal } from './SavedModelSelectionsInfoModal'
 const SAVED_SELECTIONS_INFO_TOOLTIP =
   'When you have one or more saved selections, you can set any of them as the default. The default selection auto-loads your preferred models each time you return.'
 
+const SAVED_SELECTION_MODELS_HEADING = 'AI-Provider/Model Name'
+
 function SavedSelectionsHeaderInfoIcon() {
   return (
     <svg
@@ -42,6 +44,24 @@ function getModelNamesFromIds(modelIds: string[], modelsByProvider: ModelsByProv
   }
   const names = modelIds.map(id => idToName.get(id)).filter((name): name is string => name != null)
   return names.length > 0 ? names.join(', ') : modelIds.join(', ')
+}
+
+/** One "Provider/Model" line per saved model, using the provider display name on the model. */
+function getSavedSelectionModelLines(
+  modelIds: string[],
+  modelsByProvider: ModelsByProvider
+): string {
+  const idToLine = new Map<string, string>()
+  for (const [providerKey, providerModels] of Object.entries(modelsByProvider)) {
+    for (const model of providerModels) {
+      const provider = model.provider?.trim() || providerKey
+      idToLine.set(String(model.id), `${provider}/${model.name}`)
+    }
+  }
+  const lines = modelIds
+    .map(id => idToLine.get(String(id)))
+    .filter((line): line is string => line != null)
+  return lines.length > 0 ? lines.join('\n') : modelIds.join('\n')
 }
 
 function SavedSelectionCard({
@@ -79,6 +99,7 @@ function SavedSelectionCard({
   }, [selection.modelIds, modelsByProvider])
 
   const modelNames = getModelNamesFromIds(selection.modelIds, modelsByProvider)
+  const modelLines = getSavedSelectionModelLines(selection.modelIds, modelsByProvider)
   const tooltipTitle =
     isTruncated && modelNames
       ? isFollowUpMode
@@ -128,9 +149,9 @@ function SavedSelectionCard({
         </div>
       </div>
       <StyledTooltip
-        text={modelNames || 'No models in this selection'}
-        modalTitle={selection.name}
-        tooltipHeading={selection.name}
+        text={modelLines || 'No models in this selection'}
+        modalTitle={SAVED_SELECTION_MODELS_HEADING}
+        tooltipHeading={SAVED_SELECTION_MODELS_HEADING}
         usePortal={!useModalForTooltips}
         className="saved-selection-models-tooltip"
       >
@@ -277,9 +298,14 @@ export function SavedSelectionsDropdown({
   }, [showDropdown])
 
   const defaultSelection = getDefaultSelection()
-  const defaultSelectionTooltipText = defaultSelection
-    ? getModelNamesFromIds(defaultSelection.modelIds, modelsByProvider) || 'Default model selection'
+  const defaultSelectionModelNames = defaultSelection
+    ? getModelNamesFromIds(defaultSelection.modelIds, modelsByProvider)
     : ''
+  const defaultSelectionTooltipText = defaultSelection
+    ? getSavedSelectionModelLines(defaultSelection.modelIds, modelsByProvider) ||
+      'Default model selection'
+    : ''
+  const defaultSelectionAriaModels = defaultSelectionModelNames || 'Default model selection'
 
   const defaultSelectionName = defaultSelection ? (
     <button
@@ -287,8 +313,8 @@ export function SavedSelectionsDropdown({
       ref={nameToggleRef}
       className="default-selection-name"
       aria-label={
-        defaultSelectionTooltipText
-          ? `${defaultSelection.name}, ${defaultSelectionTooltipText}`
+        defaultSelectionAriaModels
+          ? `${defaultSelection.name}, ${defaultSelectionAriaModels}`
           : defaultSelection.name
       }
       aria-expanded={useModalForTooltips ? undefined : showDropdown}
@@ -340,7 +366,8 @@ export function SavedSelectionsDropdown({
           useModalForTooltips ? (
             <StyledTooltip
               text={defaultSelectionTooltipText}
-              modalTitle={defaultSelection.name}
+              modalTitle={SAVED_SELECTION_MODELS_HEADING}
+              tooltipHeading={SAVED_SELECTION_MODELS_HEADING}
               className="default-selection-name-tooltip"
             >
               {defaultSelectionName}
@@ -351,7 +378,8 @@ export function SavedSelectionsDropdown({
             <StyledTooltip
               usePortal={tooltipUsePortal}
               text={defaultSelectionTooltipText}
-              modalTitle={defaultSelection.name}
+              modalTitle={SAVED_SELECTION_MODELS_HEADING}
+              tooltipHeading={SAVED_SELECTION_MODELS_HEADING}
               className="default-selection-name-tooltip"
             >
               {defaultSelectionName}

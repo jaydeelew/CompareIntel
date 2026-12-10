@@ -1,20 +1,32 @@
 import { expect, test, type Page } from '@playwright/test'
 
 /**
- * Each saved selection has an info control. On a phone it opens a bottom sheet
- * titled with the selection name (not "Info"). On desktop the hover tooltip
- * uses the same name as its heading. A long name wraps inside the sheet header
- * and leaves the close button inside the viewport.
+ * Each saved selection has an info control. The sheet and desktop tooltip are
+ * titled "AI-Provider/Model Name" and list each model as Provider/Name on its
+ * own line. A long model name wraps inside the body and leaves the close
+ * button inside the viewport.
  */
 
+const HEADING = 'AI-Provider/Model Name'
 const SHORT_NAME = 'Daily'
-const LONG_NAME = `${'Supercalifragilistic'.repeat(3)}Selection`
+const LONG_NAME = 'Weekly research'
+const LONG_MODEL = 'Claude Sonnet 5.5 for long-context writing, coding, and careful model review'
 
 const MOCK_MODELS = {
   Anthropic: [
     {
       id: 'anthropic/claude-sonnet-5.5',
       name: 'Claude Sonnet 5.5',
+      provider: 'Anthropic',
+      available: true,
+      tier_access: 'unregistered',
+      supports_image_generation: false,
+      supports_temperature: true,
+      supports_vision: false,
+    },
+    {
+      id: 'anthropic/claude-sonnet-long',
+      name: LONG_MODEL,
       provider: 'Anthropic',
       available: true,
       tier_access: 'unregistered',
@@ -55,7 +67,7 @@ const SEEDED_SELECTIONS = [
   {
     id: 'sel-long',
     name: LONG_NAME,
-    modelIds: ['anthropic/claude-sonnet-5.5', 'openai/gpt-5.2'],
+    modelIds: ['anthropic/claude-sonnet-long', 'openai/gpt-5.2'],
     createdAt: '2020-01-02T00:00:00.000Z',
     updatedAt: '2020-01-02T00:00:00.000Z',
   },
@@ -111,7 +123,7 @@ test.describe('Saved selection model info', () => {
     await installSeededHome(page)
   })
 
-  test('phone sheet is titled with the selection name and keeps the close button on screen', async ({
+  test('phone sheet lists provider and model on separate lines and keeps the close button on screen', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 })
@@ -124,11 +136,13 @@ test.describe('Saved selection model info', () => {
         .first()
 
     await visibleInfo(SHORT_NAME).click()
-    const shortDialog = page.getByRole('dialog', { name: SHORT_NAME })
-    await expect(shortDialog.getByRole('heading', { name: SHORT_NAME })).toBeVisible()
+    const shortDialog = page.getByRole('dialog', { name: HEADING })
+    await expect(shortDialog.getByRole('heading', { name: HEADING })).toBeVisible()
     await expect(shortDialog.getByRole('heading', { name: 'Info' })).toHaveCount(0)
-    await expect(shortDialog).toContainText('Claude Sonnet 5.5, GPT 5.2')
-    await expect(shortDialog.getByRole('button', { name: `Close ${SHORT_NAME}` })).toBeVisible()
+    await expect(shortDialog.getByRole('heading', { name: SHORT_NAME })).toHaveCount(0)
+    const shortLines = shortDialog.locator('.disabled-button-info-line')
+    await expect(shortLines).toHaveText(['Anthropic/Claude Sonnet 5.5', 'OpenAI/GPT 5.2'])
+    await expect(shortDialog.getByRole('button', { name: `Close ${HEADING}` })).toBeVisible()
     await shortDialog.getByRole('button', { name: 'Got it' }).click()
     await expect(shortDialog).toBeHidden()
 
@@ -141,14 +155,19 @@ test.describe('Saved selection model info', () => {
     }
 
     await visibleInfo(LONG_NAME).click()
-    const dialog = page.getByRole('dialog', { name: LONG_NAME })
-    await expect(dialog.getByRole('heading', { name: LONG_NAME })).toBeVisible()
-    await expect(dialog.getByRole('heading', { name: 'Info' })).toHaveCount(0)
+    const dialog = page.getByRole('dialog', { name: HEADING })
+    await expect(dialog.getByRole('heading', { name: HEADING })).toBeVisible()
+    await expect(dialog.locator('.disabled-button-info-line').first()).toContainText(LONG_MODEL)
 
     const fit = await dialog.locator('.disabled-button-info-close').evaluate(button => {
       const close = button.getBoundingClientRect()
       const header = button.parentElement?.getBoundingClientRect()
       const title = button.parentElement?.querySelector('h3')?.getBoundingClientRect()
+      const line = button
+        .closest('.disabled-button-info-modal')
+        ?.querySelector('.disabled-button-info-line')
+        ?.getBoundingClientRect()
+      const modal = button.closest('.disabled-button-info-modal')?.getBoundingClientRect()
       const hit = document.elementFromPoint(close.x + close.width / 2, close.y + close.height / 2)
       return {
         closeRight: close.right,
@@ -156,7 +175,10 @@ test.describe('Saved selection model info', () => {
         headerRight: header?.right ?? 0,
         headerLeft: header?.left ?? 0,
         titleRight: title?.right ?? 0,
+        lineRight: line?.right ?? 0,
+        modalRight: modal?.right ?? 0,
         viewportWidth: window.innerWidth,
+        lineTallerThanOneLine: (line?.height ?? 0) > 28,
         hitIsClose: Boolean(hit?.closest('.disabled-button-info-close')),
       }
     })
@@ -165,9 +187,11 @@ test.describe('Saved selection model info', () => {
     expect(fit.closeLeft).toBeGreaterThanOrEqual(fit.headerLeft)
     expect(fit.closeRight).toBeLessThanOrEqual(fit.headerRight + 1)
     expect(fit.titleRight).toBeLessThanOrEqual(fit.closeLeft + 1)
+    expect(fit.lineTallerThanOneLine).toBe(true)
+    expect(fit.lineRight).toBeLessThanOrEqual(fit.modalRight + 1)
   })
 
-  test('desktop tooltip heading is the selection name', async ({ page }) => {
+  test('desktop tooltip lists provider and model on separate wrapping lines', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await openSavedSelections(page)
 
@@ -177,8 +201,11 @@ test.describe('Saved selection model info', () => {
       .first()
     await info.hover()
     const tooltip = page.locator('.tooltip-content--portaled').filter({ visible: true })
-    await expect(tooltip.locator('.tooltip-content-title')).toHaveText('Daily')
-    await expect(tooltip).toContainText('Claude Sonnet 5.5, GPT 5.2')
+    await expect(tooltip.locator('.tooltip-content-title')).toHaveText(HEADING)
+    await expect(tooltip.locator('.tooltip-content-line')).toHaveText([
+      'Anthropic/Claude Sonnet 5.5',
+      'OpenAI/GPT 5.2',
+    ])
     await expect(tooltip).not.toContainText('Info')
 
     await page.mouse.move(0, 0)
@@ -189,11 +216,19 @@ test.describe('Saved selection model info', () => {
       .first()
       .hover()
     const longTooltip = page.locator('.tooltip-content--portaled').filter({ visible: true })
-    await expect(longTooltip.locator('.tooltip-content-title')).toHaveText(LONG_NAME)
-    const wrapped = await longTooltip.locator('.tooltip-content-title').evaluate(el => {
-      const box = el.getBoundingClientRect()
-      return box.width <= 320 && box.right <= window.innerWidth - 4
-    })
-    expect(wrapped).toBe(true)
+    await expect(longTooltip.locator('.tooltip-content-title')).toHaveText(HEADING)
+    const wrapped = await longTooltip
+      .locator('.tooltip-content-line')
+      .first()
+      .evaluate(el => {
+        const box = el.getBoundingClientRect()
+        const bubble = el.closest('.tooltip-content')?.getBoundingClientRect()
+        return {
+          wraps: box.height > 28,
+          inside: box.right <= (bubble?.right ?? 0) + 1 && box.right <= window.innerWidth - 4,
+        }
+      })
+    expect(wrapped.wraps).toBe(true)
+    expect(wrapped.inside).toBe(true)
   })
 })

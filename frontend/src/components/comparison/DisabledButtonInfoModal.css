@@ -121,6 +121,16 @@
   color: var(--text-secondary);
 }
 
+.disabled-button-info-line {
+  display: block;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.disabled-button-info-line + .disabled-button-info-line {
+  margin-top: 0.35rem;
+}
+
 .disabled-button-info-content .param-info-description {
   white-space: pre-line;
 }
