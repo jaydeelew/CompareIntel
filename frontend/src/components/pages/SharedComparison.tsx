@@ -2,13 +2,19 @@
  * Public read-only shared comparison page.
  */
 
-import React, { useEffect, useState } from 'react'
+import React, { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
 import { ApiError } from '../../services/api/errors'
 import { getSharedComparison, type PublicShareSnapshot } from '../../services/shareService'
 import { applySharePageMeta } from '../../utils/pageMeta'
 import { BackToMainCTA } from '../shared'
+
+const ShareResponseBody = lazy(() =>
+  import('../../share/ShareResponseBody').then(module => ({
+    default: module.ShareResponseBody,
+  }))
+)
 
 import './Pages.css'
 import './SharedComparison.css'
@@ -90,7 +96,9 @@ export const SharedComparison: React.FC = () => {
               {snapshot.responses.map(item => (
                 <section className="seo-section" key={item.model_id}>
                   <h2>{item.model_name}</h2>
-                  <pre className="shared-comparison-response">{item.content}</pre>
+                  <Suspense fallback={<p>Loading response…</p>}>
+                    <ShareResponseBody content={item.content} />
+                  </Suspense>
                 </section>
               ))}
 

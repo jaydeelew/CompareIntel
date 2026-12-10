@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import html
+import json
+import os
+import re
 from typing import TYPE_CHECKING
 
 from .share_snapshots import (
@@ -10,6 +13,8 @@ from .share_snapshots import (
     canonical_share_url,
     share_meta,
 )
+
+_MOUNT_VERSION_RE = re.compile(r"[A-Za-z0-9._-]{1,64}")
 
 if TYPE_CHECKING:
     from ..schemas import PublicShareResponse, ShareResponseItem
@@ -19,12 +24,33 @@ def _esc(value: str) -> str:
     return html.escape(value, quote=True)
 
 
+def script_json(value: str) -> str:
+    """JSON text for a script tag. Markup cannot close the tag or become HTML."""
+    encoded = json.dumps(value, ensure_ascii=False)
+    return (
+        encoded.replace("&", "\\u0026")
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+        .replace("\u2028", "\\u2028")
+        .replace("\u2029", "\\u2029")
+    )
+
+
+def share_mount_src() -> str:
+    """Stable URL for the frontend bundle that renders responses with LatexRenderer."""
+    version = os.environ.get("GIT_SHA", "dev")
+    if not _MOUNT_VERSION_RE.fullmatch(version):
+        version = "dev"
+    return f"/share-mount.js?v={version}"
+
+
 def render_share_html(snapshot: PublicShareResponse) -> str:
     """Return a read-only HTML page with title, description, and OG tags."""
     title, description = share_meta(snapshot.prompt, snapshot.models)
     canonical = canonical_share_url(snapshot.slug)
     model_names = ", ".join(model.name for model in snapshot.models)
     responses_html = "\n".join(_render_response(item) for item in snapshot.responses)
+    mount_src = _esc(share_mount_src())
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -79,6 +105,7 @@ def render_share_html(snapshot: PublicShareResponse) -> str:
       margin: 0;
       font-family: inherit;
     }}
+    .share-response-mount {{ min-width: 0; }}
     .cta {{
       display: inline-block;
       margin-top: 1.5rem;
@@ -105,16 +132,22 @@ def render_share_html(snapshot: PublicShareResponse) -> str:
     <a class="cta" href="/">Try your own comparison</a>
     <p class="note">This is a read-only snapshot. It does not include account information.</p>
   </main>
+  <script type="module" src="{mount_src}"></script>
 </body>
 </html>
 """
 
 
 def _render_response(item: ShareResponseItem) -> str:
+    """Mount point for LatexRenderer. Source stays JSON-escaped until that script runs."""
     return (
-        '<section class="response">'
+        '<section class="response" data-share-response>'
         f"<h2>{_esc(item.model_name)}</h2>"
-        f"<pre>{_esc(item.content)}</pre>"
+        '<script type="application/json" class="share-response-source">'
+        f"{script_json(item.content)}"
+        "</script>"
+        '<div class="share-response-mount"></div>'
+        f"<noscript><pre>{_esc(item.content)}</pre></noscript>"
         "</section>"
     )
 
