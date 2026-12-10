@@ -61,10 +61,13 @@ describe('saved selections composer toolbar layout CSS', () => {
     expect(resultsCss).toMatch(/\.default-selection-name\s*\{[^}]*text-overflow:\s*ellipsis/)
     expect(resultsCss).toMatch(/\.default-selection-name\s*\{[^}]*min-width:\s*0/)
     expect(resultsCss).toMatch(
-      /\.saved-selections-bookmark-cluster > \.tooltip\.default-selection-name-tooltip\s*\{[^}]*justify-content:\s*flex-start/
+      /\.saved-selections-bookmark-cluster > \.tooltip\.default-selection-name-tooltip,[\s\S]*?\{[^}]*justify-content:\s*flex-start/
     )
     expect(resultsCss).toMatch(
-      /\.saved-selections-bookmark-cluster > \.tooltip\.default-selection-name-tooltip\s*\{[^}]*min-width:\s*0/
+      /\.saved-selections-bookmark-cluster > \.tooltip\.default-selection-name-tooltip,[\s\S]*?\{[^}]*min-width:\s*0/
+    )
+    expect(resultsCss).toMatch(
+      /\.saved-selections-bookmark-cluster > \.default-selection-name\s*\{[^}]*width:\s*max-content/
     )
   })
 })

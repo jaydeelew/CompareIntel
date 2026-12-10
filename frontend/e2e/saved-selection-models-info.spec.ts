@@ -229,6 +229,30 @@ test.describe('Saved selection model info', () => {
     expect(fit.lineRight).toBeLessThanOrEqual(fit.modalRight + 1)
   })
 
+  test('phone tap on the saved selection name toggles the same dropdown as the bookmark', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+
+    const name = page
+      .getByRole('button', { name: `${SHORT_NAME}, Claude Sonnet 5.5, GPT 5.2` })
+      .filter({ visible: true })
+      .first()
+    await expect(name).toBeVisible({ timeout: 20000 })
+    await expect(page.getByTestId('saved-selections-dropdown')).toHaveCount(0)
+
+    await name.click()
+    await expect(page.getByTestId('saved-selections-dropdown')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Saved Model Selections' })).toBeVisible()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(name).toHaveAttribute('aria-expanded', 'true')
+
+    await name.click()
+    await expect(page.getByTestId('saved-selections-dropdown')).toHaveCount(0)
+    await expect(name).toHaveAttribute('aria-expanded', 'false')
+  })
+
   test('desktop tooltip lists provider and model on separate wrapping lines', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await openSavedSelections(page)

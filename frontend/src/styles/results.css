@@ -4166,8 +4166,10 @@ button.nav-button-primary {
   justify-content: flex-start;
 }
 
-/* Hug the name so the bubble and arrow center on the text, not the leftover cluster space. */
-.saved-selections-bookmark-cluster > .tooltip.default-selection-name-tooltip {
+/* Hug the name so the bubble and arrow center on the text, not the leftover cluster space.
+   Phones render the name button without the tooltip wrapper, so it needs the same flex box. */
+.saved-selections-bookmark-cluster > .tooltip.default-selection-name-tooltip,
+.saved-selections-bookmark-cluster > .default-selection-name {
   flex: 0 1 auto;
   min-width: 0;
   max-width: 100%;

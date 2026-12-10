@@ -55,7 +55,7 @@ describe('SavedSelectionsDropdown default selection label tooltip', () => {
     })
   })
 
-  it('uses StyledTooltip for the default selection name instead of a native title', () => {
+  it('uses StyledTooltip for the default selection name instead of a native title', async () => {
     const { container } = render(
       <SavedSelectionsDropdown
         selectionProps={baseSelection}
@@ -85,6 +85,10 @@ describe('SavedSelectionsDropdown default selection label tooltip', () => {
     expect(lines).toHaveLength(2)
     expect(lines?.[0]).toHaveTextContent('OpenAI/Model Alpha')
     expect(lines?.[1]).toHaveTextContent('OpenAI/Model Beta')
+
+    await userEvent.setup().click(label)
+    expect(screen.getByTestId('saved-selections-dropdown')).toBeInTheDocument()
+    expect(container.querySelector('.default-selection-name-tooltip')).toBeInTheDocument()
   })
 
   it('omits StyledTooltip wrapper when composer tooltips are hidden', () => {
@@ -184,7 +188,52 @@ describe('Saved selection model info', () => {
     expect(listedSelection.onLoadModelSelection).not.toHaveBeenCalled()
   })
 
-  it('uses the same heading and model lines for the default-selection sheet', async () => {
+  it('opens the saved selections menu from the name and closes it on a second tap', async () => {
+    const user = userEvent.setup()
+    const { container } = renderDropdown()
+    const name = screen.getByRole('button', { name: 'Daily, Claude Sonnet 5.5, GPT 5.2' })
+
+    expect(container.querySelector('.default-selection-name-tooltip')).toBeNull()
+    expect(screen.queryByTestId('saved-selections-dropdown')).not.toBeInTheDocument()
+
+    await user.click(name)
+
+    expect(screen.getByTestId('saved-selections-dropdown')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Saved Model Selections' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(name).toHaveAttribute('aria-expanded', 'true')
+    expect(name).toHaveAttribute('aria-controls')
+
+    await user.click(name)
+
+    expect(screen.queryByTestId('saved-selections-dropdown')).not.toBeInTheDocument()
+    expect(name).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('keeps the bookmark toggle when no saved selection name is shown', async () => {
+    const user = userEvent.setup()
+    renderDropdown({ ...listedSelection, defaultSelectionOverridden: true })
+
+    expect(screen.queryByRole('button', { name: /Daily/ })).not.toBeInTheDocument()
+
+    await user.click(screen.getByTestId('saved-selections-trigger'))
+    expect(screen.getByTestId('saved-selections-dropdown')).toBeInTheDocument()
+    await user.click(screen.getByTestId('saved-selections-trigger'))
+    expect(screen.queryByTestId('saved-selections-dropdown')).not.toBeInTheDocument()
+  })
+
+  it('still opens the model sheet from the name on a tablet', async () => {
+    mockUseResponsive.mockReturnValue({
+      isSmallLayout: false,
+      isMobileLayout: false,
+      isTabletLayout: true,
+      isCapabilityIconRowLayout: true,
+      isWideLayout: false,
+      viewportWidth: 900,
+      useModalForTooltips: true,
+      isTouchDevice: true,
+      prefersFinePointerHover: false,
+    })
     const user = userEvent.setup()
     renderDropdown()
 
@@ -197,6 +246,7 @@ describe('Saved selection model info', () => {
     expect(lines[0]).toHaveTextContent('Anthropic/Claude Sonnet 5.5')
     expect(lines[1]).toHaveTextContent('OpenAI/GPT 5.2')
     expect(screen.getByRole('button', { name: `Close ${MODELS_HEADING}` })).toBeInTheDocument()
+    expect(screen.queryByTestId('saved-selections-dropdown')).not.toBeInTheDocument()
   })
 
   it('lists provider and model name only, never the model description', async () => {

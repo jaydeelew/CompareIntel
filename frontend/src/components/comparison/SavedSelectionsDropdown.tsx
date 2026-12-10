@@ -343,7 +343,10 @@ export function SavedSelectionsDropdown({
   const nameToggleRef = useRef<HTMLButtonElement>(null)
   const savedSelectionsPanelId = useId()
   const alreadySavedNoteId = useId()
-  const { useModalForTooltips } = useResponsive()
+  const { useModalForTooltips, isMobileLayout } = useResponsive()
+  // Phones open the saved-selections menu from the name. Wider touch layouts
+  // keep the tap sheet, and desktop keeps the hover tooltip.
+  const nameTogglesMenu = !useModalForTooltips || isMobileLayout
   const saveBlockedForOtherReason =
     !canSaveMoreSelections || selectedModels.length === 0 || isFollowUpMode
   const matchingSavedSelection = saveBlockedForOtherReason
@@ -436,9 +439,9 @@ export function SavedSelectionsDropdown({
           ? `${defaultSelection.name}, ${defaultSelectionAriaModels}`
           : defaultSelection.name
       }
-      aria-expanded={useModalForTooltips ? undefined : showDropdown}
-      aria-controls={useModalForTooltips ? undefined : savedSelectionsPanelId}
-      onClick={useModalForTooltips ? undefined : toggleSavedSelectionsDropdown}
+      aria-expanded={nameTogglesMenu ? showDropdown : undefined}
+      aria-controls={nameTogglesMenu ? savedSelectionsPanelId : undefined}
+      onClick={nameTogglesMenu ? toggleSavedSelectionsDropdown : undefined}
     >
       {defaultSelection.name}
     </button>
@@ -482,7 +485,7 @@ export function SavedSelectionsDropdown({
           </StyledTooltip>
         )}
         {!defaultSelectionOverridden && defaultSelection ? (
-          useModalForTooltips ? (
+          useModalForTooltips && !isMobileLayout ? (
             <StyledTooltip
               text={defaultSelectionTooltipText}
               modalTitle={SAVED_SELECTION_MODELS_HEADING}
@@ -491,7 +494,7 @@ export function SavedSelectionsDropdown({
             >
               {defaultSelectionName}
             </StyledTooltip>
-          ) : hideTooltip ? (
+          ) : hideTooltip || isMobileLayout ? (
             defaultSelectionName
           ) : (
             <StyledTooltip
