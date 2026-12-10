@@ -3822,13 +3822,14 @@ video.capability-tile-image-lightbox-img {
 @media (max-width: 480px) {
   .hero-section {
     box-sizing: border-box;
-    /* The pin is the toolbar-shown height, measured once at load (min of svh,
-       innerHeight, and visualViewport). A height-only resize leaves it alone,
-       so the hero does not grow when the toolbar hides. min and max match, so
-       a tall stack cannot push the pricing line past that box. --hero-gap-scale
-       is the default stack's fit, locked at load. A taller prompt does not
-       shrink the gaps; the pricing line moves below the screen and the page
-       scrolls. The 5rem bottom
+    /* The pin is the visible height. In a browser tab that is the toolbar-shown
+       height (min of svh, innerHeight, and visualViewport); a toolbar show/hide
+       leaves it alone. An installed app has no toolbar, so the pin follows the
+       layout viewport when the status bar settles. min and max match, so a tall
+       stack cannot push the pricing line past that box. --hero-gap-scale is the
+       default stack's fit, measured again only when the pin changes and the
+       prompt has not grown. A taller prompt does not shrink the gaps; the
+       pricing line moves below the screen and the page scrolls. The 5rem bottom
        padding keeps the line's 16px gap. svh is the fallback before the pin. */
     --hero-row-height: calc(4.75rem + (11rem - 4.75rem) * var(--hero-gap-scale, 1));
     /* Same clamp as the phone "Enter Your Prompt" heading (Sora 700, line-height 1.2). */
@@ -3868,6 +3869,26 @@ video.capability-tile-image-lightbox-img {
        the cap. min-height stays on .hero-section, so closing the panel (this
        rule stops matching) returns that same locked box with no leftover gap. */
     max-height: none;
+  }
+
+  /* Installed app: 100svh can stay one toolbar short of the window. Until the
+     JS pin is written, use 100dvh, which matches the standalone window. */
+  @media (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) {
+    .hero-section {
+      min-height: calc(
+        var(--hero-stable-viewport, 100dvh) - var(--navbar-height, 64px) +
+          var(--hero-prompt-extra, 0px)
+      );
+      max-height: calc(
+        var(--hero-stable-viewport, 100dvh) - var(--navbar-height, 64px) +
+          var(--hero-prompt-extra, 0px)
+      );
+    }
+
+    .hero-section:has(.history-inline-list),
+    .hero-section:has(.saved-selections-dropdown) {
+      max-height: none;
+    }
   }
 
   .hero-title {
