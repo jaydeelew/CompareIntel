@@ -86,8 +86,9 @@ function heroPromptExtraPx(hero: Element | null): number {
  * Android Chrome it is taller than the area that is actually on screen when
  * the toolbar is showing. In a browser tab the pin is the minimum of that
  * svh probe, `window.innerHeight`, and `visualViewport.height`. A later
- * height-only change leaves it alone, unless svh, innerHeight, and the
- * visual viewport all move together (a real viewport change, not the toolbar).
+ * height-only shrink leaves it alone, including while the first frames are
+ * still settling. A taller height is adopted when those three samples agree,
+ * or during that settle when a short first sample corrects itself.
  *
  * An installed app has no toolbar. The first layout height is often short by
  * about one toolbar until the status bar settles, and `100svh` can stay at

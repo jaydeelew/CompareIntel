@@ -158,7 +158,7 @@ describe('shouldRefreshHeroPin', () => {
     ).toBe(false)
   })
 
-  it('accepts a browser correction during the first frames', () => {
+  it('accepts a taller browser correction during the first frames', () => {
     expect(
       shouldRefreshHeroPin(
         decision({
@@ -169,6 +169,19 @@ describe('shouldRefreshHeroPin', () => {
         })
       )
     ).toBe(true)
+  })
+
+  it('does not shrink the browser hero during the first frames', () => {
+    expect(
+      shouldRefreshHeroPin(
+        decision({
+          previousHeight: 780,
+          nextHeight: 724,
+          browserSettling: true,
+          browserSamplesAgree: true,
+        })
+      )
+    ).toBe(false)
   })
 })
 

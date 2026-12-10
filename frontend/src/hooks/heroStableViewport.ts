@@ -8,8 +8,8 @@ export const HERO_STABLE_VIEWPORT_VAR = '--hero-stable-viewport'
 export const HERO_GAP_SCALE_VAR = '--hero-gap-scale'
 
 /**
- * Frames after mount when a browser tab may still correct a stale viewport.
- * A later height-only change is the toolbar, which must not move the pin.
+ * Frames after mount when a browser tab may still correct a short viewport upward.
+ * A shorter height in that window is the toolbar, which must not move the pin.
  */
 export const HERO_VIEWPORT_SETTLE_FRAMES = 8
 
@@ -169,6 +169,10 @@ export interface HeroPinDecisionInput {
  * A real viewport change (or a standalone settle) moves the samples together.
  * Standalone has no toolbar: follow layout-height changes, including the
  * post-launch correction, but not a shrink while a text field is focused.
+ *
+ * The first frames may still correct a short browser sample upward. They must
+ * not shrink it. WebKit can still be inside that window when a height-only
+ * resize arrives, and adopting the shorter height is the toolbar show.
  */
 export function shouldRefreshHeroPin(input: HeroPinDecisionInput): boolean {
   if (input.geometryChanged) return true
@@ -178,10 +182,9 @@ export function shouldRefreshHeroPin(input: HeroPinDecisionInput): boolean {
     if (input.editableFocused && input.nextHeight < input.previousHeight) return false
     return true
   }
+  if (input.nextHeight < input.previousHeight) return false
   if (input.browserSettling) return true
-  return (
-    input.browserSamplesAgree && input.nextHeight > input.previousHeight + HERO_VIEWPORT_AGREE_PX
-  )
+  return input.browserSamplesAgree
 }
 
 /** Visible height at sample time: min(100svh, innerHeight, visualViewport). */
