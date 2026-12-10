@@ -137,6 +137,22 @@ async function installSeededHome(page: Page) {
   })
 }
 
+async function hoverModelsInfo(page: Page, name: string) {
+  const info = page
+    .getByRole('button', { name: `Show models in ${name}` })
+    .filter({ visible: true })
+    .first()
+  await info.scrollIntoViewIfNeeded()
+  const box = await info.boundingBox()
+  if (!box) throw new Error(`missing models info button for ${name}`)
+  // A straight move from the corner can cross the other row's info button and
+  // leave that selection's portaled tooltip under the pointer.
+  await page.mouse.move(Math.max(0, box.x - 16), box.y + box.height / 2)
+  await expect(page.locator('.tooltip-content--portaled')).toHaveCount(0)
+  await info.hover()
+  return info
+}
+
 async function openSavedSelections(page: Page) {
   await page.goto('/', { waitUntil: 'domcontentloaded' })
   await expect(page.getByText(SHORT_NAME, { exact: true }).first()).toBeVisible({
@@ -257,11 +273,7 @@ test.describe('Saved selection model info', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await openSavedSelections(page)
 
-    const info = page
-      .getByRole('button', { name: `Show models in ${SHORT_NAME}` })
-      .filter({ visible: true })
-      .first()
-    await info.hover()
+    await hoverModelsInfo(page, SHORT_NAME)
     const tooltip = page.locator('.tooltip-content--portaled').filter({ visible: true })
     await expect(tooltip.locator('.tooltip-content-title')).toHaveText(HEADING)
     await expect(tooltip.locator('.tooltip-content-line')).toHaveText([
@@ -272,11 +284,7 @@ test.describe('Saved selection model info', () => {
 
     await page.mouse.move(0, 0)
     await expect(page.locator('.tooltip-content--portaled')).toHaveCount(0)
-    await page
-      .getByRole('button', { name: `Show models in ${LONG_NAME}` })
-      .filter({ visible: true })
-      .first()
-      .hover()
+    await hoverModelsInfo(page, LONG_NAME)
     const longTooltip = page.locator('.tooltip-content--portaled').filter({ visible: true })
     await expect(longTooltip.locator('.tooltip-content-title')).toHaveText(HEADING)
     await expect(longTooltip.locator('.tooltip-content-line')).toHaveText([
