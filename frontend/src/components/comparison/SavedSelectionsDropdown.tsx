@@ -5,9 +5,11 @@ import { useResponsive } from '../../hooks'
 import type { SavedModelSelection } from '../../hooks/useSavedModelSelections'
 import type { ModelsByProvider } from '../../types/models'
 import { showNotification } from '../../utils/error'
+import { alreadySavedAsMessage, findMatchingSavedSelection } from '../../utils/savedSelectionMatch'
 import { StyledTooltip } from '../shared'
 
 import type { SelectionProps } from './ComparisonFormTypes'
+import { DisabledButtonInfoModal } from './DisabledButtonInfoModal'
 import { SavedModelSelectionsInfoModal } from './SavedModelSelectionsInfoModal'
 
 const SAVED_SELECTIONS_INFO_TOOLTIP =
@@ -180,6 +182,109 @@ function SavedSelectionCard({
   )
 }
 
+function SaveCurrentSelectionButton({
+  alreadySavedNote,
+  alreadySavedNoteId,
+  canSaveMoreSelections,
+  isFollowUpMode,
+  maxSavedSelections,
+  saveBlockedForOtherReason,
+  selectedModels,
+  useModalForTooltips,
+  onOpenDuplicateInfo,
+  onStartSave,
+}: {
+  alreadySavedNote: string | null
+  alreadySavedNoteId: string
+  canSaveMoreSelections: boolean
+  isFollowUpMode: boolean
+  maxSavedSelections: number
+  saveBlockedForOtherReason: boolean
+  selectedModels: string[]
+  useModalForTooltips: boolean
+  onOpenDuplicateInfo: () => void
+  onStartSave: () => void
+}) {
+  const matched = alreadySavedNote != null
+  const button = (
+    <button
+      type="button"
+      className={['saved-selections-add-btn', matched ? 'saved-selections-add-btn--matched' : '']
+        .filter(Boolean)
+        .join(' ')}
+      data-testid="saved-selections-add-btn"
+      onClick={() => {
+        if (matched) {
+          // Touch has no hover tooltip. A tap opens the same note as the desktop bubble.
+          if (useModalForTooltips) onOpenDuplicateInfo()
+          return
+        }
+        if (!canSaveMoreSelections) {
+          showNotification(
+            `Maximum of ${maxSavedSelections} saved selections reached. Delete one to save a new selection.`,
+            'error'
+          )
+          return
+        }
+        if (selectedModels.length === 0) {
+          showNotification('Please select at least one model to save', 'error')
+          return
+        }
+        onStartSave()
+      }}
+      disabled={saveBlockedForOtherReason}
+      aria-disabled={matched ? true : undefined}
+      aria-describedby={matched ? alreadySavedNoteId : undefined}
+      title={
+        matched
+          ? undefined
+          : isFollowUpMode
+            ? 'Cannot save selections during follow-up mode'
+            : !canSaveMoreSelections
+              ? `Maximum of ${maxSavedSelections} saved selections reached`
+              : selectedModels.length === 0
+                ? 'Select models to save'
+                : 'Save current model selection'
+      }
+    >
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <line x1="12" y1="5" x2="12" y2="19" />
+        <line x1="5" y1="12" x2="19" y2="12" />
+      </svg>
+      Save Current Selection ({selectedModels.length} model
+      {selectedModels.length !== 1 ? 's' : ''})
+    </button>
+  )
+
+  if (!matched) return button
+
+  return (
+    <>
+      <span id={alreadySavedNoteId} className="sr-only">
+        {alreadySavedNote}
+      </span>
+      {useModalForTooltips ? (
+        button
+      ) : (
+        <div className="saved-selections-add-tooltip">
+          <StyledTooltip usePortal text={alreadySavedNote}>
+            {button}
+          </StyledTooltip>
+        </div>
+      )}
+    </>
+  )
+}
+
 export interface SavedSelectionsDropdownProps {
   selectionProps: SelectionProps
   selectedModels: string[]
@@ -229,6 +334,7 @@ export function SavedSelectionsDropdown({
   const [saveSelectionError, setSaveSelectionError] = useState<string | null>(null)
   const [isInSaveMode, setIsInSaveMode] = useState(false)
   const [showSavedSelectionsInfoModal, setShowSavedSelectionsInfoModal] = useState(false)
+  const [duplicateInfoOpen, setDuplicateInfoOpen] = useState(false)
   const [headerInfoTooltip, setHeaderInfoTooltip] = useState<{
     centerX: number
     bottomY: number
@@ -236,7 +342,23 @@ export function SavedSelectionsDropdown({
   const containerRef = useRef<HTMLDivElement>(null)
   const nameToggleRef = useRef<HTMLButtonElement>(null)
   const savedSelectionsPanelId = useId()
-  const { useModalForTooltips } = useResponsive()
+  const alreadySavedNoteId = useId()
+  const { useModalForTooltips, isMobileLayout } = useResponsive()
+  // Phones open the saved-selections menu from the name. Wider touch layouts
+  // keep the tap sheet, and desktop keeps the hover tooltip.
+  const nameTogglesMenu = !useModalForTooltips || isMobileLayout
+  const saveBlockedForOtherReason =
+    !canSaveMoreSelections || selectedModels.length === 0 || isFollowUpMode
+  const matchingSavedSelection = saveBlockedForOtherReason
+    ? undefined
+    : findMatchingSavedSelection(savedModelSelections, selectedModels, getDefaultSelectionId())
+  const alreadySavedNote = matchingSavedSelection
+    ? alreadySavedAsMessage(matchingSavedSelection.name)
+    : null
+
+  useEffect(() => {
+    if (!showDropdown || !alreadySavedNote) setDuplicateInfoOpen(false)
+  }, [showDropdown, alreadySavedNote])
 
   const toggleSavedSelectionsDropdown = () => {
     setShowDropdown(!showDropdown)
@@ -317,9 +439,9 @@ export function SavedSelectionsDropdown({
           ? `${defaultSelection.name}, ${defaultSelectionAriaModels}`
           : defaultSelection.name
       }
-      aria-expanded={useModalForTooltips ? undefined : showDropdown}
-      aria-controls={useModalForTooltips ? undefined : savedSelectionsPanelId}
-      onClick={useModalForTooltips ? undefined : toggleSavedSelectionsDropdown}
+      aria-expanded={nameTogglesMenu ? showDropdown : undefined}
+      aria-controls={nameTogglesMenu ? savedSelectionsPanelId : undefined}
+      onClick={nameTogglesMenu ? toggleSavedSelectionsDropdown : undefined}
     >
       {defaultSelection.name}
     </button>
@@ -363,7 +485,7 @@ export function SavedSelectionsDropdown({
           </StyledTooltip>
         )}
         {!defaultSelectionOverridden && defaultSelection ? (
-          useModalForTooltips ? (
+          useModalForTooltips && !isMobileLayout ? (
             <StyledTooltip
               text={defaultSelectionTooltipText}
               modalTitle={SAVED_SELECTION_MODELS_HEADING}
@@ -372,7 +494,7 @@ export function SavedSelectionsDropdown({
             >
               {defaultSelectionName}
             </StyledTooltip>
-          ) : hideTooltip ? (
+          ) : hideTooltip || isMobileLayout ? (
             defaultSelectionName
           ) : (
             <StyledTooltip
@@ -510,53 +632,18 @@ export function SavedSelectionsDropdown({
                     )}
                   </div>
                 ) : (
-                  <button
-                    type="button"
-                    className="saved-selections-add-btn"
-                    data-testid="saved-selections-add-btn"
-                    onClick={() => {
-                      if (!canSaveMoreSelections) {
-                        showNotification(
-                          `Maximum of ${maxSavedSelections} saved selections reached. Delete one to save a new selection.`,
-                          'error'
-                        )
-                        return
-                      }
-                      if (selectedModels.length === 0) {
-                        showNotification('Please select at least one model to save', 'error')
-                        return
-                      }
-                      setIsInSaveMode(true)
-                    }}
-                    disabled={
-                      !canSaveMoreSelections || selectedModels.length === 0 || isFollowUpMode
-                    }
-                    title={
-                      isFollowUpMode
-                        ? 'Cannot save selections during follow-up mode'
-                        : !canSaveMoreSelections
-                          ? `Maximum of ${maxSavedSelections} saved selections reached`
-                          : selectedModels.length === 0
-                            ? 'Select models to save'
-                            : 'Save current model selection'
-                    }
-                  >
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <line x1="12" y1="5" x2="12" y2="19" />
-                      <line x1="5" y1="12" x2="19" y2="12" />
-                    </svg>
-                    Save Current Selection ({selectedModels.length} model
-                    {selectedModels.length !== 1 ? 's' : ''})
-                  </button>
+                  <SaveCurrentSelectionButton
+                    alreadySavedNote={alreadySavedNote}
+                    alreadySavedNoteId={alreadySavedNoteId}
+                    canSaveMoreSelections={canSaveMoreSelections}
+                    isFollowUpMode={isFollowUpMode}
+                    maxSavedSelections={maxSavedSelections}
+                    saveBlockedForOtherReason={saveBlockedForOtherReason}
+                    selectedModels={selectedModels}
+                    useModalForTooltips={useModalForTooltips}
+                    onOpenDuplicateInfo={() => setDuplicateInfoOpen(true)}
+                    onStartSave={() => setIsInSaveMode(true)}
+                  />
                 )}
 
                 <div className="saved-selections-list-wrapper">
@@ -593,6 +680,12 @@ export function SavedSelectionsDropdown({
           }
           return dropdownPanel
         })()}
+      <DisabledButtonInfoModal
+        isOpen={duplicateInfoOpen}
+        onClose={() => setDuplicateInfoOpen(false)}
+        buttonType="save-selection"
+        message={alreadySavedNote ?? ''}
+      />
       {showSavedSelectionsInfoModal &&
         createPortal(
           <SavedModelSelectionsInfoModal

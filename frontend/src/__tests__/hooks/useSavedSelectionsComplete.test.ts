@@ -223,6 +223,44 @@ describe('useSavedSelectionsComplete', () => {
       expect(saveResult!.error).toContain('already exists')
     })
 
+    it('should reject a model set that is already saved, ignoring order', () => {
+      const { result } = renderHook(() =>
+        useSavedSelectionsComplete(defaultConfig, defaultCallbacks)
+      )
+
+      act(() => {
+        const first = result.current.saveSelection('Starter Selection', ['model-1', 'model-2'])
+        expect(first.success).toBe(true)
+      })
+
+      let saveResult: { success: boolean; error?: string }
+      act(() => {
+        saveResult = result.current.saveSelection('Another name', ['model-2', 'model-1', 'model-2'])
+      })
+
+      expect(saveResult!.success).toBe(false)
+      expect(saveResult!.error).toBe('Already saved as Starter Selection')
+      expect(result.current.savedSelections).toHaveLength(1)
+    })
+
+    it('should save a different model set under a new name', () => {
+      const { result } = renderHook(() =>
+        useSavedSelectionsComplete(defaultConfig, defaultCallbacks)
+      )
+
+      act(() => {
+        result.current.saveSelection('Starter Selection', ['model-1', 'model-2'])
+      })
+
+      let saveResult: { success: boolean; error?: string }
+      act(() => {
+        saveResult = result.current.saveSelection('Solo', ['model-1'])
+      })
+
+      expect(saveResult!.success).toBe(true)
+      expect(result.current.savedSelections).toHaveLength(2)
+    })
+
     it('should reject empty model list', () => {
       const { result } = renderHook(() =>
         useSavedSelectionsComplete(defaultConfig, defaultCallbacks)
@@ -250,6 +288,27 @@ describe('useSavedSelectionsComplete', () => {
       })
 
       expect(mockOnSelectionSaved).toHaveBeenCalled()
+    })
+
+    it('should not call onSelectionSaved when the current models are already saved', () => {
+      const { result } = renderHook(() =>
+        useSavedSelectionsComplete(defaultConfig, defaultCallbacks)
+      )
+
+      act(() => {
+        result.current.saveSelection('Starter Selection', ['model-2', 'model-1'])
+      })
+      mockOnSelectionSaved.mockClear()
+
+      let saveResult: { success: boolean; error?: string }
+      act(() => {
+        saveResult = result.current.handleSaveSelection('Copy')
+      })
+
+      expect(saveResult!.success).toBe(false)
+      expect(saveResult!.error).toBe('Already saved as Starter Selection')
+      expect(mockOnSelectionSaved).not.toHaveBeenCalled()
+      expect(result.current.savedSelections).toHaveLength(1)
     })
 
     it('should not call onSelectionSaved on failure', () => {
@@ -616,7 +675,8 @@ describe('useSavedSelectionsComplete', () => {
 
       for (let i = 0; i < maxSelections; i++) {
         act(() => {
-          result.current.saveSelection(`Selection ${i}`, ['model-1'])
+          const saved = result.current.saveSelection(`Selection ${i}`, [`model-${i}`])
+          expect(saved.success).toBe(true)
         })
       }
 

@@ -12,6 +12,7 @@ import { useState, useCallback, useEffect, useMemo } from 'react'
 
 import { getSavedModelSelectionLimit, type SubscriptionTier } from '../config/constants'
 import logger from '../utils/logger'
+import { alreadySavedAsMessage, sameModelIdSet } from '../utils/savedSelectionMatch'
 
 const STORAGE_KEY_PREFIX = 'compareintel_saved_model_selections'
 const DEFAULT_SELECTION_KEY_PREFIX = 'compareintel_default_model_selection'
@@ -204,6 +205,13 @@ export function useSavedModelSelections(
       // Check for duplicate name
       if (savedSelections.some(s => s.name.toLowerCase() === trimmedName.toLowerCase())) {
         return { success: false, error: 'A selection with this name already exists' }
+      }
+
+      const duplicateSet = savedSelections.find(selection =>
+        sameModelIdSet(selection.modelIds, modelIds)
+      )
+      if (duplicateSet) {
+        return { success: false, error: alreadySavedAsMessage(duplicateSet.name) }
       }
 
       const now = new Date().toISOString()
