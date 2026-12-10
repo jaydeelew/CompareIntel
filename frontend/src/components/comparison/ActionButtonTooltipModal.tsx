@@ -16,7 +16,8 @@ interface ActionButtonTooltipModalProps {
   onClose: () => void
   /** Called when user clicks "Got it" - perform the button's action */
   onConfirm: () => void
-  buttonId: ComposerTooltipButtonId
+  /** localStorage suffix via tooltipModalStorage. One id per tooltip. */
+  buttonId: string
   title: string
   message: string
 }

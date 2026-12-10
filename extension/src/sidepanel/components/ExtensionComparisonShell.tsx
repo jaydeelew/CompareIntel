@@ -27,7 +27,7 @@ import { PageContextIntroModal } from './PageContextIntroModal'
 import type { ExtensionShellPersistedState } from '../types/shellState'
 import {
   addPinnedContext,
-  matchOpenTabsToContexts,
+  tabIdsForPageContexts,
   type SavedPageContext,
 } from '../utils/pageContextSnapshot'
 import { upsertRecentChat } from '../../shared/recentChats'
@@ -277,42 +277,29 @@ export function ExtensionComparisonShell({
     : modelsByProvider
 
   const getTabContext = useCallback(async () => {
-    const activeRes = await sendTabContextMessage({ type: 'GET_ACTIVE_TAB' })
-    const tabIds = new Set<number>()
-    if (sharePageContext && activeRes.type === 'ACTIVE_TAB' && activeRes.tab) {
-      tabIds.add(activeRes.tab.tabId)
-    }
+    const listRes = await sendTabContextMessage({ type: 'LIST_TABS', allWindows: true })
+    const openTabs = listRes.type === 'TABS_LIST' ? listRes.tabs : []
+    // Chips are the source of truth: removing one sends the comparison without that page.
+    const tabIds = tabIdsForPageContexts(pageContexts, openTabs)
+    if (tabIds.length === 0) return null
 
     const tabUrlById = new Map<number, string>()
-    if (activeRes.type === 'ACTIVE_TAB' && activeRes.tab) {
-      tabUrlById.set(activeRes.tab.tabId, activeRes.tab.url)
-    }
+    for (const tab of openTabs) tabUrlById.set(tab.tabId, tab.url)
     for (const context of pageContexts) {
-      if (context.tabId == null) continue
-      tabUrlById.set(context.tabId, context.url)
-      if (context.source === 'pinned') tabIds.add(context.tabId)
-    }
-    const listRes = await sendTabContextMessage({ type: 'LIST_TABS', allWindows: true })
-    if (listRes.type === 'TABS_LIST') {
-      for (const tab of listRes.tabs) {
-        tabUrlById.set(tab.tabId, tab.url)
-      }
-      for (const tabId of matchOpenTabsToContexts(pageContexts, listRes.tabs)) {
-        tabIds.add(tabId)
-      }
+      if (context.tabId != null) tabUrlById.set(context.tabId, context.url)
     }
 
     const preloaded: Record<number, PreloadedTabContent> = {}
     await Promise.all(
-      [...tabIds].map(async (tabId) => {
+      tabIds.map(async (tabId) => {
         const content = await extractTabContentFromSidePanel(tabId, tabUrlById.get(tabId))
         if (content) preloaded[tabId] = content
-      })
+      }),
     )
 
     const res = await sendTabContextMessage({
       type: 'GET_TAB_CONTEXT',
-      tabIds: [...tabIds],
+      tabIds,
       includeSelection: true,
       preloaded: Object.keys(preloaded).length > 0 ? preloaded : undefined,
     })
@@ -320,7 +307,7 @@ export function ExtensionComparisonShell({
       return res.bundle
     }
     return null
-  }, [pageContexts, sharePageContext])
+  }, [pageContexts])
 
   const handleComparisonFinished = useCallback(() => {
     onComparisonFinished?.()

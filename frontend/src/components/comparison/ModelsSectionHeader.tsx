@@ -1,14 +1,27 @@
-import { useState } from 'react'
+import { useState, type ReactElement } from 'react'
 
 import { useResponsive } from '../../hooks'
 import type { User, ModelConversation } from '../../types'
 import { StyledTooltip } from '../shared'
 
+import { ActionButtonTooltipModal } from './ActionButtonTooltipModal'
+import { DismissibleHoverTooltip } from './DismissibleHoverTooltip'
+import {
+  CLEAR_ALL_HINT_KEY,
+  CLEAR_ALL_HINT_MESSAGE,
+  CLEAR_ALL_HINT_TOOLTIP_ID,
+  COLLAPSE_ALL_HINT_KEY,
+  COLLAPSE_ALL_HINT_MESSAGE,
+  COLLAPSE_ALL_HINT_TOOLTIP_ID,
+  MODEL_ACTION_HINTS,
+  type ModelActionHintKey,
+} from './modelActionHints'
 import {
   MODELS_COUNT_TIER_LIMITS_MODAL_STORAGE_KEY,
   TierLimitsInfoModal,
 } from './TierLimitsInfoModal'
 import { getTierListContent } from './tierLimitsListContent'
+import { getTooltipModalSuppressed } from './tooltipModalStorage'
 
 export interface ModelsSectionHeaderProps {
   /** Currently selected model IDs */
@@ -100,6 +113,9 @@ export function ModelsSectionHeader({
   const showHidePremiumToggle = userTier === 'unregistered' || userTier === 'free'
   const [tierLimitsModalOpen, setTierLimitsModalOpen] = useState(false)
   const [tierLimitsModalFromSelectionCount, setTierLimitsModalFromSelectionCount] = useState(false)
+  const [activeHint, setActiveHint] = useState<ModelActionHintKey | null>(null)
+  const collapseEnabled = openDropdowns.size > 0
+  const clearEnabled = selectedModels.length > 0 && !isFollowUpMode
 
   // Format tier name for display
   const formatTierName = () => {
@@ -126,42 +142,13 @@ export function ModelsSectionHeader({
     onToggleHidePremiumModels()
   }
 
-  // Handle collapse all button click
-  const handleCollapseAllClick = (e: React.MouseEvent) => {
-    e.stopPropagation()
-    if (useModalForTooltips && openDropdowns.size === 0) {
-      onShowDisabledButtonInfo({
-        button: 'collapse-all',
-        message:
-          'This button collapses all expanded model provider dropdowns. It is currently disabled because no provider dropdowns are expanded. Expand a provider dropdown first to use this feature.',
-      })
-      return
-    }
-    // Only execute if not disabled
-    if (openDropdowns.size === 0) return
-    onCollapseAllDropdowns()
+  const openActiveHint = (key: ModelActionHintKey) => {
+    // Touch uses the shared tooltip modal. The click already performed the action.
+    if (!useModalForTooltips || getTooltipModalSuppressed(key)) return
+    setActiveHint(key)
   }
 
-  // Handle clear all button click
-  const handleClearAllClick = (e: React.MouseEvent) => {
-    e.stopPropagation()
-    if (useModalForTooltips && (selectedModels.length === 0 || isFollowUpMode)) {
-      let message = ''
-      if (isFollowUpMode) {
-        message =
-          'This button clears all selected models. It is currently disabled because you are in follow-up mode. Exit follow-up mode to clear your selections.'
-      } else {
-        message =
-          'This button clears all selected models from your comparison. It is currently disabled because no models are selected. Select at least one model first to use this feature.'
-      }
-      onShowDisabledButtonInfo({
-        button: 'clear-all',
-        message,
-      })
-      return
-    }
-    // Only execute if not disabled
-    if (selectedModels.length === 0 || isFollowUpMode) return
+  const performClearAll = () => {
     onClearAllModels()
     // Mark default selection as overridden so it doesn't auto-reload
     onSetDefaultSelectionOverridden(true)
@@ -172,6 +159,61 @@ export function ModelsSectionHeader({
     }
     // Expand the models section
     onExpandModelsSection()
+  }
+
+  // Handle collapse all button click
+  const handleCollapseAllClick = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    if (!collapseEnabled) {
+      if (useModalForTooltips) {
+        onShowDisabledButtonInfo({
+          button: 'collapse-all',
+          message:
+            'This button collapses all expanded model provider dropdowns. It is currently disabled because no provider dropdowns are expanded. Expand a provider dropdown first to use this feature.',
+        })
+      }
+      return
+    }
+    onCollapseAllDropdowns()
+    openActiveHint(COLLAPSE_ALL_HINT_KEY)
+  }
+
+  // Handle clear all button click
+  const handleClearAllClick = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    if (!clearEnabled) {
+      if (useModalForTooltips) {
+        const message = isFollowUpMode
+          ? 'This button clears all selected models. It is currently disabled because you are in follow-up mode. Exit follow-up mode to clear your selections.'
+          : 'This button clears all selected models from your comparison. It is currently disabled because no models are selected. Select at least one model first to use this feature.'
+        onShowDisabledButtonInfo({
+          button: 'clear-all',
+          message,
+        })
+      }
+      return
+    }
+    performClearAll()
+    openActiveHint(CLEAR_ALL_HINT_KEY)
+  }
+
+  const withActiveHint = (
+    enabled: boolean,
+    storageKey: ModelActionHintKey,
+    message: string,
+    tooltipId: string,
+    disabledTooltip: string,
+    button: ReactElement<{ 'aria-describedby'?: string }>
+  ) => {
+    if (useModalForTooltips) return button
+    if (!enabled) {
+      return <StyledTooltip text={disabledTooltip}>{button}</StyledTooltip>
+    }
+    return (
+      <DismissibleHoverTooltip storageKey={storageKey} message={message} tooltipId={tooltipId}>
+        {button}
+      </DismissibleHoverTooltip>
+    )
   }
 
   const openTierLimitsFromInfo = (e: React.MouseEvent) => {
@@ -462,12 +504,20 @@ export function ModelsSectionHeader({
               )}
             </>
           )}
-          <StyledTooltip text="Collapse all model providers">
+          {withActiveHint(
+            collapseEnabled,
+            COLLAPSE_ALL_HINT_KEY,
+            COLLAPSE_ALL_HINT_MESSAGE,
+            COLLAPSE_ALL_HINT_TOOLTIP_ID,
+            'Collapse all model providers',
             <button
-              className={`collapse-all-button ${useModalForTooltips && openDropdowns.size === 0 ? 'touch-disabled' : ''}`}
+              className={`collapse-all-button ${useModalForTooltips && !collapseEnabled ? 'touch-disabled' : ''}`}
               onClick={handleCollapseAllClick}
-              disabled={!useModalForTooltips && openDropdowns.size === 0}
+              disabled={!useModalForTooltips && !collapseEnabled}
               aria-label="Collapse all model providers"
+              aria-describedby={
+                activeHint === COLLAPSE_ALL_HINT_KEY ? 'action-tooltip-modal-message' : undefined
+              }
             >
               {/* Double chevrons up icon (collapse all) */}
               <svg
@@ -485,16 +535,22 @@ export function ModelsSectionHeader({
                 />
               </svg>
             </button>
-          </StyledTooltip>
-          <StyledTooltip
-            text={isFollowUpMode ? 'Cannot clear models during follow-up' : 'Clear all selections'}
-          >
+          )}
+          {withActiveHint(
+            clearEnabled,
+            CLEAR_ALL_HINT_KEY,
+            CLEAR_ALL_HINT_MESSAGE,
+            CLEAR_ALL_HINT_TOOLTIP_ID,
+            isFollowUpMode ? 'Cannot clear models during follow-up' : 'Clear all selections',
             <button
-              className={`clear-all-button ${useModalForTooltips && (selectedModels.length === 0 || isFollowUpMode) ? 'touch-disabled' : ''}`}
+              className={`clear-all-button ${useModalForTooltips && !clearEnabled ? 'touch-disabled' : ''}`}
               onClick={handleClearAllClick}
-              disabled={!useModalForTooltips && (selectedModels.length === 0 || isFollowUpMode)}
+              disabled={!useModalForTooltips && !clearEnabled}
               aria-label={
                 isFollowUpMode ? 'Cannot clear models during follow-up' : 'Clear all selections'
+              }
+              aria-describedby={
+                activeHint === CLEAR_ALL_HINT_KEY ? 'action-tooltip-modal-message' : undefined
               }
             >
               {/* Square with X icon (deselect all) */}
@@ -522,7 +578,7 @@ export function ModelsSectionHeader({
                 />
               </svg>
             </button>
-          </StyledTooltip>
+          )}
         </div>
         <div className="models-header-right">
           <StyledTooltip text="Selections for your tier - click to learn more">
@@ -559,6 +615,16 @@ export function ModelsSectionHeader({
         selectedCount={selectedModels.length}
         maxModelsLimit={maxModelsLimit}
       />
+      {activeHint && (
+        <ActionButtonTooltipModal
+          isOpen
+          onClose={() => setActiveHint(null)}
+          onConfirm={() => undefined}
+          buttonId={activeHint}
+          title={MODEL_ACTION_HINTS[activeHint].title}
+          message={MODEL_ACTION_HINTS[activeHint].message}
+        />
+      )}
     </div>
   )
 }

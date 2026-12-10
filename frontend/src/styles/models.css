@@ -2166,6 +2166,47 @@
   stroke: var(--text-muted);
 }
 
+/* Enabled collapse/clear hints: hover and keyboard focus, with a dismiss checkbox.
+   The bubble sits just above the button. ::before fills that gap so the pointer can
+   reach the checkbox without the hint closing, and does not cover the button itself. */
+.models-action-hint-bubble {
+  bottom: calc(100% + 8px);
+  text-align: left;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  max-width: 16rem;
+  /* Don't spring the bubble into place — that animation sits under the pointer
+     and makes the checkbox hard to click. */
+  transition:
+    opacity 0.15s,
+    visibility 0.15s;
+}
+
+.models-action-hint-bubble::before {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 8px;
+}
+
+.tooltip.models-action-hint:hover .models-action-hint-bubble,
+.tooltip.models-action-hint:focus-within .models-action-hint-bubble {
+  visibility: visible;
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+  pointer-events: auto;
+}
+
+.models-action-hint-bubble .action-tooltip-dont-show-again {
+  margin-top: 0;
+  font-size: 0.75rem;
+}
+
 /* Hide Premium Button */
 .hide-premium-button {
   padding: 0;

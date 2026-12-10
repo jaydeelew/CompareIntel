@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest'
 
 import {
   addPinnedContext,
+  applyActiveTabSnapshot,
   matchOpenTabsToContexts,
   MAX_PINNED_TABS,
   normalizePageUrl,
-  promoteActiveContextsToPinned,
+  pageHost,
   removePageContext,
   replaceActiveContext,
+  tabIdsForPageContexts,
+  promoteActiveContextsToPinned,
 } from '../pageContextSnapshot'
 
 describe('normalizePageUrl', () => {
@@ -159,6 +162,111 @@ describe('promoteActiveContextsToPinned', () => {
     ).toEqual([
       { url: 'https://example.com/a', title: 'A', source: 'pinned' },
       { url: 'https://example.com/b', title: 'B', source: 'pinned' },
+    ])
+  })
+})
+
+describe('pageHost', () => {
+  it('returns the host, including a port', () => {
+    expect(pageHost('https://example.com/docs')).toBe('example.com')
+    expect(pageHost('http://localhost:5173/app')).toBe('localhost:5173')
+    expect(pageHost('not a url')).toBe('')
+  })
+})
+
+describe('applyActiveTabSnapshot', () => {
+  const docs = {
+    tabId: 12,
+    url: 'https://example.com/docs',
+    title: 'Docs',
+    favIconUrl: 'https://example.com/i.png',
+  }
+
+  it('attaches the toolbar tab and asks the section to expand', () => {
+    expect(
+      applyActiveTabSnapshot(
+        { sharePageContext: false, pageContexts: [], appliedInvocationId: 0 },
+        { tab: docs, restrictionMessage: null, actionInvocationId: 1 },
+      ),
+    ).toEqual({
+      sharePageContext: true,
+      pageContexts: [
+        {
+          url: docs.url,
+          title: 'Docs',
+          favIconUrl: docs.favIconUrl,
+          source: 'active',
+          tabId: 12,
+        },
+      ],
+      appliedInvocationId: 1,
+      accessMessage: null,
+      expand: true,
+    })
+  })
+
+  it('does not attach a restricted toolbar tab and keeps pins', () => {
+    const pinned = { url: 'https://example.com/p', title: 'P', source: 'pinned' as const }
+    expect(
+      applyActiveTabSnapshot(
+        {
+          sharePageContext: true,
+          pageContexts: [
+            { url: 'https://example.com/old', title: 'Old', source: 'active' },
+            pinned,
+          ],
+          appliedInvocationId: 0,
+        },
+        {
+          tab: null,
+          restrictionMessage: "Chrome doesn't allow reading this page.",
+          actionInvocationId: 2,
+        },
+      ),
+    ).toEqual({
+      sharePageContext: false,
+      pageContexts: [pinned],
+      appliedInvocationId: 2,
+      accessMessage: "Chrome doesn't allow reading this page.",
+      expand: true,
+    })
+  })
+
+  it('does not put a removed page back on a later poll', () => {
+    const result = applyActiveTabSnapshot(
+      { sharePageContext: false, pageContexts: [], appliedInvocationId: 1 },
+      { tab: docs, restrictionMessage: null, actionInvocationId: 1 },
+    )
+    expect(result.pageContexts).toEqual([])
+    expect(result.sharePageContext).toBe(false)
+    expect(result.expand).toBe(false)
+  })
+
+  it('keeps the attached chip when the next tab cannot be read', () => {
+    const active = { url: docs.url, title: 'Docs', source: 'active' as const, tabId: 12 }
+    const result = applyActiveTabSnapshot(
+      { sharePageContext: true, pageContexts: [active], appliedInvocationId: 1 },
+      {
+        tab: null,
+        restrictionMessage: "Chrome doesn't allow reading this page.",
+        actionInvocationId: 1,
+      },
+    )
+    expect(result.pageContexts).toEqual([active])
+    expect(result.accessMessage).toBeNull()
+  })
+})
+
+describe('tabIdsForPageContexts', () => {
+  it('includes the attached page and pins, and drops a removed chip', () => {
+    const contexts = [
+      { url: 'https://example.com/docs', title: 'Docs', source: 'active' as const, tabId: 12 },
+      { url: 'https://other.test/', title: 'Other', source: 'pinned' as const },
+    ]
+    const openTabs = [{ tabId: 3, url: 'https://other.test' }]
+    expect(tabIdsForPageContexts(contexts, openTabs)).toEqual([12, 3])
+    expect(tabIdsForPageContexts(removePageContext(contexts, contexts[0].url), openTabs)).toEqual([
+      3,
     ])
   })
 })

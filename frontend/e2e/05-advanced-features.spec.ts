@@ -4,6 +4,7 @@ import { test, expect, dismissTutorialOverlay } from './fixtures'
 import { dispatchComposerFilePaste } from './helpers/composerPaste'
 import {
   dismissMobileBlockers,
+  isMobileE2eProject,
   selectSelectableTextModels,
   toggleModelCheckbox,
 } from './helpers/modelCheckbox'
@@ -517,6 +518,13 @@ test.describe('Advanced Features', () => {
             el.scrollIntoView({ block: 'center', inline: 'nearest' })
           })
           await clearButton.click()
+          // Touch shows the clear-all hint after the selection is cleared. Confirm it so the
+          // overlay does not cover the saved-selections control. Desktop has no modal.
+          const hintConfirm = authenticatedPage.getByTestId('action-tooltip-modal-confirm')
+          const hintTimeout = isMobileE2eProject(testInfo.project.name) ? 2500 : 300
+          if (await hintConfirm.isVisible({ timeout: hintTimeout }).catch(() => false)) {
+            await hintConfirm.click()
+          }
           await expect(authenticatedPage.locator('.credits-remaining-wrapper')).toContainText(
             '0 models selected',
             { timeout: 5000 }

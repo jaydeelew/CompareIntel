@@ -17,7 +17,7 @@ function createTabsApi() {
     onUpdated: {
       addListener: (fn: (...args: unknown[]) => void) => updated.add(fn),
       removeListener: (fn: (...args: unknown[]) => void) => updated.delete(fn),
-      emit: (changeInfo: chrome.tabs.TabChangeInfo) =>
+      emit: (changeInfo: chrome.tabs.OnUpdatedInfo) =>
         updated.forEach((fn) => fn(1, changeInfo)),
     },
     onRemoved: {

@@ -842,16 +842,42 @@ textarea {
 }
 
 .tab-chip-label {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.tab-chip-title,
+.tab-chip-host {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  min-width: 0;
 }
 
-.tab-chip-close {
+.tab-chip-host {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+button.tab-chip-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
-  padding: 2px 6px;
+  width: 22px;
+  height: 22px;
+  margin-left: 2px;
+  padding: 0;
+  border-radius: 999px;
+  font-size: 16px;
   line-height: 1;
+  color: var(--text);
+}
+
+button.tab-chip-close:hover {
+  background: var(--border);
+  color: var(--text);
 }
 
 .models-section {

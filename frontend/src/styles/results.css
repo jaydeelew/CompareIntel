@@ -523,6 +523,13 @@
   line-height: 1.2;
 }
 
+/* The tutorial measures the results card once the hint is in the document.
+   @starting-style would still grow the row for 250ms, and a remount restarts
+   that growth under a tooltip that no longer follows the card. */
+html[data-onboarding-tutorial-active] .results-tab-swipe-hint-slot {
+  transition: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .results-tab-swipe-hint-slot {
     transition: none;
@@ -4636,6 +4643,37 @@ button.nav-button-primary {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.saved-selection-item > .saved-selection-models-tooltip {
+  flex-shrink: 0;
+}
+
+.saved-selection-models-info {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.saved-selection-models-info:hover,
+.saved-selection-models-info:focus-visible {
+  color: var(--primary-color);
+}
+
+.saved-selection-models-info:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
 }
 
 .saved-selection-delete {
