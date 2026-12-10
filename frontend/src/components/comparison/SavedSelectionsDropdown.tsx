@@ -53,6 +53,7 @@ function SavedSelectionCard({
   onSetDefault,
   onDelete,
   setShowDropdown,
+  useModalForTooltips,
 }: {
   selection: SavedModelSelection
   modelsByProvider: ModelsByProvider
@@ -62,6 +63,7 @@ function SavedSelectionCard({
   onSetDefault: (id: string | null) => void
   onDelete: (id: string) => void
   setShowDropdown: (show: boolean) => void
+  useModalForTooltips: boolean
 }) {
   const metaRef = useRef<HTMLDivElement>(null)
   const [isTruncated, setIsTruncated] = useState(false)
@@ -125,6 +127,22 @@ function SavedSelectionCard({
           {modelNames}
         </div>
       </div>
+      <StyledTooltip
+        text={modelNames || 'No models in this selection'}
+        modalTitle={selection.name}
+        tooltipHeading={selection.name}
+        usePortal={!useModalForTooltips}
+        className="saved-selection-models-tooltip"
+      >
+        <button
+          type="button"
+          className="saved-selection-models-info"
+          data-testid="saved-selection-models-info"
+          aria-label={`Show models in ${selection.name}`}
+        >
+          <SavedSelectionsHeaderInfoIcon />
+        </button>
+      </StyledTooltip>
       <button
         type="button"
         className="saved-selection-delete"
@@ -318,10 +336,11 @@ export function SavedSelectionsDropdown({
             {triggerButton}
           </StyledTooltip>
         )}
-        {!defaultSelectionOverridden && defaultSelectionName ? (
+        {!defaultSelectionOverridden && defaultSelection ? (
           useModalForTooltips ? (
             <StyledTooltip
               text={defaultSelectionTooltipText}
+              modalTitle={defaultSelection.name}
               className="default-selection-name-tooltip"
             >
               {defaultSelectionName}
@@ -332,6 +351,7 @@ export function SavedSelectionsDropdown({
             <StyledTooltip
               usePortal={tooltipUsePortal}
               text={defaultSelectionTooltipText}
+              modalTitle={defaultSelection.name}
               className="default-selection-name-tooltip"
             >
               {defaultSelectionName}
@@ -530,6 +550,7 @@ export function SavedSelectionsDropdown({
                           onSetDefault={onSetDefaultSelection}
                           onDelete={onDeleteModelSelection}
                           setShowDropdown={setShowDropdown}
+                          useModalForTooltips={useModalForTooltips}
                         />
                       ))
                     )}

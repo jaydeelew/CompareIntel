@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -39,11 +40,43 @@ interface StyledTooltipProps {
    * clipped by ancestors with `overflow: hidden` (e.g. the main composer card).
    */
   usePortal?: boolean
+  /**
+   * Heading for the touch sheet. When omitted, the sheet is titled "Info".
+   * A saved selection passes its name so the sheet is not a generic "Info" dialog.
+   */
+  modalTitle?: string
+  /**
+   * Heading inside the hover tooltip. Omit to keep a single-line tooltip.
+   * Set when the desktop popover should name the subject the same way the sheet does.
+   */
+  tooltipHeading?: string
+}
+
+function TooltipText({ heading, text }: { heading?: string; text: string }) {
+  const title = heading?.trim()
+  if (!title) return text
+  return (
+    <>
+      <span className="tooltip-content-title">{title}</span>
+      <span className="tooltip-content-body">{text}</span>
+    </>
+  )
 }
 
 /** Modal fallback for tablet / touch-slate viewports — reuses DisabledButtonInfoModal styling. */
-function TooltipModal({ text, onClose }: { text: string; onClose: () => void }) {
+function TooltipModal({
+  text,
+  title,
+  onClose,
+}: {
+  text: string
+  title?: string
+  onClose: () => void
+}) {
   const closeRef = useRef<HTMLButtonElement>(null)
+  const titleId = useId()
+  const namedTitle = title?.trim() ?? ''
+  const heading = namedTitle || 'Info'
 
   useEffect(() => {
     closeRef.current?.focus()
@@ -59,15 +92,23 @@ function TooltipModal({ text, onClose }: { text: string; onClose: () => void }) 
   }, [onClose])
 
   return createPortal(
-    <div className="disabled-button-info-overlay" onClick={onClose} role="dialog" aria-modal="true">
+    <div
+      className="disabled-button-info-overlay"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+    >
       <div className="disabled-button-info-modal" onClick={e => e.stopPropagation()}>
         <div className="disabled-button-info-header">
-          <h3>Info</h3>
+          <h3 id={titleId} className={namedTitle ? 'disabled-button-info-title' : undefined}>
+            {heading}
+          </h3>
           <button
             ref={closeRef}
             className="disabled-button-info-close"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={namedTitle ? `Close ${namedTitle}` : 'Close'}
             type="button"
           >
             <svg
@@ -104,6 +145,8 @@ export function StyledTooltip({
   children,
   className = '',
   usePortal = false,
+  modalTitle,
+  tooltipHeading,
 }: StyledTooltipProps) {
   const { useModalForTooltips } = useResponsive()
   const anchorRef = useRef<HTMLSpanElement>(null)
@@ -195,7 +238,9 @@ export function StyledTooltip({
         >
           {children}
         </span>
-        {modalOpen && <TooltipModal text={text} onClose={() => setModalOpen(false)} />}
+        {modalOpen && (
+          <TooltipModal text={text} title={modalTitle} onClose={() => setModalOpen(false)} />
+        )}
       </>
     )
   }
@@ -205,7 +250,7 @@ export function StyledTooltip({
       <span className={`tooltip ${className}`.trim()}>
         {children}
         <span className="tooltip-content" role="tooltip">
-          {text}
+          <TooltipText heading={tooltipHeading} text={text} />
         </span>
       </span>
     )
@@ -239,7 +284,7 @@ export function StyledTooltip({
             }
             onMouseLeave={hide}
           >
-            {text}
+            <TooltipText heading={tooltipHeading} text={text} />
           </span>,
           document.body
         )}

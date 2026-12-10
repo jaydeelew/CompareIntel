@@ -519,6 +519,21 @@
   max-width: min(320px, calc(100vw - 2rem));
 }
 
+.tooltip-content-title {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--text-primary);
+  font-weight: var(--font-semibold, 600);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.tooltip-content-body {
+  display: block;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 .tooltip-content::after {
   content: '';
   position: absolute;

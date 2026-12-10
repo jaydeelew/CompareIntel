@@ -56,6 +56,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.75rem;
   padding: 1.25rem 1.5rem;
   border-bottom: 1px solid var(--border-color);
   background: var(--bg-elevated);
@@ -72,7 +73,18 @@
   gap: 0.5rem;
 }
 
+/* Named sheet titles (saved selections, and any other long heading) wrap inside the
+   header so the close button stays in the row. */
+.disabled-button-info-header h3.disabled-button-info-title {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 .disabled-button-info-close {
+  flex-shrink: 0;
   background: var(--bg-tertiary);
   border: 1px solid var(--border-color);
   cursor: pointer;

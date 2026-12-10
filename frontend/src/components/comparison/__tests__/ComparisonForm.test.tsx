@@ -11,6 +11,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { TutorialStep } from '../../../hooks/useTutorial'
 import { createModelId } from '../../../types'
+import { addFileInfoSheetMessage } from '../addFileInfoSheetMessage'
 import { ComparisonForm } from '../ComparisonForm'
 import type { HistoryProps, SelectionProps } from '../ComparisonFormTypes'
 
@@ -125,6 +126,13 @@ function renderComparisonForm(overrides: Partial<ComparisonFormProps> = {}) {
   )
   return { textareaRef, ...view, props }
 }
+
+describe('addFileInfoSheetMessage', () => {
+  it('tells touch and mobile users to tap, and keeps the drag wording on desktop', () => {
+    expect(addFileInfoSheetMessage(true)).toBe('Tap to choose text or image files to add')
+    expect(addFileInfoSheetMessage(false)).toBe('Select or drag text and image files here')
+  })
+})
 
 describe('ComparisonForm', () => {
   beforeEach(() => {

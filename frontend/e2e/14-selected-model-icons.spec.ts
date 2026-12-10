@@ -172,8 +172,9 @@ test.describe('Hero selected-model icons', () => {
     // from under the pointer and unmounts the tooltip.
     await ensureUnfoldedNavbar(page)
     await icons.nth(0).hover()
-    await expect(page.getByRole('tooltip')).toHaveText('GPT-4o Mini')
-    await expect(page.getByRole('tooltip')).not.toHaveText('OpenAI')
+    const tooltip = page.getByRole('tooltip')
+    await expect(tooltip.locator('.tooltip-content-title')).toHaveText('OpenAI')
+    await expect(tooltip.locator('.tooltip-content-body')).toHaveText('GPT-4o Mini')
 
     const after = await measureOpenHeroLayout(page)
     expect(after).not.toBeNull()
@@ -239,6 +240,7 @@ test.describe('Hero selected-model icons', () => {
     await icon.click()
     const sheet = page.getByTestId('selected-model-name-sheet')
     await expect(sheet).toBeVisible()
+    await expect(sheet.getByRole('heading')).toHaveText('OpenAI')
     await expect(sheet).toContainText('GPT-4o Mini')
     await expect(page.getByRole('tooltip')).toHaveCount(0)
 
