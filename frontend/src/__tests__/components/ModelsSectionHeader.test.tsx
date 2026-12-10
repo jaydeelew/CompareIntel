@@ -7,7 +7,18 @@
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import {
+  CLEAR_ALL_HINT_KEY,
+  CLEAR_ALL_HINT_MESSAGE,
+  CLEAR_ALL_HINT_TITLE,
+  CLEAR_ALL_HINT_TOOLTIP_ID,
+  COLLAPSE_ALL_HINT_KEY,
+  COLLAPSE_ALL_HINT_MESSAGE,
+  COLLAPSE_ALL_HINT_TITLE,
+  COLLAPSE_ALL_HINT_TOOLTIP_ID,
+} from '../../components/comparison/modelActionHints'
 import { ModelsSectionHeader } from '../../components/comparison/ModelsSectionHeader'
+import { getTooltipModalSuppressed } from '../../components/comparison/tooltipModalStorage'
 import type { ModelConversation, User } from '../../types'
 import { renderWithProviders, screen, waitFor } from '../utils/test-utils'
 
@@ -232,6 +243,256 @@ describe('ModelsSectionHeader', () => {
       )
 
       expect(screen.getByText(/2 of 4 selected/)).toBeInTheDocument()
+    })
+  })
+
+  describe('Active collapse and clear hints', () => {
+    const desktop = {
+      useModalForTooltips: false,
+      isMobileLayout: false,
+      isWideLayout: true,
+      isSmallLayout: false,
+      isTabletLayout: false,
+      isCapabilityIconRowLayout: false,
+      viewportWidth: 1280,
+      isTouchDevice: false,
+      prefersFinePointerHover: true,
+    }
+
+    const mobile = {
+      ...desktop,
+      useModalForTooltips: true,
+      isMobileLayout: true,
+      isWideLayout: false,
+      viewportWidth: 390,
+      isTouchDevice: true,
+      prefersFinePointerHover: false,
+    }
+
+    it('describes an enabled collapse button and keeps the click on the button', async () => {
+      const user = userEvent.setup()
+      const onCollapseAllDropdowns = vi.fn()
+      const onToggleModelsHidden = vi.fn()
+      mockUseResponsive.mockReturnValue(desktop)
+
+      renderWithProviders(
+        <ModelsSectionHeader
+          {...defaultProps}
+          openDropdowns={new Set(['OpenAI'])}
+          onCollapseAllDropdowns={onCollapseAllDropdowns}
+          onToggleModelsHidden={onToggleModelsHidden}
+        />
+      )
+
+      const button = screen.getByRole('button', { name: 'Collapse all model providers' })
+      expect(button).toBeEnabled()
+      expect(button).toHaveAttribute('aria-describedby', COLLAPSE_ALL_HINT_TOOLTIP_ID)
+      expect(screen.getByRole('tooltip', { name: COLLAPSE_ALL_HINT_MESSAGE })).toHaveAttribute(
+        'id',
+        COLLAPSE_ALL_HINT_TOOLTIP_ID
+      )
+      expect(screen.queryByText(CLEAR_ALL_HINT_MESSAGE)).not.toBeInTheDocument()
+
+      await user.click(button)
+      expect(onCollapseAllDropdowns).toHaveBeenCalledTimes(1)
+      expect(onToggleModelsHidden).not.toHaveBeenCalled()
+      expect(screen.getByText(COLLAPSE_ALL_HINT_MESSAGE)).toBeInTheDocument()
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('reaches the collapse checkbox from the keyboard and remembers dismissal', async () => {
+      const user = userEvent.setup()
+      const onCollapseAllDropdowns = vi.fn()
+      mockUseResponsive.mockReturnValue(desktop)
+
+      renderWithProviders(
+        <ModelsSectionHeader
+          {...defaultProps}
+          openDropdowns={new Set(['OpenAI'])}
+          onCollapseAllDropdowns={onCollapseAllDropdowns}
+        />
+      )
+
+      const button = screen.getByRole('button', { name: 'Collapse all model providers' })
+      button.focus()
+      await user.tab()
+
+      const checkbox = screen.getByTestId(`${COLLAPSE_ALL_HINT_KEY}-dont-show-again`)
+      expect(checkbox).toHaveFocus()
+      await user.keyboard(' ')
+
+      expect(onCollapseAllDropdowns).not.toHaveBeenCalled()
+      expect(getTooltipModalSuppressed(COLLAPSE_ALL_HINT_KEY)).toBe(true)
+      expect(screen.queryByText(COLLAPSE_ALL_HINT_MESSAGE)).not.toBeInTheDocument()
+      expect(button).not.toHaveAttribute('aria-describedby')
+
+      await user.click(button)
+      expect(onCollapseAllDropdowns).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not show the collapse hint while the button is disabled', () => {
+      mockUseResponsive.mockReturnValue(desktop)
+      renderWithProviders(<ModelsSectionHeader {...defaultProps} openDropdowns={new Set()} />)
+
+      const button = screen.getByRole('button', { name: 'Collapse all model providers' })
+      expect(button).toBeDisabled()
+      expect(button).not.toHaveAttribute('aria-describedby')
+      expect(screen.queryByText(COLLAPSE_ALL_HINT_MESSAGE)).not.toBeInTheDocument()
+      expect(
+        screen.queryByTestId(`${COLLAPSE_ALL_HINT_KEY}-dont-show-again`)
+      ).not.toBeInTheDocument()
+    })
+
+    it('describes an enabled clear button without blocking clear', async () => {
+      const user = userEvent.setup()
+      const onClearAllModels = vi.fn()
+      const onSetDefaultSelectionOverridden = vi.fn()
+      const onExpandModelsSection = vi.fn()
+      mockUseResponsive.mockReturnValue(desktop)
+
+      renderWithProviders(
+        <ModelsSectionHeader
+          {...defaultProps}
+          selectedModels={['model-1']}
+          onClearAllModels={onClearAllModels}
+          onSetDefaultSelectionOverridden={onSetDefaultSelectionOverridden}
+          onExpandModelsSection={onExpandModelsSection}
+        />
+      )
+
+      const button = screen.getByRole('button', { name: 'Clear all selections' })
+      expect(button).toHaveAttribute('aria-describedby', CLEAR_ALL_HINT_TOOLTIP_ID)
+      expect(screen.getByRole('tooltip', { name: CLEAR_ALL_HINT_MESSAGE })).toBeInTheDocument()
+
+      await user.click(button)
+      expect(onClearAllModels).toHaveBeenCalledTimes(1)
+      expect(onSetDefaultSelectionOverridden).toHaveBeenCalledWith(true)
+      expect(onExpandModelsSection).toHaveBeenCalledTimes(1)
+      expect(screen.getByText(CLEAR_ALL_HINT_MESSAGE)).toBeInTheDocument()
+    })
+
+    it('stores a separate dismissal for clear all', async () => {
+      const user = userEvent.setup()
+      mockUseResponsive.mockReturnValue(desktop)
+
+      renderWithProviders(
+        <ModelsSectionHeader
+          {...defaultProps}
+          openDropdowns={new Set(['OpenAI'])}
+          selectedModels={['model-1']}
+        />
+      )
+
+      await user.click(screen.getByTestId(`${CLEAR_ALL_HINT_KEY}-dont-show-again`))
+
+      expect(getTooltipModalSuppressed(CLEAR_ALL_HINT_KEY)).toBe(true)
+      expect(getTooltipModalSuppressed(COLLAPSE_ALL_HINT_KEY)).toBe(false)
+      expect(screen.queryByText(CLEAR_ALL_HINT_MESSAGE)).not.toBeInTheDocument()
+      expect(screen.getByText(COLLAPSE_ALL_HINT_MESSAGE)).toBeInTheDocument()
+    })
+
+    it('hides a hint that was already dismissed in localStorage', () => {
+      localStorage.setItem(`composer-tooltip-modal-suppressed-${CLEAR_ALL_HINT_KEY}`, 'true')
+      mockUseResponsive.mockReturnValue(desktop)
+
+      renderWithProviders(<ModelsSectionHeader {...defaultProps} selectedModels={['model-1']} />)
+
+      const button = screen.getByRole('button', { name: 'Clear all selections' })
+      expect(button).toBeEnabled()
+      expect(button).not.toHaveAttribute('aria-describedby')
+      expect(screen.queryByText(CLEAR_ALL_HINT_MESSAGE)).not.toBeInTheDocument()
+    })
+
+    it('does not show the clear hint in follow-up mode', () => {
+      mockUseResponsive.mockReturnValue(desktop)
+      renderWithProviders(
+        <ModelsSectionHeader {...defaultProps} isFollowUpMode selectedModels={['model-1']} />
+      )
+
+      const button = screen.getByRole('button', { name: 'Cannot clear models during follow-up' })
+      expect(button).toBeDisabled()
+      expect(screen.queryByText(CLEAR_ALL_HINT_MESSAGE)).not.toBeInTheDocument()
+    })
+
+    it('shows the touch tooltip after the action and lets the checkbox be tabbed to', async () => {
+      const user = userEvent.setup()
+      const onCollapseAllDropdowns = vi.fn()
+      mockUseResponsive.mockReturnValue(mobile)
+
+      renderWithProviders(
+        <ModelsSectionHeader
+          {...defaultProps}
+          openDropdowns={new Set(['OpenAI'])}
+          onCollapseAllDropdowns={onCollapseAllDropdowns}
+        />
+      )
+
+      const button = screen.getByRole('button', { name: 'Collapse all model providers' })
+      await user.click(button)
+
+      expect(onCollapseAllDropdowns).toHaveBeenCalledTimes(1)
+      const dialog = screen.getByRole('dialog', { name: COLLAPSE_ALL_HINT_TITLE })
+      expect(dialog).toHaveAttribute('aria-describedby', 'action-tooltip-modal-message')
+      expect(button).toHaveAttribute('aria-describedby', 'action-tooltip-modal-message')
+      expect(screen.getByText(COLLAPSE_ALL_HINT_MESSAGE)).toBeInTheDocument()
+
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus()
+      })
+      await user.tab()
+      expect(screen.getByRole('checkbox', { name: 'Do not show again' })).toHaveFocus()
+    })
+
+    it('stops showing the touch tooltip after Do not show again', async () => {
+      const user = userEvent.setup()
+      const onClearAllModels = vi.fn()
+      mockUseResponsive.mockReturnValue(mobile)
+
+      renderWithProviders(
+        <ModelsSectionHeader
+          {...defaultProps}
+          selectedModels={['model-1']}
+          onClearAllModels={onClearAllModels}
+        />
+      )
+
+      await user.click(screen.getByRole('button', { name: 'Clear all selections' }))
+      expect(onClearAllModels).toHaveBeenCalledTimes(1)
+      expect(screen.getByRole('dialog', { name: CLEAR_ALL_HINT_TITLE })).toBeInTheDocument()
+
+      await user.click(screen.getByRole('checkbox', { name: 'Do not show again' }))
+      await user.click(screen.getByTestId('action-tooltip-modal-confirm'))
+
+      expect(getTooltipModalSuppressed(CLEAR_ALL_HINT_KEY)).toBe(true)
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: 'Clear all selections' }))
+      expect(onClearAllModels).toHaveBeenCalledTimes(2)
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('does not show the active hint when a touch button is disabled', async () => {
+      const user = userEvent.setup()
+      const onShowDisabledButtonInfo = vi.fn()
+      const onClearAllModels = vi.fn()
+      mockUseResponsive.mockReturnValue(mobile)
+
+      renderWithProviders(
+        <ModelsSectionHeader
+          {...defaultProps}
+          onShowDisabledButtonInfo={onShowDisabledButtonInfo}
+          onClearAllModels={onClearAllModels}
+        />
+      )
+
+      await user.click(screen.getByRole('button', { name: 'Clear all selections' }))
+
+      expect(onClearAllModels).not.toHaveBeenCalled()
+      expect(onShowDisabledButtonInfo).toHaveBeenCalledWith(
+        expect.objectContaining({ button: 'clear-all' })
+      )
+      expect(screen.queryByRole('checkbox', { name: 'Do not show again' })).not.toBeInTheDocument()
+      expect(screen.queryByText(CLEAR_ALL_HINT_MESSAGE)).not.toBeInTheDocument()
     })
   })
 })
