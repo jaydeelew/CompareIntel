@@ -25,4 +25,14 @@ describe('model header tooltip opacity', () => {
     expect(rule?.[0]).toMatch(/transition:\s*visibility 0\.15s/)
     expect(rule?.[0]).not.toMatch(/opacity/)
   })
+
+  it('paints the header tier info tooltip with the same opaque surface', () => {
+    const rule = modelsCss.match(
+      /\.models-section-header \.advanced-settings-tooltip\s*\{[^}]*background:\s*var\(--bg-elevated\)[^}]*\}/
+    )
+    expect(rule?.[0]).toMatch(/border:\s*1px solid var\(--border-color\)/)
+    expect(rule?.[0]).toMatch(/box-shadow:\s*var\(--shadow-xl\)/)
+    expect(rule?.[0]).toMatch(/transition:\s*visibility 0\.15s/)
+    expect(rule?.[0]).not.toMatch(/opacity/)
+  })
 })

@@ -2185,8 +2185,9 @@
   transition: visibility 0.15s;
 }
 
-/* Collapse, clear, and the hide-unselected control share this cluster. Show every
-   hover bubble at full opacity, with the same surface as .tooltip-content. */
+/* Eye, collapse, clear, the selection-count pill, and the section arrow share this
+   cluster. Show every hover bubble at full opacity, with the same surface as
+   .tooltip-content. The shared opacity fade lets the hero pricing line show through. */
 .models-header-controls .tooltip-content {
   background: var(--bg-elevated);
   border: 1px solid var(--border-color);
@@ -2194,6 +2195,16 @@
   transition:
     visibility 0.15s,
     transform 0.3s var(--ease-spring);
+}
+
+/* Tier info icon lives in the header title and uses .advanced-settings-tooltip.
+   Same opaque surface; skip its opacity fade for the same reason. */
+.models-section-header .advanced-settings-tooltip {
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-xl);
+  transition: visibility 0.15s;
 }
 
 .models-action-hint-bubble::before {
