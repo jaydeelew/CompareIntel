@@ -38,6 +38,8 @@ const KNOWN_MODEL_IMAGE_CAPABILITIES: Record<
   // Live check 2026-12-01: all 10 ratios work at 1K. The provider rejects 2K and 4K.
   'google/gemini-3.1-flash-lite-image': { image_sizes: ['1K'] },
   'google/gemini-nano-banana-2.1': { image_sizes: ['1K', '2K'] },
+  // Probe-validated 2026-12-10: 1K and 2K. 4K returned no image.
+  'google/gemini-nano-banana-3': { image_sizes: ['1K', '2K'] },
 
   // Black Forest Labs - Flux 3
   'black-forest-labs/flux-3-image': { image_sizes: ['1K', '2K'] },

@@ -95,7 +95,7 @@ class TestCatalogLineup:
 
     def test_lineup_refresh_swaps_superseded_models(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 100
+        assert len(ids) == 101
         for model_id in (
             "deepseek/deepseek-v4.1-flash-1017",
             "tencent/hy4",
@@ -120,7 +120,7 @@ class TestCatalogLineup:
 
     def test_november_16_lineup_lands_at_100(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 100
+        assert len(ids) == 101
         assert "mistralai/mistral-medium-3.1" not in ids
         assert "google/gemini-4-argon" in ids
         for model_id in (
@@ -166,7 +166,7 @@ class TestCatalogLineup:
 
     def test_november_23_lineup_lands_at_100(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 100
+        assert len(ids) == 101
         for model_id in (
             "openai/gpt-6.2-astra",
             "openai/gpt-6.2-sol",
@@ -215,7 +215,7 @@ class TestCatalogLineup:
 
     def test_xiaomi_v26_replaces_delisted_v25(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 100
+        assert len(ids) == 101
         assert "xiaomi/mimo-v2.6-flash" in ids
         assert "xiaomi/mimo-v2.6-pro" in ids
         assert "xiaomi/mimo-v2.5" not in ids
@@ -241,7 +241,7 @@ class TestCatalogLineup:
 
     def test_december_1_removes_delisted_models_and_adds_ranked_image_models(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 100
+        assert len(ids) == 101
         for model_id in (
             "google/gemini-2.5-flash",
             "google/gemini-2.5-pro",
@@ -369,7 +369,7 @@ class TestCatalogLineup:
 
     def test_december_7_lineup_swaps_and_adds_amazon(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 100
+        assert len(ids) == 101
         added = {
             "deepseek/deepseek-v4.1-flash",
             "z-ai/glm-5.4",
@@ -436,6 +436,45 @@ class TestCatalogLineup:
                 "image_unregistered_tier_models",
             ):
                 assert model_id not in data[key]
+
+    def test_december_10_adds_nano_banana_3(self):
+        ids = registry.get_registry_model_ids()
+        assert len(ids) == 101
+        added = "google/gemini-nano-banana-3"
+        kept = "google/gemini-2.5-flash-image"
+        assert added in ids
+        assert kept in ids
+        data = registry.load_registry()
+        assert added in data["image_free_tier_additional_models"]
+        assert kept in data["image_free_tier_additional_models"]
+        assert kept in data["image_unregistered_tier_models"]
+        assert kept in data["unregistered_tier_models"]
+        assert kept in data["free_tier_additional_models"]
+        for key in (
+            "unregistered_tier_models",
+            "free_tier_additional_models",
+            "image_unregistered_tier_models",
+        ):
+            assert added not in data[key]
+        row = next(model for model in data["models_by_provider"]["Google"] if model["id"] == added)
+        predecessor = next(
+            model
+            for model in data["models_by_provider"]["Google"]
+            if model["id"] == "google/gemini-nano-banana-2.1"
+        )
+        assert row["name"] == "Nano Banana 3"
+        assert row["category"] == "Image"
+        assert row["provider"] == "Google"
+        assert row["supports_image_generation"] is True
+        assert row["supports_web_search"] is False
+        assert row["knowledge_cutoff"] == "N/A"
+        assert row["image_sizes"] == ["1K", "2K"]
+        assert row["image_aspect_ratios"] == predecessor["image_aspect_ratios"]
+        assert "is_thinking_model" not in row
+        assert "returns_multiple_images" not in row
+        assert registry.is_model_available_for_tier(added, "unregistered") is False
+        assert registry.is_model_available_for_tier(added, "free") is False
+        assert registry.is_model_available_for_tier(added, "pro") is True
 
 
 class TestOpenRouterClientKey:

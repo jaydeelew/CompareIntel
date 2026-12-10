@@ -1,8 +1,8 @@
 {
   "summary": {
-    "total": 167,
-    "success": 167,
-    "failed": 0,
+    "total": 179,
+    "success": 178,
+    "failed": 1,
     "configs_tested": [
       [
         "9:16",
@@ -2721,6 +2721,215 @@
       "aspect_ratio_valid": true,
       "image_size_valid": false,
       "image_url_count": 1
+    },
+    {
+      "model_id": "google/gemini-nano-banana-3",
+      "aspect_ratio": "9:16",
+      "image_size": "1K",
+      "status": "success",
+      "has_images": true,
+      "image_count": 1,
+      "error": null,
+      "image_dimensions": {
+        "width": 756,
+        "height": 1344
+      },
+      "aspect_ratio_valid": true,
+      "image_size_valid": true,
+      "image_url_count": 1,
+      "cost_usd": 0.0348345,
+      "cost_source": "usage"
+    },
+    {
+      "model_id": "google/gemini-nano-banana-3",
+      "aspect_ratio": "2:3",
+      "image_size": "1K",
+      "status": "success",
+      "has_images": true,
+      "image_count": 1,
+      "error": null,
+      "image_dimensions": {
+        "width": 832,
+        "height": 1248
+      },
+      "aspect_ratio_valid": true,
+      "image_size_valid": true,
+      "image_url_count": 1,
+      "cost_usd": 0.034977,
+      "cost_source": "usage"
+    },
+    {
+      "model_id": "google/gemini-nano-banana-3",
+      "aspect_ratio": "3:4",
+      "image_size": "1K",
+      "status": "success",
+      "has_images": true,
+      "image_count": 1,
+      "error": null,
+      "image_dimensions": {
+        "width": 864,
+        "height": 1152
+      },
+      "aspect_ratio_valid": true,
+      "image_size_valid": true,
+      "image_url_count": 1,
+      "cost_usd": 0.034872,
+      "cost_source": "usage"
+    },
+    {
+      "model_id": "google/gemini-nano-banana-3",
+      "aspect_ratio": "4:5",
+      "image_size": "1K",
+      "status": "success",
+      "has_images": true,
+      "image_count": 1,
+      "error": null,
+      "image_dimensions": {
+        "width": 895,
+        "height": 1120
+      },
+      "aspect_ratio_valid": true,
+      "image_size_valid": true,
+      "image_url_count": 1,
+      "cost_usd": 0.034782,
+      "cost_source": "usage"
+    },
+    {
+      "model_id": "google/gemini-nano-banana-3",
+      "aspect_ratio": "1:1",
+      "image_size": "1K",
+      "status": "success",
+      "has_images": true,
+      "image_count": 1,
+      "error": null,
+      "image_dimensions": {
+        "width": 1024,
+        "height": 1024
+      },
+      "aspect_ratio_valid": true,
+      "image_size_valid": true,
+      "image_url_count": 1,
+      "cost_usd": 0.0349695,
+      "cost_source": "usage"
+    },
+    {
+      "model_id": "google/gemini-nano-banana-3",
+      "aspect_ratio": "5:4",
+      "image_size": "1K",
+      "status": "success",
+      "has_images": true,
+      "image_count": 1,
+      "error": null,
+      "image_dimensions": {
+        "width": 1120,
+        "height": 895
+      },
+      "aspect_ratio_valid": true,
+      "image_size_valid": true,
+      "image_url_count": 1,
+      "cost_usd": 0.0348195,
+      "cost_source": "usage"
+    },
+    {
+      "model_id": "google/gemini-nano-banana-3",
+      "aspect_ratio": "4:3",
+      "image_size": "1K",
+      "status": "success",
+      "has_images": true,
+      "image_count": 1,
+      "error": null,
+      "image_dimensions": {
+        "width": 1152,
+        "height": 864
+      },
+      "aspect_ratio_valid": true,
+      "image_size_valid": true,
+      "image_url_count": 1,
+      "cost_usd": 0.034797,
+      "cost_source": "usage"
+    },
+    {
+      "model_id": "google/gemini-nano-banana-3",
+      "aspect_ratio": "3:2",
+      "image_size": "1K",
+      "status": "success",
+      "has_images": true,
+      "image_count": 1,
+      "error": null,
+      "image_dimensions": {
+        "width": 1248,
+        "height": 832
+      },
+      "aspect_ratio_valid": true,
+      "image_size_valid": true,
+      "image_url_count": 1,
+      "cost_usd": 0.0347145,
+      "cost_source": "usage"
+    },
+    {
+      "model_id": "google/gemini-nano-banana-3",
+      "aspect_ratio": "16:9",
+      "image_size": "1K",
+      "status": "success",
+      "has_images": true,
+      "image_count": 1,
+      "error": null,
+      "image_dimensions": {
+        "width": 1344,
+        "height": 756
+      },
+      "aspect_ratio_valid": true,
+      "image_size_valid": true,
+      "image_url_count": 1,
+      "cost_usd": 0.034782,
+      "cost_source": "usage"
+    },
+    {
+      "model_id": "google/gemini-nano-banana-3",
+      "aspect_ratio": "21:9",
+      "image_size": "1K",
+      "status": "success",
+      "has_images": true,
+      "image_count": 1,
+      "error": null,
+      "image_dimensions": {
+        "width": 1493,
+        "height": 640
+      },
+      "aspect_ratio_valid": true,
+      "image_size_valid": false,
+      "image_url_count": 1,
+      "cost_usd": 0.034962,
+      "cost_source": "usage"
+    },
+    {
+      "model_id": "google/gemini-nano-banana-3",
+      "aspect_ratio": "1:1",
+      "image_size": "2K",
+      "status": "success",
+      "has_images": true,
+      "image_count": 1,
+      "error": null,
+      "image_dimensions": {
+        "width": 2048,
+        "height": 2048
+      },
+      "aspect_ratio_valid": true,
+      "image_size_valid": true,
+      "image_url_count": 1,
+      "cost_usd": 0.051567,
+      "cost_source": "usage"
+    },
+    {
+      "model_id": "google/gemini-nano-banana-3",
+      "aspect_ratio": "1:1",
+      "image_size": "4K",
+      "status": "error",
+      "has_images": false,
+      "image_count": 0,
+      "error": "content_filter",
+      "cost_usd": 0.0,
+      "cost_source": "unbilled"
     }
   ]
 }

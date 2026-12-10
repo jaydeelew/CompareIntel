@@ -186,6 +186,15 @@ describe('imageConfigValidation', () => {
       ).toEqual(['1K', '2K', '4K'])
     })
 
+    it('returns 1K and 2K for Nano Banana 3 (probe-validated; 4K returned no image)', () => {
+      const supported = getSupportedImageSizesForModels(
+        ['google/gemini-nano-banana-3'],
+        {} as ModelsByProvider
+      )
+      expect(supported).toEqual(['1K', '2K'])
+      expect(supported).not.toContain('4K')
+    })
+
     it('returns only 1K for Gemini 2.5 Flash Image (1K only per test results)', () => {
       const supported = getSupportedImageSizesForModels(
         ['google/gemini-2.5-flash-image'],

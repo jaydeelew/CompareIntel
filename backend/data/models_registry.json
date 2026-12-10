@@ -525,6 +525,32 @@
         ]
       },
       {
+        "id": "google/gemini-nano-banana-3",
+        "name": "Nano Banana 3",
+        "description": "Nano Banana 3 (Gemini Nano Banana 3) is Google's image generation and editing model, succeeding Nano Banana 2.1.",
+        "category": "Image",
+        "provider": "Google",
+        "supports_image_generation": true,
+        "supports_web_search": false,
+        "knowledge_cutoff": "N/A",
+        "image_aspect_ratios": [
+          "16:9",
+          "1:1",
+          "21:9",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16"
+        ],
+        "image_sizes": [
+          "1K",
+          "2K"
+        ]
+      },
+      {
         "id": "google/gemini-3-pro-image",
         "name": "Gemini 3 Pro Image",
         "description": "Nano Banana Pro is Google’s most advanced image-generation and editing model, built on Gemini 3 Pro.",
@@ -1474,6 +1500,7 @@
     "google/gemini-3.1-flash-image",
     "google/gemini-3.1-flash-lite-image",
     "google/gemini-nano-banana-2.1",
+    "google/gemini-nano-banana-3",
     "openai/gpt-image-2.6-sunburst",
     "openai/gpt-image-2.6-flare",
     "qwen/qwen-image-2.1-pro",
