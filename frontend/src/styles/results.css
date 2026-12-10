@@ -4645,6 +4645,37 @@ button.nav-button-primary {
   white-space: nowrap;
 }
 
+.saved-selection-item > .saved-selection-models-tooltip {
+  flex-shrink: 0;
+}
+
+.saved-selection-models-info {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.saved-selection-models-info:hover,
+.saved-selection-models-info:focus-visible {
+  color: var(--primary-color);
+}
+
+.saved-selection-models-info:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
 .saved-selection-delete {
   width: 24px;
   height: 24px;

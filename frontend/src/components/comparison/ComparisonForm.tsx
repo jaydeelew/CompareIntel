@@ -24,6 +24,7 @@ import { showNotification } from '../../utils/error'
 import { StyledTooltip } from '../shared'
 
 import { ActionButtonTooltipModal, type ComposerTooltipButtonId } from './ActionButtonTooltipModal'
+import { addFileInfoSheetMessage } from './addFileInfoSheetMessage'
 import { AttachmentChips } from './AttachmentChips'
 import type { FileProps, HistoryProps, SelectionProps } from './ComparisonFormTypes'
 import { ContextWarning } from './ContextWarning'
@@ -373,7 +374,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
       (buttonId: ComposerTooltipButtonId): { title: string; message: string } => {
         switch (buttonId) {
           case 'add-file':
-            return { title: 'Add File', message: 'Select or drag text and image files here' }
+            return { title: 'Add File', message: addFileInfoSheetMessage(useModalForTooltips) }
           case 'voice':
             return {
               title: 'Voice Input',
@@ -412,6 +413,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
         }
       },
       [
+        useModalForTooltips,
         isSpeechListening,
         canEnableWebSearch,
         webSearchLocked,
