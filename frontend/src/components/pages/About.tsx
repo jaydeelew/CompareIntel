@@ -23,153 +23,126 @@ export const About: React.FC = () => {
           <header className="seo-page-header">
             <h1>About CompareIntel</h1>
             <p className="seo-page-intro">
-              AI model comparison platform that gives you access to the latest and greatest AI
-              models, helping you make informed decisions by testing them side-by-side.
+              CompareIntel lets you send one prompt to several AI models and read the answers side
+              by side, including image models. The catalog is updated as providers release new
+              models.
             </p>
           </header>
 
           <section className="seo-section">
             <h2>What is CompareIntel?</h2>
             <p>
-              CompareIntel is a powerful web application designed for developers evaluating AI
-              tools, researchers comparing language model capabilities, and business professionals
-              seeking the best AI solution. Our platform supports models from OpenAI, Anthropic,
-              Google, Meta, Mistral AI, xAI, DeepSeek, and many more. You can send the same prompt
-              to multiple models and receive their responses in real-time, making it easy to
-              evaluate which model performs best for your specific use case.
+              CompareIntel is a web app for people who want to see how models differ on their own
+              work: developers trying a coding task, researchers checking an explanation, writers
+              comparing tone, and anyone choosing a model for a job. Providers in the catalog
+              include OpenAI, Anthropic, Google, Meta, Mistral, xAI, DeepSeek, and others. You do
+              not need a separate account with each provider.
+            </p>
+            <p>
+              You can start without signing up. A free account saves conversation history to your
+              account and adds credits. Paid plans raise the limits. Details are on the{' '}
+              <Link to="/pricing">pricing page</Link> and in the{' '}
+              <Link to="/faq#subscription-tiers">FAQ limit table</Link>.
             </p>
           </section>
 
           <section className="seo-section">
-            <h2>Why Compare AI Models?</h2>
+            <h2>Why compare AI models?</h2>
             <p>
-              The AI landscape is evolving rapidly, with new models being released frequently. Each
-              model has its own strengths and weaknesses:
+              New models show up often, and they are not interchangeable. The same prompt can come
+              back with a different structure, a different level of caution, or a different mistake.
+              Comparing them on your prompt is more useful than a generic ranking:
             </p>
             <ul className="seo-list">
               <li>
-                <strong>Code Generation:</strong> Some models excel at writing clean, efficient code
-                in various programming languages, while others may struggle with complex algorithms
-                or specific frameworks.
+                <strong>Code:</strong> Models differ on languages, libraries, and how carefully they
+                explain a fix.
               </li>
               <li>
-                <strong>Natural Language Understanding:</strong> Different models have varying
-                capabilities in understanding context, nuance, and following complex instructions.
+                <strong>Writing:</strong> Tone, length, and how closely they follow instructions
+                vary by model.
               </li>
               <li>
-                <strong>Mathematical Reasoning:</strong> Certain AI models are better equipped to
-                handle mathematical problems, from basic arithmetic to advanced calculus and
-                statistical analysis.
+                <strong>Reasoning:</strong> Math, analysis, and multi-step tasks favor different
+                models, including ones that take longer on purpose.
               </li>
               <li>
-                <strong>Creative Writing:</strong> When it comes to creative tasks like writing
-                stories, marketing copy, or poetry, models can produce vastly different results.
-              </li>
-              <li>
-                <strong>Response Speed:</strong> Performance varies significantly between models,
-                which can be crucial for time-sensitive applications.
-              </li>
-              <li>
-                <strong>Cost Efficiency:</strong> Different models have different pricing
-                structures, and sometimes a more affordable model may meet your needs just as well
-                as a premium one.
+                <strong>Speed and cost:</strong> A faster or cheaper model is often enough. Credits
+                follow provider cost, so the difference shows up in your balance.
               </li>
             </ul>
             <p>
-              By comparing models side-by-side, you can identify which AI best fits your specific
-              requirements without having to subscribe to multiple services or build custom testing
-              infrastructure.
+              CompareIntel does not favor a provider. The point is to see the answers yourself.{' '}
+              <Link to="/help-me-choose-methodology">Help me choose</Link> is a separate,
+              benchmark-based shortlist when you want a starting point.
             </p>
           </section>
 
           <section className="seo-section">
-            <h2>Our Mission</h2>
+            <h2>Our mission</h2>
             <p>
-              We believe everyone should be able to evaluate AI technology without needing deep
-              technical expertise or expensive enterprise solutions. We're committed to a
-              transparent, unbiased platform where you can see exactly how different AI models
-              respond to your prompts. We don't favor any particular provider—our goal is to help
-              you find the best tool for your needs.
+              Evaluating models should not require a stack of subscriptions or a custom test
+              harness. CompareIntel is a straightforward place to run the same prompt, keep the
+              results, and decide what fits. We add models as they become available and document how
+              the product works in plain language.
             </p>
           </section>
 
           <section className="seo-section">
-            <h2>Key Features</h2>
-            <div className="features-grid">
-              <div className="feature-item">
-                <h3>Latest AI Models</h3>
-                <p>
-                  We continuously update our library as providers release new models, ensuring
-                  you're never left behind.
-                </p>
-              </div>
-              <div className="feature-item">
-                <h3>Real-Time Comparison</h3>
-                <p>
-                  Send your prompt to multiple models simultaneously and watch responses stream in
-                  real-time, side-by-side.
-                </p>
-              </div>
-              <div className="feature-item">
-                <h3>Beautiful Rendering</h3>
-                <p>
-                  Full support for LaTeX mathematical equations, Markdown formatting, and
-                  syntax-highlighted code blocks.
-                </p>
-              </div>
-              <div className="feature-item">
-                <h3>Multi-Turn Conversations</h3>
-                <p>
-                  Continue conversations with all selected models while maintaining context across
-                  multiple exchanges.
-                </p>
-              </div>
-              <div className="feature-item">
-                <h3>Flexible Access Tiers</h3>
-                <p>
-                  Unregistered users can explore with a handful of models. Sign up for a free
-                  account to access more models and credits. Paid tiers unlock premium models and
-                  larger monthly credit pools when billing is enabled.
-                </p>
-              </div>
-              <div className="feature-item">
-                <h3>Privacy Focused</h3>
-                <p>
-                  Your prompts and conversations are handled securely with enterprise-grade
-                  protection.
-                </p>
-              </div>
-              <div className="feature-item">
-                <h3>Web Search Integration</h3>
-                <p>
-                  Enable web search for supported models to access real-time information from the
-                  Internet. Perfect for current events, weather, news, stock prices, and any
-                  time-sensitive queries.
-                </p>
-              </div>
-            </div>
+            <h2>Where to read more</h2>
+            <p>Each topic has one home. This list links there instead of repeating it.</p>
+            <ul className="seo-list">
+              <li>
+                <Link to="/how-it-works">How it works</Link> — the walkthrough: selecting models,
+                files, web search, follow-ups, breakout, export, and the icons on a result.
+              </li>
+              <li>
+                <Link to="/features">Features</Link> — a short catalog of what is in the product,
+                including <Link to="/features#saved-model-selections">saved selections</Link>.
+              </li>
+              <li>
+                <Link to="/image-generation">Image generation</Link> — switching into image mode and
+                how image credits are counted. Signed-out visitors can run image models that are on
+                the unregistered tier.
+              </li>
+              <li>
+                <Link to="/models">Model directory</Link> — a page for each model in the catalog.
+              </li>
+              <li>
+                <Link to="/how-it-works#help-me-choose">Help me choose</Link> and{' '}
+                <Link to="/help-me-choose-methodology">how those rankings are built</Link>.
+              </li>
+              <li>
+                <Link to="/how-it-works#share">Sharing a comparison</Link> and the{' '}
+                <Link to="/faq">FAQ</Link> for credits, privacy, and troubleshooting.
+              </li>
+              <li>
+                <Link to="/privacy-policy">Privacy policy</Link> — prompts travel over HTTPS.
+                Signed-in history is stored for your account. Signed-out history stays in your
+                browser. Prompts are also sent to the model providers you select.
+              </li>
+            </ul>
           </section>
 
           <section className="seo-section">
-            <h2>Getting Started</h2>
-            <p>Ready to compare AI models? Getting started with CompareIntel is easy:</p>
+            <h2>Getting started</h2>
             <ol className="seo-list numbered">
               <li>
-                Visit our <Link to="/">homepage</Link> and explore the platform
+                Open the <Link to="/">homepage</Link>. You can compare without an account.
               </li>
-              <li>Select the AI models you want to compare</li>
-              <li>Enter your prompt or question</li>
-              <li>Watch as responses stream in from each model</li>
-              <li>Compare results and make informed decisions</li>
+              <li>Select models and enter a prompt.</li>
+              <li>Read the answers as they stream in.</li>
             </ol>
             <p>
-              See the <Link to="/features">Features</Link> page for access tiers and credit details.
+              If you create an account, confirm your email before you run a comparison. The rest of
+              the flow, including voice input and the signed-out tour, is in{' '}
+              <Link to="/how-it-works">How it works</Link>.
             </p>
           </section>
 
           <BackToMainCTA
             title="Ready to Get Started?"
-            description="Now that you know what CompareIntel is all about, try it for yourself! Compare different AI models side-by-side and find the perfect AI for your needs."
+            description="Send one prompt to several models and see which answer you actually want to use."
             primaryButtonText="Start Comparing AI Models"
           />
         </article>

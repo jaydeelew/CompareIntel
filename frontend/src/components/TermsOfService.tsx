@@ -22,7 +22,8 @@ export const TermsOfService: React.FC = () => {
 
         <div className="terms-header">
           <h1>Terms of Service</h1>
-          <p className="last-updated">Last Updated: {new Date().toLocaleDateString()}</p>
+          {/* Last substantive revision (reCAPTCHA notice). Not a rolling "today". */}
+          <p className="last-updated">Last Updated: November 17, 2025</p>
         </div>
 
         <div className="terms-content">

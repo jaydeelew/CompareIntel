@@ -1,7 +1,15 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
 
-import { MONTHLY_CREDIT_ALLOCATIONS, OVERAGE_USD_PER_CREDIT } from '../config/constants'
+import {
+  DAILY_CREDIT_LIMITS,
+  HISTORY_ENTRY_LIMITS,
+  MAX_INPUT_DATA_CHARS,
+  MODEL_LIMITS,
+  MONTHLY_CREDIT_ALLOCATIONS,
+  OVERAGE_USD_PER_CREDIT,
+  SAVED_MODEL_SELECTION_LIMITS,
+} from '../config/constants'
 
 export interface FAQItemData {
   id: string
@@ -187,17 +195,14 @@ export const faqData: FAQItemData[] = [
           <li>A typical paragraph ≈ 75–100 tokens</li>
         </ul>
         <p>
-          <strong>Input vs. Output Tokens:</strong> When you send a prompt to an AI model, those are{' '}
-          <em>input tokens</em>. The AI's response consists of <em>output tokens</em>. Output tokens
-          are more computationally expensive because the AI must generate each one, while input
-          tokens are simply read. This is why most AI providers (and CompareIntel) weight output
-          tokens more heavily in pricing.
+          <strong>Input vs. output tokens:</strong> The text you send is <em>input</em>. The
+          model&apos;s reply is <em>output</em>. Credits follow what the provider charges for that
+          request, which is usually higher for a long reply or a more expensive model. A few models
+          without a published price still use an older estimate that counts output tokens more
+          heavily, so a request is never treated as free by accident.
         </p>
         <p>
-          <strong>How this affects your credits:</strong> On CompareIntel, credits reflect what we
-          pay the provider for your request (see{' '}
-          <a href="#credits-system">"How does the credits system work?"</a>). Longer prompts and
-          outputs and more capable models generally cost more.
+          The full method is in <a href="#credits-system">How does the credits system work?</a>
         </p>
       </>
     ),
@@ -338,30 +343,10 @@ export const faqData: FAQItemData[] = [
           models as they're released, so you always have access to the newest AI technology.
         </p>
         <p>
-          <strong>
-            How many models you can compare simultaneously depends on your subscription tier:
-          </strong>
-        </p>
-        <ul>
-          <li>
-            <strong>Anonymous and Free tiers:</strong> Up to 3 models per comparison
-          </li>
-          <li>
-            <strong>Starter and Starter+ tiers:</strong> Up to 6 models per comparison
-          </li>
-          <li>
-            <strong>Pro tier:</strong> Up to 9 models per comparison
-          </li>
-          <li>
-            <strong>Pro+ tier:</strong> Up to 12 models per comparison
-          </li>
-        </ul>
-        <p>
-          You can select any combination of available models up to your tier's limit. Free and
-          unregistered users have access to a selection of free-tier models, while paid tiers unlock
-          access to all premium AI models. This tiered approach ensures everyone can use
-          CompareIntel while providing clear upgrade paths for users who need to compare more models
-          simultaneously or access premium models.
+          How many you can run at once depends on your tier. The numbers are in{' '}
+          <a href="#models-per-comparison">How many models can I compare at once?</a> Free and
+          unregistered visitors use the models included on those tiers. Paid plans add the premium
+          catalog. Prices are on the <Link to="/pricing">pricing page</Link>.
         </p>
       </>
     ),
@@ -372,19 +357,18 @@ export const faqData: FAQItemData[] = [
     answer: (
       <>
         <p>
-          Yes! CompareIntel offers free access options. <strong>Unregistered users</strong> can get
-          familiar with the platform with 50 credits per day—no account required. For access to more
-          models and additional credits, you can <strong>sign up for a free account</strong>
-          which provides 100 credits per day (twice the amount for unregistered users). No credit
-          card is required to sign up.
+          Yes. <strong>Unregistered visitors</strong> can try the product with{' '}
+          {DAILY_CREDIT_LIMITS.unregistered} credits per day, no account required. A{' '}
+          <strong>free account</strong> provides {DAILY_CREDIT_LIMITS.free} credits per day. No
+          credit card is required to sign up.
         </p>
         <p>
-          <strong>Paid plans</strong> (Starter, Starter+, Pro, Pro+) add monthly credit pools (from{' '}
-          {MONTHLY_CREDIT_ALLOCATIONS.starter.toLocaleString()} up to{' '}
-          {MONTHLY_CREDIT_ALLOCATIONS.pro_plus.toLocaleString()} credits), more models per
-          comparison, and optional pay-as-you-go usage beyond your pool when you turn it on (see{' '}
-          <Link to="/faq#pay-as-you-go-overages">pay-as-you-go overages</Link>). Subscribe from your
-          account menu (Upgrade plan) when billing is enabled on the deployment you use.
+          <strong>Paid plans</strong> (Starter, Starter+, Pro, Pro+) add a monthly credit pool, more
+          models per comparison, and optional pay-as-you-go usage after the pool (see{' '}
+          <Link to="/faq#pay-as-you-go-overages">pay-as-you-go overages</Link>). Prices are on the{' '}
+          <Link to="/pricing">pricing page</Link>. The limit table is in{' '}
+          <a href="#subscription-tiers">subscription tiers</a>. Subscribe from the account menu
+          (Upgrade plan) when checkout is available.
         </p>
       </>
     ),
@@ -470,32 +454,30 @@ export const faqData: FAQItemData[] = [
     question: 'How does CompareIntel work?',
     answer: (
       <>
-        <p>Using CompareIntel is straightforward:</p>
-        <ol>
-          <li>
-            You can start immediately without an account, or create a free account for more credits
-            and features
-          </li>
-          <li>
-            Select the AI models you want to compare from our model library (up to 3 models for free
-            users, more for paid tiers)
-          </li>
-          <li>
-            Enter your prompt or question in the input field—you can also attach files like PDFs,
-            documents, or images (PNG, JPEG, WebP, GIF, HEIC) for vision-capable models. HEIC files
-            from iPhone or Mac are converted to JPEG automatically in your browser.
-          </li>
-          <li>Click "Compare" to send your prompt to all selected models simultaneously</li>
-          <li>Watch as responses stream in real-time from each model, appearing token-by-token</li>
-          <li>
-            Compare the results side-by-side to determine which model performs best for your needs
-          </li>
-          <li>
-            Ask follow-up questions to continue the conversation, or export your comparison in PDF,
-            Markdown, HTML, or JSON format
-          </li>
-        </ol>
+        <p>
+          Pick the models, write one prompt, and send it to all of them. Answers stream in side by
+          side. You can attach files, turn on web search, dictate with the microphone, follow up,
+          and export or share the result. You can start without an account.
+        </p>
+        <p>
+          The full walkthrough is on <Link to="/how-it-works">How it works</Link>. File types are in{' '}
+          <a href="#file-attachments">Can I attach files?</a> Sharing is in{' '}
+          <a href="#share-comparisons">Can I share my comparison results?</a>
+        </p>
       </>
+    ),
+  },
+  {
+    id: 'guided-tour',
+    question: 'Is there a tour of the product?',
+    answer: (
+      <p>
+        The first time you visit while signed out, CompareIntel offers a short tour. It runs on
+        phones and on desktop, and it covers running a comparison, following up, history, and saving
+        a model selection. You can skip it. It is not offered again from the account menu after you
+        dismiss it. The written version is <Link to="/how-it-works">How it works</Link>, including
+        the <Link to="/how-it-works#guided-tour">tour note</Link>.
+      </p>
     ),
   },
   {
@@ -710,6 +692,19 @@ export const faqData: FAQItemData[] = [
     ),
   },
   {
+    id: 'voice-input',
+    question: 'Can I dictate a prompt?',
+    answer: (
+      <p>
+        Yes, in browsers that support the Web Speech API, including Chrome, Edge, and Safari. Use
+        the microphone button in the composer (<strong>Start voice input</strong>). Speech is turned
+        into text in the prompt box. It is not a separate voice conversation. The browser will ask
+        for microphone permission. The same control is described in{' '}
+        <Link to="/how-it-works#voice-input">How it works</Link>.
+      </p>
+    ),
+  },
+  {
     id: 'data-security',
     question: 'Is my data secure on CompareIntel?',
     answer: (
@@ -845,6 +840,25 @@ export const faqData: FAQItemData[] = [
     ),
   },
   {
+    id: 'help-me-choose',
+    question: 'What is Help me choose?',
+    answer: (
+      <>
+        <p>
+          Help me choose is a panel in the model list. It groups models by task, such as writing or
+          code, and orders them using independent benchmarks rather than the providers&apos; own
+          claims. You still decide which models to run. In image mode the panel focuses on image
+          models.
+        </p>
+        <p>
+          How to open it is in <Link to="/how-it-works#help-me-choose">How it works</Link>. The
+          sources and the method are on the{' '}
+          <Link to="/help-me-choose-methodology">methodology page</Link>.
+        </p>
+      </>
+    ),
+  },
+  {
     id: 'thinking-models-reasoning',
     question:
       'What does the thinking (T) label mean, and what is the Reasoning section in a response?',
@@ -926,25 +940,39 @@ export const faqData: FAQItemData[] = [
     answer: (
       <>
         <p>
-          No, you can start using CompareIntel without an account!{' '}
-          <strong>Unregistered users</strong>
-          receive 50 credits per day and can compare up to 3 models at once. Your conversation
-          history is saved locally in your browser. This is perfect for trying out AI model
-          comparison and seeing how it works.
+          No. <strong>Unregistered visitors</strong> receive {DAILY_CREDIT_LIMITS.unregistered}{' '}
+          credits per day and can compare up to {MODEL_LIMITS.unregistered} models at once.
+          Conversation history stays in that browser.
         </p>
         <p>
-          However, <strong>signing up for a free account</strong> gives you 100 credits per day
-          (twice the amount for unregistered users) and access to more models. A free account also
-          saves your conversation history in the cloud, allowing you to access it from any device.
-          Registration is quick and only requires an email address—no credit card needed.
+          A <strong>free account</strong> provides {DAILY_CREDIT_LIMITS.free} credits per day, more
+          models, and history stored for the account so you can open it on another device. Sign-up
+          asks for an email address. No credit card is required. Confirm that email before you run a
+          comparison. See <a href="#email-verification">Why do I have to verify my email?</a>
         </p>
         <p>
-          <strong>Paid tiers</strong> (Starter, Starter+, Pro, Pro+) unlock premium models, monthly
-          credit allocations (
-          {`${MONTHLY_CREDIT_ALLOCATIONS.starter.toLocaleString()}–${MONTHLY_CREDIT_ALLOCATIONS.pro_plus.toLocaleString()}`}{' '}
-          credits), up to 12 models per comparison on Pro+, and more saved conversations. Subscribe
-          from <strong>Account → Upgrade plan</strong> when Stripe checkout is configured for your
-          environment.
+          <strong>Paid tiers</strong> add premium models and higher limits. The numbers are in{' '}
+          <a href="#subscription-tiers">subscription tiers</a>, and prices are on the{' '}
+          <Link to="/pricing">pricing page</Link>. Subscribe from{' '}
+          <strong>Account → Upgrade plan</strong> when checkout is available.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'email-verification',
+    question: 'Why do I have to verify my email?',
+    answer: (
+      <>
+        <p>
+          Signed-out visitors can compare without an email. Once you create an account, confirm the
+          message we send before you run a comparison. Until you do, the compare button explains
+          that the address still needs to be verified.
+        </p>
+        <p>
+          Check the inbox for that address, including spam, for a message from CompareIntel. If it
+          does not arrive, write to{' '}
+          <a href="mailto:support@compareintel.com">support@compareintel.com</a>.
         </p>
       </>
     ),
@@ -1082,45 +1110,51 @@ export const faqData: FAQItemData[] = [
     question: 'What are the different subscription tiers and their limits?',
     answer: (
       <>
-        <p>CompareIntel offers several subscription tiers to meet different needs:</p>
+        <p>
+          This is the limit table. Dollar prices are on the <Link to="/pricing">pricing page</Link>.
+          Saved conversations for a signed-out visitor stay in that browser. Signed-in history is
+          stored for the account.
+        </p>
         <ul>
           <li>
-            <strong>Anonymous (Free):</strong> 50 credits/day, 3 models per comparison, 2 saved
-            conversations, 2 saved model selections
+            <strong>Anonymous (no account):</strong> {DAILY_CREDIT_LIMITS.unregistered} credits/day,{' '}
+            {MODEL_LIMITS.unregistered} models per comparison, {HISTORY_ENTRY_LIMITS.unregistered}{' '}
+            saved conversations, {SAVED_MODEL_SELECTION_LIMITS.unregistered} saved model selections
           </li>
           <li>
-            <strong>Free:</strong> 100 credits/day, 3 models per comparison, 3 saved conversations,
-            3 saved model selections
+            <strong>Free:</strong> {DAILY_CREDIT_LIMITS.free} credits/day, {MODEL_LIMITS.free}{' '}
+            models per comparison, {HISTORY_ENTRY_LIMITS.free} saved conversations,{' '}
+            {SAVED_MODEL_SELECTION_LIMITS.free} saved model selections
           </li>
           <li>
             <strong>Starter:</strong> {MONTHLY_CREDIT_ALLOCATIONS.starter.toLocaleString()}{' '}
-            credits/month, 6 models per comparison, 10 saved conversations, 5 saved model
-            selections, access to all premium models
+            credits/month, {MODEL_LIMITS.starter} models per comparison,{' '}
+            {HISTORY_ENTRY_LIMITS.starter} saved conversations,{' '}
+            {SAVED_MODEL_SELECTION_LIMITS.starter} saved model selections, premium models
           </li>
           <li>
             <strong>Starter+:</strong> {MONTHLY_CREDIT_ALLOCATIONS.starter_plus.toLocaleString()}{' '}
-            credits/month, 6 models per comparison, 20 saved conversations, 10 saved model
-            selections, access to all premium models
+            credits/month, {MODEL_LIMITS.starter_plus} models per comparison,{' '}
+            {HISTORY_ENTRY_LIMITS.starter_plus} saved conversations,{' '}
+            {SAVED_MODEL_SELECTION_LIMITS.starter_plus} saved model selections, premium models
           </li>
           <li>
-            <strong>Pro:</strong> {MONTHLY_CREDIT_ALLOCATIONS.pro.toLocaleString()} credits/month, 9
-            models per comparison, 40 saved conversations, 15 saved model selections, access to all
-            premium models
+            <strong>Pro:</strong> {MONTHLY_CREDIT_ALLOCATIONS.pro.toLocaleString()} credits/month,{' '}
+            {MODEL_LIMITS.pro} models per comparison, {HISTORY_ENTRY_LIMITS.pro} saved
+            conversations, {SAVED_MODEL_SELECTION_LIMITS.pro} saved model selections, premium models
           </li>
           <li>
             <strong>Pro+:</strong> {MONTHLY_CREDIT_ALLOCATIONS.pro_plus.toLocaleString()}{' '}
-            credits/month, 12 models per comparison, 80 saved conversations, 20 saved model
-            selections, access to all premium models
+            credits/month, {MODEL_LIMITS.pro_plus} models per comparison,{' '}
+            {HISTORY_ENTRY_LIMITS.pro_plus} saved conversations,{' '}
+            {SAVED_MODEL_SELECTION_LIMITS.pro_plus} saved model selections, premium models
           </li>
         </ul>
         <p>
-          All paid tiers include access to premium AI models that aren&apos;t available to free
-          users. Beyond the monthly pool, you can optionally enable{' '}
-          <strong>pay-as-you-go overages</strong> in{' '}
-          <strong>Account → Settings → Billing &amp; Overages</strong> (not a prepaid credit pack).
-          Overage is <strong>${OVERAGE_USD_PER_CREDIT.toFixed(3)} per credit</strong> when enabled.
-          See <Link to="/faq#pay-as-you-go-overages">Pay-as-you-go overages</Link> for caps, resets,
-          and in-app alerts.
+          Paid tiers include premium models. Optional pay-as-you-go after the monthly pool stays off
+          until you turn it on under <strong>Account → Settings → Billing &amp; Overages</strong>.
+          The rate is <strong>${OVERAGE_USD_PER_CREDIT.toFixed(3)} per credit</strong>. See{' '}
+          <Link to="/faq#pay-as-you-go-overages">Pay-as-you-go overages</Link>.
         </p>
       </>
     ),
@@ -1131,33 +1165,17 @@ export const faqData: FAQItemData[] = [
     answer: (
       <>
         <p>
-          Yes! CompareIntel allows you to save named groups of models for quick access. This feature
-          is perfect for organizing different model combinations by use case.
+          Yes. After you select models, use <strong>Save current model selection</strong>, then give
+          the group a name (up to 50 characters). You can load, rename, or delete it later, and you
+          can mark one group as the default so those models are selected when you come back.
         </p>
         <p>
-          <strong>How it works:</strong>
-        </p>
-        <ul>
-          <li>
-            After selecting your models, click "Save Selection" and give it a custom name (up to 50
-            characters)
-          </li>
-          <li>Your saved selections are stored locally and persist across sessions</li>
-          <li>
-            Load any saved selection with a single click to instantly restore your preferred model
-            combination
-          </li>
-          <li>You can rename or delete saved selections as your needs change</li>
-          <li>
-            <strong>Set a default selection:</strong> Mark any saved selection as default to
-            auto-load your preferred models when you return.
-          </li>
-        </ul>
-        <p>
-          <strong>Limits by tier:</strong> Unregistered users can save up to 2 selections, free
-          users can save 3, and paid tiers can save up to 20 selections (Pro+). This feature works
-          great for different use cases—save one selection for coding tasks, another for creative
-          writing, and another for data analysis.
+          Selections stay in this browser. They are not copied to your other devices. A signed-in
+          account has its own list in that browser, separate from signed-out selections. How many
+          you can keep is in <a href="#subscription-tiers">subscription tiers</a> (from{' '}
+          {SAVED_MODEL_SELECTION_LIMITS.unregistered} signed out to{' '}
+          {SAVED_MODEL_SELECTION_LIMITS.pro_plus} on Pro+). A longer description is on the{' '}
+          <Link to="/features#saved-model-selections">Features page</Link>.
         </p>
       </>
     ),
@@ -1168,67 +1186,36 @@ export const faqData: FAQItemData[] = [
     answer: (
       <>
         <p>
-          Conversation history limits vary by subscription tier. Each conversation (whether it's a
-          single comparison or includes follow-up questions) counts as one conversation:
+          Each comparison counts as one conversation, including its follow-up questions. Signed-out
+          visitors can keep {HISTORY_ENTRY_LIMITS.unregistered} conversations in this browser.
+          Signed-in caps run from {HISTORY_ENTRY_LIMITS.free} on the free account to{' '}
+          {HISTORY_ENTRY_LIMITS.pro_plus} on Pro+. The full table is in{' '}
+          <a href="#subscription-tiers">subscription tiers</a>.
         </p>
-        <ul>
-          <li>
-            <strong>Anonymous:</strong> 2 conversations (stored locally in your browser)
-          </li>
-          <li>
-            <strong>Free:</strong> 3 conversations (stored in the cloud, accessible from any device)
-          </li>
-          <li>
-            <strong>Starter:</strong> 10 conversations
-          </li>
-          <li>
-            <strong>Starter+:</strong> 20 conversations
-          </li>
-          <li>
-            <strong>Pro:</strong> 40 conversations
-          </li>
-          <li>
-            <strong>Pro+:</strong> 80 conversations
-          </li>
-        </ul>
         <p>
-          When you reach your limit, the oldest conversations are automatically removed to make room
-          for new ones. You can also manually delete conversations you no longer need. For
-          registered users, conversations are stored in the cloud and accessible from any device.
-          Unregistered users' conversations are stored locally in their browser.
+          When you reach the cap, the oldest conversations are removed to make room for new ones.
+          You can also delete conversations you no longer need. Signed-in history is stored for the
+          account. Signed-out history stays in the browser you used.
         </p>
       </>
     ),
   },
   {
     id: 'extended-mode',
-    question: 'What is extended mode and when is it used?',
+    question: 'Is there an extended mode or a character limit on my prompt?',
     answer: (
       <>
         <p>
-          Extended mode automatically activates for longer conversations and provides increased
-          capacity for both input and output:
-        </p>
-        <ul>
-          <li>
-            <strong>Standard mode:</strong> Up to 5,000 characters input and 4,000 tokens output per
-            model
-          </li>
-          <li>
-            <strong>Extended mode:</strong> Up to 15,000 characters input and 8,192 tokens output
-            per model
-          </li>
-        </ul>
-        <p>
-          Extended mode is automatically enabled when you have longer conversations (typically after
-          several follow-up questions). There are no separate limits for extended mode—it simply
-          uses your regular credits. The system automatically manages context to ensure optimal
-          performance and prevent context overflow.
+          There is no separate extended mode. Prompts are not split into a short mode and a long
+          mode. Usage is limited by your credits and by each model&apos;s context window.
         </p>
         <p>
-          Extended mode is particularly useful for complex tasks that require more context, such as
-          analyzing long documents, having detailed technical discussions, or working through
-          multi-step problems.
+          The composer accepts prompts up to {MAX_INPUT_DATA_CHARS.toLocaleString()} characters. A
+          model can still refuse a prompt that does not fit its own context window, including
+          earlier turns. Output length is per model: open <strong>Advanced</strong> and set{' '}
+          <strong>Max output tokens</strong>, or leave it on Auto. See{' '}
+          <a href="#advanced-settings">Temperature, Top P, and Max output tokens</a> and{' '}
+          <a href="#context-management">How does CompareIntel manage conversation context?</a>
         </p>
       </>
     ),
@@ -1239,42 +1226,16 @@ export const faqData: FAQItemData[] = [
     answer: (
       <>
         <p>
-          CompareIntel uses a tiered system that determines how many AI models you can compare
-          simultaneously in a single comparison. The number of models you can select increases with
-          each subscription tier:
+          Anonymous and free accounts can compare {MODEL_LIMITS.unregistered} models at once.
+          Starter and Starter+ can compare {MODEL_LIMITS.starter}, Pro can compare{' '}
+          {MODEL_LIMITS.pro}, and Pro+ can compare {MODEL_LIMITS.pro_plus}. Mix any models your tier
+          includes, up to that number. Every selected model receives the same prompt, and the
+          answers stream in together. CompareIntel tells you if you go over the limit.
         </p>
-        <ul>
-          <li>
-            <strong>Anonymous (Unregistered) and Free:</strong> Up to 3 models per comparison. This
-            tier is perfect for trying out CompareIntel and comparing a few models side-by-side.
-            Unregistered users get 50 credits per day, while free registered users get 100 credits
-            per day.
-          </li>
-          <li>
-            <strong>Starter and Starter+:</strong> Up to 6 models per comparison. These paid tiers
-            unlock the ability to compare more models simultaneously, giving you access to all
-            premium AI models, monthly credit allocations (
-            {MONTHLY_CREDIT_ALLOCATIONS.starter.toLocaleString()} credits for Starter,{' '}
-            {MONTHLY_CREDIT_ALLOCATIONS.starter_plus.toLocaleString()} for Starter+), and more saved
-            conversations.
-          </li>
-          <li>
-            <strong>Pro:</strong> Up to 9 models per comparison. The Pro tier provides{' '}
-            {MONTHLY_CREDIT_ALLOCATIONS.pro.toLocaleString()} credits per month and allows you to
-            compare nearly double the number of models compared to free tiers, making it ideal for
-            power users who need comprehensive model comparisons.
-          </li>
-          <li>
-            <strong>Pro+:</strong> Up to 12 models per comparison. The highest tier allows you to
-            compare the maximum number of models simultaneously, with{' '}
-            {MONTHLY_CREDIT_ALLOCATIONS.pro_plus.toLocaleString()} credits per month and the most
-            generous limits for saved conversations and model selections.
-          </li>
-        </ul>
         <p>
-          Select any combination of available models up to your tier's limit. All receive the same
-          prompt simultaneously; responses stream in real-time side-by-side. CompareIntel notifies
-          you if you exceed your limit.
+          Credits, saved conversations, and saved selections are in{' '}
+          <a href="#subscription-tiers">subscription tiers</a>. Prices are on the{' '}
+          <Link to="/pricing">pricing page</Link>.
         </p>
       </>
     ),
@@ -1359,9 +1320,9 @@ export const faqData: FAQItemData[] = [
           </li>
         </ul>
         <p>
-          You can always check your current credit balance and when credits will reset next in your
-          account dashboard. Unused credits don't roll over—free tier users get a fresh allocation
-          each day, and paid tier users get a fresh allocation each month.
+          Check your balance and the next reset in the account menu (the avatar menu). Unused
+          credits do not roll over. Free tiers get a fresh allowance each day, and paid tiers get a
+          fresh pool each billing period. If your timezone is not set, the daily reset uses UTC.
         </p>
       </>
     ),
@@ -1450,30 +1411,14 @@ export const faqData: FAQItemData[] = [
     answer: (
       <>
         <p>
-          While CompareIntel doesn't currently have a direct "share link" feature, you can easily
-          share your comparisons in several ways:
+          Yes. After at least one model has finished, <strong>Share</strong> above the results
+          copies a public link (it looks like compareintel.com/c/…). Anyone with the link can open a
+          read-only page with your prompt and the completed answers. The button stays unavailable
+          while a comparison is still running. Do not share a prompt you would not want public.
         </p>
-        <ul>
-          <li>
-            <strong>Export as PDF:</strong> Create a professional PDF document that you can email or
-            share via any file-sharing service
-          </li>
-          <li>
-            <strong>Export as HTML:</strong> Generate a standalone webpage file that anyone can open
-            in a browser
-          </li>
-          <li>
-            <strong>Export as Markdown:</strong> Perfect for sharing in Slack, Discord, GitHub, or
-            any platform that supports Markdown
-          </li>
-          <li>
-            <strong>Copy and paste:</strong> Select the text you want to share and paste it wherever
-            you need
-          </li>
-        </ul>
         <p>
-          Simply click the Export button above your comparison results and choose your preferred
-          format.
+          Export is separate. It downloads PDF, Markdown, HTML, or JSON, and you can still copy text
+          from a response. The steps are in <Link to="/how-it-works#share">How it works</Link>.
         </p>
       </>
     ),
@@ -1523,24 +1468,17 @@ export const faqData: FAQItemData[] = [
         </p>
         <ul>
           <li>
-            Each model in a multi-model comparison maintains its own independent conversation
-            history
+            Each model keeps its own history. It sees your prompts and its own earlier answers, not
+            the other models&apos; answers.
           </li>
-          <li>Models only see their own previous responses, not other models' responses</li>
+          <li>Follow-up questions stay in that same conversation.</li>
           <li>
-            For very long conversations (20+ messages), the system automatically keeps the most
-            recent messages while preserving important context
-          </li>
-          <li>
-            Context is preserved across follow-up questions, allowing for natural multi-turn
-            conversations
+            There is no fixed message count that silently drops old turns. As the thread fills the
+            model&apos;s context window, the page warns you by how much input room is left and
+            suggests starting a fresh comparison. A prompt can also be rejected when it does not
+            fit. See <a href="#extended-mode">Is there an extended mode?</a>
           </li>
         </ul>
-        <p>
-          This ensures fair comparisons where each model responds independently, and prevents
-          context overflow that could degrade response quality. The system automatically handles
-          context management transparently—you don't need to worry about it.
-        </p>
       </>
     ),
   },
@@ -1598,9 +1536,9 @@ export const faqData: FAQItemData[] = [
         <p>Responses can be cut off for a few reasons:</p>
         <ul>
           <li>
-            <strong>Output token limit:</strong> Each model has a maximum number of tokens it can
-            generate in one response. Standard mode allows up to 4,000 output tokens; extended mode
-            allows 8,192
+            <strong>Output token limit:</strong> Each model has its own maximum. Advanced → Max
+            output tokens can set a lower cap. Auto uses the room that remains in that model&apos;s
+            context window. See <a href="#advanced-settings">advanced settings</a>.
           </li>
           <li>
             <strong>Model's natural stopping point:</strong> Sometimes models finish their thought
@@ -1706,16 +1644,17 @@ export const faqData: FAQItemData[] = [
     answer: (
       <>
         <p>
-          There is no separate daily cap on how many times you can run Compare in image mode.{' '}
-          <strong>Credits</strong> are the limit: each generation costs credits (see{' '}
-          <a href="/image-generation">Image generation</a>), and your free tier has a daily credit
-          allowance that resets at local midnight. You can run as many image comparisons as your
-          balance supports.
+          There is no separate daily cap on image comparisons. <strong>Credits</strong> are the
+          limit. How those credits are counted is on the{' '}
+          <Link to="/image-generation">image generation page</Link>. A free account&apos;s daily
+          credits reset at local midnight (UTC if your timezone is not set).
         </p>
         <p>
-          Each comparison can include <strong>up to 3 image models</strong> side-by-side—the same
-          models-per-comparison limit as text mode for the free tier—so one run may produce several
-          images at once.
+          You do not always need an account. Signed-out visitors can run image models that are
+          included on the unregistered tier. Other image models ask you to sign up. A free account
+          can include up to {MODEL_LIMITS.free} image models in one comparison, the same cap as text
+          mode. Paid tiers use their own model caps, listed in{' '}
+          <a href="#subscription-tiers">subscription tiers</a>.
         </p>
       </>
     ),
