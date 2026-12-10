@@ -172,6 +172,33 @@ function queueAnchoredRect(
   setRect(prev => commitAnchoredRect(prev, stamped))
 }
 
+// React commits this measurement on a later task. WebKit can spend the
+// highlight sample on that delay, so the ring node is moved in the same turn
+// the box is read. The next render writes the same content box.
+function paintFollowUpRing(selector: string, rect: DOMRect): void {
+  const ring = document.querySelector(selector)
+  if (!(ring instanceof HTMLElement)) return
+  const stamped = withScrollAnchor({
+    top: rect.top,
+    left: rect.left,
+    width: rect.width,
+    height: rect.height,
+    centerX: rect.left + rect.width / 2,
+    centerY: rect.top + rect.height / 2,
+  })
+  const placed = scrollContentOffset({
+    top: stamped.top - TUTORIAL_FRAME_OUTSET_PX,
+    left: stamped.left - TUTORIAL_FRAME_OUTSET_PX,
+    anchorX: stamped.anchorX,
+    anchorY: stamped.anchorY,
+  })
+  ring.style.top = `${placed.top}px`
+  ring.style.left = `${placed.left}px`
+  ring.style.width = `${stamped.width + TUTORIAL_FRAME_OUTSET_PX * 2}px`
+  ring.style.height = `${stamped.height + TUTORIAL_FRAME_OUTSET_PX * 2}px`
+  if (stamped.anchorY != null) ring.dataset.scrollAnchorY = String(stamped.anchorY)
+}
+
 // Same 2px spread as the highlight sample's framesTight check. Each outset also
 // has to sit on the 8px frame, so a ring that is evenly padded but shifted off
 // the live box does not count as matched.
@@ -672,6 +699,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     const resultsSection = document.querySelector('.results-section')
     if (resultsSection instanceof HTMLElement) {
       const r = resultsSection.getBoundingClientRect()
+      paintFollowUpRing('.mobile-tutorial-backdrop-follow-up-results-ring', r)
       queueAnchoredRect(setBackdropRect, {
         top: r.top,
         left: r.left,
@@ -686,6 +714,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     const composer = getComposerElement()
     if (composer) {
       const r = composer.getBoundingClientRect()
+      paintFollowUpRing('.mobile-tutorial-backdrop-follow-up-composer-ring', r)
       queueAnchoredRect(setFollowUpComposerHoleRect, {
         top: r.top,
         left: r.left,
@@ -1467,6 +1496,19 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
             }, 32)
           })
         followUpSeatFrozenRef.current = false
+        // A font that finishes after this wait changes the card height and
+        // the pager gap, which moves the composer under the frozen tooltip.
+        const fonts = document.fonts
+        if (fonts && fonts.status === 'loading') {
+          await Promise.race([
+            fonts.ready.then(
+              () => undefined,
+              () => undefined
+            ),
+            new Promise<void>(resolve => window.setTimeout(resolve, 800)),
+          ])
+          if (cancelled || stepRef.current !== currentStep) return
+        }
         await waitForFormattedResults(140, 1600)
         if (cancelled || stepRef.current !== currentStep) return
         placeFollowUp()

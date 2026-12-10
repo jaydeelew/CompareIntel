@@ -523,6 +523,13 @@
   line-height: 1.2;
 }
 
+/* The tutorial measures the results card once the hint is in the document.
+   @starting-style would still grow the row for 250ms, and a remount restarts
+   that growth under a tooltip that no longer follows the card. */
+html[data-onboarding-tutorial-active] .results-tab-swipe-hint-slot {
+  transition: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .results-tab-swipe-hint-slot {
     transition: none;
