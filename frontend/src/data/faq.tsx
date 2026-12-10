@@ -790,15 +790,24 @@ export const faqData: FAQItemData[] = [
     question: 'Can I use CompareIntel for work? Is it okay for business use?',
     answer: (
       <>
-        <p>Absolutely! Many professionals use CompareIntel for work purposes. It's great for:</p>
+        <p>
+          Yes. You may use CompareIntel, and the text and images it produces, for personal use and
+          for commercial or business use. The limits are in{' '}
+          <Link to="/terms-of-service#use-license">section 2 of the Terms of Service</Link>. You may
+          not resell, sublicense, or white-label the service, scrape it, or use bots or other
+          automated access outside the app and browser extension. Do not get around rate or credit
+          limits, and do not use it in a way that breaks the law or a model provider's usage
+          policies.
+        </p>
+        <p>People use it for work in a few common ways:</p>
         <ul>
           <li>
             <strong>Developers:</strong> Compare how different models generate code, debug errors,
             or explain technical concepts
           </li>
           <li>
-            <strong>Writers & marketers:</strong> Test which AI writes the best copy for your brand
-            voice
+            <strong>Writers and marketers:</strong> Test which AI writes the best copy for your
+            brand voice
           </li>
           <li>
             <strong>Researchers:</strong> Evaluate AI capabilities for academic or business research
@@ -813,16 +822,9 @@ export const faqData: FAQItemData[] = [
           </li>
         </ul>
         <p>
-          <strong>Considerations for business use:</strong>
+          Be mindful of sharing confidential business information with AI models. Heavier use fits
+          the higher plans on the <Link to="/pricing">pricing page</Link>.
         </p>
-        <ul>
-          <li>
-            Review our <Link to="/terms-of-service">Terms of Service</Link> for commercial use
-            details
-          </li>
-          <li>Be mindful of sharing confidential business information with AI models</li>
-          <li>Higher tiers (Pro/Pro+) offer more capacity for heavier business use</li>
-        </ul>
       </>
     ),
   },

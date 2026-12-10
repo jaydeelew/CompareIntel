@@ -40,6 +40,7 @@ const ANCHORS: Record<string, Set<string>> = {
     'guided-tour',
   ]),
   '/features': new Set(['saved-model-selections', 'set-default-model-selection']),
+  '/terms-of-service': new Set(['use-license']),
 }
 
 function renderPage(ui: ReactElement) {
@@ -151,8 +152,31 @@ describe('user-facing pages', () => {
     )
     expect(screen.queryByText(/compareIntel\.com/)).not.toBeInTheDocument()
     expect(screen.getAllByText(/compareintel\.com/).length).toBeGreaterThan(0)
+    expect(document.getElementById('use-license')).toBeTruthy()
     expect(
-      screen.getByText(/personal, non-commercial transitory viewing only/i)
+      screen.getByText(/for personal use and for commercial or business use/i)
+    ).toBeInTheDocument()
+    expect(screen.getByText(/Resell, sublicense, or white-label the Service/i)).toBeInTheDocument()
+    expect(screen.getByText(/^Scrape the Service/i)).toBeInTheDocument()
+    expect(
+      screen.getByText(/outside the CompareIntel app and browser extension/i)
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(/breaks the law or a model provider's usage policies/i)
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByText(/personal, non-commercial transitory viewing only/i)
+    ).not.toBeInTheDocument()
+  })
+
+  it('points the work-use FAQ answer at terms section 2', () => {
+    renderPage(<FAQ />)
+    expect(screen.getByRole('link', { name: 'section 2 of the Terms of Service' })).toHaveAttribute(
+      'href',
+      '/terms-of-service#use-license'
+    )
+    expect(
+      screen.getByText(/for personal use and for commercial or business use/i)
     ).toBeInTheDocument()
   })
 

@@ -3,14 +3,25 @@
  * Legal document that protects the operator of compareintel.com from liability
  */
 
-import React from 'react'
-import { Link } from 'react-router-dom'
+import React, { useEffect } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 
 import { BackToMainCTA } from './shared'
 import './TermsOfService.css'
 import './pages/Pages.css'
 
 export const TermsOfService: React.FC = () => {
+  const location = useLocation()
+
+  useEffect(() => {
+    const hash = location.hash.slice(1)
+    if (!hash) return
+    const id = setTimeout(() => {
+      document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }, 150)
+    return () => clearTimeout(id)
+  }, [location.hash])
+
   return (
     <div className="terms-of-service">
       <div className="terms-container">
@@ -22,7 +33,7 @@ export const TermsOfService: React.FC = () => {
 
         <div className="terms-header">
           <h1>Terms of Service</h1>
-          {/* Hostname casing and support contact, December 10, 2026. The personal-use rules in section 2 are unchanged. */}
+          {/* Hostname casing, support contact, and section 2 use license, December 10, 2026. */}
           <p className="last-updated">Last Updated: December 10, 2026</p>
         </div>
 
@@ -38,29 +49,29 @@ export const TermsOfService: React.FC = () => {
             </p>
           </section>
 
-          <section>
+          <section id="use-license">
             <h2>2. Use License</h2>
             <p>
-              Permission is granted to temporarily access the materials on this website for
-              personal, non-commercial transitory viewing only. This is the grant of a license, not
-              a transfer of title, and under this license you may not:
+              You may use compareintel.com, and the text and images it produces, for personal use
+              and for commercial or business use. This license lets you use the Service. It does not
+              transfer ownership of the Service to you.
             </p>
+            <p>You may not:</p>
             <ul>
-              <li>Modify or copy the materials;</li>
+              <li>Resell, sublicense, or white-label the Service;</li>
+              <li>Scrape the Service;</li>
               <li>
-                Use the materials for any commercial purpose or for any public display (commercial
-                or non-commercial);
+                Use automated, bulk, or programmatic access outside the CompareIntel app and browser
+                extension, including bots or any attempt to get around rate limits or credit limits;
+                or
               </li>
-              <li>Attempt to reverse engineer any software contained on the website;</li>
-              <li>Remove any copyright or other proprietary notations from the materials; or</li>
               <li>
-                Transfer the materials to another person or "mirror" the materials on any other
-                server.
+                Use the Service in a way that breaks the law or a model provider's usage policies.
               </li>
             </ul>
             <p>
-              This license shall automatically terminate if you violate any of these restrictions
-              and may be terminated by the operator of compareintel.com at any time.
+              This license ends if you break these restrictions. The operator of compareintel.com
+              may also end it at any time.
             </p>
           </section>
 
