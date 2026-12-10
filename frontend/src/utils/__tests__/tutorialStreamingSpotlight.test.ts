@@ -81,6 +81,16 @@ describe('streaming comparison spotlight', () => {
     expect(streaming.round).toBe(true)
     expect(streaming.startedRound).toBe(false)
 
+    const leftoverStream = advanceFollowUpStreamingRound({
+      step: 'follow-up',
+      loading: true,
+      followUpSubmitStarted: false,
+      streamAnswerStarted: true,
+      sawIdle: idle.sawIdle,
+      round: false,
+    })
+    expect(leftoverStream).toEqual({ sawIdle: true, round: false, startedRound: false })
+
     const cancelled = advanceFollowUpStreamingRound({
       step: 'follow-up',
       loading: false,
