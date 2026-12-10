@@ -56,9 +56,12 @@ IMAGE_SIZES = ["1K", "2K", "4K"]
 TEST_PROMPT = "A simple red circle on white background."
 ASPECT_RATIO_TOLERANCE = 0.05  # 5% tolerance for dimension matching
 
-# Models that do not support 4K output (avoids 400 errors when testing).
-# google/gemini-2.5-flash-image was the only skip; it left the lineup.
-MODELS_SKIP_4K: frozenset[str] = frozenset()
+# Models that do not support 4K output (avoids 400 errors when testing)
+MODELS_SKIP_4K = frozenset(
+    {
+        "google/gemini-2.5-flash-image",
+    }
+)
 
 
 def _extract_image_url(img: object) -> str | None:

@@ -39,7 +39,7 @@ const FIXTURE: ModelsByProvider = {
   Google: [
     m('google/gemini-2.5-flash', 'Google'),
     m('google/gemma-4-31b-it', 'Google'),
-    m('google/gemini-3.1-flash-image', 'Google', 'free', { supports_image_generation: true }),
+    m('google/gemini-2.5-flash-image', 'Google', 'free', { supports_image_generation: true }),
   ],
   xAI: [m('x-ai/grok-4.20', 'xAI')],
   DeepSeek: [m('deepseek/deepseek-v4.1-flash-1017', 'DeepSeek')],
@@ -61,8 +61,9 @@ describe('CAPABILITY_DEMO_PRESETS', () => {
     )
   })
 
-  it('image-creation hints at the remaining anonymous Google image model', () => {
+  it('image-creation hints are the two anonymous Google image models', () => {
     expect(CAPABILITY_DEMO_PRESETS['image-creation'].preferredModelIds).toEqual([
+      'google/gemini-2.5-flash-image',
       'google/gemini-3.1-flash-lite-image',
     ])
   })
@@ -138,14 +139,14 @@ describe('pickTwoDemoModels', () => {
   it('excludes image-generation models for text-mode tiles', () => {
     const result = pickTwoDemoModels('natural-language', FIXTURE, false, null)
     expect(result).not.toBeNull()
-    expect(result).not.toContain('google/gemini-3.1-flash-image')
+    expect(result).not.toContain('google/gemini-2.5-flash-image')
   })
 
   it('picks only image-generation models for image-mode tile (free user)', () => {
     const withImageModels: ModelsByProvider = {
       Google: [
         m('google/gemini-2.5-flash', 'Google'),
-        m('google/gemini-3.1-flash-image', 'Google', 'free', { supports_image_generation: true }),
+        m('google/gemini-2.5-flash-image', 'Google', 'free', { supports_image_generation: true }),
       ],
       OpenAI: [
         m('openai/gpt-oss-120b', 'OpenAI'),
@@ -172,26 +173,31 @@ describe('pickTwoDemoModels', () => {
     expect(pickTwoDemoModels('image-creation', textOnly, true, freeUser)).toBeNull()
   })
 
-  it('returns null for signed-out users when only one anonymous image model is selectable', () => {
+  it('picks both anonymous Google image models, including the thinking lite model', () => {
     const anonymousImages: ModelsByProvider = {
       Google: [
+        m('google/gemini-2.5-flash-image', 'Google', 'unregistered', {
+          supports_image_generation: true,
+        }),
         m('google/gemini-3.1-flash-lite-image', 'Google', 'unregistered', {
           supports_image_generation: true,
           is_thinking_model: true,
         }),
-        m('google/gemini-nano-banana-3', 'Google', 'paid', { supports_image_generation: true }),
         m('google/gemini-3-pro-image', 'Google', 'paid', { supports_image_generation: true }),
       ],
       OpenAI: [m('openai/gpt-5-image', 'OpenAI', 'paid', { supports_image_generation: true })],
     }
-    expect(pickTwoDemoModels('image-creation', anonymousImages, false, null)).toBeNull()
+    expect(pickTwoDemoModels('image-creation', anonymousImages, false, null)).toEqual([
+      'google/gemini-2.5-flash-image',
+      'google/gemini-3.1-flash-lite-image',
+    ])
   })
 
   it('returns null for image-mode tile for unregistered users (no image models at unregistered tier)', () => {
     const withImageModels: ModelsByProvider = {
       Google: [
         m('google/gemini-2.5-flash', 'Google'),
-        m('google/gemini-3.1-flash-image', 'Google', 'free', { supports_image_generation: true }),
+        m('google/gemini-2.5-flash-image', 'Google', 'free', { supports_image_generation: true }),
       ],
     }
     expect(pickTwoDemoModels('image-creation', withImageModels, false, null)).toBeNull()
@@ -201,7 +207,7 @@ describe('pickTwoDemoModels', () => {
     const mixed: ModelsByProvider = {
       Google: [
         m('google/gemini-2.5-flash', 'Google'),
-        m('google/gemini-3.1-flash-image', 'Google', 'free', { supports_image_generation: true }),
+        m('google/gemini-2.5-flash-image', 'Google', 'free', { supports_image_generation: true }),
       ],
       xAI: [m('x-ai/grok-4.20', 'xAI')],
     }
@@ -211,7 +217,7 @@ describe('pickTwoDemoModels', () => {
     const result = pickTwoDemoModels('image-creation', mixed, false, null, 'text')
     expect(result).not.toBeNull()
     expect(result).toHaveLength(2)
-    expect(result).not.toContain('google/gemini-3.1-flash-image')
+    expect(result).not.toContain('google/gemini-2.5-flash-image')
   })
 
   it('excludes unavailable models', () => {

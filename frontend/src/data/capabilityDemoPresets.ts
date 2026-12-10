@@ -43,7 +43,7 @@ export const CAPABILITY_DEMO_PRESETS: Record<string, CapabilityDemoPreset> = {
   'image-creation': {
     prompt:
       'Two humanoid robots arm-wrestling at an official arm-wrestling table, competing to prove which is the more advanced AI. Include a referee robot, a large promotion banner reading "AI SUPREMACY", dramatic arena lighting, and a roaring crowd of human spectators.',
-    preferredModelIds: ['google/gemini-3.1-flash-lite-image'],
+    preferredModelIds: ['google/gemini-2.5-flash-image', 'google/gemini-3.1-flash-lite-image'],
     buttonLabel: 'Try a comparison',
     mode: 'image',
   },
@@ -83,7 +83,7 @@ export function pickTwoDemoModels(
         if (m.supports_image_generation) continue
       }
       // Text demos skip thinking models so the sample stays fast. Image demos
-      // keep them: the remaining anonymous image model is Gemini 3.1 Flash Lite Image.
+      // keep them: the anonymous image pair includes Gemini 3.1 Flash Lite Image.
       if (!wantsImage && m.is_thinking_model) continue
       selectable.push({ id: String(m.id), provider })
     }

@@ -29,6 +29,7 @@
     "black-forest-labs/flux.2-pro",
     "bytedance-seed/seedream-5-0-flash",
     "bytedance-seed/seedream-5-5",
+    "google/gemini-2.5-flash-image",
     "google/gemini-3-pro-image",
     "google/gemini-3.1-flash-image",
     "google/gemini-3.1-flash-lite-image",
@@ -2844,9 +2845,9 @@
     }
   },
   "totals": {
-    "registryModels": 100,
+    "registryModels": 101,
     "textModels": 80,
-    "imageModels": 20,
+    "imageModels": 21,
     "allowlisted": 19,
     "cells": 640,
     "pass": 296,

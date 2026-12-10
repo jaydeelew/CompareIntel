@@ -33,10 +33,11 @@ describe('ModelsSection signed-out image access', () => {
     'Gemini 3.1 Flash Lite Image',
     'unregistered'
   )
+  const nano = imageModel('google/gemini-2.5-flash-image', 'Gemini 2.5 Flash Image', 'unregistered')
   const flash = imageModel('google/gemini-3.1-flash-image', 'Gemini 3.1 Flash Image', 'free')
   const pro = imageModel('google/gemini-3-pro-image', 'Gemini 3 Pro Image', 'paid')
   const modelsByProvider: ModelsByProvider = {
-    Google: [lite, flash, pro],
+    Google: [lite, nano, flash, pro],
   }
 
   beforeEach(() => {
@@ -55,7 +56,7 @@ describe('ModelsSection signed-out image access', () => {
         selectedModels={[]}
         originalSelectedModels={[]}
         openDropdowns={new Set(['Google'])}
-        allModels={[lite, flash, pro]}
+        allModels={[lite, nano, flash, pro]}
         isLoadingModels={false}
         isFollowUpMode={false}
         maxModelsLimit={3}
@@ -71,10 +72,12 @@ describe('ModelsSection signed-out image access', () => {
     )
 
     const liteBox = screen.getByTestId('model-checkbox-google/gemini-3.1-flash-lite-image')
+    const nanoBox = screen.getByTestId('model-checkbox-google/gemini-2.5-flash-image')
     const flashBox = screen.getByTestId('model-checkbox-google/gemini-3.1-flash-image')
     const proBox = screen.getByTestId('model-checkbox-google/gemini-3-pro-image')
 
     expect(liteBox).toBeEnabled()
+    expect(nanoBox).toBeEnabled()
     expect(flashBox).toBeDisabled()
     expect(proBox).toBeDisabled()
     expect(screen.getAllByText('With free registration')).toHaveLength(1)

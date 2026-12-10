@@ -7,7 +7,7 @@
     "rankings": "https://openrouter.ai/rankings (fetched 2026-10-25)",
     "compareintel_api": "UNREACHABLE (no response)"
   },
-  "model_count": 97,
+  "model_count": 98,
   "models": [
 {
       "id": "anthropic/claude-haiku-4.5",
@@ -621,6 +621,39 @@
       "openrouter_rankings_position": null,
       "in_openrouter": true
 },
+{
+      "id": "google/gemini-2.5-flash-image",
+      "slug": "gemini-2-5-flash-image",
+      "name": "Gemini 2.5 Flash Image",
+      "provider": "Google",
+      "category": "Image",
+      "description_registry": "Google's image generation model. Generates images from text prompts with support for extended aspect ratios.",
+      "description_openrouter": "Gemini 2.5 Flash Image, a.k.a. \"Nano Banana,\" is now generally available. It is a state of the art image generation model with contextual understanding. It is capable of image generation,...",
+      "knowledge_cutoff": "N/A",
+      "supports_web_search": false,
+      "supports_vision": null,
+      "supports_image_generation": true,
+      "is_thinking_model": null,
+      "available": null,
+      "context_length": 32768,
+      "max_completion_tokens": 8192,
+      "input_modalities": [
+        "image",
+        "text"
+      ],
+      "output_modalities": [
+        "image",
+        "text"
+      ],
+      "price_input_usd_per_mtok": 0.3,
+      "price_output_usd_per_mtok": 2.5,
+      "price_per_image_usd": 3E-7,
+      "openrouter_created": "2025-10-07",
+      "openrouter_url": "https://openrouter.ai/google/gemini-2.5-flash-image",
+      "has_renderer_config": false,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
+    },
 {
       "id": "google/gemma-4-26b-a4b-it",
       "slug": "gemma-4-26b-a4b-it",
