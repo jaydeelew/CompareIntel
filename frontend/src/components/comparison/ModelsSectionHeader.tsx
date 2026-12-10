@@ -142,10 +142,11 @@ export function ModelsSectionHeader({
     onToggleHidePremiumModels()
   }
 
-  const openActiveHint = (key: ModelActionHintKey) => {
-    // Touch uses the shared tooltip modal. The click already performed the action.
-    if (!useModalForTooltips || getTooltipModalSuppressed(key)) return
+  const gateActiveHint = (key: ModelActionHintKey) => {
+    // Press-triggered sheet explains the action first. Hover tooltips do not gate the click.
+    if (!useModalForTooltips || getTooltipModalSuppressed(key)) return false
     setActiveHint(key)
+    return true
   }
 
   const performClearAll = () => {
@@ -174,8 +175,8 @@ export function ModelsSectionHeader({
       }
       return
     }
+    if (gateActiveHint(COLLAPSE_ALL_HINT_KEY)) return
     onCollapseAllDropdowns()
-    openActiveHint(COLLAPSE_ALL_HINT_KEY)
   }
 
   // Handle clear all button click
@@ -193,8 +194,8 @@ export function ModelsSectionHeader({
       }
       return
     }
+    if (gateActiveHint(CLEAR_ALL_HINT_KEY)) return
     performClearAll()
-    openActiveHint(CLEAR_ALL_HINT_KEY)
   }
 
   const withActiveHint = (
@@ -619,10 +620,19 @@ export function ModelsSectionHeader({
         <ActionButtonTooltipModal
           isOpen
           onClose={() => setActiveHint(null)}
-          onConfirm={() => undefined}
+          onConfirm={() => {
+            if (activeHint === COLLAPSE_ALL_HINT_KEY) {
+              onCollapseAllDropdowns()
+            } else {
+              performClearAll()
+            }
+          }}
           buttonId={activeHint}
           title={MODEL_ACTION_HINTS[activeHint].title}
           message={MODEL_ACTION_HINTS[activeHint].message}
+          confirmLabel="Proceed"
+          persistSuppressionOnDismiss
+          cancelOnBack
         />
       )}
     </div>

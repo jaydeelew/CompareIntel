@@ -20,22 +20,28 @@ async function prepare(page: Page) {
 
 async function expandFirstProvider(page: Page) {
   const header = page.locator('.provider-header').first()
-  await header.evaluate((el: HTMLElement) => {
-    el.scrollIntoView({ block: 'center', inline: 'nearest' })
-  })
-  if ((await header.getAttribute('aria-expanded')) !== 'true') {
-    await header.click()
-  }
-  await expect(header).toHaveAttribute('aria-expanded', 'true')
+  // WebKit sometimes drops the click: the header uses mousedown preventDefault, and the
+  // model list reflows (install banner, "Done Selecting?" card) between hit-testing and
+  // pointerup, so aria-expanded stays false. Retry until the provider is actually expanded.
+  // Same approach as selectSelectableTextModels. The assertion is still aria-expanded=true.
+  await expect(async () => {
+    if ((await header.getAttribute('aria-expanded')) !== 'true') {
+      await header.evaluate((el: HTMLElement) => {
+        el.scrollIntoView({ block: 'center', inline: 'nearest' })
+      })
+      await header.click({ timeout: 5000 })
+    }
+    await expect(header).toHaveAttribute('aria-expanded', 'true', { timeout: 2000 })
+  }).toPass({ timeout: 20000 })
   return header
 }
 
 test.describe('Model header action hints', () => {
-  test('explains collapse and clear when enabled, on hover or tap, without blocking the action', async ({
+  test('explains collapse and clear when enabled; desktop acts immediately and touch waits for Proceed', async ({
     page,
   }, testInfo) => {
     const mobile = isMobileE2eProject(testInfo.project.name)
-    test.setTimeout(60000)
+    test.setTimeout(90000)
     await prepare(page)
 
     const collapse = page.getByRole('button', { name: COLLAPSE_NAME })
@@ -75,19 +81,41 @@ test.describe('Model header action hints', () => {
       await expect(dialog).toHaveAttribute('aria-describedby', 'action-tooltip-modal-message')
       await expect(collapse).toHaveAttribute('aria-describedby', 'action-tooltip-modal-message')
       await expect(dialog.getByRole('checkbox', { name: DONT_SHOW })).toBeVisible()
-      // The tap still collapsed the provider.
-      await expect(header).toHaveAttribute('aria-expanded', 'false')
+      await expect(dialog.getByRole('button', { name: 'Proceed' })).toBeVisible()
+      // The sheet explains the action first. The provider stays expanded.
+      await expect(header).toHaveAttribute('aria-expanded', 'true')
 
       await dialog.getByRole('checkbox', { name: DONT_SHOW }).focus()
       await expect(dialog.getByRole('checkbox', { name: DONT_SHOW })).toBeFocused()
-      await dialog.getByRole('checkbox', { name: DONT_SHOW }).check()
-      await page.getByTestId('action-tooltip-modal-confirm').click()
+
+      // Phone Back cancels: the sheet closes and the provider stays expanded.
+      await page.goBack()
       await expect(dialog).toBeHidden()
+      await expect(header).toHaveAttribute('aria-expanded', 'true')
 
       await collapse.click()
+      await expect(dialog).toBeVisible()
+      await expect(header).toHaveAttribute('aria-expanded', 'true')
+      // Tap the overlay above the sheet.
+      await dialog.click({ position: { x: 12, y: 12 } })
+      await expect(dialog).toBeHidden()
+      await expect(header).toHaveAttribute('aria-expanded', 'true')
+
+      await collapse.click()
+      await expect(dialog).toBeVisible()
+      await dialog.getByRole('checkbox', { name: DONT_SHOW }).check()
+      await dialog.getByRole('button', { name: 'Close' }).click()
+      await expect(dialog).toBeHidden()
+      await expect(header).toHaveAttribute('aria-expanded', 'true')
+
+      // The checked box was saved on cancel, so the next press collapses immediately.
+      await collapse.click()
+      await expect(header).toHaveAttribute('aria-expanded', 'false')
       await expect(page.getByRole('checkbox', { name: DONT_SHOW })).toHaveCount(0)
-      await expect(page.getByRole('dialog')).toBeVisible()
-      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      // Touch keeps the button focusable and marks it touch-disabled so a later tap
+      // can explain why it does nothing. Desktop uses the disabled attribute instead.
+      await expect(collapse).toHaveClass(/touch-disabled/)
     }
 
     await dismissMobileBlockers(page)
@@ -120,19 +148,26 @@ test.describe('Model header action hints', () => {
       const dialog = page.getByRole('dialog', { name: CLEAR_NAME })
       await expect(dialog).toBeVisible()
       await expect(dialog.getByRole('checkbox', { name: DONT_SHOW })).toBeVisible()
-      await expect(page.locator('.models-count-indicator')).toHaveText(/^\s*0 of/)
+      await expect(dialog.getByRole('button', { name: 'Proceed' })).toBeVisible()
+      await expect(page.locator('.models-count-indicator')).not.toHaveText(/^\s*0 of/)
       await dialog.getByRole('checkbox', { name: DONT_SHOW }).check()
       await page.getByTestId('action-tooltip-modal-confirm').click()
       await expect(dialog).toBeHidden()
+      await expect(page.locator('.models-count-indicator')).toHaveText(/^\s*0 of/)
     }
 
     await page.reload({ waitUntil: 'domcontentloaded' })
     await expect(page.getByRole('button', { name: COLLAPSE_NAME })).toBeVisible({ timeout: 20000 })
     await dismissMobileBlockers(page)
-    await expandFirstProvider(page)
+    const headerAfterReload = await expandFirstProvider(page)
     if (!mobile) {
       await page.getByRole('button', { name: COLLAPSE_NAME }).hover()
       await expect(page.getByTestId('collapse-all-hint-tooltip-bubble')).toHaveCount(0)
+    } else {
+      await page.getByRole('button', { name: COLLAPSE_NAME }).click()
+      await expect(headerAfterReload).toHaveAttribute('aria-expanded', 'false')
+      await expect(page.getByRole('checkbox', { name: DONT_SHOW })).toHaveCount(0)
+      await expect(page.getByRole('dialog')).toHaveCount(0)
     }
   })
 })
