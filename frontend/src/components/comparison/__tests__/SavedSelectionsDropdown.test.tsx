@@ -281,6 +281,180 @@ describe('Saved selection model info', () => {
   })
 })
 
+const desktopResponsive = {
+  isSmallLayout: false,
+  isMobileLayout: false,
+  isTabletLayout: false,
+  isCapabilityIconRowLayout: false,
+  isWideLayout: true,
+  viewportWidth: 1280,
+  useModalForTooltips: false,
+  isTouchDevice: false,
+  prefersFinePointerHover: true,
+}
+
+const touchResponsive = {
+  ...desktopResponsive,
+  isSmallLayout: true,
+  isMobileLayout: true,
+  isCapabilityIconRowLayout: true,
+  isWideLayout: false,
+  viewportWidth: 390,
+  useModalForTooltips: true,
+  isTouchDevice: true,
+  prefersFinePointerHover: false,
+}
+
+const starterModels = ['model-a', 'model-b']
+
+function selectionWithModels(
+  selections: SelectionProps['savedModelSelections'],
+  defaultId: string | null = selections[0]?.id ?? null
+): SelectionProps {
+  const fallback = selections[0]
+  return {
+    ...baseSelection,
+    savedModelSelections: selections,
+    onSaveModelSelection: vi.fn(() => ({ success: true })),
+    getDefaultSelectionId: () => defaultId,
+    getDefaultSelection: () =>
+      (defaultId ? selections.find(selection => selection.id === defaultId) : fallback) ?? null,
+  }
+}
+
+function renderOpenSelections(
+  selectionProps: SelectionProps,
+  selectedModels: string[],
+  responsive = desktopResponsive
+) {
+  mockUseResponsive.mockReturnValue(responsive)
+  const view = render(
+    <SavedSelectionsDropdown
+      selectionProps={selectionProps}
+      selectedModels={selectedModels}
+      modelsByProvider={catalog}
+      isFollowUpMode={false}
+      hideTooltip
+    />
+  )
+  return view
+}
+
+describe('Save current selection when the model set is already saved', () => {
+  const starterSelection = selectionWithModels([
+    {
+      id: 'starter',
+      name: 'Starter Selection',
+      modelIds: ['model-a', 'model-b'],
+      createdAt: '2020-01-01T00:00:00.000Z',
+      updatedAt: '2020-01-01T00:00:00.000Z',
+    },
+  ])
+  const alreadySaved = 'Already saved as Starter Selection'
+
+  beforeEach(() => {
+    mockUseResponsive.mockReturnValue(desktopResponsive)
+    vi.mocked(starterSelection.onSaveModelSelection).mockClear()
+  })
+
+  async function openPanel() {
+    const user = userEvent.setup()
+    await user.click(screen.getByTestId('saved-selections-trigger'))
+    return user
+  }
+
+  it('disables the button on desktop and explains the match on hover and focus', async () => {
+    renderOpenSelections(starterSelection, ['model-b', 'model-a'])
+    const user = await openPanel()
+
+    const button = screen.getByTestId('saved-selections-add-btn')
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    expect(button).not.toHaveAttribute('disabled')
+    expect(button).toHaveClass('saved-selections-add-btn--matched')
+    expect(button).toHaveAccessibleDescription(alreadySaved)
+    expect(screen.queryByPlaceholderText(/Enter a name/)).not.toBeInTheDocument()
+
+    button.focus()
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(alreadySaved)
+
+    await user.hover(button)
+    expect(screen.getByRole('tooltip')).toHaveTextContent(alreadySaved)
+
+    await user.click(button)
+    expect(screen.queryByPlaceholderText(/Enter a name/)).not.toBeInTheDocument()
+    expect(starterSelection.onSaveModelSelection).not.toHaveBeenCalled()
+  })
+
+  it('turns the button active again when the selected models change', async () => {
+    const view = renderOpenSelections(starterSelection, starterModels)
+    const user = await openPanel()
+    expect(screen.getByTestId('saved-selections-add-btn')).toHaveAttribute('aria-disabled', 'true')
+
+    view.rerender(
+      <SavedSelectionsDropdown
+        selectionProps={starterSelection}
+        selectedModels={['model-a']}
+        modelsByProvider={catalog}
+        isFollowUpMode={false}
+        hideTooltip
+      />
+    )
+
+    const button = screen.getByTestId('saved-selections-add-btn')
+    expect(button).toBeEnabled()
+    expect(button).not.toHaveAttribute('aria-disabled')
+    expect(button).not.toHaveClass('saved-selections-add-btn--matched')
+    expect(button).not.toHaveAccessibleDescription(alreadySaved)
+
+    await user.click(button)
+    expect(screen.getByPlaceholderText(/Enter a name/)).toBeInTheDocument()
+  })
+
+  it('names the default selection when another saved set matches too', async () => {
+    const props = selectionWithModels(
+      [
+        {
+          id: 'copy',
+          name: 'Copy',
+          modelIds: ['model-b', 'model-a'],
+          createdAt: '2020-01-01T00:00:00.000Z',
+          updatedAt: '2020-01-01T00:00:00.000Z',
+        },
+        {
+          id: 'starter',
+          name: 'Starter Selection',
+          modelIds: ['model-a', 'model-b'],
+          createdAt: '2020-01-01T00:00:00.000Z',
+          updatedAt: '2020-01-01T00:00:00.000Z',
+        },
+      ],
+      'starter'
+    )
+    renderOpenSelections(props, starterModels)
+    await openPanel()
+
+    expect(screen.getByTestId('saved-selections-add-btn')).toHaveAccessibleDescription(alreadySaved)
+  })
+
+  it('shows the same note in the touch sheet instead of opening the save form', async () => {
+    renderOpenSelections(starterSelection, starterModels, touchResponsive)
+    const user = await openPanel()
+
+    const button = screen.getByTestId('saved-selections-add-btn')
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    expect(button).toHaveClass('saved-selections-add-btn--matched')
+    expect(button).toHaveAccessibleDescription(alreadySaved)
+
+    await user.click(button)
+
+    const dialog = screen.getByRole('dialog', { name: 'Save Current Selection' })
+    expect(dialog).toHaveTextContent(alreadySaved)
+    expect(screen.getByRole('button', { name: 'Got it' })).toBeInTheDocument()
+    expect(screen.queryByPlaceholderText(/Enter a name/)).not.toBeInTheDocument()
+    expect(starterSelection.onSaveModelSelection).not.toHaveBeenCalled()
+  })
+})
+
 describe('saved selection info header CSS', () => {
   const here = dirname(fileURLToPath(import.meta.url))
   const modalCss = readFileSync(join(here, '../DisabledButtonInfoModal.css'), 'utf8')
@@ -306,6 +480,15 @@ describe('saved selection info header CSS', () => {
 
   it('wraps a long name inside the desktop tooltip heading', () => {
     expect(componentsCss).toMatch(/\.tooltip-content-title\s*\{[^}]*overflow-wrap:\s*anywhere/)
+  })
+
+  it('styles an already-saved selection like the disabled save button', () => {
+    expect(resultsCss).toMatch(
+      /\.saved-selections-add-btn:disabled,\s*\.saved-selections-add-btn\.saved-selections-add-btn--matched\s*\{[^}]*background:\s*var\(--bg-tertiary\)/
+    )
+    expect(resultsCss).toMatch(
+      /\.saved-selections-add-btn:hover:not\(:disabled\):not\(\.saved-selections-add-btn--matched\)/
+    )
   })
 
   it('wraps each provider/model line in the sheet and the desktop tooltip', () => {

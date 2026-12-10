@@ -4463,18 +4463,29 @@ button.nav-button-primary {
   transition: all 0.2s ease;
 }
 
-.saved-selections-add-btn:hover:not(:disabled) {
+.saved-selections-add-btn:hover:not(:disabled):not(.saved-selections-add-btn--matched) {
   background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
 }
 
-.saved-selections-add-btn:disabled {
+.saved-selections-add-btn:disabled,
+.saved-selections-add-btn.saved-selections-add-btn--matched {
   background: var(--bg-tertiary);
   color: var(--text-muted);
   cursor: not-allowed;
   transform: none;
   box-shadow: none;
+}
+
+/* Full-width anchor so the portaled "already saved" tooltip centers on the button. */
+.saved-selections-add-tooltip {
+  width: 100%;
+}
+
+.saved-selections-add-tooltip > .tooltip {
+  display: flex;
+  width: 100%;
 }
 
 .saved-selections-add-btn svg {

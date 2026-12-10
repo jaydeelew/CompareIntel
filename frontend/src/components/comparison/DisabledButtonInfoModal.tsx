@@ -11,7 +11,7 @@ import './DisabledButtonInfoModal.css'
 interface DisabledButtonInfoModalProps {
   isOpen: boolean
   onClose: () => void
-  buttonType: 'websearch' | 'submit' | 'collapse-all' | 'clear-all' | null
+  buttonType: 'websearch' | 'submit' | 'collapse-all' | 'clear-all' | 'save-selection' | null
   message: string
 }
 
@@ -65,7 +65,9 @@ export const DisabledButtonInfoModal: React.FC<DisabledButtonInfoModalProps> = (
         ? 'Submit'
         : buttonType === 'collapse-all'
           ? 'Collapse All Model Providers'
-          : 'Clear All Selections'
+          : buttonType === 'save-selection'
+            ? 'Save Current Selection'
+            : 'Clear All Selections'
 
   return createPortal(
     <div
