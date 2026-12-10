@@ -37,6 +37,81 @@ function writeReply(dir: string, modelId: string, promptName: string): string {
   return replyPath
 }
 
+test('lineup authority ignores retired same-id captures when a PR batch re-collected', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'coverage-lineup-'))
+  const modelId = 'deepseek/deepseek-v4.1-flash'
+  const promptName = '01-math-basics'
+  fs.cpSync(path.join(harnessRoot, 'prompts'), path.join(root, 'prompts'), { recursive: true })
+  fs.writeFileSync(
+    path.join(root, 'coverage-allowlist.json'),
+    JSON.stringify({
+      entries: [
+        {
+          modelId,
+          reason:
+            'Older files already labeled deepseek/deepseek-v4.1-flash are the retired pre-1017 captures, not replies for the 20260910 model, so they are not treated as coverage for this id.',
+        },
+      ],
+    })
+  )
+  const catalog = loadPromptCatalog(root)
+  const currentText = catalog.get(promptName)!.text
+  const registry: Registry = {
+    models_by_provider: { Test: [{ id: modelId, category: 'Language' }] },
+  }
+  const fileName = `${modelId.replace(/\//g, '_')}_${promptName}.json`
+  const retiredBatch = '2026-11-08-06'
+  const freshBatch = '2026-12-07-pr429'
+  fs.mkdirSync(path.join(root, 'runs', retiredBatch), { recursive: true })
+  fs.mkdirSync(path.join(root, 'runs', freshBatch), { recursive: true })
+  fs.writeFileSync(
+    path.join(root, 'runs', retiredBatch, fileName),
+    JSON.stringify({
+      modelId,
+      promptName,
+      promptText: currentText,
+      response: 'Retired registry-id capture',
+      finishReason: 'stop',
+      truncated: false,
+    })
+  )
+  fs.writeFileSync(
+    path.join(root, 'runs', freshBatch, fileName),
+    JSON.stringify({
+      modelId,
+      promptName,
+      promptText: currentText,
+      promptHash: catalog.get(promptName)!.hash,
+      response: '',
+      finishReason: 'length',
+      truncated: true,
+      emptyVisible: true,
+    })
+  )
+  fs.writeFileSync(
+    path.join(root, 'runs', retiredBatch, 'unique-partial-fixture.json'),
+    JSON.stringify({
+      cells: [
+        {
+          batch: retiredBatch,
+          modelId,
+          promptName,
+          validationStatus: 'pass',
+          sourceFile: fileName,
+        },
+      ],
+    })
+  )
+  fs.writeFileSync(
+    path.join(root, 'runs', freshBatch, 'results.json'),
+    JSON.stringify({ config: { modelIds: [modelId] }, results: [] })
+  )
+  const manifest = buildCoverageFrom(root, registry)
+  const cell = manifest.models[modelId][promptName]
+  expect(cell.replyPath).toBe(path.posix.join('runs', freshBatch, fileName))
+  expect(cell.status).toBe('incomplete')
+})
+
 test('coverage ranking prefers current-hash complete reply over stale rollup', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'coverage-rank-'))
   const modelId = 'test/rank-model'
@@ -200,8 +275,10 @@ test('the current repo coverage gate passes', () => {
   const onDisk = fs.readFileSync(path.join(harnessRoot, 'coverage.json'), 'utf8')
   expect(onDisk).toBe(stableManifest(manifest))
   expect(manifest.allowlist.map(entry => entry.modelId)).toEqual([
+    'amazon/ergo-1.0',
     'anthropic/claude-fable-5.2',
     'anthropic/claude-haiku-4.5',
+    'deepseek/deepseek-v4.1-flash',
     'google/gemini-3-flash-preview',
     'google/gemini-3.1-flash-lite-preview',
     'google/gemini-4-carbon',
@@ -212,9 +289,11 @@ test('the current repo coverage gate passes', () => {
     'mistralai/mistral-large-4-0',
     'openai/gpt-5-nano',
     'openai/gpt-oss-120b',
+    'qwen/qwen4-35b-a3b',
     'qwen/qwen4-max',
     'stepfun/step-5',
     'tencent/hy4-flash',
+    'z-ai/glm-5.4',
   ])
   expect(manifest.allowlist.every(entry => entry.reason.trim().length > 0)).toBe(true)
   expect(manifest.promptHashes['08-casual-prose']).toBeTruthy()

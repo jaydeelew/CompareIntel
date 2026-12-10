@@ -1,5 +1,18 @@
 {
   "models_by_provider": {
+    "Amazon": [
+      {
+        "id": "amazon/ergo-1.0",
+        "name": "Ergo",
+        "description": "Amazon Ergo is an open-weight agentic reasoning model built for enterprise agent and software development work.",
+        "category": "Language",
+        "provider": "Amazon",
+        "supports_web_search": true,
+        "supports_image_generation": false,
+        "is_thinking_model": true,
+        "knowledge_cutoff": null
+      }
+    ],
     "Anthropic": [
       {
         "id": "anthropic/claude-haiku-4.5",
@@ -114,9 +127,9 @@
     ],
     "Black Forest Labs": [
       {
-        "id": "black-forest-labs/flux.2-flex",
-        "name": "Flux 2 Flex",
-        "description": "Flexible image generation model for balanced quality and speed.",
+        "id": "black-forest-labs/flux-3-1-image",
+        "name": "FLUX 3.1 Image",
+        "description": "FLUX 3.1 Image is Black Forest Labs' image generation and editing model.",
         "category": "Image",
         "provider": "Black Forest Labs",
         "supports_image_generation": true,
@@ -135,9 +148,9 @@
           "9:16"
         ],
         "image_sizes": [
+          "1K",
           "2K"
-        ],
-        "returns_multiple_images": false
+        ]
       },
       {
         "id": "black-forest-labs/flux.2-pro",
@@ -323,15 +336,14 @@
         "knowledge_cutoff": null
       },
       {
-        "id": "deepseek/deepseek-v4-flash",
-        "name": "Deepseek V4 Flash",
-        "description": "DeepSeek V4 Flash is an efficiency-optimized Mixture-of-Experts model from DeepSeek with 284B total parameters and 13B activated parameters, supporting a 1M-token context window.",
+        "id": "deepseek/deepseek-v4.1-flash",
+        "name": "DeepSeek V4.1 Flash",
+        "description": "DeepSeek V4.1 Flash is a sparse mixture-of-experts model from DeepSeek, and the first built on the company's Causal Encoder-Decoder (CED) architecture.",
         "category": "Language",
         "provider": "DeepSeek",
         "supports_web_search": true,
         "supports_image_generation": false,
         "is_thinking_model": true,
-        "supports_vision_probed": false,
         "knowledge_cutoff": null
       },
       {
@@ -667,14 +679,15 @@
     ],
     "Minimax": [
       {
-        "id": "minimax/minimax-m2.5",
-        "name": "Minimax M2.5",
-        "description": "MiniMax-M2.5 is a SOTA large language model designed for real-world productivity.",
+        "id": "minimax/minimax-m4",
+        "name": "MiniMax M4",
+        "description": "MiniMax M4 is a flagship open-weight multimodal reasoning model from MiniMax, with 66B active / 2.74T total parameters.",
         "category": "Language",
         "provider": "Minimax",
         "supports_web_search": true,
-        "knowledge_cutoff": null,
-        "supports_vision_probed": false
+        "supports_image_generation": false,
+        "is_thinking_model": true,
+        "knowledge_cutoff": null
       },
       {
         "id": "minimax/minimax-m3.1-flash",
@@ -686,6 +699,32 @@
         "supports_image_generation": false,
         "is_thinking_model": true,
         "knowledge_cutoff": null
+      },
+      {
+        "id": "minimax/minimax-h3-image",
+        "name": "MiniMax H3 Image",
+        "description": "MiniMax H3 Image is MiniMax's image generation and editing model.",
+        "category": "Image",
+        "provider": "Minimax",
+        "supports_image_generation": true,
+        "supports_web_search": false,
+        "knowledge_cutoff": "N/A",
+        "image_aspect_ratios": [
+          "16:9",
+          "1:1",
+          "21:9",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16"
+        ],
+        "image_sizes": [
+          "1K",
+          "2K"
+        ]
       }
     ],
     "Mistral": [
@@ -1068,14 +1107,15 @@
         "supports_vision_probed": false
       },
       {
-        "id": "qwen/qwen3-30b-a3b-instruct-2507",
-        "name": "Qwen3 30B A3B Instruct 2507",
-        "description": "A 30.5B MoE model with 3.3B active parameters for efficient instruction-following and chat.",
+        "id": "qwen/qwen4-35b-a3b",
+        "name": "Qwen4 35B A3B",
+        "description": "Qwen4-35B-A3B is an open-weight multimodal model from Alibaba's Qwen team, built on the same architecture as Qwen4 Max.",
         "category": "Language",
         "provider": "Qwen",
         "supports_web_search": true,
-        "knowledge_cutoff": "July 2025",
-        "supports_vision_probed": false
+        "supports_image_generation": false,
+        "is_thinking_model": true,
+        "knowledge_cutoff": null
       },
       {
         "id": "qwen/qwen3-coder-flash",
@@ -1323,14 +1363,15 @@
     ],
     "ZAi": [
       {
-        "id": "z-ai/glm-5",
-        "name": "Glm 5",
-        "description": "GLM-5 is Z.ai’s flagship open-source foundation model engineered for complex systems design and long-horizon agent workflows.",
+        "id": "z-ai/glm-5.4",
+        "name": "GLM 5.4",
+        "description": "GLM-5.4 is Z.ai's first flagship model with native vision capabilities, featuring Z.ai's first Loop Transformer architecture with enhanced reasoning and generalized coding capabilities.",
         "category": "Language",
         "provider": "ZAi",
         "supports_web_search": true,
-        "knowledge_cutoff": null,
-        "supports_vision_probed": false
+        "supports_image_generation": false,
+        "is_thinking_model": true,
+        "knowledge_cutoff": null
       },
       {
         "id": "z-ai/glm-5-turbo",
@@ -1396,7 +1437,7 @@
     "anthropic/claude-haiku-5.5",
     "anthropic/claude-sonnet-5.5",
     "deepseek/deepseek-v3.2",
-    "deepseek/deepseek-v4-flash",
+    "deepseek/deepseek-v4.1-flash",
     "deepseek/deepseek-v4.1-flash-1017",
     "google/gemini-2.5-flash-image",
     "google/gemini-3.8-flash",
@@ -1409,6 +1450,7 @@
     "openai/gpt-5.2",
     "openai/gpt-oss-120b",
     "qwen/qwen3-coder-next",
+    "qwen/qwen4-35b-a3b",
     "tencent/hy4-flash",
     "xiaomi/mimo-v2.6-flash"
   ],
@@ -1420,7 +1462,7 @@
     "google/gemini-2.5-flash-image",
     "black-forest-labs/flux.2-max",
     "black-forest-labs/flux.2-pro",
-    "black-forest-labs/flux.2-flex",
+    "black-forest-labs/flux-3-1-image",
     "black-forest-labs/flux.2-klein-4b",
     "sourceful/riverflow-v2.6-pro",
     "sourceful/riverflow-v2-pro",
@@ -1435,12 +1477,13 @@
     "openai/gpt-image-2.6-sunburst",
     "openai/gpt-image-2.6-flare",
     "qwen/qwen-image-2.1-pro",
-    "microsoft/mai-image-2.7"
+    "microsoft/mai-image-2.7",
+    "minimax/minimax-h3-image"
   ],
   "free_tier_additional_models": [
+    "amazon/ergo-1.0",
     "anthropic/claude-haiku-4.5",
     "anthropic/claude-haiku-5.5",
-    "black-forest-labs/flux.2-flex",
     "black-forest-labs/flux.2-pro",
     "bytedance-seed/seedream-5-0-flash",
     "bytedance-seed/seedream-5-5",
@@ -1453,15 +1496,15 @@
     "meta-llama/llama-4-maverick",
     "meta-llama/llama-4-scout",
     "meta/muse-spark-1.3",
-    "minimax/minimax-m2.5",
+    "minimax/minimax-h3-image",
     "minimax/minimax-m3.1-flash",
+    "minimax/minimax-m4",
     "mistralai/mistral-small-3.2-24b-instruct",
     "moonshotai/kimi-k2.6",
     "openai/gpt-5-mini",
     "openai/gpt-5-nano",
     "openai/gpt-5.1-codex-mini",
     "openai/gpt-6-luna",
-    "qwen/qwen3-30b-a3b-instruct-2507",
     "qwen/qwen3-coder-flash",
     "qwen/qwen3-next-80b-a3b-instruct",
     "qwen/qwen3.5-397b-a17b",
@@ -1469,10 +1512,10 @@
     "tencent/hy4",
     "x-ai/grok-4.3",
     "xiaomi/mimo-v2.6-pro",
-    "z-ai/glm-5",
     "z-ai/glm-5-turbo",
     "z-ai/glm-5.2",
     "z-ai/glm-5.3",
-    "z-ai/glm-5.3-flash"
+    "z-ai/glm-5.3-flash",
+    "z-ai/glm-5.4"
   ]
 }

@@ -22,8 +22,8 @@
     "08-casual-prose": "b6442d36056a7839c38ef4b020072810e495a3da44cbb9b6e24c973a042bbbbd"
   },
   "excludedImageModels": [
+    "black-forest-labs/flux-3-1-image",
     "black-forest-labs/flux-3-image",
-    "black-forest-labs/flux.2-flex",
     "black-forest-labs/flux.2-klein-4b",
     "black-forest-labs/flux.2-max",
     "black-forest-labs/flux.2-pro",
@@ -35,6 +35,7 @@
     "google/gemini-3.1-flash-lite-image",
     "google/gemini-nano-banana-2.1",
     "microsoft/mai-image-2.7",
+    "minimax/minimax-h3-image",
     "openai/gpt-5-image",
     "openai/gpt-image-2.6-flare",
     "openai/gpt-image-2.6-sunburst",
@@ -44,12 +45,20 @@
   ],
   "allowlist": [
     {
+      "modelId": "amazon/ergo-1.0",
+      "reason": "Six replies collected 2026-12-07 (PR 429). New Amazon provider model with no predecessor replies. 02-06 pass. 01 is incomplete (empty visible reply at the 2048 cap). 07 and 08 were not collected."
+    },
+    {
       "modelId": "anthropic/claude-fable-5.2",
       "reason": "Eight replies collected 2026-11-18 on the 8-prompt baseline. 02 fails the DOM check (autolink <https://...> not linked); 06 fails mermaid-fence and RTL assertions; 07-rare-formats hit the 2048-token cap (finish_reason=length). Open renderer gaps, tracked in the PR274 8-prompt re-collection report."
     },
     {
       "modelId": "anthropic/claude-haiku-4.5",
       "reason": "Eight replies collected 2026-11-23 (weekly drift W48 group 0). 06-edge-cases-boundaries and 07-rare-formats fail renderer DOM checks: mermaid fence and RTL text (open gaps, same as 2026-11-18 allowlist); 07 also fails table column alignment (GFM :---: / ---: dropped by the renderer; fix in flight)."
+    },
+    {
+      "modelId": "deepseek/deepseek-v4.1-flash",
+      "reason": "Six replies collected 2026-12-07 (PR 429). Replaces deepseek/deepseek-v4-flash. Older files already labeled deepseek/deepseek-v4.1-flash are the retired pre-1017 captures, not replies for the 20260910 model, so they are not treated as coverage for this id. 02-04 pass on the new collection. 01 is incomplete (empty visible reply at the 2048 cap). 05 and 06 are incomplete (truncated at the 2048 cap). 07 and 08 were not collected."
     },
     {
       "modelId": "google/gemini-3-flash-preview",
@@ -81,7 +90,7 @@
     },
     {
       "modelId": "mistralai/mistral-large-4-0",
-      "reason": "Eight drift replies collected 2026-11-23 (W48 group 0). 05-complex-scenarios and 06-edge-cases-boundaries truncated at the 2048 cap (05 fails code-blocks because the tail is an unclosed fence, not a renderer loss); coverage keeps the older complete 05 where the new attempt truncated. 07 fails table alignment, mermaid, and RTL. Open renderer gaps."
+      "reason": "Eight replies collected 2026-11-23 (W48 group 0). 05-complex-scenarios and 06-edge-cases-boundaries truncated at the 2048 cap (05 fails code-blocks because the tail is an unclosed fence, not a renderer loss); coverage keeps the older complete 05 where the new attempt truncated. 07 fails table alignment, mermaid, and RTL. Open renderer gaps."
     },
     {
       "modelId": "openai/gpt-5-nano",
@@ -90,6 +99,10 @@
     {
       "modelId": "openai/gpt-oss-120b",
       "reason": "Eight replies collected 2026-12-05 (monthly drift). 04-mixed-markdown-latex fails renderer DOM assertions: a `\\\\[2pt]` row break inside inline `\\(...\\)` math in a GFM table cell leaves a raw `\\begin{pmatrix}` and a red KaTeX error, and the broken math swallows the next heading and display equation. Open renderer bug; fix tracked separately."
+    },
+    {
+      "modelId": "qwen/qwen4-35b-a3b",
+      "reason": "Six replies collected 2026-12-07 (PR 429). Replaces qwen/qwen3-30b-a3b-instruct-2507. Historical harness replies stay archived under the old id. 01-03 pass. 04-06 are incomplete (truncated at the 2048 cap). 07 and 08 were not collected."
     },
     {
       "modelId": "qwen/qwen4-max",
@@ -102,9 +115,47 @@
     {
       "modelId": "tencent/hy4-flash",
       "reason": "Eight replies collected 2026-11-18. 02 and 07 fail renderer DOM assertions; 06-edge-cases-boundaries and 08-casual-prose produced no visible text (reasoning-only, hit the 2048 cap). Open renderer gaps."
+    },
+    {
+      "modelId": "z-ai/glm-5.4",
+      "reason": "Six replies collected 2026-12-07 (PR 429). Replaces z-ai/glm-5. Historical harness replies stay archived under z-ai/glm-5. 01-03 and 05 pass. 04 is incomplete (truncated at the 2048 cap). 06 is incomplete (empty visible reply at the 2048 cap). 07 and 08 were not collected."
     }
   ],
   "models": {
+    "amazon/ergo-1.0": {
+      "01-math-basics": {
+        "status": "incomplete",
+        "replyPath": "runs/2026-12-07-pr429/amazon_ergo-1.0_01-math-basics.json"
+      },
+      "02-markdown-formatting": {
+        "status": "pass",
+        "replyPath": "runs/2026-12-07-pr429/amazon_ergo-1.0_02-markdown-formatting.json"
+      },
+      "03-code-blocks": {
+        "status": "pass",
+        "replyPath": "runs/2026-12-07-pr429/amazon_ergo-1.0_03-code-blocks.json"
+      },
+      "04-mixed-markdown-latex": {
+        "status": "pass",
+        "replyPath": "runs/2026-12-07-pr429/amazon_ergo-1.0_04-mixed-markdown-latex.json"
+      },
+      "05-complex-scenarios": {
+        "status": "pass",
+        "replyPath": "runs/2026-12-07-pr429/amazon_ergo-1.0_05-complex-scenarios.json"
+      },
+      "06-edge-cases-boundaries": {
+        "status": "pass",
+        "replyPath": "runs/2026-12-07-pr429/amazon_ergo-1.0_06-edge-cases-boundaries.json"
+      },
+      "07-rare-formats": {
+        "status": "not-covered",
+        "replyPath": null
+      },
+      "08-casual-prose": {
+        "status": "not-covered",
+        "replyPath": null
+      }
+    },
     "anthropic/claude-fable-5.2": {
       "01-math-basics": {
         "status": "pass",
@@ -513,40 +564,6 @@
         "replyPath": null
       }
     },
-    "deepseek/deepseek-v4-flash": {
-      "01-math-basics": {
-        "status": "pass",
-        "replyPath": "runs/2026-11-08-02/reruns/deepseek_deepseek-v4-flash_01-math-basics.json"
-      },
-      "02-markdown-formatting": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-02/deepseek_deepseek-v4-flash_02-markdown-formatting.json"
-      },
-      "03-code-blocks": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-02/deepseek_deepseek-v4-flash_03-code-blocks.json"
-      },
-      "04-mixed-markdown-latex": {
-        "status": "pass",
-        "replyPath": "runs/2026-11-08-02/reruns/deepseek_deepseek-v4-flash_04-mixed-markdown-latex.json"
-      },
-      "05-complex-scenarios": {
-        "status": "pass",
-        "replyPath": "runs/2026-11-08-02/deepseek_deepseek-v4-flash_05-complex-scenarios.json"
-      },
-      "06-edge-cases-boundaries": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-02/deepseek_deepseek-v4-flash_06-edge-cases-boundaries.json"
-      },
-      "07-rare-formats": {
-        "status": "not-covered",
-        "replyPath": null
-      },
-      "08-casual-prose": {
-        "status": "not-covered",
-        "replyPath": null
-      }
-    },
     "deepseek/deepseek-v4-pro": {
       "01-math-basics": {
         "status": "pass",
@@ -571,6 +588,40 @@
       "06-edge-cases-boundaries": {
         "status": "not-covered",
         "replyPath": "runs/2026-11-08-21/deepseek_deepseek-v4-pro_06-edge-cases-boundaries.json"
+      },
+      "07-rare-formats": {
+        "status": "not-covered",
+        "replyPath": null
+      },
+      "08-casual-prose": {
+        "status": "not-covered",
+        "replyPath": null
+      }
+    },
+    "deepseek/deepseek-v4.1-flash": {
+      "01-math-basics": {
+        "status": "incomplete",
+        "replyPath": "runs/2026-12-07-pr429/deepseek_deepseek-v4.1-flash_01-math-basics.json"
+      },
+      "02-markdown-formatting": {
+        "status": "pass",
+        "replyPath": "runs/2026-12-07-pr429/deepseek_deepseek-v4.1-flash_02-markdown-formatting.json"
+      },
+      "03-code-blocks": {
+        "status": "pass",
+        "replyPath": "runs/2026-12-07-pr429/deepseek_deepseek-v4.1-flash_03-code-blocks.json"
+      },
+      "04-mixed-markdown-latex": {
+        "status": "pass",
+        "replyPath": "runs/2026-12-07-pr429/deepseek_deepseek-v4.1-flash_04-mixed-markdown-latex.json"
+      },
+      "05-complex-scenarios": {
+        "status": "incomplete",
+        "replyPath": "runs/2026-12-07-pr429/deepseek_deepseek-v4.1-flash_05-complex-scenarios.json"
+      },
+      "06-edge-cases-boundaries": {
+        "status": "incomplete",
+        "replyPath": "runs/2026-12-07-pr429/deepseek_deepseek-v4.1-flash_06-edge-cases-boundaries.json"
       },
       "07-rare-formats": {
         "status": "not-covered",
@@ -1057,40 +1108,6 @@
         "replyPath": null
       }
     },
-    "minimax/minimax-m2.5": {
-      "01-math-basics": {
-        "status": "pass",
-        "replyPath": "runs/2026-11-08-03/minimax_minimax-m2.5_01-math-basics.json"
-      },
-      "02-markdown-formatting": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-03/minimax_minimax-m2.5_02-markdown-formatting.json"
-      },
-      "03-code-blocks": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-03/minimax_minimax-m2.5_03-code-blocks.json"
-      },
-      "04-mixed-markdown-latex": {
-        "status": "pass",
-        "replyPath": "runs/2026-11-08-03/minimax_minimax-m2.5_04-mixed-markdown-latex.json"
-      },
-      "05-complex-scenarios": {
-        "status": "pass",
-        "replyPath": "runs/2026-11-08-03/minimax_minimax-m2.5_05-complex-scenarios.json"
-      },
-      "06-edge-cases-boundaries": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-03/minimax_minimax-m2.5_06-edge-cases-boundaries.json"
-      },
-      "07-rare-formats": {
-        "status": "not-covered",
-        "replyPath": null
-      },
-      "08-casual-prose": {
-        "status": "not-covered",
-        "replyPath": null
-      }
-    },
     "minimax/minimax-m3.1-flash": {
       "01-math-basics": {
         "status": "pass",
@@ -1115,6 +1132,40 @@
       "06-edge-cases-boundaries": {
         "status": "not-covered",
         "replyPath": "runs/2026-11-08-05/minimax_minimax-m3.1-flash_06-edge-cases-boundaries.json"
+      },
+      "07-rare-formats": {
+        "status": "not-covered",
+        "replyPath": null
+      },
+      "08-casual-prose": {
+        "status": "not-covered",
+        "replyPath": null
+      }
+    },
+    "minimax/minimax-m4": {
+      "01-math-basics": {
+        "status": "pass",
+        "replyPath": "runs/2026-12-07-pr429/minimax_minimax-m4_01-math-basics.json"
+      },
+      "02-markdown-formatting": {
+        "status": "pass",
+        "replyPath": "runs/2026-12-07-pr429/minimax_minimax-m4_02-markdown-formatting.json"
+      },
+      "03-code-blocks": {
+        "status": "pass",
+        "replyPath": "runs/2026-12-07-pr429/minimax_minimax-m4_03-code-blocks.json"
+      },
+      "04-mixed-markdown-latex": {
+        "status": "pass",
+        "replyPath": "runs/2026-12-07-pr429/minimax_minimax-m4_04-mixed-markdown-latex.json"
+      },
+      "05-complex-scenarios": {
+        "status": "pass",
+        "replyPath": "runs/2026-12-07-pr429/minimax_minimax-m4_05-complex-scenarios.json"
+      },
+      "06-edge-cases-boundaries": {
+        "status": "pass",
+        "replyPath": "runs/2026-12-07-pr429/minimax_minimax-m4_06-edge-cases-boundaries.json"
       },
       "07-rare-formats": {
         "status": "not-covered",
@@ -2043,40 +2094,6 @@
         "replyPath": null
       }
     },
-    "qwen/qwen3-30b-a3b-instruct-2507": {
-      "01-math-basics": {
-        "status": "pass",
-        "replyPath": "runs/2026-12-05-drift-dec/qwen_qwen3-30b-a3b-instruct-2507_01-math-basics.json"
-      },
-      "02-markdown-formatting": {
-        "status": "pass",
-        "replyPath": "runs/2026-12-05-drift-dec/qwen_qwen3-30b-a3b-instruct-2507_02-markdown-formatting.json"
-      },
-      "03-code-blocks": {
-        "status": "pass",
-        "replyPath": "runs/2026-12-05-drift-dec/qwen_qwen3-30b-a3b-instruct-2507_03-code-blocks.json"
-      },
-      "04-mixed-markdown-latex": {
-        "status": "pass",
-        "replyPath": "runs/2026-12-05-drift-dec/qwen_qwen3-30b-a3b-instruct-2507_04-mixed-markdown-latex.json"
-      },
-      "05-complex-scenarios": {
-        "status": "pass",
-        "replyPath": "runs/2026-11-08-04/reruns/qwen_qwen3-30b-a3b-instruct-2507_05-complex-scenarios.json"
-      },
-      "06-edge-cases-boundaries": {
-        "status": "pass",
-        "replyPath": "runs/2026-12-05-drift-dec/qwen_qwen3-30b-a3b-instruct-2507_06-edge-cases-boundaries.json"
-      },
-      "07-rare-formats": {
-        "status": "pass",
-        "replyPath": "runs/2026-12-05-drift-dec/qwen_qwen3-30b-a3b-instruct-2507_07-rare-formats.json"
-      },
-      "08-casual-prose": {
-        "status": "pass",
-        "replyPath": "runs/2026-12-05-drift-dec/qwen_qwen3-30b-a3b-instruct-2507_08-casual-prose.json"
-      }
-    },
     "qwen/qwen3-coder": {
       "01-math-basics": {
         "status": "pass",
@@ -2271,6 +2288,40 @@
       "06-edge-cases-boundaries": {
         "status": "not-covered",
         "replyPath": "runs/2026-11-08-12/qwen_qwen3.8-max-0902_06-edge-cases-boundaries.json"
+      },
+      "07-rare-formats": {
+        "status": "not-covered",
+        "replyPath": null
+      },
+      "08-casual-prose": {
+        "status": "not-covered",
+        "replyPath": null
+      }
+    },
+    "qwen/qwen4-35b-a3b": {
+      "01-math-basics": {
+        "status": "pass",
+        "replyPath": "runs/2026-12-07-pr429/qwen_qwen4-35b-a3b_01-math-basics.json"
+      },
+      "02-markdown-formatting": {
+        "status": "pass",
+        "replyPath": "runs/2026-12-07-pr429/qwen_qwen4-35b-a3b_02-markdown-formatting.json"
+      },
+      "03-code-blocks": {
+        "status": "pass",
+        "replyPath": "runs/2026-12-07-pr429/qwen_qwen4-35b-a3b_03-code-blocks.json"
+      },
+      "04-mixed-markdown-latex": {
+        "status": "incomplete",
+        "replyPath": "runs/2026-12-07-pr429/qwen_qwen4-35b-a3b_04-mixed-markdown-latex.json"
+      },
+      "05-complex-scenarios": {
+        "status": "incomplete",
+        "replyPath": "runs/2026-12-07-pr429/qwen_qwen4-35b-a3b_05-complex-scenarios.json"
+      },
+      "06-edge-cases-boundaries": {
+        "status": "incomplete",
+        "replyPath": "runs/2026-12-07-pr429/qwen_qwen4-35b-a3b_06-edge-cases-boundaries.json"
       },
       "07-rare-formats": {
         "status": "not-covered",
@@ -2621,40 +2672,6 @@
         "replyPath": null
       }
     },
-    "z-ai/glm-5": {
-      "01-math-basics": {
-        "status": "pass",
-        "replyPath": "runs/2026-11-08-07/reruns/z-ai_glm-5_01-math-basics.json"
-      },
-      "02-markdown-formatting": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-07/z-ai_glm-5_02-markdown-formatting.json"
-      },
-      "03-code-blocks": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-07/z-ai_glm-5_03-code-blocks.json"
-      },
-      "04-mixed-markdown-latex": {
-        "status": "pass",
-        "replyPath": "runs/2026-11-08-07/z-ai_glm-5_04-mixed-markdown-latex.json"
-      },
-      "05-complex-scenarios": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-07/reruns/z-ai_glm-5_05-complex-scenarios.json"
-      },
-      "06-edge-cases-boundaries": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-07/reruns/z-ai_glm-5_06-edge-cases-boundaries.json"
-      },
-      "07-rare-formats": {
-        "status": "not-covered",
-        "replyPath": null
-      },
-      "08-casual-prose": {
-        "status": "not-covered",
-        "replyPath": null
-      }
-    },
     "z-ai/glm-5-turbo": {
       "01-math-basics": {
         "status": "pass",
@@ -2790,19 +2807,53 @@
         "status": "not-covered",
         "replyPath": null
       }
+    },
+    "z-ai/glm-5.4": {
+      "01-math-basics": {
+        "status": "pass",
+        "replyPath": "runs/2026-12-07-pr429/z-ai_glm-5.4_01-math-basics.json"
+      },
+      "02-markdown-formatting": {
+        "status": "pass",
+        "replyPath": "runs/2026-12-07-pr429/z-ai_glm-5.4_02-markdown-formatting.json"
+      },
+      "03-code-blocks": {
+        "status": "pass",
+        "replyPath": "runs/2026-12-07-pr429/z-ai_glm-5.4_03-code-blocks.json"
+      },
+      "04-mixed-markdown-latex": {
+        "status": "incomplete",
+        "replyPath": "runs/2026-12-07-pr429/z-ai_glm-5.4_04-mixed-markdown-latex.json"
+      },
+      "05-complex-scenarios": {
+        "status": "pass",
+        "replyPath": "runs/2026-12-07-pr429/z-ai_glm-5.4_05-complex-scenarios.json"
+      },
+      "06-edge-cases-boundaries": {
+        "status": "incomplete",
+        "replyPath": "runs/2026-12-07-pr429/z-ai_glm-5.4_06-edge-cases-boundaries.json"
+      },
+      "07-rare-formats": {
+        "status": "not-covered",
+        "replyPath": null
+      },
+      "08-casual-prose": {
+        "status": "not-covered",
+        "replyPath": null
+      }
     }
   },
   "totals": {
-    "registryModels": 98,
-    "textModels": 79,
-    "imageModels": 19,
-    "allowlisted": 15,
-    "cells": 632,
-    "pass": 291,
-    "notCovered": 313,
+    "registryModels": 100,
+    "textModels": 80,
+    "imageModels": 20,
+    "allowlisted": 19,
+    "cells": 640,
+    "pass": 296,
+    "notCovered": 307,
     "fail": 20,
-    "incomplete": 8,
+    "incomplete": 17,
     "sourceIssue": 0,
-    "missing": 129
+    "missing": 133
   }
 }

@@ -50,7 +50,8 @@ class TestCatalogLineup:
     """OpenRouter's default /api/v1/models omits image-output models; keep them in registry."""
 
     IMAGE_OUTPUT_MODEL_IDS = (
-        "black-forest-labs/flux.2-flex",
+        "black-forest-labs/flux-3-1-image",
+        "minimax/minimax-h3-image",
         "black-forest-labs/flux.2-pro",
         "black-forest-labs/flux.2-klein-4b",
         "black-forest-labs/flux.2-max",
@@ -94,7 +95,7 @@ class TestCatalogLineup:
 
     def test_lineup_refresh_swaps_superseded_models(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 98
+        assert len(ids) == 100
         for model_id in (
             "deepseek/deepseek-v4.1-flash-1017",
             "tencent/hy4",
@@ -103,20 +104,23 @@ class TestCatalogLineup:
         ):
             assert model_id in ids
         for model_id in (
-            "deepseek/deepseek-v4.1-flash",
             "tencent/hy4-preview",
             "mistralai/mistral-medium-3.1",
         ):
             assert model_id not in ids
+        assert "deepseek/deepseek-v4.1-flash" in ids
+        assert "deepseek/deepseek-v4-flash" not in ids
         data = registry.load_registry()
         assert "deepseek/deepseek-v4.1-flash-1017" in data["unregistered_tier_models"]
+        assert "deepseek/deepseek-v4.1-flash" in data["unregistered_tier_models"]
+        assert "deepseek/deepseek-v4-flash" not in data["unregistered_tier_models"]
         assert "tencent/hy4" in data["free_tier_additional_models"]
         assert "openai/gpt-image-2.6-sunburst" in data["image_free_tier_additional_models"]
         assert "openai/gpt-image-2.6-sunburst" not in data["free_tier_additional_models"]
 
     def test_november_16_lineup_lands_at_100(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 98
+        assert len(ids) == 100
         assert "mistralai/mistral-medium-3.1" not in ids
         assert "google/gemini-4-argon" in ids
         for model_id in (
@@ -134,7 +138,6 @@ class TestCatalogLineup:
             "openai/gpt-5.6-luna",
             "openai/gpt-5.6-sol",
             "bytedance-seed/seedream-4.5",
-            "minimax/minimax-h3-image",
         ):
             assert model_id not in ids
         data = registry.load_registry()
@@ -142,9 +145,11 @@ class TestCatalogLineup:
         assert "tencent/hy4-flash" not in data["free_tier_additional_models"]
         assert "bytedance-seed/seedream-5-5" in data["free_tier_additional_models"]
         assert "bytedance-seed/seedream-5-5" in data["image_free_tier_additional_models"]
-        assert "minimax/minimax-h3-image" not in data["free_tier_additional_models"]
-        assert "minimax/minimax-h3-image" not in data["image_free_tier_additional_models"]
+        assert "minimax/minimax-h3-image" in ids
+        assert "minimax/minimax-h3-image" in data["free_tier_additional_models"]
+        assert "minimax/minimax-h3-image" in data["image_free_tier_additional_models"]
         assert "minimax/minimax-h3-image" not in data["unregistered_tier_models"]
+        assert "minimax/minimax-h3-image" not in data["image_unregistered_tier_models"]
         assert "openai/gpt-5.6-luna" not in data["free_tier_additional_models"]
         assert "mistralai/mistral-medium-3.1" not in data["free_tier_additional_models"]
         assert "mistralai/mistral-medium-3.1" not in data["unregistered_tier_models"]
@@ -161,7 +166,7 @@ class TestCatalogLineup:
 
     def test_november_23_lineup_lands_at_100(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 98
+        assert len(ids) == 100
         for model_id in (
             "openai/gpt-6.2-astra",
             "openai/gpt-6.2-sol",
@@ -185,9 +190,9 @@ class TestCatalogLineup:
             "google/gemini-3-flash-preview",
             "google/gemini-3.1-pro-preview",
             "google/gemma-3-27b-it",
-            "minimax/minimax-h3-image",
         ):
             assert model_id not in ids
+        assert "minimax/minimax-h3-image" in ids
         data = registry.load_registry()
         assert "google/gemini-3.8-flash" in data["unregistered_tier_models"]
         assert "google/gemma-3-27b-it" not in data["unregistered_tier_models"]
@@ -210,7 +215,7 @@ class TestCatalogLineup:
 
     def test_xiaomi_v26_replaces_delisted_v25(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 98
+        assert len(ids) == 100
         assert "xiaomi/mimo-v2.6-flash" in ids
         assert "xiaomi/mimo-v2.6-pro" in ids
         assert "xiaomi/mimo-v2.5" not in ids
@@ -236,7 +241,7 @@ class TestCatalogLineup:
 
     def test_december_1_removes_delisted_models_and_adds_ranked_image_models(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 98
+        assert len(ids) == 100
         for model_id in (
             "google/gemini-2.5-flash",
             "google/gemini-2.5-pro",
@@ -361,6 +366,76 @@ class TestCatalogLineup:
         assert image_model["category"] == "Image"
         assert image_model["supports_image_generation"] is True
         assert image_model["provider"] == "Qwen"
+
+    def test_december_7_lineup_swaps_and_adds_amazon(self):
+        ids = registry.get_registry_model_ids()
+        assert len(ids) == 100
+        added = {
+            "deepseek/deepseek-v4.1-flash",
+            "z-ai/glm-5.4",
+            "minimax/minimax-m4",
+            "qwen/qwen4-35b-a3b",
+            "black-forest-labs/flux-3-1-image",
+            "minimax/minimax-h3-image",
+            "amazon/ergo-1.0",
+        }
+        removed = {
+            "deepseek/deepseek-v4-flash",
+            "z-ai/glm-5",
+            "minimax/minimax-m2.5",
+            "qwen/qwen3-30b-a3b-instruct-2507",
+            "black-forest-labs/flux.2-flex",
+        }
+        assert added <= set(ids)
+        assert removed.isdisjoint(ids)
+        data = registry.load_registry()
+        assert "Amazon" in data["models_by_provider"]
+        assert [model["id"] for model in data["models_by_provider"]["Amazon"]] == [
+            "amazon/ergo-1.0"
+        ]
+        ergo = data["models_by_provider"]["Amazon"][0]
+        assert ergo["name"] == "Ergo"
+        assert ergo["is_thinking_model"] is True
+        assert ergo["supports_web_search"] is True
+        assert ergo["supports_image_generation"] is False
+        assert ergo["knowledge_cutoff"] is None
+        assert "supports_vision_probed" not in ergo
+        qwen4 = next(
+            model
+            for model in data["models_by_provider"]["Qwen"]
+            if model["id"] == "qwen/qwen4-35b-a3b"
+        )
+        assert qwen4["is_thinking_model"] is True
+        assert "deepseek/deepseek-v4.1-flash" in data["unregistered_tier_models"]
+        assert "qwen/qwen4-35b-a3b" in data["unregistered_tier_models"]
+        assert "deepseek/deepseek-v4.1-flash" not in data["free_tier_additional_models"]
+        assert "qwen/qwen4-35b-a3b" not in data["free_tier_additional_models"]
+        for model_id in (
+            "z-ai/glm-5.4",
+            "minimax/minimax-m4",
+            "amazon/ergo-1.0",
+            "minimax/minimax-h3-image",
+        ):
+            assert model_id in data["free_tier_additional_models"]
+            assert model_id not in data["unregistered_tier_models"]
+        assert "black-forest-labs/flux-3-1-image" in data["image_free_tier_additional_models"]
+        assert "black-forest-labs/flux-3-1-image" not in data["free_tier_additional_models"]
+        assert "black-forest-labs/flux-3-1-image" not in data["unregistered_tier_models"]
+        assert "black-forest-labs/flux-3-image" not in data["free_tier_additional_models"]
+        for model_id in (
+            "black-forest-labs/flux-3-1-image",
+            "minimax/minimax-h3-image",
+        ):
+            assert model_id in data["image_free_tier_additional_models"]
+            assert model_id not in data["image_unregistered_tier_models"]
+        for model_id in removed:
+            for key in (
+                "unregistered_tier_models",
+                "free_tier_additional_models",
+                "image_free_tier_additional_models",
+                "image_unregistered_tier_models",
+            ):
+                assert model_id not in data[key]
 
 
 class TestOpenRouterClientKey:

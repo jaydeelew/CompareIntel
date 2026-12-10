@@ -1,4 +1,9 @@
 {
   "description": "Text models that use the built-in default renderer in frontend/src/config/modelRendererRegistry.ts instead of a row in model_renderer_configs.json. Each entry needs modelId (provider/model-name) and a non-empty reason. An empty entries array means every text model needs its own renderer config.",
-  "entries": []
+  "entries": [
+    {
+      "modelId": "amazon/ergo-1.0",
+      "reason": "Amazon is a new provider and Ergo has no predecessor renderer config. It uses the built-in default renderer until a harness collection shows a model-specific delimiter or prose pattern. This lineup change does not run a paid collection."
+    }
+  ]
 }

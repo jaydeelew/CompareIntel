@@ -9,4 +9,10 @@ describe('ProviderIcon', () => {
     expect(container.querySelector('svg')).not.toBeNull()
     expect(container.textContent).not.toContain('Qw')
   })
+
+  it('renders the Amazon smile instead of the abbreviation fallback', () => {
+    const { container } = render(<ProviderIcon provider="Amazon" />)
+    expect(container.querySelector('svg')).not.toBeNull()
+    expect(container.textContent).not.toContain('Am')
+  })
 })

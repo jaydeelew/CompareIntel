@@ -64,7 +64,7 @@ const MOCK_MODELS = {
   ],
   DeepSeek: [
     mockModel('deepseek/deepseek-v4.1-flash-1017', 'DeepSeek V4.1 Flash', 'DeepSeek'),
-    mockModel('deepseek/deepseek-v4-flash', 'DeepSeek V4 Flash', 'DeepSeek'),
+    mockModel('deepseek/deepseek-v4.1-flash', 'DeepSeek V4.1 Flash', 'DeepSeek'),
   ],
 }
 

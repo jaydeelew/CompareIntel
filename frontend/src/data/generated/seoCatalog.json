@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-05",
+  "generatedAt": "2026-12-07",
   "sources": {
     "registry": "backend/data/models_registry.json",
     "snapshot": "frontend/src/data/seo/modelDataSnapshot.json",
-    "snapshotDate": "2026-11-16"
+    "snapshotDate": "2026-12-07"
   },
   "skipIds": [
     "qwen/qwen3-next-80b-a3b-thinking",
@@ -105,16 +105,16 @@
           "path": "/models/gemini-4-argon"
         },
         {
-          "id": "deepseek/deepseek-v4-flash",
-          "slug": "deepseek-v4-flash",
-          "name": "DeepSeek V4 Flash",
+          "id": "deepseek/deepseek-v4.1-flash",
+          "slug": "deepseek-v4-1-flash",
+          "name": "DeepSeek V4.1 Flash",
           "provider": "DeepSeek",
-          "path": "/models/deepseek-v4-flash"
+          "path": "/models/deepseek-v4-1-flash"
         }
       ],
       "source": {
         "registry": true,
-        "openrouterSnapshot": "2026-11-16",
+        "openrouterSnapshot": "2026-12-07",
         "openrouterUrl": "https://openrouter.ai/anthropic/claude-opus-5"
       }
     },
@@ -214,7 +214,7 @@
       ],
       "source": {
         "registry": true,
-        "openrouterSnapshot": "2026-11-16",
+        "openrouterSnapshot": "2026-12-07",
         "openrouterUrl": "https://openrouter.ai/openai/gpt-5.5"
       }
     },
@@ -305,16 +305,16 @@
           "path": "/models/claude-sonnet-4-6"
         },
         {
-          "id": "deepseek/deepseek-v4-flash",
-          "slug": "deepseek-v4-flash",
-          "name": "DeepSeek V4 Flash",
+          "id": "deepseek/deepseek-v4.1-flash",
+          "slug": "deepseek-v4-1-flash",
+          "name": "DeepSeek V4.1 Flash",
           "provider": "DeepSeek",
-          "path": "/models/deepseek-v4-flash"
+          "path": "/models/deepseek-v4-1-flash"
         }
       ],
       "source": {
         "registry": true,
-        "openrouterSnapshot": "2026-11-16",
+        "openrouterSnapshot": "2026-12-07",
         "openrouterUrl": "https://openrouter.ai/google/gemini-4-argon"
       }
     },
@@ -419,19 +419,19 @@
       ],
       "source": {
         "registry": true,
-        "openrouterSnapshot": "2026-11-16",
+        "openrouterSnapshot": "2026-12-07",
         "openrouterUrl": "https://openrouter.ai/anthropic/claude-sonnet-4.6"
       }
     },
     {
-      "id": "deepseek/deepseek-v4-flash",
-      "slug": "deepseek-v4-flash",
-      "name": "DeepSeek V4 Flash",
+      "id": "deepseek/deepseek-v4.1-flash",
+      "slug": "deepseek-v4-1-flash",
+      "name": "DeepSeek V4.1 Flash",
       "provider": "DeepSeek",
       "category": "Language",
-      "summary": "DeepSeek V4 Flash is an efficiency-focused Mixture-of-Experts model—284B parameters total with 13B active—plus a 1M-token window and very low per-token prices. It is a strong open-weight option when you want speed and cost control without giving up long context.",
-      "path": "/models/deepseek-v4-flash",
-      "compareHref": "/?models=deepseek%2Fdeepseek-v4-flash",
+      "summary": "DeepSeek V4.1 Flash is a sparse mixture-of-experts model from DeepSeek, and the first built on the company's Causal Encoder-Decoder (CED) architecture. It keeps a 1M-token window and a low per-token price, so it is a practical open-weight option when you want long context without a frontier bill.",
+      "path": "/models/deepseek-v4-1-flash",
+      "compareHref": "/?models=deepseek%2Fdeepseek-v4.1-flash",
       "specRows": [
         {
           "key": "context",
@@ -446,7 +446,7 @@
         {
           "key": "inputModalities",
           "label": "Input modalities",
-          "value": "text"
+          "value": "image, text"
         },
         {
           "key": "outputModalities",
@@ -456,22 +456,17 @@
         {
           "key": "priceIn",
           "label": "Price (input)",
-          "value": "$0.091 / 1M tokens"
+          "value": "$0.05 / 1M tokens"
         },
         {
           "key": "priceOut",
           "label": "Price (output)",
-          "value": "$0.182 / 1M tokens"
+          "value": "$0.48 / 1M tokens"
         },
         {
           "key": "webSearch",
           "label": "Web search",
           "value": "Yes"
-        },
-        {
-          "key": "vision",
-          "label": "Vision",
-          "value": "No"
         },
         {
           "key": "thinking",
@@ -480,21 +475,14 @@
         }
       ],
       "page": {
-        "path": "/models/deepseek-v4-flash",
-        "title": "DeepSeek V4 Flash by DeepSeek - CompareIntel",
-        "description": "DeepSeek V4 Flash is an efficiency-focused Mixture-of-Experts model—284B parameters total with 13B active—plus a 1M-token window and very low per-token…",
-        "h1": "DeepSeek V4 Flash by DeepSeek",
+        "path": "/models/deepseek-v4-1-flash",
+        "title": "DeepSeek V4.1 Flash by DeepSeek - CompareIntel",
+        "description": "DeepSeek V4.1 Flash is a sparse mixture-of-experts model from DeepSeek, and the first built on the company's Causal Encoder-Decoder (CED) architecture.",
+        "h1": "DeepSeek V4.1 Flash by DeepSeek",
         "priority": 0.8,
         "changefreq": "weekly"
       },
       "related": [
-        {
-          "id": "moonshotai/kimi-k3",
-          "slug": "kimi-k3",
-          "name": "Kimi K3",
-          "provider": "Moonshot AI",
-          "path": "/models/kimi-k3"
-        },
         {
           "id": "anthropic/claude-opus-5",
           "slug": "claude-opus-5",
@@ -515,12 +503,19 @@
           "name": "Gemini 4 Argon",
           "provider": "Google",
           "path": "/models/gemini-4-argon"
+        },
+        {
+          "id": "anthropic/claude-sonnet-4.6",
+          "slug": "claude-sonnet-4-6",
+          "name": "Claude Sonnet 4.6",
+          "provider": "Anthropic",
+          "path": "/models/claude-sonnet-4-6"
         }
       ],
       "source": {
         "registry": true,
-        "openrouterSnapshot": "2026-11-16",
-        "openrouterUrl": "https://openrouter.ai/deepseek/deepseek-v4-flash"
+        "openrouterSnapshot": "2026-12-07",
+        "openrouterUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash"
       }
     },
     {
@@ -589,13 +584,6 @@
       },
       "related": [
         {
-          "id": "deepseek/deepseek-v4-flash",
-          "slug": "deepseek-v4-flash",
-          "name": "DeepSeek V4 Flash",
-          "provider": "DeepSeek",
-          "path": "/models/deepseek-v4-flash"
-        },
-        {
           "id": "anthropic/claude-opus-5",
           "slug": "claude-opus-5",
           "name": "Claude Opus 5",
@@ -615,11 +603,18 @@
           "name": "Gemini 4 Argon",
           "provider": "Google",
           "path": "/models/gemini-4-argon"
+        },
+        {
+          "id": "anthropic/claude-sonnet-4.6",
+          "slug": "claude-sonnet-4-6",
+          "name": "Claude Sonnet 4.6",
+          "provider": "Anthropic",
+          "path": "/models/claude-sonnet-4-6"
         }
       ],
       "source": {
         "registry": true,
-        "openrouterSnapshot": "2026-11-16",
+        "openrouterSnapshot": "2026-12-07",
         "openrouterUrl": "https://openrouter.ai/moonshotai/kimi-k3"
       }
     },
@@ -719,7 +714,7 @@
       ],
       "source": {
         "registry": true,
-        "openrouterSnapshot": "2026-11-16",
+        "openrouterSnapshot": "2026-12-07",
         "openrouterUrl": "https://openrouter.ai/x-ai/grok-4.5"
       }
     },
@@ -819,24 +814,12 @@
       ],
       "source": {
         "registry": true,
-        "openrouterSnapshot": "2026-11-16",
+        "openrouterSnapshot": "2026-12-07",
         "openrouterUrl": "https://openrouter.ai/openai/gpt-5.4"
       }
     }
   ],
   "comparePairs": [
-    {
-      "a": "deepseek/deepseek-v4-flash",
-      "b": "moonshotai/kimi-k3",
-      "path": "/compare/deepseek-v4-flash-vs-kimi-k3",
-      "reason": "The two highest-volume CompareIntel models on OpenRouter rankings (#7 and #18): open-weight models head to head"
-    },
-    {
-      "a": "deepseek/deepseek-v4-flash",
-      "b": "nvidia/nemotron-3-ultra-550b-a55b:free",
-      "path": "/compare/deepseek-v4-flash-vs-nemotron-3-ultra-550b-a55b",
-      "reason": "Hosted models ranked #7 and #9 by tokens; cheap or free open-weight options"
-    },
     {
       "a": "anthropic/claude-opus-5",
       "b": "openai/gpt-5.5",
@@ -891,7 +874,7 @@
     "gpt-5-5": "openai/gpt-5.5",
     "gemini-4-argon": "google/gemini-4-argon",
     "claude-sonnet-4-6": "anthropic/claude-sonnet-4.6",
-    "deepseek-v4-flash": "deepseek/deepseek-v4-flash",
+    "deepseek-v4-1-flash": "deepseek/deepseek-v4.1-flash",
     "kimi-k3": "moonshotai/kimi-k3",
     "grok-4-5": "x-ai/grok-4.5",
     "gpt-5-4": "openai/gpt-5.4"

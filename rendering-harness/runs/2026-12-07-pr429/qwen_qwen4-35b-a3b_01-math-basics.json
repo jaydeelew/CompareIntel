@@ -1,0 +1,39 @@
+{
+  "modelId": "qwen/qwen4-35b-a3b",
+  "modelName": "Qwen: Qwen4 35B A3B",
+  "promptName": "01-math-basics",
+  "promptText": "# Test Prompt: Math Basics\n\nGenerate a response that demonstrates:\n\n1. Inline math: Explain the quadratic formula $x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$ with inline notation.\n\n2. Display math with aligned equations:\n$$\\begin{align}\nx + y &= 5 \\\\\n2x - y &= 1\n\\end{align}$$\n\n3. Matrices and cases:\n$$I = \\begin{pmatrix} 1 & 0 \\\\ 0 & 1 \\end{pmatrix}, \\quad\nf(x) = \\begin{cases}\nx^2 & \\text{if } x \\geq 0 \\\\\n-x & \\text{if } x < 0\n\\end{cases}$$\n\n4. Multiple equations:\n$$E = mc^2$$\n$$F = ma$$\n$$a^2 + b^2 = c^2$$\n\n5. Links: See [Wikipedia](https://en.wikipedia.org/wiki/Quadratic_formula) for more details on the quadratic formula.\n\n6. Money context (these should NOT render as math): The item costs $5 and the shipping is $10, for a total of $15. Budget: \\$1000 (escaped dollar).\n",
+  "response": "# Math Basics Demo\n\n## 1. Inline Math\n\nThe quadratic formula $x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$ gives the roots of any quadratic equation $ax^2 + bx + c = 0$ (with $a \\neq 0$). It works inline inside ordinary prose, so it fits naturally into a sentence: when the discriminant $b^2 - 4ac$ is positive there are two real roots, when it equals $0$ there is exactly one repeated root, and when it is negative the roots are complex, e.g. for $x^2 + x + 1$ you get $x = \\frac{-1 \\pm i\\sqrt{3}}{2}$.\n\n## 2. Display Math with Aligned Equations\n\nSolving a linear system is easiest to read when the steps line up on the equals sign:\n\n$$\\begin{align}\nx + y &= 5 \\\\\n2x - y &= 1\n\\end{align}$$\n\nAdding the two equations eliminates $y$:\n\n$$\\begin{align}\n(x + y) + (2x - y) &= 5 + 1 \\\\\n3x &= 6 \\\\\nx &= 2\n\\end{align}$$\n\nSubstituting back into the first equation gives $2 + y = 5$, so $y = 3$. The solution is $(x, y) = (2, 3)$.\n\n## 3. Matrices and Piecewise Cases\n\nMatrices use bracketed arrays of rows and columns, while cases group several definitions of one function:\n\n$$I = \\begin{pmatrix} 1 & 0 \\\\ 0 & 1 \\end{pmatrix}, \\quad\nf(x) = \\begin{cases}\nx^2 & \\text{if } x \\geq 0 \\\\\n-x & \\text{if } x < 0\n\\end{cases}$$\n\nHere $I$ is the $2 \\times 2$ identity matrix, satisfying $Iv = v$ for every vector $v$, and $f$ squares non-negative inputs while negating negative ones \u2014 so $f(3) = 9$ and $f(-3) = 3$.\n\n## 4. Multiple Equations\n\nEach of the following gets its own display block:\n\n$$E = mc^2$$\n$$F = ma$$\n$$a^2 + b^2 = c^2$$\n\nEinstein's mass\u2013energy relation, Newton's second law, and the Pythagorean theorem \u2014 three classics that pair well with the aligned work above.\n\n## 5. Links\n\nSee [Wikipedia](https://en.wikipedia.org/wiki/Quadratic_formula) for more details on the quadratic formula.\n\n## 6. Money Context (Plain Text \u2014 Not Math)\n\nThe item costs $5 and the shipping is $10, for a total of $15. Budget: \\$1000 (escaped dollar).\n\nA lone `$` followed by digits or spaces has no matching pair, so nothing gets swept into a math span; the backslash in `\\$1000` guarantees a literal dollar sign even in renderers that might otherwise try to pair delimiters.",
+  "usage": {
+    "prompt_tokens": 304,
+    "completion_tokens": 1118,
+    "total_tokens": 1422,
+    "cost": 0.00042072,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.00042072,
+      "upstream_inference_prompt_cost": 1.824e-05,
+      "upstream_inference_completions_cost": 0.00040248
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 415,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "cost": 0.00042072,
+  "actualCost": 0.00042072,
+  "timestamp": "2026-12-07T16:16:15.261Z",
+  "finishReason": "stop",
+  "nativeFinishReason": "stop",
+  "error": null,
+  "promptHash": "e2dee4518b01956876d2a564e8a7dc4a3a521665348cdcea7db28faf511bd9dd",
+  "truncated": false,
+  "emptyVisible": false
+}

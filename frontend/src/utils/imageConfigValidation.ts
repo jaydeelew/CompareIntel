@@ -15,7 +15,9 @@ const KNOWN_MODEL_IMAGE_CAPABILITIES: Record<
   { image_aspect_ratios?: string[]; image_sizes?: string[] }
 > = {
   // Black Forest Labs - Flux 2 family: 2K only (1K/4K RES_MISMATCH)
-  'black-forest-labs/flux.2-flex': { image_sizes: ['2K'] },
+  // FLUX 3.1 Image and MiniMax H3 Image: add-model fallback 1K and 2K. Not probe-validated.
+  'black-forest-labs/flux-3-1-image': { image_sizes: ['1K', '2K'] },
+  'minimax/minimax-h3-image': { image_sizes: ['1K', '2K'] },
   'black-forest-labs/flux.2-pro': { image_sizes: ['2K'] },
   'black-forest-labs/flux.2-klein-4b': { image_sizes: ['2K'] },
   'black-forest-labs/flux.2-max': { image_sizes: ['2K'] },

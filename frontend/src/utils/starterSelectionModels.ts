@@ -10,7 +10,7 @@ export const DEFAULT_MODEL_PRIORITY = [
   'openai/gpt-5.2',
   'google/gemini-3.8-flash',
   'deepseek/deepseek-v4.1-flash-1017',
-  'deepseek/deepseek-v4-flash',
+  'deepseek/deepseek-v4.1-flash',
   'microsoft/phi-4',
   'deepseek/deepseek-v3.2',
   'google/gemma-4-31b-it',
