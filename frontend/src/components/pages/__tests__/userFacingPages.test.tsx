@@ -9,6 +9,7 @@ import { About } from '../About'
 import { FAQ } from '../FAQ'
 import { Features } from '../Features'
 import { HowItWorks } from '../HowItWorks'
+import { ImageGeneration } from '../ImageGeneration'
 import { PrivacyPolicy } from '../PrivacyPolicy'
 
 const ROUTES = new Set([
@@ -143,7 +144,32 @@ describe('user-facing pages', () => {
     unmount()
 
     renderPage(<TermsOfService />)
-    expect(screen.getByText('Last Updated: November 17, 2025')).toBeInTheDocument()
+    expect(screen.getByText('Last Updated: December 10, 2026')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'support@compareintel.com' })).toHaveAttribute(
+      'href',
+      'mailto:support@compareintel.com'
+    )
+    expect(screen.queryByText(/compareIntel\.com/)).not.toBeInTheDocument()
+    expect(screen.getAllByText(/compareintel\.com/).length).toBeGreaterThan(0)
+    expect(
+      screen.getByText(/personal, non-commercial transitory viewing only/i)
+    ).toBeInTheDocument()
+  })
+
+  it('describes signed-out image models the same way as the FAQ', () => {
+    renderPage(<ImageGeneration />)
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'AI Image Generation Comparison' })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        /Signed-out visitors can run image models that are on the unregistered tier/i
+      )
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByText(/Sign up for a free account for image generation/i)
+    ).not.toBeInTheDocument()
+    expect(screen.queryByText(/Image generation requires an account/i)).not.toBeInTheDocument()
   })
 
   it('only links to routes and FAQ anchors that exist', () => {
