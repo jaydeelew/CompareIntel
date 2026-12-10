@@ -1060,6 +1060,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
                   hideTooltip={!showComposerStyledTooltips}
                   tooltipUsePortal={showComposerStyledTooltips}
                   isMobileLayout={useTouchFirstComposerChrome}
+                  hideIndicator={isMobileLayout}
                 />
               )}
 
