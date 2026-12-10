@@ -29,15 +29,13 @@ const KNOWN_MODEL_IMAGE_CAPABILITIES: Record<
   },
 
   // Google - Gemini image models
-  'google/gemini-2.5-flash-image': {
-    image_aspect_ratios: ['9:16', '2:3', '3:4', '4:5', '1:1', '5:4', '4:3', '3:2', '21:9'],
-    image_sizes: ['1K'],
-  },
   'google/gemini-3-pro-image': { image_sizes: ['1K'] },
   'google/gemini-3.1-flash-image': { image_sizes: ['1K', '2K', '4K'] },
   // Live check 2026-12-01: all 10 ratios work at 1K. The provider rejects 2K and 4K.
   'google/gemini-3.1-flash-lite-image': { image_sizes: ['1K'] },
   'google/gemini-nano-banana-2.1': { image_sizes: ['1K', '2K'] },
+  // Copied from Nano Banana 2.1 (1K and 2K). The OpenRouter catalog does not list sizes.
+  'google/gemini-nano-banana-3': { image_sizes: ['1K', '2K'] },
 
   // Black Forest Labs - Flux 3
   'black-forest-labs/flux-3-image': { image_sizes: ['1K', '2K'] },

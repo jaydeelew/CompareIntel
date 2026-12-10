@@ -248,7 +248,7 @@ class TestCatalogLineup:
             "openai/gpt-5-image-mini",
         ):
             assert model_id not in ids
-        assert "google/gemini-2.5-flash-image" in ids
+        assert "google/gemini-2.5-flash-image" not in ids
         assert "google/gemini-3.1-flash-lite-image" in ids
         for model_id in (
             "openai/gpt-image-2",
@@ -269,7 +269,7 @@ class TestCatalogLineup:
         assert "google/gemini-3.1-flash-lite-image" in data["free_tier_additional_models"]
         assert "google/gemini-3.1-flash-lite-image" in data["image_free_tier_additional_models"]
         assert "google/gemini-3.1-flash-lite-image" in data["image_unregistered_tier_models"]
-        assert "google/gemini-2.5-flash-image" in data["image_unregistered_tier_models"]
+        assert "google/gemini-2.5-flash-image" not in data["image_unregistered_tier_models"]
         assert "google/gemini-3.1-flash-lite-image" not in data["unregistered_tier_models"]
         for model_id in (
             "openai/gpt-image-2",
@@ -436,6 +436,43 @@ class TestCatalogLineup:
                 "image_unregistered_tier_models",
             ):
                 assert model_id not in data[key]
+
+    def test_december_10_nano_banana_3_replaces_gemini_25_flash_image(self):
+        ids = registry.get_registry_model_ids()
+        assert len(ids) == 100
+        added = "google/gemini-nano-banana-3"
+        removed = "google/gemini-2.5-flash-image"
+        assert added in ids
+        assert removed not in ids
+        data = registry.load_registry()
+        assert added in data["image_free_tier_additional_models"]
+        for key in (
+            "unregistered_tier_models",
+            "free_tier_additional_models",
+            "image_unregistered_tier_models",
+        ):
+            assert added not in data[key]
+            assert removed not in data[key]
+        assert removed not in data["image_free_tier_additional_models"]
+        row = next(model for model in data["models_by_provider"]["Google"] if model["id"] == added)
+        predecessor = next(
+            model
+            for model in data["models_by_provider"]["Google"]
+            if model["id"] == "google/gemini-nano-banana-2.1"
+        )
+        assert row["name"] == "Nano Banana 3"
+        assert row["category"] == "Image"
+        assert row["provider"] == "Google"
+        assert row["supports_image_generation"] is True
+        assert row["supports_web_search"] is False
+        assert row["knowledge_cutoff"] == "N/A"
+        assert row["image_sizes"] == ["1K", "2K"]
+        assert row["image_aspect_ratios"] == predecessor["image_aspect_ratios"]
+        assert "is_thinking_model" not in row
+        assert "returns_multiple_images" not in row
+        assert registry.is_model_available_for_tier(added, "unregistered") is False
+        assert registry.is_model_available_for_tier(added, "free") is False
+        assert registry.is_model_available_for_tier(added, "pro") is True
 
 
 class TestOpenRouterClientKey:

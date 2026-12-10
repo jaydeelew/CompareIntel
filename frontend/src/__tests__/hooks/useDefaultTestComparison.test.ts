@@ -733,7 +733,7 @@ describe('useDefaultTestComparison', () => {
       const modelsByProvider: ModelsByProvider = {
         Google: [
           createModel('google/gemini-2.5-flash', 'Google', 'unregistered'),
-          createModel('google/gemini-2.5-flash-image', 'Google', 'unregistered', {
+          createModel('google/gemini-nano-banana-3', 'Google', 'paid', {
             supportsImageGen: true,
           }),
         ],
@@ -751,7 +751,7 @@ describe('useDefaultTestComparison', () => {
         )
       })
 
-      expect(saveSelection.mock.calls[0][1]).not.toContain('google/gemini-2.5-flash-image')
+      expect(saveSelection.mock.calls[0][1]).not.toContain('google/gemini-nano-banana-3')
     })
 
     it('excludes unavailable models from selection', async () => {

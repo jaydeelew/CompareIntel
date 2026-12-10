@@ -186,24 +186,24 @@ describe('imageConfigValidation', () => {
       ).toEqual(['1K', '2K', '4K'])
     })
 
-    it('returns only 1K for Gemini 2.5 Flash Image (1K only per test results)', () => {
+    it('returns only 1K for Gemini 3 Pro Image (1K only)', () => {
       const supported = getSupportedImageSizesForModels(
-        ['google/gemini-2.5-flash-image'],
+        ['google/gemini-3-pro-image'],
         {} as ModelsByProvider
       )
       expect(supported).toEqual(['1K'])
       expect(supported).not.toContain('2K')
     })
 
-    it('returns no shared image size for Gemini 2.5 Flash (1K only) + Flux 2 Pro (2K only)', () => {
+    it('returns no shared image size for Gemini 3 Pro Image (1K only) + Flux 2 Pro (2K only)', () => {
       const supported = getSupportedImageSizesForModels(
-        ['google/gemini-2.5-flash-image', 'black-forest-labs/flux.2-pro'],
+        ['google/gemini-3-pro-image', 'black-forest-labs/flux.2-pro'],
         {} as ModelsByProvider
       )
       expect(supported).toEqual([])
       expect(
         hasCommonImageConfig(
-          ['google/gemini-2.5-flash-image', 'black-forest-labs/flux.2-pro'],
+          ['google/gemini-3-pro-image', 'black-forest-labs/flux.2-pro'],
           {} as ModelsByProvider
         )
       ).toBe(false)

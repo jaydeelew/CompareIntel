@@ -11,7 +11,7 @@ from app.spend_cap import SpendCheckResult
 pytestmark = pytest.mark.unit
 
 LITE = "google/gemini-3.1-flash-lite-image"
-SIBLING_UNREGISTERED = "google/gemini-2.5-flash-image"
+NANO_BANANA_3 = "google/gemini-nano-banana-3"
 SIBLING_FREE = "google/gemini-3.1-flash-image"
 
 
@@ -57,7 +57,7 @@ def test_free_and_paid_keep_the_requested_size():
 def test_other_models_are_not_capped_for_anonymous_callers():
     original = {"aspect_ratio": "1:1", "image_size": "2K"}
     config, error = enforce_unregistered_image_resolution(
-        [SIBLING_UNREGISTERED],
+        [NANO_BANANA_3],
         original,
         "unregistered",
     )
@@ -140,20 +140,17 @@ def test_compare_stream_keeps_2k_for_a_free_account(authenticated_client):
     assert captured["image_config"]["image_size"] == "2K"
 
 
-def test_compare_stream_does_not_cap_other_anonymous_image_models(client):
-    captured: dict = {}
-    patches = _allow_compare_to_reach_stream(captured)
-    with patches[0], patches[1], patches[2], patches[3]:
-        response = client.post(
-            "/api/compare-stream",
-            json={
-                "input_data": "Draw a red circle",
-                "models": [SIBLING_UNREGISTERED],
-                "image_config": {"aspect_ratio": "1:1", "image_size": "2K"},
-            },
-        )
-    assert response.status_code == 200
-    assert captured["image_config"]["image_size"] == "2K"
+def test_compare_stream_blocks_anonymous_nano_banana_3(client):
+    response = client.post(
+        "/api/compare-stream",
+        json={
+            "input_data": "Draw a red circle",
+            "models": [NANO_BANANA_3],
+            "image_config": {"aspect_ratio": "1:1", "image_size": "2K"},
+        },
+    )
+    assert response.status_code == 402
+    assert "image generation" in response.json()["detail"]
 
 
 def test_compare_stream_still_blocks_anonymous_free_tier_image_models(client):
@@ -176,8 +173,10 @@ def test_models_endpoint_reports_lite_image_as_unregistered(client):
     models = payload["models"]
     lite = next(model for model in models if model["id"] == LITE)
     sibling = next(model for model in models if model["id"] == SIBLING_FREE)
-    nano = next(model for model in models if model["id"] == SIBLING_UNREGISTERED)
+    nano = next(model for model in models if model["id"] == NANO_BANANA_3)
     assert lite["tier_access"] == "unregistered"
     assert lite["image_sizes"] == ["1K"]
     assert sibling["tier_access"] == "free"
-    assert nano["tier_access"] == "unregistered"
+    assert nano["tier_access"] == "paid"
+    assert nano["name"] == "Nano Banana 3"
+    assert all(model["id"] != "google/gemini-2.5-flash-image" for model in models)

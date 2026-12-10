@@ -372,31 +372,6 @@
     ],
     "Google": [
       {
-        "id": "google/gemini-2.5-flash-image",
-        "name": "Gemini 2.5 Flash Image",
-        "description": "Google's image generation model. Generates images from text prompts with support for extended aspect ratios.",
-        "category": "Image",
-        "provider": "Google",
-        "supports_image_generation": true,
-        "supports_web_search": false,
-        "knowledge_cutoff": "N/A",
-        "image_aspect_ratios": [
-          "1:1",
-          "21:9",
-          "2:3",
-          "3:2",
-          "3:4",
-          "4:3",
-          "4:5",
-          "5:4",
-          "9:16"
-        ],
-        "image_sizes": [
-          "1K"
-        ],
-        "returns_multiple_images": false
-      },
-      {
         "id": "google/gemma-4-26b-a4b-it",
         "name": "Gemma 4 26B A4B It",
         "description": "Gemma 4 26B A4B IT is an instruction-tuned Mixture-of-Experts (MoE) model from Google DeepMind.",
@@ -502,6 +477,32 @@
         "id": "google/gemini-nano-banana-2.1",
         "name": "Gemini Nano Banana 2.1",
         "description": "Nano Banana 2.1 (Gemini Nano Banana 2.1) is Google's image generation and editing model on the Flash tier, succeeding Nano Banana 2 and Nano Banana Pro.",
+        "category": "Image",
+        "provider": "Google",
+        "supports_image_generation": true,
+        "supports_web_search": false,
+        "knowledge_cutoff": "N/A",
+        "image_aspect_ratios": [
+          "16:9",
+          "1:1",
+          "21:9",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16"
+        ],
+        "image_sizes": [
+          "1K",
+          "2K"
+        ]
+      },
+      {
+        "id": "google/gemini-nano-banana-3",
+        "name": "Nano Banana 3",
+        "description": "Nano Banana 3 (Gemini Nano Banana 3) is Google's image generation and editing model, succeeding Nano Banana 2.1.",
         "category": "Image",
         "provider": "Google",
         "supports_image_generation": true,
@@ -1439,7 +1440,6 @@
     "deepseek/deepseek-v3.2",
     "deepseek/deepseek-v4.1-flash",
     "deepseek/deepseek-v4.1-flash-1017",
-    "google/gemini-2.5-flash-image",
     "google/gemini-3.8-flash",
     "google/gemma-4-26b-a4b-it",
     "google/gemma-4-31b-it",
@@ -1455,11 +1455,9 @@
     "xiaomi/mimo-v2.6-flash"
   ],
   "image_unregistered_tier_models": [
-    "google/gemini-2.5-flash-image",
     "google/gemini-3.1-flash-lite-image"
   ],
   "image_free_tier_additional_models": [
-    "google/gemini-2.5-flash-image",
     "black-forest-labs/flux.2-max",
     "black-forest-labs/flux.2-pro",
     "black-forest-labs/flux-3-1-image",
@@ -1474,6 +1472,7 @@
     "google/gemini-3.1-flash-image",
     "google/gemini-3.1-flash-lite-image",
     "google/gemini-nano-banana-2.1",
+    "google/gemini-nano-banana-3",
     "openai/gpt-image-2.6-sunburst",
     "openai/gpt-image-2.6-flare",
     "qwen/qwen-image-2.1-pro",
@@ -1488,7 +1487,6 @@
     "bytedance-seed/seedream-5-0-flash",
     "bytedance-seed/seedream-5-5",
     "deepseek/deepseek-v4-pro",
-    "google/gemini-2.5-flash-image",
     "google/gemini-3.1-flash-image",
     "google/gemini-3.1-flash-lite-image",
     "google/gemini-3.6-flash",

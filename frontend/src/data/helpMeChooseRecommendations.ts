@@ -1573,14 +1573,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-11-29',
       },
       {
-        modelId: 'google/gemini-2.5-flash-image',
-        evidence:
-          'Text-to-Image Arena (lmarena.ai): 1148 (published 2026-11-29, 893248 votes). Fetched 2026-12-07.',
-        source_type: 'rating_site',
-        source_name: 'Text-to-Image Arena (lmarena.ai)',
-        as_of: '2026-11-29',
-      },
-      {
         modelId: 'black-forest-labs/flux.2-klein-4b',
         evidence:
           'Text-to-Image Arena (lmarena.ai): 1070 (published 2026-11-29, 146904 votes). Fetched 2026-12-07.',

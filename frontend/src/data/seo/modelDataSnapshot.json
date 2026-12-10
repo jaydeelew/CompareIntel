@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-07",
+  "generated": "2026-12-10",
   "sources": {
     "registry": "backend/data/models_registry.json (master)",
     "renderer": "frontend/src/config/model_renderer_configs.json",
@@ -589,21 +589,21 @@
       "in_openrouter": true
     },
 {
-      "id": "google/gemini-2.5-flash-image",
-      "slug": "gemini-2-5-flash-image",
-      "name": "Gemini 2.5 Flash Image",
+      "id": "google/gemini-nano-banana-3",
+      "slug": "gemini-nano-banana-3",
+      "name": "Nano Banana 3",
       "provider": "Google",
       "category": "Image",
-      "description_registry": "Google's image generation model. Generates images from text prompts with support for extended aspect ratios.",
-      "description_openrouter": "Gemini 2.5 Flash Image, a.k.a. \"Nano Banana,\" is now generally available. It is a state of the art image generation model with contextual understanding. It is capable of image generation,...",
+      "description_registry": "Nano Banana 3 (Gemini Nano Banana 3) is Google's image generation and editing model, succeeding Nano Banana 2.1.",
+      "description_openrouter": "Nano Banana 3 (Gemini Nano Banana 3) is Google's image generation and editing model, succeeding Nano Banana 2.1. It accepts text and image inputs and returns images with optional text....",
       "knowledge_cutoff": "N/A",
       "supports_web_search": false,
       "supports_vision": null,
       "supports_image_generation": true,
       "is_thinking_model": null,
       "available": null,
-      "context_length": 32768,
-      "max_completion_tokens": 8192,
+      "context_length": 131072,
+      "max_completion_tokens": 65536,
       "input_modalities": [
         "image",
         "text"
@@ -612,15 +612,15 @@
         "image",
         "text"
       ],
-      "price_input_usd_per_mtok": 0.3,
-      "price_output_usd_per_mtok": 2.5,
-      "price_per_image_usd": 3E-7,
-      "openrouter_created": "2025-10-07",
-      "openrouter_url": "https://openrouter.ai/google/gemini-2.5-flash-image",
+      "price_input_usd_per_mtok": 1.5,
+      "price_output_usd_per_mtok": 7.5,
+      "price_per_image_usd": null,
+      "openrouter_created": "2026-12-08",
+      "openrouter_url": "https://openrouter.ai/google/gemini-nano-banana-3",
       "has_renderer_config": false,
       "openrouter_rankings_position": null,
       "in_openrouter": true
-    },
+},
 {
       "id": "google/gemma-4-26b-a4b-it",
       "slug": "gemma-4-26b-a4b-it",
