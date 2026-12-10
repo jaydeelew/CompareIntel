@@ -601,8 +601,11 @@ jobs:
   e2e-critical-report:
     name: E2E Tests - Critical User Flows Report
     needs: [e2e-test-critical]
-    # Skipped when critical flows are skipped (path filters). Runs after a
-    # failure so the HTML report still includes the shards that finished.
+    # Skipped when critical flows are skipped (path filters) or cancelled.
+    # A cancelled matrix is a job timeout (or a cancelled leg). This job does
+    # not run then, and that skip is not a pass: CI Success reads
+    # needs.e2e-test-critical.result and fails on cancelled. Runs after a
+    # shard failure so the HTML report still includes shards that finished.
     if: |
       !cancelled() &&
       (needs.e2e-test-critical.result == 'success' || needs.e2e-test-critical.result == 'failure')
@@ -677,6 +680,9 @@ jobs:
     # Setup around that was ~2.5 min and is already cached (npm, pip, Playwright
     # browsers). Four shards: 39.4/4 + 2.5 ≈ 12 min, inside a 10–15 min target.
     # N=3 would leave Pixel 5 near 16 min. A hung shard should not wait 90 min.
+    # The test step below is capped at 40m, with a Playwright global timeout
+    # inside that, so a hang fails the step (logs + blob report) instead of
+    # this job timeout. A job-level cancel does not run later steps.
     timeout-minutes: 45
     
     env:
@@ -778,6 +784,16 @@ jobs:
           touch data/.gitkeep || true
       
       - name: Run E2E tests on ${{ matrix.project }} shard ${{ matrix.shard }}/4
+        # Below the 45m job timeout. Run 48465522662 attempt 1 cancelled
+        # Mobile Safari - iPhone 12 shard 2 at the job cap: the test step
+        # never finished and blob upload (if: always()) did not run. Every
+        # shard of this job shares that shape; green shards finish in about
+        # 4–20m, so 40m does not cut a healthy run. 35m Playwright
+        # global-timeout (2100000ms) is under this step timeout and overrides
+        # the 120m globalTimeout in playwright.config.ts, which never fires
+        # inside a 45m job. Playwright then exits non-zero and flushes the
+        # blob reporter; this step timeout is the backstop if the process hangs.
+        timeout-minutes: 40
         working-directory: frontend
         env:
           PLAYWRIGHT_TRACE: retain-on-failure
@@ -788,6 +804,7 @@ jobs:
             --project="${{ matrix.project }}" \
             --shard=${{ matrix.shard }}/4 \
             --timeout=90000 \
+            --global-timeout=2100000 \
             --reporter=list \
             --reporter=blob
       
@@ -812,10 +829,13 @@ jobs:
   e2e-browser-report:
     name: E2E Tests - Cross-Browser Report
     needs: [e2e-test-browsers]
-    # Skipped when the matrix is skipped (path filters). Runs after a shard
-    # failure so the HTML report still includes the shards that finished.
-    # CI Success waits for this job, so a missing report fails the gate, and
-    # a skipped matrix does not.
+    # Skipped when the matrix is skipped (path filters) or cancelled.
+    # A cancelled matrix (job timeout; one leg is enough) skips this report.
+    # That skip must not pass CI: the gate fails on
+    # needs.e2e-test-browsers.result == cancelled. Runs after a shard failure
+    # so the HTML report still includes shards that finished. A missing
+    # report on a success or failure matrix fails the gate. A skipped matrix
+    # does not.
     if: |
       !cancelled() &&
       (needs.e2e-test-browsers.result == 'success' || needs.e2e-test-browsers.result == 'failure')
@@ -1414,7 +1434,16 @@ jobs:
       rendering-harness-test,
       extension-test
     ]
-    if: always()
+    # always() so a failed or timed-out dependency still reaches this gate.
+    # !cancelled() so a run superseded by concurrency (cancel-in-progress,
+    # group CI-<ref>) does not run the gate. That cancels the workflow, and
+    # cancelled() is then true; failing here would emit an error for every
+    # in-progress job. A job timeout does not cancel the workflow, so
+    # cancelled() stays false, the dependency result is "cancelled", and
+    # .github/scripts/ci-success-gate.sh fails the gate.
+    # Literal block so YAML does not treat !cancelled() as a tag.
+    if: |
+      always() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     
@@ -1446,48 +1475,30 @@ jobs:
             echo ""
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Test CI gate script
+        run: bash .github/scripts/ci-success-gate.test.sh
+
       - name: Check all jobs passed
-        run: |
-          declare -a FAILED_JOBS=()
-
-          check_job() {
-            local name="$1"
-            local result="$2"
-            # success and skipped both keep the gate green (path filters, optional jobs).
-            # A sharded job is failure when any shard fails, and success when every
-            # shard that ran succeeded. failure is the only result that fails CI Success.
-            if [[ "$result" == "failure" ]]; then
-              FAILED_JOBS+=("$name")
-              echo "::error title=CI job failed::$name ($result)"
-            fi
-          }
-
-          check_job "Detect Changed Paths" "${{ needs.detect-changes.result }}"
-          check_job "Frontend Lint" "${{ needs.frontend-lint.result }}"
-          check_job "Frontend Tests" "${{ needs.frontend-test.result }}"
-          check_job "Frontend Build" "${{ needs.frontend-build.result }}"
-          check_job "Lighthouse Performance" "${{ needs.frontend-lighthouse.result }}"
-          check_job "Backend Lint" "${{ needs.backend-lint.result }}"
-          check_job "Backend Tests" "${{ needs.backend-test.result }}"
-          check_job "E2E Smoke Tests" "${{ needs.e2e-test-smoke.result }}"
-          check_job "E2E Tests (Critical)" "${{ needs.e2e-test-critical.result }}"
-          check_job "E2E Tests (Critical report)" "${{ needs.e2e-critical-report.result }}"
-          check_job "E2E Tests (Cross-browser)" "${{ needs.e2e-test-browsers.result }}"
-          check_job "E2E Tests (Cross-browser report)" "${{ needs.e2e-browser-report.result }}"
-          check_job "E2E Tests (Accessibility)" "${{ needs.e2e-test-accessibility.result }}"
-          check_job "E2E Tests (Prerendered)" "${{ needs.e2e-test-prerendered.result }}"
-          check_job "Security Scan" "${{ needs.security-scan.result }}"
-          check_job "Rendering Harness Tests" "${{ needs.rendering-harness-test.result }}"
-          check_job "Extension Tests" "${{ needs.extension-test.result }}"
-
-          if [[ ${#FAILED_JOBS[@]} -gt 0 ]]; then
-            {
-              echo "❌ One or more required jobs failed:"
-              printf '%s\n' "${FAILED_JOBS[@]}" | sed 's/^/- /'
-              echo ""
-              echo "Open the failed job logs above for details (this step only aggregates results)."
-            } >> "$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
-
-          echo "✅ All CI checks passed!" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          RESULTS: |
+            Detect Changed Paths=${{ needs.detect-changes.result }}
+            Frontend Lint=${{ needs.frontend-lint.result }}
+            Frontend Tests=${{ needs.frontend-test.result }}
+            Frontend Build=${{ needs.frontend-build.result }}
+            Lighthouse Performance=${{ needs.frontend-lighthouse.result }}
+            Backend Lint=${{ needs.backend-lint.result }}
+            Backend Tests=${{ needs.backend-test.result }}
+            E2E Smoke Tests=${{ needs.e2e-test-smoke.result }}
+            E2E Tests (Critical)=${{ needs.e2e-test-critical.result }}
+            E2E Tests (Critical report)=${{ needs.e2e-critical-report.result }}
+            E2E Tests (Cross-browser)=${{ needs.e2e-test-browsers.result }}
+            E2E Tests (Cross-browser report)=${{ needs.e2e-browser-report.result }}
+            E2E Tests (Accessibility)=${{ needs.e2e-test-accessibility.result }}
+            E2E Tests (Prerendered)=${{ needs.e2e-test-prerendered.result }}
+            Security Scan=${{ needs.security-scan.result }}
+            Rendering Harness Tests=${{ needs.rendering-harness-test.result }}
+            Extension Tests=${{ needs.extension-test.result }}
+        run: bash .github/scripts/ci-success-gate.sh
