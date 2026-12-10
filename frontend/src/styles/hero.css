@@ -3082,6 +3082,74 @@ video.capability-tile-image-lightbox-img {
   opacity: 0.82;
 }
 
+/* Keyboard focus ring. :focus from a tap stays outline-free; :focus-visible does not. */
+.file-upload-button:focus-visible,
+.voice-button:focus-visible,
+.submit-button:focus-visible,
+.web-search-button:focus-visible {
+  outline: 2px solid var(--primary-color) !important;
+  outline-offset: 2px;
+}
+
+/* Touch keeps :hover after a tap. Inactive composer controls must fall back to
+   the resting grey, not the accent border and icon. Active states stay put. */
+@media (hover: none), (pointer: coarse) {
+  .file-upload-button:hover:not(:disabled),
+  .voice-button:hover:not(:disabled):not(.active) {
+    background: var(--bg-card) !important;
+    border-color: var(--border-strong) !important;
+    color: var(--text-muted) !important;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+
+  .file-upload-button:hover:not(:disabled) svg,
+  .voice-button:hover:not(:disabled):not(.active) svg {
+    color: var(--text-muted) !important;
+  }
+
+  .submit-button:not(.submit-ready):not(.submit-progress-outline):hover:not(:disabled) {
+    background: var(--bg-card) !important;
+    border-color: var(--border-strong) !important;
+    color: var(--text-muted) !important;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+
+  .submit-button:not(.submit-ready):not(.submit-progress-outline):hover:not(:disabled) svg,
+  .submit-button:not(.submit-ready):not(.submit-progress-outline):hover:not(:disabled) svg path {
+    color: var(--text-muted) !important;
+    stroke: var(--text-muted) !important;
+  }
+
+  .submit-button.submit-progress-outline:not(.submit-ready):hover:not(:disabled) {
+    background: var(--bg-card) !important;
+    border-color: #10b981 !important;
+    color: var(--text-muted) !important;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+
+  .submit-button.submit-progress-outline:not(.submit-ready):hover:not(:disabled) svg,
+  .submit-button.submit-progress-outline:not(.submit-ready):hover:not(:disabled) svg path {
+    color: var(--text-muted) !important;
+    stroke: var(--text-muted) !important;
+  }
+
+  .web-search-button:hover:not(:disabled):not(.active) {
+    background: var(--bg-card) !important;
+    border-color: var(--border-strong) !important;
+    color: var(--text-muted) !important;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+
+  .web-search-button:hover:not(:disabled):not(.active) svg circle,
+  .web-search-button:hover:not(:disabled):not(.active) svg path {
+    stroke: var(--text-muted) !important;
+  }
+}
+
 /* Note styling */
 .note-icon svg {
   width: 18px;
