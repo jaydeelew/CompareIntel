@@ -2168,7 +2168,9 @@
 
 /* Enabled collapse/clear hints: hover and keyboard focus, with a dismiss checkbox.
    The bubble sits just above the button. ::before fills that gap so the pointer can
-   reach the checkbox without the hint closing, and does not cover the button itself. */
+   reach the checkbox without the hint closing, and does not cover the button itself.
+   Opacity is not animated: these bubbles overlap the hero pricing line, and the
+   shared tooltip fade lets that text show through. Chrome comes from .tooltip-content. */
 .models-action-hint-bubble {
   bottom: calc(100% + 8px);
   text-align: left;
@@ -2180,9 +2182,18 @@
   max-width: 16rem;
   /* Don't spring the bubble into place — that animation sits under the pointer
      and makes the checkbox hard to click. */
+  transition: visibility 0.15s;
+}
+
+/* Collapse, clear, and the hide-unselected control share this cluster. Show every
+   hover bubble at full opacity, with the same surface as .tooltip-content. */
+.models-header-controls .tooltip-content {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-xl);
   transition:
-    opacity 0.15s,
-    visibility 0.15s;
+    visibility 0.15s,
+    transform 0.3s var(--ease-spring);
 }
 
 .models-action-hint-bubble::before {
