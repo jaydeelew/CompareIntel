@@ -33,12 +33,12 @@ export function DismissibleHoverTooltip({
   children,
 }: DismissibleHoverTooltipProps) {
   const [dismissed, setDismissed] = useState(() => getTooltipModalSuppressed(storageKey))
-  const buttonRef = useRef<HTMLButtonElement>(null)
+  const anchorRef = useRef<HTMLSpanElement>(null)
   const initiallyDismissed = useRef(dismissed)
 
   useEffect(() => {
     if (dismissed && !initiallyDismissed.current) {
-      buttonRef.current?.focus()
+      anchorRef.current?.querySelector('button')?.focus()
     }
   }, [dismissed])
 
@@ -58,9 +58,8 @@ export function DismissibleHoverTooltip({
   }
 
   return (
-    <span className="tooltip models-action-hint">
+    <span ref={anchorRef} className="tooltip models-action-hint">
       {cloneElement(children, {
-        ref: buttonRef,
         'aria-describedby': describedBy || undefined,
       })}
       {!dismissed && (
