@@ -4,8 +4,16 @@ import {
   HERO_GAP_SCALE_VAR,
   HERO_STABLE_PHONE_WIDTH_PX,
   HERO_STABLE_VIEWPORT_VAR,
-  readSmallViewportHeightPx,
+  HERO_VIEWPORT_SETTLE_FRAMES,
+  INSTALLED_DISPLAY_MODE_QUERIES,
+  browserVisibleHeightPx,
+  installedVisibleHeightPx,
+  isHeroTextEntryFocused,
+  isInstalledDisplayMode,
+  readViewportHeightSample,
+  shouldRefreshHeroPin,
   shouldUpdateHeroStableViewport,
+  viewportSamplesAgree,
   type ViewportSnapshot,
 } from './heroStableViewport'
 
@@ -64,36 +72,53 @@ function fitHeroGapScale(root: HTMLElement, hero: HTMLElement): void {
   applyScale(Math.min(1, Math.max(0, raw)))
 }
 
+function heroPromptExtraPx(hero: Element | null): number {
+  if (!(hero instanceof HTMLElement)) return 0
+  const value = parseFloat(hero.style.getPropertyValue('--hero-prompt-extra'))
+  return Number.isFinite(value) ? value : 0
+}
+
 /**
- * Pin the phone hero to the smallest visible height measured at load, and
- * lock the gap scale to that same default stack.
+ * Pin the phone hero to the visible viewport.
  *
  * `100dvh` follows Chrome's address bar, so the blue hero grew and shrank
  * while the page scrolled. `100svh` does not follow the toolbar, but on
  * Android Chrome it is taller than the area that is actually on screen when
- * the toolbar is showing. The pin is the minimum of that svh probe,
- * `window.innerHeight`, and `visualViewport.height`. Height-only resizes keep
- * the pin. A width change or an orientation change updates the pin only.
+ * the toolbar is showing. In a browser tab the pin is the minimum of that
+ * svh probe, `window.innerHeight`, and `visualViewport.height`. A later
+ * height-only change leaves it alone, unless svh, innerHeight, and the
+ * visual viewport all move together (a real viewport change, not the toolbar).
+ *
+ * An installed app has no toolbar. The first layout height is often short by
+ * about one toolbar until the status bar settles, and `100svh` can stay at
+ * that short value. The pin is the larger of `innerHeight` and
+ * `visualViewport`, and a later layout-height change updates it. A shrink
+ * while a text field is focused is the keyboard and does not update the pin.
  *
  * The gap scale is the fit of the default stack (empty composer, reserved
- * badge row) inside the pin taken at load. It is written once, after the
- * portaled pricing line is in the layout, and then left alone. A taller
- * prompt, follow-up, Start over, or a heading change does not measure again,
- * so the pricing line drops below the pinned screen and the page scrolls.
+ * badge row) inside the pin. It is measured again when that pin changes and
+ * the prompt has not grown. A taller prompt, follow-up, or Start over does
+ * not measure again, so the pricing line drops below the pinned screen and
+ * the page scrolls.
  */
 export function useHeroStableViewport(): void {
   useLayoutEffect(() => {
     const root = document.documentElement
     const phoneQuery = window.matchMedia(`(max-width: ${HERO_STABLE_PHONE_WIDTH_PX}px)`)
     const portraitQuery = window.matchMedia('(orientation: portrait)')
+    const displayQueries = INSTALLED_DISPLAY_MODE_QUERIES.map(query => window.matchMedia(query))
     let snapshot: ViewportSnapshot | null = null
+    let pinnedHeight = 0
     let lockGeneration = 0
+    let settlingFrames = HERO_VIEWPORT_SETTLE_FRAMES
+    let cancelled = false
 
     const clearPhone = () => {
       lockGeneration += 1
       root.style.removeProperty(HERO_STABLE_VIEWPORT_VAR)
       root.style.removeProperty(HERO_GAP_SCALE_VAR)
       snapshot = null
+      pinnedHeight = 0
     }
 
     // Fit the default stack once the portaled pricing line is in the layout,
@@ -121,27 +146,73 @@ export function useHeroStableViewport(): void {
         clearPhone()
         return
       }
+      const sample = readViewportHeightSample()
+      const installed = isInstalledDisplayMode()
+      const nextHeight = installed
+        ? installedVisibleHeightPx(sample)
+        : browserVisibleHeightPx(sample)
       const next = { width: window.innerWidth, portrait: portraitQuery.matches }
-      if (!shouldUpdateHeroStableViewport(snapshot, next)) return
+      const refresh = shouldRefreshHeroPin({
+        geometryChanged: shouldUpdateHeroStableViewport(snapshot, next),
+        installed,
+        previousHeight: pinnedHeight,
+        nextHeight,
+        editableFocused: isHeroTextEntryFocused(document.activeElement),
+        browserSettling: settlingFrames > 0,
+        browserSamplesAgree: viewportSamplesAgree(sample),
+      })
+      if (!refresh) return
       const firstPin = snapshot == null
       snapshot = next
-      const height = readSmallViewportHeightPx()
-      if (height > 0) {
-        root.style.setProperty(HERO_STABLE_VIEWPORT_VAR, `${Math.round(height)}px`)
+      const heightChanged = nextHeight > 0 && Math.abs(nextHeight - pinnedHeight) > 1
+      if (heightChanged) {
+        pinnedHeight = Math.round(nextHeight)
+        root.style.setProperty(HERO_STABLE_VIEWPORT_VAR, `${pinnedHeight}px`)
+        // A late correction must undo a gap scale that was fit to the short pin.
+        // A grown prompt keeps the scale it already has.
+        if (firstPin || heroPromptExtraPx(document.querySelector('.hero-section')) <= 0.5) {
+          lockDefaultFit()
+        }
+      } else if (firstPin) {
+        lockDefaultFit()
       }
-      // Only the load sample is the default stack. A later width or
-      // orientation change updates the pin and leaves the locked scale.
-      if (firstPin) lockDefaultFit()
+    }
+
+    const settle = () => {
+      if (cancelled || settlingFrames <= 0) return
+      settlingFrames -= 1
+      apply()
+      if (settlingFrames > 0) requestAnimationFrame(settle)
+    }
+
+    // svh can update a frame after innerHeight. One extra sample catches that
+    // without treating a later toolbar show/hide as a new viewport.
+    const applySoon = () => {
+      apply()
+      requestAnimationFrame(() => {
+        if (!cancelled) apply()
+      })
     }
 
     apply()
-    window.addEventListener('resize', apply)
-    phoneQuery.addEventListener('change', apply)
-    portraitQuery.addEventListener('change', apply)
+    const settleHandle = requestAnimationFrame(settle)
+    window.addEventListener('resize', applySoon)
+    window.addEventListener('orientationchange', applySoon)
+    window.addEventListener('pageshow', applySoon)
+    window.visualViewport?.addEventListener('resize', applySoon)
+    phoneQuery.addEventListener('change', applySoon)
+    portraitQuery.addEventListener('change', applySoon)
+    displayQueries.forEach(query => query.addEventListener('change', applySoon))
     return () => {
-      window.removeEventListener('resize', apply)
-      phoneQuery.removeEventListener('change', apply)
-      portraitQuery.removeEventListener('change', apply)
+      cancelled = true
+      cancelAnimationFrame(settleHandle)
+      window.removeEventListener('resize', applySoon)
+      window.removeEventListener('orientationchange', applySoon)
+      window.removeEventListener('pageshow', applySoon)
+      window.visualViewport?.removeEventListener('resize', applySoon)
+      phoneQuery.removeEventListener('change', applySoon)
+      portraitQuery.removeEventListener('change', applySoon)
+      displayQueries.forEach(query => query.removeEventListener('change', applySoon))
       clearPhone()
     }
   }, [])
