@@ -22,11 +22,11 @@ Tick the types below.
 
 | Dashboard type | Tick? | What the code actually collects |
 |----------------|-------|----------------------------------|
-| Personally identifiable information | **Yes** | Account email, returned when the extension calls `fetchCurrentUser` (`GET /auth/me`). |
+| Personally identifiable information | **Yes** | Account email, returned when the extension calls `fetchCurrentUser` (`GET /api/auth/me` via `extension/src/sidepanel/api.ts`). |
 | Location | **Yes** | Client IP address is stored on each comparison usage log (`usage_logs.ip_address`). |
 | Website content | **Yes** | Visible page text, the current selection, and that tab's title and URL — only when the user submits with page context on (current tab and/or pinned tabs). Built into the prompt and sent to the CompareIntel backend. If the user is signed in, that prompt (including any included page text) and the model answers are saved to conversation history until the user deletes them. |
 | Authentication information | **Yes** | Access token in `chrome.storage.session`; refresh token in `chrome.storage.local`. Sent as Bearer auth to `https://compareintel.com`. |
-| User activity | **Yes** | Comparison requests (prompt and selected models) and a hashed browser fingerprint used for rate limits and credit balance. The fingerprint is a SHA-256 hash of user agent, language, screen size, timezone, and a canvas drawing, stored in `usage_logs` with IP, user ID, and usage metadata. |
+| User activity | **Yes** | Comparison requests (prompt and selected models) and a hashed browser fingerprint used for rate limits and credit balance. `frontend/src/utils/fingerprint.ts` hashes user agent, language, platform, screen resolution, timezone, a canvas drawing, color depth, and hardware concurrency with SHA-256 (`frontend/src/utils/hash.ts`). The hash is stored in `usage_logs.browser_fingerprint` with IP, user ID, and usage metadata. |
 | Web history | **No** | The extension does not record sites the user visits. A URL is sent only as part of page context the user chose to include. |
 | Health / financial / personal communications | **No** | Not collected by the extension. Website payments go through Stripe and are covered by the site privacy policy, not this tick. |
 
@@ -66,6 +66,6 @@ No. The extension does not execute remotely hosted JavaScript. It sends HTTPS re
 
 ## Notes for Jack
 
-- Deploy the frontend so `https://compareintel.com/privacy` is live (alias of `/privacy-policy`) before submitting the store listing.
+- Deploy the frontend so `https://compareintel.com/privacy` is live before submitting the store listing. Production nginx 301s `/privacy` to `/privacy-policy` (`nginx/nginx.ssl.conf`). The React app also has a `/privacy` route (`frontend/src/App.tsx`). The policy body, including the browser extension section, is `frontend/src/components/pages/PrivacyPolicy.tsx`.
 - Account deletion: `DELETE /api/auth/delete-account` exists, but Settings only has **Delete all comparison history**. The privacy policy and FAQ now tell users to email `support@compareintel.com`. Add an in-app delete-account control if you want self-serve deletion.
 - **TODO:** `cleanup_old_usage_logs` in `backend/app/data_retention.py` is only reachable from the admin `POST /api/admin/maintenance/cleanup-usage-logs` endpoint. Docs suggest a cron job, but nothing in the repo schedules it. Do not claim 90-day retention until this runs automatically. Schedule it if you want usage logs (fingerprint, IP, user ID, usage metadata) deleted on a fixed cadence.

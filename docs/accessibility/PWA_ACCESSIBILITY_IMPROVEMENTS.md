@@ -1,6 +1,6 @@
 # PWA Accessibility Improvements
 
-This document summarizes the accessibility improvements made to the CompareIntel PWA based on the evaluation report.
+This document summarizes accessibility changes made after the January 2026 evaluation ([PWA_ACCESSIBILITY_EVALUATION.md](PWA_ACCESSIBILITY_EVALUATION.md)). The checklist and "fixed" rows below are that follow-up. A December 2026 read of the same files still shows the focus styles, the focus trap, the keyboard handlers, and the manifest fields described here. There is still no skip link. `share_target` is still absent from `frontend/vite.config.ts`.
 
 ## Critical Fixes
 
@@ -84,10 +84,11 @@ This document summarizes the accessibility improvements made to the CompareIntel
    # Open Chrome DevTools → Lighthouse → PWA
    ```
 
-2. **Run Accessibility Tests**
+2. **Run Accessibility Tests** (from `frontend/`; matches `test.describe('Accessibility Tests')` in `frontend/e2e/10-accessibility.spec.ts`)
    ```bash
    npm run test:e2e -- --grep "Accessibility"
    ```
+   CI runs that file in the `e2e-test-accessibility` job. `npm run lighthouse:ci` is `lhci autorun`.
 
 ### Manual Testing Checklist
 
@@ -157,4 +158,4 @@ This document summarizes the accessibility improvements made to the CompareIntel
 
 ## Conclusion
 
-All critical accessibility issues have been resolved. The PWA meets WCAG 2.1 Level AA standards for the installation prompt and follows 2026 best practices for PWA manifests. The remaining points can be improved with optional enhancements listed above.
+The install-prompt items this memo calls critical (visible focus, focus trap, Enter/Space) are present in the files listed above. Bypass Blocks (2.4.1) stays partial: there is no skip link. This memo does not record a fresh whole-app WCAG audit. Playwright checks for the pages in `frontend/e2e/10-accessibility.spec.ts` run in CI.

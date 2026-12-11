@@ -1,6 +1,8 @@
 # Test Coverage Improvements
 
-This document describes the edge case and error scenario tests added to achieve 70%+ coverage.
+**Point-in-time note (December 2026).** This memo records edge-case tests added when the coverage goal was 70% for both apps. The files named below are still in the tree. The gates CI enforces now are different: backend `python -m coverage report --precision=6 --fail-under=69.99` on `app/` (`.github/workflows/ci.yml`), and frontend Vitest thresholds in `frontend/vite.config.ts` (statements 32, branches 24, functions 35, lines 32, set from a February 2026 baseline).
+
+This document describes the edge case and error scenario tests added toward that earlier 70% goal.
 
 ## Backend Tests Added
 
@@ -67,8 +69,8 @@ cd frontend
 npm run test:coverage
 ```
 
-## Coverage Goals
+## Coverage goals at the time of this memo
 
-- Backend: 70%+ coverage
-- Frontend: 70%+ coverage
+- Backend: about 70% on `app/` (CI now fails under 69.99 with `--precision=6`)
+- Frontend: the 70% figure in this memo is the old target. The enforced thresholds are the numbers in `frontend/vite.config.ts` listed above
 - Focus areas: Error handling, boundary conditions, invalid inputs

@@ -16,6 +16,6 @@ If the user has completed Checkout:
 
 ## Conflicts
 
-- **Stripe active** + **admin tier** mismatch: next webhook may overwrite tier from subscription metadata. Align Stripe Product/Price metadata `tier` with the intended CompareIntel tier.
-- For detailed webhook behavior see `docs/ops/STRIPE_WEBHOOK_RUNBOOK.md`.
-- For **test/sandbox setup** (prices, portal, `stripe listen`, manual E2E checklist), see **“Stripe test / sandbox checklist”** in that runbook.
+- **Stripe active** + **admin tier** mismatch: the next `customer.subscription.updated` or `invoice.paid` handler calls `_resolve_paid_tier` in `backend/app/routers/billing.py`. That function takes the subscription metadata `tier` when it is a paid tier, then the event's tier hint, then the Price ID, then the user's current paid tier, otherwise `starter`. Align Stripe Product/Price metadata `tier` with the intended CompareIntel tier.
+- Webhook behavior: [STRIPE_WEBHOOK_RUNBOOK.md](STRIPE_WEBHOOK_RUNBOOK.md).
+- Test and sandbox setup (prices, portal, `stripe listen`, manual checklist): [Stripe test / sandbox checklist](STRIPE_WEBHOOK_RUNBOOK.md#stripe-test--sandbox-checklist-manual).
