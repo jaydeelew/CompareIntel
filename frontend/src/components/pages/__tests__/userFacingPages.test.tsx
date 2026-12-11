@@ -169,6 +169,31 @@ describe('user-facing pages', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('describes the public AGPL source as transparency, not a security guarantee', () => {
+    const { unmount } = renderPage(<FAQ />)
+    expect(screen.getByText('Is CompareIntel open source?')).toBeInTheDocument()
+    expect(screen.getByText(/AGPL-3.0-or-later/)).toBeInTheDocument()
+    expect(screen.getByText(/does not make your data secure/i)).toBeInTheDocument()
+    expect(
+      screen.getByText(/does not prove what the live site at compareintel.com is running/i)
+    ).toBeInTheDocument()
+    expect(screen.getByText(/through OpenRouter/i)).toBeInTheDocument()
+    const source = screen.getByRole('link', { name: 'GitHub' })
+    expect(source).toHaveAttribute('href', 'https://github.com/jaydeelew/CompareIntel')
+    expect(screen.queryByText(/\bMIT\b/)).not.toBeInTheDocument()
+    unmount()
+
+    renderPage(<About />)
+    expect(
+      screen.getByText(/CompareIntel is open source \(AGPL-3.0-or-later\)/)
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'GitHub' })).toHaveAttribute(
+      'href',
+      'https://github.com/jaydeelew/CompareIntel'
+    )
+    expect(screen.queryByText(/\bMIT\b/)).not.toBeInTheDocument()
+  })
+
   it('points the work-use FAQ answer at terms section 2', () => {
     renderPage(<FAQ />)
     expect(screen.getByRole('link', { name: 'section 2 of the Terms of Service' })).toHaveAttribute(
