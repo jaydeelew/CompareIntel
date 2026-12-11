@@ -402,8 +402,10 @@ If automation fails, manual rollback:
 5. **Verify:**
    ```bash
    docker compose -f docker-compose.ssl.yml ps
-   curl -f http://localhost:8080/health || echo "Health check failed"
+   curl -f http://127.0.0.1/health || echo "Health check failed"
    ```
+
+   `docker-compose.ssl.yml` publishes nginx on ports 80 and 443. `location /health` in `nginx/nginx.ssl.conf` returns the text `healthy`. `docker-compose.prod.yml` publishes nginx on port 8080 (`nginx/nginx.prod.conf`). The backend process health JSON is `http://localhost:8000/health` inside the backend container (`scripts/deploy/diagnostics.sh`).
 
 ---
 
@@ -534,7 +536,9 @@ Adjust retention if needed:
 2. Install dependencies:
    ```bash
    sudo apt-get update
-   sudo apt-get install -y docker.io docker-compose postgresql-client
+   sudo apt-get install -y docker.io postgresql-client
+   # Deploy scripts call `docker compose`. scripts/deploy/check.sh also accepts a `docker-compose` binary.
+   docker compose version
    ```
 3. Clone repository:
    ```bash
@@ -598,7 +602,7 @@ Adjust retention if needed:
 
 The CI pipeline tests the Alembic upgrade / downgrade-1 / re-upgrade cycle against a throwaway Postgres 15 service. **CI does not run backup or restore scripts.**
 
-See: `.github/workflows/ci.yml` (job step "Test Alembic migrations").
+See: `.github/workflows/ci.yml` (backend-test step "Test Alembic migrations (upgrade/downgrade)").
 
 Backup and restore are verified by the manual/VM drills below (`scripts/backup/postgres-backup.sh` and `scripts/restore/postgres-restore.sh test`).
 

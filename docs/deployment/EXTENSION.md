@@ -9,13 +9,13 @@ Chrome MV3 side-panel extension for multi-model AI comparison with page context 
 | [`extension/`](../../extension/) | MV3 extension (side panel, service worker, compareintel.com web-app bridge) |
 | [`packages/compare-core/`](../../packages/compare-core/) | Shared auth adapters, API client, tab context, `useComparisonPage` hook |
 
-**API strategy:** use the **local backend** for day-to-day development and the **production API** for pre-release validation and Chrome Web Store builds. Switch via [`extension/.env`](../../extension/.env) and rebuild.
+**API strategy:** use the **local backend** for day-to-day development and the **production API** for pre-release validation and Chrome Web Store builds. Switch via `extension/.env` (copy [`extension/.env.example`](../../extension/.env.example)) and rebuild.
 
 ---
 
 ## Prerequisites
 
-- Node.js 20+ and npm (repo uses npm workspaces)
+- Node.js 24 (`.nvmrc`; CI `NODE_VERSION` is 24) and npm (repo uses npm workspaces)
 - Google Chrome 114+ (Side Panel API)
 - For **local API** work: Python venv, backend deps, database (SQLite is fine — see [`backend/.env.example`](../../backend/.env.example))
 
@@ -50,7 +50,7 @@ Verify: `http://localhost:8000/docs`
 
 ### 3. Configure extension for local API (default dev)
 
-Create [`extension/.env`](../../extension/.env):
+Copy [`extension/.env.example`](../../extension/.env.example) to `extension/.env`:
 
 ```bash
 VITE_API_URL=http://localhost:8000/api
@@ -150,7 +150,10 @@ npm run test -w @compareintel/extension
 npm run extension:build
 ```
 
-CI runs on push to `extension/**` and `packages/compare-core/**` — see [`.github/workflows/extension-build.yml`](../../.github/workflows/extension-build.yml).
+Two workflows cover the extension:
+
+- [`.github/workflows/extension-build.yml`](../../.github/workflows/extension-build.yml) runs on push and pull request when `extension/**` or `packages/compare-core/**` changes: `npm ci`, `npm run core:test`, `npm run extension:build`, `extension/scripts/assert-dist-manifest.mjs`, `npm run test -w @compareintel/extension`.
+- `.github/workflows/ci.yml` job **Extension Tests** runs the same tests when the `extension` path filter matches (those paths plus `.github/workflows/ci.yml`).
 
 E2E tests: [`extension/e2e/`](../../extension/e2e/) (require a built extension).
 
@@ -238,7 +241,7 @@ Redeploy via your normal process ([`deploy-production.sh`](../../deploy-producti
 
 ### Privacy
 
-Deploy frontend so [`compareintel.com/privacy`](https://compareintel.com/privacy) includes the browser extension section ([`frontend/src/components/pages/PrivacyPolicy.tsx`](../../frontend/src/components/pages/PrivacyPolicy.tsx)). Store-dashboard answers: [`chrome-web-store-disclosure.md`](chrome-web-store-disclosure.md).
+Deploy the frontend so [`compareintel.com/privacy`](https://compareintel.com/privacy) (nginx 301 to `/privacy-policy`) includes the browser extension section ([`frontend/src/components/pages/PrivacyPolicy.tsx`](../../frontend/src/components/pages/PrivacyPolicy.tsx)). Store-dashboard answers: [`chrome-web-store-disclosure.md`](chrome-web-store-disclosure.md).
 
 ---
 
@@ -311,9 +314,9 @@ Use [`chrome-web-store-disclosure.md`](chrome-web-store-disclosure.md). Short fo
 
 ---
 
-## Firefox (future)
+## Firefox
 
-Firefox uses `sidebar_action` instead of `side_panel`. See [`extension/manifest.firefox.ts`](../../extension/manifest.firefox.ts) for a manifest overlay that shares `version` with `extension/package.json` and the same least-privilege model (`storage`, `scripting`, `activeTab`, compareintel.com host permission; no `<all_urls>` content script). A conditional build flag can be added in CI.
+[`extension/manifest.firefox.ts`](../../extension/manifest.firefox.ts) exports a Firefox manifest (`sidebar_action` instead of `side_panel`) that shares `version` with `extension/package.json` and the same least-privilege model (`storage`, `scripting`, `activeTab`, compareintel.com host permission; no `<all_urls>` content script). `extension/src/shared/__tests__/extensionManifest.test.ts` builds that manifest. There is no npm script that packages a Firefox zip, and CI builds the Chrome manifest (`npm run extension:build`).
 
 ---
 

@@ -19,7 +19,7 @@ Comprehensive guide for testing the CompareIntel frontend, including unit tests,
    - [Writing E2E Tests](#writing-e2e-tests)
    - [E2E Test Structure](#e2e-test-structure)
    - [Using Test Steps](#using-test-steps)
-   - [E2E Test Files](#e2e-test-files)
+   - [E2E Test Files](#e2e-test-files-user-journey-focused)
    - [E2E Test Fixtures](#e2e-test-fixtures)
    - [E2E Test Selectors](#e2e-test-selectors)
    - [E2E Best Practices](#e2e-best-practices)
@@ -37,9 +37,11 @@ The frontend test suite uses multiple testing tools:
 
 ### Test Coverage Goals
 
-- **Target**: 70%+ coverage for all frontend code
-- **Critical Paths**: Components, hooks, services, user interactions, web search
-- **Edge Cases**: Error handling, loading states, empty states, boundary conditions
+CI enforces the Vitest thresholds in `frontend/vite.config.ts` (comment: February 2026 baseline, about 2 percentage points of buffer):
+
+- statements 32, branches 24, functions 35, lines 32
+
+`npm run test:coverage` fails when a threshold is missed. Critical paths still worth covering: components, hooks, services, user interactions, web search. Edge cases: error handling, loading states, empty states, boundary conditions.
 
 ### Testing Framework Stack
 
@@ -53,58 +55,43 @@ The frontend test suite uses multiple testing tools:
 
 ## Test Structure
 
+Vitest includes `src/**/*.{test,spec}.{ts,tsx}` (`frontend/vite.config.ts`). Tests sit next to the code under `__tests__/` and also under `src/__tests__/`.
+
 ```
 frontend/
 ├── src/
-│   └── __tests__/              # Unit and integration tests
-│       ├── setup.ts             # Vitest setup and global configuration
-│       ├── vitest.d.ts          # TypeScript type definitions
-│       ├── components/         # Component tests
-│       │   ├── comparison/
-│       │   │   ├── ComparisonForm.test.tsx
-│       │   │   └── ResultCard.test.tsx
-│       │   ├── conversation/
-│       │   │   ├── MessageBubble.test.tsx
-│       │   │   └── ConversationItem.test.tsx
-│       │   └── shared/
-│       │       ├── Button.test.tsx
-│       │       ├── Input.test.tsx
-│       │       └── LoadingSpinner.test.tsx
-│       ├── hooks/              # Custom hook tests
-│       │   ├── useModelComparison.test.ts
-│       │   ├── useModelComparison.edge-cases.test.ts
-│       │   ├── useModelSelection.test.ts
-│       │   ├── useRateLimitStatus.test.ts
-│       │   └── (web search is tested via compareService + compareStream — see compareService.websearch.test.ts)
-│       ├── services/           # Service layer tests
-│       │   ├── compareService.test.ts
-│       │   ├── compareService.edge-cases.test.ts
-│       │   ├── compareService.websearch.test.ts    # enable_web_search on compare-stream
-│       │   ├── compareService.temperature.test.ts
-│       │   ├── authService.test.ts
-│       │   ├── adminService.test.ts
-│       ├── utils/              # Test utilities and helpers
-│       │   ├── test-utils.tsx   # Custom render functions
-│       │   ├── test-factories.ts # Mock data factories
-│       │   ├── mock-api-responses.ts # API response mocks
-│       │   └── mock-services.ts # Service mocks
-│       └── config/             # Configuration tests
-│           └── rendererConfigs.test.ts
-└── e2e/                        # E2E tests with Playwright (organized by user journey)
-    ├── 01-unregistered-user-journey.spec.ts    # First-time visitor experience
-    ├── 02-registration-onboarding.spec.ts    # Registration and login flows
-    ├── 03-authenticated-comparison.spec.ts   # Core comparison functionality
-    ├── 04-conversation-management.spec.ts    # Conversation history and management
-    ├── 05-advanced-features.spec.ts          # Web search, file uploads, saved selections
-    ├── 06-navigation-content.spec.ts         # Navigation and SEO pages
-    ├── 07-admin-functionality.spec.ts       # Admin panel and user management
-    ├── fixtures.ts                           # Test fixtures (auth, navigation, etc.)
-    ├── global-setup.ts                      # Global test setup
-    ├── README.md                            # E2E test quick reference
-    ├── FIXTURES.md                          # Fixtures quick reference (see main doc for details)
-    ├── SELECTOR_GUIDE.md                    # Selector quick reference (see main doc for details)
-    └── SETUP.md                             # Setup quick reference (see main doc for details)
+│   ├── __tests__/
+│   │   ├── setup.ts                         # Vitest setup (starts MSW)
+│   │   ├── msw/                             # server, handlers, apiPathGlob
+│   │   ├── hooks/                           # useModelComparison*.test.ts, useRateLimitStatus, useConversationHistory, useModelSelection, ...
+│   │   ├── services/                        # compareService*.test.ts, authService, adminService, billingService, conversationService, ...
+│   │   ├── utils/                           # test-utils.tsx, test-factories.ts, mock-api-responses.ts, index.ts
+│   │   └── config/rendererConfigs.test.ts
+│   ├── components/comparison/__tests__/     # ComparisonForm, ResultCard, FileUpload, ResultsDisplay, ...
+│   ├── components/conversation/__tests__/   # MessageBubble, ConversationItem
+│   ├── components/shared/__tests__/         # Button, Input, LoadingSpinner
+│   ├── components/auth/__tests__/
+│   ├── config/__tests__/deployEnv.test.ts
+│   └── preview/__tests__/                   # apiGuard, previewBuild
+└── e2e/                                     # Playwright
+    ├── 01-unregistered-user-journey.spec.ts
+    ├── 02-registration-onboarding.spec.ts
+    ├── 03-authenticated-comparison.spec.ts
+    ├── 04-conversation-management.spec.ts
+    ├── 05-advanced-features.spec.ts
+    ├── 06-navigation-content.spec.ts
+    ├── 07-admin-functionality.spec.ts
+    ├── 08-mobile-platforms.spec.ts
+    ├── 09- through 21- and tutorial-*.spec.ts   # layout, a11y, PWA, prerender helpers, ...
+    ├── fixtures.ts
+    ├── global-setup.ts
+    ├── README.md
+    ├── FIXTURES.md
+    ├── SELECTOR_GUIDE.md
+    └── SETUP.md
 ```
+
+`e2e/` has more specs than the numbered journey files (tutorial, hero, clipboard, prerendered SEO). `ls frontend/e2e/*.spec.ts` is the full set. Web search unit coverage is `src/__tests__/services/compareService.websearch.test.ts`.
 
 ## Setup and Prerequisites
 
@@ -142,12 +129,13 @@ E2E tests require additional setup to run the frontend and backend servers. The 
 
 #### Playwright Configuration
 
-The Playwright configuration (`playwright.config.ts`) automatically:
+The Playwright configuration (`frontend/playwright.config.ts`) automatically:
 
-1. **Starts the frontend dev server** on `http://localhost:5173`
-2. **Starts the backend server** on `http://localhost:8000`
-3. **Runs global setup** to create test users if needed
-4. **Configures test environment** with proper timeouts and retries
+1. **Starts the frontend** (`npm run dev` on `http://localhost:5173`, or `npm run preview` on port 4173 when `PLAYWRIGHT_USE_PREVIEW=true`)
+2. **Starts the rendering harness** (`npm run dev` in `rendering-harness/`, `http://127.0.0.1:5174`)
+3. **Starts the backend** (`python3 -m uvicorn app.main:app --host 127.0.0.1 --port 8000`, cwd `backend/`, ready URL `http://localhost:8000/docs`)
+4. **Runs global setup** (`e2e/global-setup.ts`), which POSTs `/api/dev/create-test-user` for the admin user (`role: admin`, `is_admin: true`) and the free-tier user
+5. **Retries** once on CI and zero times locally (`retries: process.env.CI ? 1 : 0`)
 
 #### Global Setup
 
@@ -224,9 +212,8 @@ export PLAYWRIGHT_BASE_URL="http://localhost:3000"
 **Symptom**: Authentication tests fail
 
 **Solution**:
-- Global setup should create users automatically
-- If it fails, users can be created manually via registration in tests
-- Admin role must be set manually in backend (users created via registration are regular users)
+- `e2e/global-setup.ts` creates the admin and free user through `POST /api/dev/create-test-user` (admin payload sets `role`, `is_admin`, and `subscription_tier: pro_plus`)
+- Registration in the UI creates a regular user. The dev endpoint is what marks the admin used by `adminPage`
 
 **Port Conflicts**
 
@@ -275,11 +262,11 @@ npm run test:ui
 # Run tests with coverage
 npm run test:coverage
 
-# Run specific test file
-npm run test src/__tests__/components/MyComponent.test.tsx
+# Run a specific test file
+npm run test src/components/comparison/__tests__/ComparisonForm.test.tsx
 
-# Run tests matching pattern
-npm run test MyComponent
+# Run tests whose path matches a pattern
+npm run test ComparisonForm
 ```
 
 Preview-build guards (noindex, no analytics, mock API) live in `src/config/__tests__/deployEnv.test.ts` and `src/preview/__tests__/`. After `npm run build:preview`, `npm run check:preview-dist` asserts `dist/` is preview-safe.
@@ -323,24 +310,23 @@ npx playwright test --project="Mobile Safari - iPad Pro"
 ### Advanced Vitest Options
 
 ```bash
-# Run tests matching pattern
-npm run test -- --grep "MyComponent"
+# Run tests whose name matches (Vitest: -t / --testNamePattern)
+npm run test -- -t "MyComponent"
 
-# Run tests in specific file
+# Run tests in a specific file
 npm run test -- src/__tests__/hooks/useMyHook.test.ts
 
 # Update snapshots
-npm run test -- --update
+npm run test -- -u
 
-# Run tests with verbose output
+# Verbose reporter
 npm run test -- --reporter=verbose
 
-# Run tests in parallel (default)
-npm run test -- --threads
-
-# Run tests sequentially
-npm run test -- --no-threads
+# One file at a time
+npm run test -- --no-file-parallelism
 ```
+
+Playwright's name filter is `--grep`. Vitest's is `-t`.
 
 ### Coverage Reports
 
@@ -348,10 +334,10 @@ npm run test -- --no-threads
 # Generate coverage report
 npm run test:coverage
 
-# Coverage reports are generated in:
+# Coverage reports (cwd frontend/):
 # - Terminal output
-# - coverage/ directory (HTML report)
-# - coverage/coverage.json (JSON report)
+# - coverage/index.html (HTML)
+# - coverage/coverage-final.json (Vitest json reporter)
 ```
 
 ## Test Configuration
@@ -386,6 +372,8 @@ test: {
 }
 ```
 
+The live `coverage` block also excludes `**/*.test.{ts,tsx}`, `**/*.spec.{ts,tsx}`, and `**/mockData`, and sets `thresholds` (statements 32, branches 24, functions 35, lines 32). `npm run test:coverage` fails when those thresholds are missed.
+
 ### Playwright Configuration
 
 Configuration is in `frontend/playwright.config.ts`:
@@ -393,7 +381,8 @@ Configuration is in `frontend/playwright.config.ts`:
 - **Base URL**: `http://localhost:5173` (or `PLAYWRIGHT_BASE_URL` env var)
 - **Web Server**: Automatically starts dev server before tests
 - **Browsers**: Chromium, Firefox, WebKit
-- **Retries**: 2 retries on CI, 0 locally
+- **Retries**: 1 retry on CI, 0 locally
+- **Projects**: chromium, firefox, webkit, and the mobile device projects listed under [Mobile Device Configuration](#mobile-device-configuration). `npm run test:e2e` runs every project. CI's cross-browser job runs five of them (see [CI/CD Integration](#cicd-integration))
 - **Screenshots/Videos**: Captured on failure
 
 ## Writing Tests
@@ -562,61 +551,50 @@ import {
   createMockWebSearchResult,  // Web search mock data
 } from '@/__tests__/utils';
 
-const user = createMockUser({ subscription_tier: 'premium' });
+const user = createMockUser({ subscription_tier: 'pro' });
 const admin = createMockAdminUser();
 const response = createMockCompareResponse(['gpt-4', 'claude-3']);
 const model = createMockModel({ id: 'gpt-4', name: 'GPT-4', supports_web_search: true });
-const searchResult = createMockWebSearchResult({ query: 'test query' });
 ```
 
-**Available Factories:**
-- `createMockUser`, `createMockAdminUser`, `createMockPremiumUser`
+**Re-exported from `@/__tests__/utils` (`src/__tests__/utils/index.ts`):**
+- `createMockUser`, `createMockAdminUser`, `createMockPremiumUser` (`subscription_tier: 'premium'` in the factory; app tiers in `backend/app/config/constants.py` are `free`, `starter`, `starter_plus`, `pro`, `pro_plus`)
 - `createMockModel`, `createMockModelsByProvider`
 - `createMockConversationMessage`, `createMockStoredMessage`
 - `createMockCompareResponse`, `createMockRateLimitStatus`
 - `createMockStreamEvent`, `createMockStreamEvents`
-- `createMockWebSearchResult`, `createMockWebSearchResults` - Web search mocks
-- And more...
+
+`createMockWebSearchResult` and `createMockWebSearchResults` live in `src/__tests__/utils/test-factories.ts` and are not re-exported from the barrel. Import them from that file. The web search result fields are `title`, `url`, `snippet`, and `source`.
 
 ### Mock API Responses
 
 Mock response data for all endpoints:
 
 ```typescript
-import { mockCompareResponse, mockLoginResponse, mockWebSearchResponse } from '@/__tests__/utils';
+import { mockCompareResponse, mockLoginResponse } from '@/__tests__/utils';
 
 const compareResponse = mockCompareResponse(payload, {
   metadata: customMetadata,
 });
 const loginResponse = mockLoginResponse({ email: 'user@example.com' });
-const webSearchResponse = mockWebSearchResponse({ query: 'test query' });
 ```
 
-### Mock Services
+`mock-api-responses.ts` exports those helpers, plus `mockCompareStreamResponse`, conversation mocks, and error helpers. Web-search cases go through `compareStream` in `compareService.websearch.test.ts`.
 
-Mock service implementations:
+### Mocking services
+
+Prefer MSW for service tests (see above). For a hook, `vi.mock` the service module:
 
 ```typescript
 import { vi } from 'vitest';
-import { mockCompare, mockGetRateLimitStatus, mockWebSearch } from '@/__tests__/utils';
 
 vi.mock('../../services/compareService', () => ({
-  compareStream: mockCompare,
-  getRateLimitStatus: mockGetRateLimitStatus,
+  compareStream: vi.fn(),
+  getRateLimitStatus: vi.fn(),
 }));
-
-// Web search is part of compareStream (enable_web_search); test in compareService.websearch.test.ts
 ```
 
-Or use `setupMockServices()` in `beforeEach`:
-
-```typescript
-import { setupMockServices } from '@/__tests__/utils';
-
-beforeEach(() => {
-  setupMockServices();
-});
-```
+Web search rides on `compareStream` (`enable_web_search`). Coverage is `src/__tests__/services/compareService.websearch.test.ts`.
 
 ## E2E Testing with Playwright
 
@@ -996,7 +974,7 @@ test('User can perform comparison', async ({ comparisonPage, testData }) => {
   await comparisonPage.getByRole('button', { name: /compare|submit/i }).click()
 
   // Wait for results
-  const results = comparisonPage.locator('[data-testid^="result-card-"]')
+  const results = comparisonPage.locator('.result-card')
   await expect(results.first()).toBeVisible({ timeout: 60000 })
 });
 ```
@@ -1068,20 +1046,10 @@ Add `data-testid` attributes to key UI elements. Here are examples for common co
 
 **Auth Modal**
 
+`frontend/src/components/auth/AuthModal.tsx` sets `data-testid="auth-modal"` on the dialog.
+
 ```tsx
-// File: frontend/src/components/auth/AuthModal.tsx
-<div className="auth-modal-overlay" data-testid="auth-modal-overlay">
-  <div className="auth-modal" data-testid="auth-modal">
-    <button
-      className="auth-modal-close"
-      onClick={handleClose}
-      aria-label="Close"
-      data-testid="auth-modal-close"
-    >
-      ×
-    </button>
-  </div>
-</div>
+<div className="auth-modal" data-testid="auth-modal">
 ```
 
 **Login Form**
@@ -1124,53 +1092,14 @@ Add `data-testid` attributes to key UI elements. Here are examples for common co
 
 **Register Form**
 
+`frontend/src/components/auth/RegisterForm.tsx` sets test ids on the confirm-password field and the submit button.
+
 ```tsx
-// File: frontend/src/components/auth/RegisterForm.tsx
-<input
-  id="register-email"
-  type="email"
-  value={email}
-  onChange={(e) => setEmail(e.target.value)}
-  placeholder="your@email.com"
-  required
-  autoComplete="email"
-  disabled={isLoading}
-  data-testid="register-email-input"
-/>
-
-<input
-  id="register-password"
-  type={showPassword ? 'text' : 'password'}
-  value={password}
-  onChange={handlePasswordChange}
-  placeholder="Password"
-  required
-  autoComplete="new-password"
-  disabled={isLoading}
-  data-testid="register-password-input"
-/>
-
-<input
-  id="register-confirm-password"
-  type={showConfirmPassword ? 'text' : 'password'}
-  value={confirmPassword}
-  onChange={(e) => setConfirmPassword(e.target.value)}
-  placeholder="Confirm Password"
-  required
-  autoComplete="new-password"
-  disabled={isLoading}
-  data-testid="register-confirm-password-input"
-/>
-
-<button
-  type="submit"
-  className="auth-submit-button"
-  disabled={isLoading}
-  data-testid="register-submit-button"
->
-  {isLoading ? 'Creating account...' : 'Create Account'}
-</button>
+data-testid="register-confirm-password-input"
+data-testid="register-submit-button"
 ```
+
+The email and password inputs in that file are selected by label or `input[type]`.
 
 **Comparison Form**
 
@@ -1200,8 +1129,9 @@ Add `data-testid` attributes to key UI elements. Here are examples for common co
 
 **Model Selection**
 
+`frontend/src/components/comparison/ModelsSection.tsx` sets `data-testid={`model-checkbox-${model.id}`}` on each model checkbox. Provider headers are selected by their visible name.
+
 ```tsx
-// File: frontend/src/App.tsx
 <input
   type="checkbox"
   checked={isSelected}
@@ -1210,32 +1140,16 @@ Add `data-testid` attributes to key UI elements. Here are examples for common co
   className="model-checkbox"
   data-testid={`model-checkbox-${model.id}`}
 />
-
-<button
-  className="provider-header"
-  onClick={() => toggleDropdown(provider)}
-  data-testid={`provider-dropdown-${provider}`}
->
-  {/* ... */}
-</button>
 ```
 
 **Results Display**
 
-```tsx
-// File: frontend/src/App.tsx (where results are rendered)
-<div
-  className="model-card"
-  data-testid={`result-card-${modelId}`}
->
-  {/* ... */}
-</div>
-```
+`frontend/src/components/comparison/ResultCard.tsx` marks each answer with the class `result-card`. Select it with `page.locator('.result-card')`. Related test ids on the results chrome: `results-model-pager`, `results-tab-swipe-hint`, `share-comparison-button`, `show-all-results-button`, `breakout-button`.
 
 **User Menu**
 
 ```tsx
-// File: frontend/src/components/layout/UserMenu.tsx
+// File: frontend/src/components/auth/UserMenu.tsx
 <button
   className="user-menu-button"
   onClick={handleMenuToggle}
@@ -1272,8 +1186,8 @@ await page.fill('input[type="password"]', testPassword)
 const signUpButton = page.getByTestId('nav-sign-up-button')
 await signUpButton.click()
 
-await page.getByTestId('register-email-input').fill(testEmail)
-await page.getByTestId('register-password-input').fill(testPassword)
+await page.getByLabel(/email/i).fill(testEmail)
+await page.getByLabel(/^password$/i).fill(testPassword)
 await page.getByTestId('register-confirm-password-input').fill(testPassword)
 await page.getByTestId('register-submit-button').click()
 ```
@@ -1303,8 +1217,8 @@ await firstCheckbox.check()
 
 await page.getByTestId('comparison-submit-button').click()
 
-// Wait for results
-await expect(page.locator('[data-testid^="result-card-"]').first()).toBeVisible({ timeout: 30000 })
+// Wait for results (class on ResultCard; there is no result-card-* test id)
+await expect(page.locator('.result-card').first()).toBeVisible({ timeout: 30000 })
 ```
 
 #### Quick Reference: Common Selectors
@@ -1316,13 +1230,12 @@ await expect(page.locator('[data-testid^="result-card-"]').first()).toBeVisible(
 | Login Email Input       | `login-email-input`         | `page.getByTestId('login-email-input')`           |
 | Login Password Input    | `login-password-input`      | `page.getByTestId('login-password-input')`        |
 | Login Submit            | `login-submit-button`       | `page.getByTestId('login-submit-button')`         |
-| Register Email Input    | `register-email-input`      | `page.getByTestId('register-email-input')`        |
-| Register Password Input | `register-password-input`   | `page.getByTestId('register-password-input')`     |
+| Register confirm password | `register-confirm-password-input` | `page.getByTestId('register-confirm-password-input')` |
 | Register Submit         | `register-submit-button`    | `page.getByTestId('register-submit-button')`      |
 | Comparison Textarea     | `comparison-input-textarea` | `page.getByTestId('comparison-input-textarea')`   |
 | Comparison Submit       | `comparison-submit-button`  | `page.getByTestId('comparison-submit-button')`    |
 | Model Checkbox          | `model-checkbox-{modelId}`  | `page.getByTestId('model-checkbox-openai/gpt-4')` |
-| Result Card             | `result-card-{modelId}`     | `page.getByTestId('result-card-openai/gpt-4')`    |
+| Result card             | class `result-card`         | `page.locator('.result-card')`                    |
 | User Menu               | `user-menu-button`          | `page.getByTestId('user-menu-button')`            |
 | Logout Button           | `logout-button`             | `page.getByTestId('logout-button')`               |
 
@@ -1491,38 +1404,47 @@ test.describe('Mobile Platform Tests', () => {
 })
 ```
 
-#### Automatic Mobile Testing
+#### Where mobile projects run
 
-All existing E2E tests automatically run on mobile devices. Playwright:
-- Converts `click()` to `tap()` automatically
-- Uses correct viewport sizes for each device
-- Emulates device-specific behaviors (touch, orientation, etc.)
-- Maintains test isolation across devices
+`npm run test:e2e` with no `--project` runs every project in `playwright.config.ts`, including the iPhone, iPad, Pixel, and Galaxy projects.
+
+The CI job **E2E Tests - Cross-Browser & Mobile** (`e2e-test-browsers`) runs five projects, four shards each, on both push and pull request (when the frontend or backend path filter matches): chromium, firefox, webkit, `Mobile Safari - iPhone 12`, `Mobile Chrome - Pixel 5`. The other device projects run when you pass `--project` locally (`npm run test:e2e:mobile` is iPhone 12 and Pixel 5 only).
+
+Playwright:
+- Converts `click()` to `tap()` on touch projects
+- Uses the device viewport from `devices[...]`
+- Keeps projects isolated from each other
 
 #### CI/CD Integration
 
 Tests run automatically in CI/CD pipelines via GitHub Actions. The workflows include comprehensive testing across multiple environments and mobile devices.
 
-**Available Workflows:**
+**CI workflow** (`.github/workflows/ci.yml`):
 
-All tests and checks run as part of the **CI Workflow** (`.github/workflows/ci.yml`), which includes:
-
-1. **Frontend Jobs:**
+1. **Frontend** (when the `frontend` path filter matches, or `workflow_dispatch`):
    - Frontend Lint & Type Check (`frontend-lint`)
-   - Frontend Unit Tests (`frontend-test`) - with coverage reporting
-   - Frontend Build & Bundle Analysis (`frontend-build`) - includes bundle size checks
+   - Frontend Unit Tests (`frontend-test`) — Vitest coverage, Codecov, artifact
+   - Frontend Build & Bundle Analysis (`frontend-build`)
+   - Lighthouse Performance (`frontend-lighthouse`, `npm run lighthouse:ci`)
+   - E2E Tests - Prerendered Build (`e2e-test-prerendered`)
 
-2. **Backend Jobs:**
+2. **Backend** (when the `backend` path filter matches, or `workflow_dispatch`):
    - Backend Lint & Type Check (`backend-lint`)
-   - Backend Tests (`backend-test`) - unit, integration, and E2E tests with coverage
+   - Backend Tests (`backend-test`) — unit, integration, backend `tests/e2e/`, Alembic, coverage `--fail-under=69.99`
 
-3. **E2E Tests:**
-   - Cross-browser (`e2e-test-browsers`) on Chromium, Firefox, WebKit, Mobile Safari (iPhone 12), and Mobile Chrome (Pixel 5). Push and pull request both run all five. Each project is four Playwright shards.
-   - Critical user flows are two Chromium shards. Smoke, accessibility, and the prerendered build stay on their single Chromium jobs.
+3. **Playwright** (when frontend or backend changes, or `workflow_dispatch`):
+   - Critical user flows (`e2e-test-critical`): two Chromium shards
+   - Cross-browser and mobile (`e2e-test-browsers`): chromium, firefox, webkit, Mobile Safari (iPhone 12), Mobile Chrome (Pixel 5). Push and pull request both run all five. Each project is four shards
+   - Smoke (`e2e-test-smoke`), accessibility (`e2e-test-accessibility`, `frontend/e2e/10-accessibility.spec.ts`)
 
-4. **Additional Checks:**
-   - Security scanning (`security-scan`)
-   - Dependency review for PRs (`dependency-review`)
+4. **Other jobs:**
+   - Security Scan (`security-scan`): `pip-audit`, `npm audit`, gitleaks
+   - Dependency Review (`dependency-review`) on pull requests
+   - Rendering Harness Tests when `rendering-harness/**` (and related style/test paths) change
+   - Extension Tests when `extension/**`, `packages/compare-core/**`, or `ci.yml` changes
+   - Submit URLs to IndexNow on a `master` push when the `seo` filter matches (`scripts/submit-indexnow.sh`)
+
+A push or pull request whose diff is only `**.md`, `docs/**`, or `.gitignore` does not start this workflow (`paths-ignore` on the trigger). When the workflow does start, path filters skip the heavy jobs that do not match the diff. `workflow_dispatch` runs the jobs.
 
 **Bundle Size Check:**
 
@@ -1531,56 +1453,13 @@ The bundle size check is part of the `frontend-build` job in the CI workflow:
 - PR comments with bundle analysis
 - Uploads bundle analysis artifacts
 
-**When Workflows Trigger:**
+**Skipping a run:**
 
-- **Push events**: On pushes to `master` branch (excluding markdown/docs changes)
-- **Pull requests**: On all pull requests to `master` branch
-- **Manual triggers**: Via `workflow_dispatch` (always runs, cannot be skipped)
+GitHub skips `push` and `pull_request` workflows when the commit message contains `[skip ci]`, `[ci skip]`, `[no ci]`, `[skip actions]`, or `[actions skip]`. `workflow_dispatch` still runs.
 
-**Skipping CI/CD Workflows:**
+**Playwright browsers in CI:**
 
-Sometimes you may want to push commits without triggering tests (e.g., documentation updates, minor fixes, work-in-progress commits). You can skip GitHub Actions by including one of these patterns in your commit message:
-
-- `[skip ci]`
-- `[ci skip]`
-- `[no ci]`
-- `[skip actions]`
-- `***NO_CI***`
-
-**Examples:**
-
-```bash
-# Skip CI for documentation updates
-git commit -m "Update README [skip ci]"
-git push origin master
-
-# Skip CI for minor fixes
-git commit -m "Fix typo in comments [no ci]"
-git push origin master
-
-# Skip CI for work-in-progress commits
-git commit -m "WIP: experimental feature [skip actions]"
-git push origin master
-```
-
-**Notes:**
-
-- Skip patterns are case-sensitive and must match exactly
-- For pull requests, skip patterns are checked in both the PR title and body
-- Manual triggers (`workflow_dispatch`) always run regardless of commit messages
-- If you don't include a skip pattern, workflows will run normally
-- Use skip patterns sparingly - tests help catch issues early
-
-**Mobile Testing in CI/CD:**
-
-Mobile tests run automatically in CI/CD pipelines. The GitHub Actions workflow includes mobile device testing:
-
-```yaml
-# Mobile browsers are installed automatically
-- name: Install Playwright browsers
-  run: npx playwright install --with-deps chromium firefox
-  # Mobile emulation doesn't require additional installation
-```
+The cross-browser job installs one engine per project through `./.github/actions/install-playwright-browsers`: firefox for the firefox project, webkit for webkit and Mobile Safari, chromium for chromium and Pixel 5. Mobile device projects are Playwright device descriptors; they use those engines.
 
 #### Troubleshooting Mobile Tests
 
@@ -1604,7 +1483,7 @@ Mobile tests run automatically in CI/CD pipelines. The GitHub Actions workflow i
 
 ### 1. Model Comparison Testing
 
-**Location**: `src/__tests__/components/comparison/`, `src/__tests__/hooks/useModelComparison.test.ts`
+**Location**: `src/components/comparison/__tests__/ComparisonForm.test.tsx`, `ResultCard.test.tsx`, and `src/__tests__/hooks/useModelComparison.test.ts`
 
 **Coverage**:
 - Comparison form rendering
@@ -1658,22 +1537,7 @@ describe('ComparisonForm', () => {
 - Protected route handling
 
 **Example**:
-```typescript
-describe('authService', () => {
-  it('should login user', async () => {
-    global.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        access_token: 'token',
-        refresh_token: 'refresh',
-      }),
-    });
-
-    const result = await authService.login('test@example.com', 'password');
-    expect(result.access_token).toBe('token');
-  });
-});
-```
+`src/__tests__/services/authService.test.ts` stubs HTTP with MSW (`server.use(http...)`), the same pattern as the billing example above.
 
 ### 4. Conversation History Testing
 
@@ -1688,17 +1552,7 @@ describe('authService', () => {
 - Follow-up question handling
 
 **Example**:
-```typescript
-describe('useConversationHistory', () => {
-  it('should load conversation history', async () => {
-    const { result, waitForNextUpdate } = renderHook(() => useConversationHistory('gpt-4'));
-    
-    await waitForNextUpdate();
-    
-    expect(result.current.conversations).toHaveLength(2);
-  });
-});
-```
+`useConversationHistory` takes an options object (`frontend/src/hooks/useConversationHistory.ts`). `src/__tests__/hooks/useConversationHistory.test.ts` calls `renderHook(() => useConversationHistory({ ... }))` and waits with Testing Library's `waitFor`.
 
 ### 5. Rate Limiting Testing
 
@@ -1712,21 +1566,11 @@ describe('useConversationHistory', () => {
 - Reset time display
 
 **Example**:
-```typescript
-describe('useRateLimitStatus', () => {
-  it('should fetch rate limit status', async () => {
-    const { result, waitForNextUpdate } = renderHook(() => useRateLimitStatus());
-    
-    await waitForNextUpdate();
-    
-    expect(result.current.creditsRemaining).toBeGreaterThan(0);
-  });
-});
-```
+`useRateLimitStatus` takes `{ isAuthenticated, browserFingerprint }` (`frontend/src/hooks/useRateLimitStatus.ts`). The tests are in `src/__tests__/hooks/useRateLimitStatus.test.ts`.
 
 ### 6. File Upload Testing
 
-**Location**: `src/__tests__/components/comparison/ComparisonForm.test.tsx`
+**Location**: `src/components/comparison/__tests__/FileUpload.test.tsx` and `ComparisonForm.test.tsx`
 
 **Coverage**:
 - File selection
@@ -1763,19 +1607,7 @@ describe('File Upload', () => {
 - Statistics display
 
 **Example**:
-```typescript
-describe('adminService', () => {
-  it('should fetch user list', async () => {
-    global.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ users: [] }),
-    });
-
-    const result = await adminService.getUsers();
-    expect(result.users).toBeDefined();
-  });
-});
-```
+`src/__tests__/services/adminService.test.ts` uses MSW and `createMockUser` from `@/__tests__/utils`. The admin list payload includes a `users` array (`AdminUserListResponse` on the backend).
 
 ## Best Practices
 
@@ -1950,8 +1782,8 @@ screen.getByClassName('btn-primary');
 
 ---
 
-**Last Updated**: January 2025  
+**Last Updated**: December 2026  
 **Test Framework**: Vitest 4.x  
 **E2E Framework**: Playwright  
 **Coverage Tool**: @vitest/coverage-v8  
-**Target Coverage**: 70%+
+**Target Coverage**: Vitest thresholds in `frontend/vite.config.ts` (statements 32, branches 24, functions 35, lines 32)

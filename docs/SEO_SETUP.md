@@ -25,9 +25,9 @@ This guide covers the SEO implementation for CompareIntel and the steps needed t
 - ✅ Proper XML schema
 
 ### 3b. Model pages (`/models` and `/models/<slug>`)
-- ✅ Featured models are generated at build time from `backend/data/models_registry.json` plus `frontend/src/data/seo/modelDataSnapshot.json`
-- ✅ Routes are added to the shared public-page list so prerender, sitemap, and `pageMetadata.ts` stay in sync
-- ✅ Unknown `/models/<slug>` URLs return HTTP 404 (`nginx/nginx.ssl.conf` and `nginx/nginx.prod.conf` treat `/models` as exact-only; missing prerendered files fall through to `404.html`)
+- ✅ Featured models are generated at build time by `frontend/scripts/generate-seo-catalog.js` from `backend/data/models_registry.json` plus `frontend/src/data/seo/modelDataSnapshot.json` (and `frontend/src/data/seo/featuredModels.json`). Output is `frontend/src/data/generated/seoCatalog.json`
+- ✅ Routes are added to the shared public-page list so prerender, sitemap, and `frontend/src/config/pageMetadata.ts` stay in sync. Per-page tags at runtime also use `frontend/src/utils/pageMeta.ts`
+- ✅ Unknown `/models/<slug>` URLs return HTTP 404. `location /` in `nginx/nginx.ssl.conf` and `nginx/nginx.prod.conf` uses `try_files $uri $uri/index.html =404`, and `error_page 404 /404.html` is internal. A prerendered `/models/<slug>/index.html` is a 200. `/models` is a 200 when `models/index.html` was prerendered (`scripts/check-nginx-spa-status.sh`)
 
 ### 4. Nginx Configuration
 - ✅ Explicit handling for `robots.txt` and `sitemap.xml`
@@ -65,13 +65,15 @@ For step-by-step recrawl instructions (URL Inspection, Request Indexing, sitemap
 
 ### Automated Sitemap Ping (CI)
 
-When you push SEO changes to `master` (sitemap, index.html, robots.txt, or pageMeta.ts), CI automatically runs `scripts/ping-sitemap.sh` to ping Google and Bing. Run manually if needed:
+On a push to `master`, the **Submit URLs to IndexNow (SEO)** job in `.github/workflows/ci.yml` runs `bash scripts/submit-indexnow.sh` when the `seo` path filter matches. That filter is `frontend/public/sitemap.xml`, `frontend/index.html`, `frontend/public/robots.txt`, and `frontend/src/utils/pageMeta.ts`. A docs-only change does not start that job. The workflow trigger also has `paths-ignore` for `**.md`, `docs/**`, and `.gitignore`, so a commit that only touches those paths does not start CI at all.
+
+`scripts/ping-sitemap.sh` still pings the old Google and Bing sitemap URLs. Nothing in CI calls it. Run it by hand after a deploy if you want that ping:
 
 ```bash
 bash scripts/ping-sitemap.sh
 ```
 
-**Note:** Google deprecated their sitemap ping endpoint (2024); it may return 404. Bing's ping may still work. The primary way to notify search engines is via Search Console (resubmit sitemap, request indexing).
+**Note:** Google deprecated their sitemap ping endpoint (2024); it may return 404. Bing's ping may still work. The primary way to notify search engines is via Search Console (resubmit sitemap, request indexing) and IndexNow (`scripts/submit-indexnow.sh`).
 
 ---
 
@@ -196,13 +198,14 @@ For effective SEO, place keywords naturally in these locations (in order of impo
    - Your current title: "CompareIntel - Compare AI & Image Models Side-by-Side | Free"
    - Contains key terms: "Compare", "AI Models", "Image Models", "Side-by-Side"
 
-2. **Meta Description** - ✅ Already optimized
-   - Your current description includes: "AI language and image models", providers (OpenAI, Anthropic, Google, Meta, xAI), image models (FLUX, DALL-E), "image generation comparison"
-   - Keep it under 160 characters for best display
+2. **Meta Description** - the live tag is in `frontend/index.html`
+   - It includes "AI language and image models", providers (OpenAI, Anthropic, Google, Meta, xAI), image models (FLUX, DALL-E), and "image generation comparison"
+   - That string is longer than 160 characters. Search results often truncate near that length
 
 3. **H1/H2 Headings** - ✅ Already optimized
-   - Your homepage has: "Compare AI and Image Models Side by Side" (H1)
-   - Hero section uses: "Compare AI & Image Models" / "Side by Side"
+   - `frontend/index.html` puts a visually hidden H1 in `#root`: "CompareIntel - Compare AI Language and Image Models Side by Side"
+   - `frontend/src/components/layout/Hero.tsx` uses an `sr-only` span "Compare AI Language and Image Models Side by Side" and visible lines "Compare AI Models" / "Side by Side"
+   - The same H1 string is `h1` for `/` in `frontend/src/config/staticPublicPages.json`
 
 4. **Page Content** - ✅ Already optimized
    - Keywords naturally appear in your hero section and descriptions
@@ -217,8 +220,8 @@ For effective SEO, place keywords naturally in these locations (in order of impo
    - Example: "CompareIntel AI model comparison interface"
 
 7. **URL Structure** - ✅ Already optimized
-   - Your domain `compareintel.com` contains the brand keyword
-   - Use descriptive URLs for subpages (e.g., `/compare-ai-models`)
+   - The domain `compareintel.com` contains the brand keyword
+   - Public paths live in `frontend/src/config/staticPublicPages.json` (for example `/features`, `/image-generation`, `/faq`, `/pricing`)
 
 ### Keyword Research Tips
 
@@ -272,28 +275,27 @@ Use these tools to verify your meta tags:
 
 ## Updating the Sitemap
 
-When you add new public pages, update `frontend/public/sitemap.xml`:
+`frontend/public/sitemap.xml` is generated. `frontend/scripts/build-with-prerender.js` runs `frontend/scripts/generate-seo-catalog.js` and then `frontend/scripts/generate-sitemap.js`. The generator reads the public-page list (`frontend/scripts/loadPublicPages.js`, same JSON as `frontend/src/config/pageMetadata.ts`) and writes `lastmod` as today's date. Hand-editing `sitemap.xml` is overwritten on the next frontend build.
 
-```xml
-<url>
-  <loc>https://compareintel.com/your-new-page</loc>
-  <lastmod>2025-01-17</lastmod>
-  <changefreq>weekly</changefreq>
-  <priority>0.8</priority>
-</url>
+Add a page by adding it to `frontend/src/config/staticPublicPages.json` (path, title, description, h1, priority, changefreq). Alias paths such as `/privacy` → `/privacy-policy` are omitted from the sitemap (`loadPublicPages.js`).
+
+Regenerate without a full prerender:
+
+```bash
+cd frontend
+node scripts/generate-seo-catalog.js
+node scripts/generate-sitemap.js
 ```
 
-**Priority Guidelines:**
-- `1.0`: Homepage
-- `0.8`: Important pages (features, pricing)
-- `0.5`: Secondary pages (terms, privacy)
-- `0.3`: Blog posts, articles
+**Priorities in `staticPublicPages.json` today:**
+- `1.0`: `/`
+- `0.9`: `/pricing`
+- `0.8`: `/about`, `/features`, `/how-it-works`, `/image-generation`
+- `0.7`: `/faq`, `/help-me-choose-methodology`
+- `0.6`: `/verdict-methodology`
+- `0.5`: `/privacy-policy`, `/terms-of-service` (`changefreq` `yearly`)
 
-**Change Frequency:**
-- `daily`: Frequently updated content
-- `weekly`: Regular updates
-- `monthly`: Static or rarely updated content
-- `yearly`: Very static content
+`changefreq` on `/` is `weekly`. The other static pages in that file use `monthly`, except privacy and terms (`yearly`). `frontend/scripts/generate-seo-catalog.js` adds `/models` at priority `0.9` (`weekly`) and each `/models/<slug>` page at priority `0.8` (`weekly`).
 
 ## Monitoring & Maintenance
 
@@ -304,7 +306,7 @@ When you add new public pages, update `frontend/public/sitemap.xml`:
 - Track keyword rankings
 
 ### 2. Regular Updates
-- Update `lastmod` dates in sitemap when content changes
+- `lastmod` is rewritten when `frontend/scripts/generate-sitemap.js` runs (part of `npm run build` in `frontend/`)
 - Keep meta descriptions fresh and relevant
 - Monitor page load speeds (affects SEO)
 
@@ -327,9 +329,9 @@ When you add new public pages, update `frontend/public/sitemap.xml`:
 - Consider: Image optimization, lazy loading (check if already implemented)
 
 ### 2. Content
-- Add a blog section for SEO-friendly content
-- Create landing pages for specific use cases
-- Add FAQ section
+- A blog is not part of the app. Public pages are the routes in `frontend/src/config/staticPublicPages.json`
+- FAQ is `/faq` (`frontend/src/components/pages/FAQ.tsx`, data in `frontend/src/data/faq.tsx`)
+- Use-case pages that exist include `/features`, `/how-it-works`, and `/image-generation`
 
 ### 3. Technical SEO
 - ✅ HTTPS (already configured)
