@@ -1,18 +1,16 @@
 name: CI
 
+# No paths-ignore on these triggers. The master ruleset requires the
+# "CI Success" check. A docs-only pull request or master push that never
+# starts this workflow leaves that check pending and blocks the merge or
+# a deploy that waits on the same verdict. Heavy jobs are skipped by the
+# Detect changed paths filters when the diff is only markdown, docs/**,
+# or .gitignore. A code change still selects the same jobs as before.
 on:
   push:
     branches: [master]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - '.gitignore'
   pull_request:
     branches: [master]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - '.gitignore'
   workflow_dispatch:
 
 concurrency:
@@ -44,6 +42,13 @@ jobs:
         uses: dorny/paths-filter@v4
         id: filter
         with:
+          # some-with-excludes makes a leading '!' drop files. The default
+          # quantifier ('some') would OR a negated glob in, not exclude it.
+          # '!**/*.md', '!docs/**', and '!.gitignore' are the old trigger
+          # paths-ignore set. They apply inside directory globs such as
+          # frontend/**, so a markdown-only diff does not start heavy jobs.
+          # A non-markdown code file still matches its filter.
+          predicate-quantifier: some-with-excludes
           filters: |
             frontend:
               - 'frontend/**'
@@ -53,11 +58,17 @@ jobs:
               - '.github/scripts/**'
               - 'frontend/e2e/**'
               - 'frontend/playwright.config.*'
+              - '!**/*.md'
+              - '!docs/**'
+              - '!.gitignore'
             backend:
               - 'backend/**'
               - 'frontend/src/data/**'
               - '.github/workflows/ci.yml'
               - '.github/actions/**'
+              - '!**/*.md'
+              - '!docs/**'
+              - '!.gitignore'
             rendering-harness:
               - 'rendering-harness/**'
               - 'frontend/src/styles/**'
@@ -72,15 +83,24 @@ jobs:
               - '.github/workflows/ci.yml'
               - '.github/actions/**'
               - '.github/scripts/**'
+              - '!**/*.md'
+              - '!docs/**'
+              - '!.gitignore'
             seo:
               - 'frontend/public/sitemap.xml'
               - 'frontend/index.html'
               - 'frontend/public/robots.txt'
               - 'frontend/src/utils/pageMeta.ts'
+              - '!**/*.md'
+              - '!docs/**'
+              - '!.gitignore'
             extension:
               - 'extension/**'
               - 'packages/compare-core/**'
               - '.github/workflows/ci.yml'
+              - '!**/*.md'
+              - '!docs/**'
+              - '!.gitignore'
 
       - name: Fetch base ref for catalog checks
         run: git fetch origin "+refs/heads/${{ github.base_ref || 'master' }}:refs/remotes/origin/${{ github.base_ref || 'master' }}"

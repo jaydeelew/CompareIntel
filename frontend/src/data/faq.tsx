@@ -725,6 +725,20 @@ export const faqData: FAQItemData[] = [
     ),
   },
   {
+    id: 'is-compareintel-open-source',
+    question: 'Is CompareIntel open source?',
+    answer: (
+      <p>
+        Yes. CompareIntel's code is public on{' '}
+        <a href="https://github.com/jaydeelew/CompareIntel" rel="noopener noreferrer">
+          GitHub
+        </a>{' '}
+        under the GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later), so anyone can
+        read how it handles prompts, accounts, and stored data.
+      </p>
+    ),
+  },
+  {
     id: 'conversation-private',
     question: 'Can anyone else see my conversations? Is my data private?',
     answer: (
