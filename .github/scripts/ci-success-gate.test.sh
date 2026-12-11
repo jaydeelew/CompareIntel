@@ -65,6 +65,32 @@ assert_exit "success and skipped" 0 "$(printf '%s\n' "$out" | head -n 1)"
 assert_contains "green summary" "$out" "All CI checks passed!"
 assert_not_contains "no error annotation" "$out" "::error"
 
+# Docs-only pull request: detect-changes ran, every heavy job was skipped
+# by the path filters. Skipped is a pass. A failure or cancel still fails.
+out="$(run_gate "$(cat <<'EOF'
+Detect Changed Paths=success
+Frontend Lint=skipped
+Frontend Tests=skipped
+Frontend Build=skipped
+Lighthouse Performance=skipped
+Backend Lint=skipped
+Backend Tests=skipped
+E2E Smoke Tests=skipped
+E2E Tests (Critical)=skipped
+E2E Tests (Critical report)=skipped
+E2E Tests (Cross-browser)=skipped
+E2E Tests (Cross-browser report)=skipped
+E2E Tests (Accessibility)=skipped
+E2E Tests (Prerendered)=skipped
+Security Scan=skipped
+Rendering Harness Tests=skipped
+Extension Tests=skipped
+EOF
+)")"
+assert_exit "docs-only skipped jobs" 0 "$(printf '%s\n' "$out" | head -n 1)"
+assert_contains "docs-only summary" "$out" "All CI checks passed!"
+assert_not_contains "docs-only has no error" "$out" "::error"
+
 # --- failure ---
 out="$(run_gate $'Frontend Lint=failure\n')"
 assert_exit "failure" 1 "$(printf '%s\n' "$out" | head -n 1)"
@@ -160,6 +186,80 @@ if ! awk '
   fail "e2e-test-browsers must keep job timeout 45m, test step timeout 40m, and --global-timeout=2100000"
 else
   echo "ok: cross-browser step timeout is below the job timeout"
+fi
+
+# The workflow must start on docs-only diffs. paths-ignore on the trigger
+# never creates a run, so the required "CI Success" check stays pending.
+if grep -q 'paths-ignore:' "$WORKFLOW"; then
+  fail "ci.yml must not use paths-ignore; path filters skip heavy jobs instead"
+else
+  echo "ok: ci.yml has no paths-ignore"
+fi
+
+if ! grep -q 'predicate-quantifier: some-with-excludes' "$WORKFLOW"; then
+  fail "paths-filter must use some-with-excludes so negated globs exclude files"
+else
+  echo "ok: paths-filter uses some-with-excludes"
+fi
+
+# Each named filter drops the old paths-ignore set. Directory globs such as
+# frontend/** would otherwise treat a markdown file under that tree as code.
+filter_check="$(python3 - "$WORKFLOW" <<'PY'
+import sys
+
+text = open(sys.argv[1], encoding="utf-8").read()
+start = text.find("          filters: |")
+if start < 0:
+    print("missing filters block")
+    sys.exit(0)
+rest = text[start:].splitlines()[1:]
+lines = []
+for line in rest:
+    if line.startswith("            ") or line.strip() == "":
+        lines.append(line)
+        continue
+    break
+body = "\n".join(lines)
+filters = {}
+current = None
+for line in lines:
+    stripped = line.strip()
+    if stripped.endswith(":") and not stripped.startswith("-"):
+        current = stripped[:-1]
+        filters[current] = []
+        continue
+    if current and stripped.startswith("- "):
+        filters[current].append(stripped[2:].strip().strip("'\""))
+required = ["!**/*.md", "!docs/**", "!.gitignore"]
+expected = ["frontend", "backend", "rendering-harness", "seo", "extension"]
+problems = []
+if list(filters) != expected:
+    problems.append(f"filter names {list(filters)} != {expected}")
+for name in expected:
+    for pattern in required:
+        if pattern not in filters.get(name, []):
+            problems.append(f"{name} missing {pattern}")
+# A code path that used to select a job must still be present.
+anchors = {
+    "frontend": "frontend/**",
+    "backend": "backend/**",
+    "rendering-harness": "rendering-harness/**",
+    "seo": "frontend/public/sitemap.xml",
+    "extension": "extension/**",
+}
+for name, pattern in anchors.items():
+    if pattern not in filters.get(name, []):
+        problems.append(f"{name} lost {pattern}")
+for name in ("frontend", "backend", "rendering-harness", "extension"):
+    if ".github/workflows/ci.yml" not in filters.get(name, []):
+        problems.append(f"{name} must still run when ci.yml changes")
+print("\n".join(problems))
+PY
+)"
+if [[ -n "$filter_check" ]]; then
+  fail "path filters: $filter_check"
+else
+  echo "ok: every path filter excludes markdown, docs, and .gitignore"
 fi
 
 if [[ "$failures" -gt 0 ]]; then
