@@ -4,25 +4,23 @@ This document describes the image and asset optimization features implemented in
 
 ## Overview
 
-CompareIntel implements comprehensive image optimization to improve performance, reduce bandwidth usage, and enhance user experience. The optimization includes:
+CompareIntel's image work that actually runs on a page load is:
 
-- **Modern image formats** (WebP, AVIF) with fallbacks
-- **Lazy loading** for improved initial page load
-- **Responsive images** with srcset and sizes
-- **Automatic optimization** via vite-imagetools
-- **Proper caching headers** for static assets
+- **vite-imagetools** at build time, for imported assets whose URL already has a `url` query parameter
+- **Lazy loading and a width hint** on markdown images inside `LatexRenderer`
+- **Long-cache headers** for static image files in nginx
+
+`LazyImage` (`frontend/src/components/shared/LazyImage.tsx`) and the helpers in `frontend/src/utils/image.ts` are implemented and re-exported from the shared barrels. No page imports them today. The sections below document those modules so a caller can use them. They are not on the comparison render path.
 
 ## Features
 
 ### 1. Vite Image Tools Integration
 
-The project uses [vite-imagetools](https://github.com/JonasKruckenberg/imagetools) to automatically optimize images during build time.
+The project uses [vite-imagetools](https://github.com/JonasKruckenberg/imagetools) during the frontend build. It does not rewrite every image on the site. See the configuration below.
 
-**Configuration** (`vite.config.ts`):
-- Automatically generates WebP and AVIF variants
-- Quality optimization (80% default)
-- Responsive image generation
-- Picture element support
+**Configuration** (`frontend/vite.config.ts`):
+
+`imagetools` `defaultDirectives` add WebP and AVIF at quality 80, as a `<picture>`, only when the import URL already has a `url` search parameter. Other imports are unchanged. A runtime `<img src="/image.jpg?w=800&q=80">` is not processed by the plugin. The query string is just part of the request URL.
 
 **Usage**:
 ```typescript
@@ -93,7 +91,8 @@ const optimized = optimizeImageUrl('/image.jpg', {
   quality: 80,
   format: 'webp'
 });
-// Returns: '/image.jpg?w=800&q=80&format=webp'
+// Absolute URL for the current origin. `q` is omitted when quality is 80
+// (the default). Example shape: 'https://host/image.jpg?w=800&format=webp'
 ```
 
 #### `generateSrcSet(src, widths)`
@@ -103,7 +102,8 @@ Generate responsive srcset string.
 import { generateSrcSet } from '@/utils/image';
 
 const srcset = generateSrcSet('/image.jpg', [320, 640, 1024, 1920]);
-// Returns: '/image.jpg?w=320 320w, /image.jpg?w=640 640w, ...'
+// Each entry is an absolute URL from optimizeImageUrl, with `w` and no `q`
+// when quality stays at the default: 'https://host/image.jpg?w=320 320w, ...'
 ```
 
 #### `generateSizes(breakpoints)`
@@ -117,7 +117,9 @@ const sizes = generateSizes({
   1024: '50vw',
   1920: '33vw'
 });
-// Returns: '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw'
+// Every breakpoint is emitted as a max-width clause, then the largest
+// breakpoint's size is appended again as the default:
+// '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1920px) 33vw, 33vw'
 ```
 
 #### `createOptimizedImageAttrs(src, options)`
@@ -158,9 +160,11 @@ Renders as:
   title="Title" 
   loading="lazy" 
   decoding="async" 
-  style="max-width: 100%; height: auto; transition: opacity 0.3s ease-in-out;" 
+  style="max-width: 100%; height: auto; aspect-ratio: 16/9; transition: opacity 0.3s ease-in-out;" 
 />
 ```
+
+`?w=1024&q=80` is appended only for internal URLs that do not already contain `?`. vite-imagetools does not rewrite that runtime URL into WebP or AVIF. External URLs are left as written and still get `loading="lazy"` and `decoding="async"`.
 
 ### 5. Nginx Configuration
 
@@ -244,27 +248,13 @@ Use blur placeholders for better perceived performance:
 />
 ```
 
-## Performance Impact
+## What runs today
 
-### Before Optimization
-- All images loaded immediately
-- No format optimization
-- Large file sizes
-- No lazy loading
+- **Markdown images:** `loading="lazy"` and `decoding="async"` on every image `LatexRenderer` emits, plus a 16:9 `aspect-ratio` style
+- **Imported assets:** WebP and AVIF only for imagetools imports that already use a `url` query parameter
+- **Static files:** nginx caches image extensions, including `.webp` and `.avif`, for one year with `Cache-Control: public, immutable`
 
-### After Optimization
-- **Lazy loading**: Images load only when needed (reduces initial page load)
-- **Modern formats**: WebP/AVIF reduce file sizes by 25-50%
-- **Responsive images**: Right-sized images for each device
-- **Proper caching**: Long-term caching reduces repeat visits bandwidth
-
-### Expected Improvements
-- **Initial page load**: 30-50% reduction in image-related bandwidth
-- **Time to Interactive**: 20-40% improvement
-- **Lighthouse score**: +5-10 points for Performance
-- **Bandwidth savings**: 25-50% reduction for repeat visitors
-
-## Browser Support
+## Browser support for the formats above
 
 ### Modern Formats
 - **WebP**: Supported in Chrome, Firefox, Edge, Opera (Safari 14+)

@@ -3,7 +3,7 @@
 CompareIntel limits two different kinds of traffic:
 
 1. **User compares** (OpenRouter spend) — credits, models-per-compare, IP/fingerprint identity, and the global spend cap.
-2. **Search API calls** (Brave/Tavily) — Redis token-bucket limiter so Gunicorn workers do not stampede the search provider.
+2. **Search API calls** (Brave today; the limiter is provider-aware) — a Redis token bucket when Redis is enabled, and a per-worker sliding window otherwise, so Gunicorn workers do not stampede the search provider.
 
 This page is the reviewed source of truth for anonymous/free-tier compare limits (issue #39, building on #21). Spend-cap operations live in [OPENROUTER_SPEND_CAP.md](../ops/OPENROUTER_SPEND_CAP.md).
 
@@ -19,10 +19,10 @@ Usage is **credit-based**. There is no separate daily “number of Compare click
 |-------|--------|-----------------|
 | Daily credits | 50 | Resets on the client timezone day |
 | Models per compare | 3 (`ANONYMOUS_MODEL_LIMIT`) | Request body |
-| Identity | Client IP **and** browser fingerprint | `ip:{addr}` and `fp:{fingerprint}` in Redis (`rate_limit:anon:…`); the stricter of the two wins |
+| Identity | Client IP, and browser fingerprint when the client sends one | Redis keys `rate_limit:anon:ip:{addr}` and `rate_limit:anon:fp:{fingerprint}`. With a fingerprint, the compare runs only when **both** buckets still have credits, and the balance shown is the smaller of the two. With no fingerprint, only the IP bucket is checked. |
 | Global OpenRouter USD | `OPENROUTER_DAILY_SPEND_CAP_USD` | Shared across all free/anonymous traffic |
 
-Anonymous image generation that needs registered-only models is rejected with HTTP 402 (sign-up wall). Registered free users may use image models within daily credits and the 3-model cap.
+Anonymous image models that are **not** on the unregistered allow-list are rejected with HTTP 402 (sign-up wall). Image models on that allow-list can run without an account. Registered free users may use image models within daily credits and the 3-model cap. See [IMAGE_GENERATION.md](./IMAGE_GENERATION.md#tier-limits).
 
 ### Registered free
 
@@ -43,7 +43,7 @@ Credit tables: [CREDIT_SYSTEM.md](./CREDIT_SYSTEM.md). Constants: `backend/app/c
 
 ### Redis vs in-memory (#21)
 
-Anonymous credit counters use Redis when `REDIS_ENABLED=true` so all Gunicorn workers share one budget. If Redis is down, the app falls back to per-worker memory for **credits**. The **spend cap** does the opposite in production: it fails closed for free compares so a Redis outage cannot unbounded-spend.
+Anonymous credit counters use Redis when `REDIS_ENABLED=true` so all Gunicorn workers share one budget. If Redis is down, the app falls back to per-worker memory for **credits**. The **spend cap** does the opposite when `openrouter_spend_fail_closed` is true (the default): free compares are blocked if Redis cannot be read, so an outage does not leave that traffic uncapped. Paid users are still allowed when no paid cap is set.
 
 ---
 
@@ -53,16 +53,16 @@ CompareIntel uses distributed rate limiting for search API calls across Gunicorn
 
 ### Architecture
 
-**With Redis:** True global coordination across workers. Token bucket algorithm, circuit breaker.  
-**Without Redis:** Per-worker limits, more conservative to avoid 429s.
+**With Redis:** `DistributedSearchRateLimiter` shares one token bucket and a circuit breaker across Gunicorn workers.
+**Without Redis:** `SearchRateLimiter` uses a per-worker sliding window, with a lower limit so workers do not stampede the provider.
 
 ### Features
 
-- **Token bucket:** Better burst handling than sliding window
-- **Circuit breaker:** OPEN (reject) after failures, HALF_OPEN (test recovery), CLOSED (normal)
-- **Provider-specific limits:** Brave, Tavily, etc. can have different configs
-- **Request deduplication:** Cache identical search results (TTL ~5 min)
-- **Retry logic:** Parses Retry-After, exponential backoff with jitter
+- **Token bucket:** Used when Redis is enabled. The in-memory fallback is a sliding window.
+- **Circuit breaker:** states in code are `closed`, `open`, and `half_open` (reject, probe, normal).
+- **Provider-specific limits:** optional JSON. Unset by default (`search_provider_rate_limits` is `None`). Brave and any future provider otherwise use the defaults above.
+- **Request deduplication:** `SearchResultCache`, TTL 300 seconds.
+- **Retry logic:** `backend/app/search/retry.py` reads `Retry-After` and backs off with jitter.
 
 ## Configuration
 
@@ -77,8 +77,8 @@ SEARCH_CIRCUIT_BREAKER_ENABLED=true
 SEARCH_CACHE_ENABLED=true
 SEARCH_CACHE_TTL_SECONDS=300
 
-# Provider-specific (JSON)
-SEARCH_PROVIDER_RATE_LIMITS='{"brave":{"max_requests_per_minute":2,"max_concurrent":1}}'
+# Optional override. Omitted in the default settings (the field is None).
+# SEARCH_PROVIDER_RATE_LIMITS='{"brave":{"max_requests_per_minute":2,"max_concurrent":1}}'
 ```
 
 ## Key Files
@@ -93,5 +93,8 @@ SEARCH_PROVIDER_RATE_LIMITS='{"brave":{"max_requests_per_minute":2,"max_concurre
 
 ```python
 stats = rate_limiter.get_stats()
-# Returns redis_enabled, circuit_breaker_enabled, rate_limit_events, per-provider stats
 ```
+
+With Redis, `DistributedSearchRateLimiter.get_stats()` includes `redis_enabled`, `circuit_breaker_enabled`, `rate_limit_events`, and a `providers` map (`circuit_state`, `tokens_available`, and related counters).
+
+The in-memory `SearchRateLimiter.get_stats()` does not include `redis_enabled` or `circuit_breaker_enabled`. It returns `cache_enabled`, `cache_size`, `rate_limit_events`, and `providers`.

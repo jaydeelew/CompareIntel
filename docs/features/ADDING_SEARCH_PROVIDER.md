@@ -14,12 +14,16 @@ The search provider system uses:
 
 ```
 backend/app/search/
-├── base.py          # SearchProvider abstract class, SearchResult dataclass
-├── retry.py         # Shared retry logic (RetryConfig, execute_with_retry)
-├── factory.py       # SearchProviderFactory (creates provider instances)
-├── brave.py         # Brave Search implementation (example)
-└── __init__.py      # Package exports
+├── base.py                      # SearchProvider abstract class, SearchResult dataclass
+├── retry.py                     # Shared retry logic (RetryConfig, execute_with_retry)
+├── factory.py                   # SearchProviderFactory (creates provider instances)
+├── brave.py                     # Brave Search implementation (the only provider shipped)
+├── rate_limiter.py              # In-memory limiter and result cache (no Redis)
+├── distributed_rate_limiter.py  # Redis token-bucket limiter
+└── __init__.py                  # Package exports
 ```
+
+`get_provider()` returns `None` when the database has no `AppSettings` row, even if the API key is set. Tavily is named in the factory and in admin validation, and `TavilySearchProvider` is not implemented (`backend/app/search/` has no `tavily.py`). Admin validation of the active provider lives in `backend/app/routers/admin/search_providers.py` and currently allows only `"brave"` and `"tavily"`.
 
 ## Step-by-Step Guide
 
@@ -230,7 +234,7 @@ The `AppSettings` model already supports multiple providers via `active_search_p
 
 ### Step 6: Update Admin Panel (optional)
 
-If you want to add provider selection in the admin panel, update `backend/app/routers/admin.py`:
+If you want to add provider selection in the admin panel, update `backend/app/routers/admin/search_providers.py`:
 
 ```python
 # In the provider validation, add your provider to the list

@@ -1,66 +1,52 @@
-# Streaming Implementation
+# Streaming
 
-CompareIntel uses Server-Sent Events (SSE) for real-time streaming of AI model responses.
+CompareIntel streams model output with Server-Sent Events from `POST /api/compare-stream`. There is no JSON `POST /api/compare` route.
 
-## How It Works
+The handler is `compare_stream` in `backend/app/routers/api/core.py`. It yields events from `backend/app/services/comparison_stream.py`. The browser reads the body with `fetch` and `ReadableStream` (`frontend/src/services/sseProcessor.ts` and `frontend/src/hooks/useComparisonStreaming.ts`), not the `EventSource` API, so the client can send the usual authenticated JSON request.
 
-1. User submits a comparison request
-2. Backend calls OpenRouter with `stream=True`
-3. Tokens are forwarded to frontend as SSE events
-4. Frontend displays tokens in real-time as they arrive
-5. Formatted rendering is applied after streaming completes
+## Event types
 
-## Event Types
+| `type` | When it is sent |
+| --- | --- |
+| `start` | Once per selected model, before that model's tokens |
+| `chunk` | A text delta (`content`, `chunk_count`) |
+| `reasoning` | A reasoning delta for models that stream reasoning separately |
+| `image` | An image URL from an image-generation model |
+| `keepalive` | Whitespace keepalives while a model has not produced visible text yet |
+| `done` | That model finished. `error: true` when the stored result is an error string |
+| `complete` | Every selected model has finished. Includes credit and overage metadata when a charge was recorded |
+| `error` | A stream-level failure |
 
-| Type | Description |
-|------|-------------|
-| `start` | Model begins generating response |
-| `chunk` | Token content received |
-| `done` | Model completed response |
-| `complete` | All models finished, includes metadata |
-| `error` | An error occurred |
+`done` is also sent by a safety pass for any model that never emitted one.
 
-## Tab-Based Display
+## What the user sees while tokens arrive
 
-During streaming, responses are shown in "Raw" tab for immediate display. After streaming completes, the view automatically switches to "Formatted" tab with LaTeX/Markdown rendering.
+`useComparisonStreaming` sets every selected model's result tab to **Formatted** when the stream starts, and leaves it there. `LatexRenderer` stays mounted with `streaming` set. Closed blocks render as they complete. Unclosed math, fences, and tables stay hidden until the reply finishes. The raw tab is available, but the app does not switch to it for the duration of the stream.
 
-This approach:
-- Shows content immediately (under 1 second to first text)
-- Avoids blocking from LaTeX processing during streaming
-- Provides polished formatting after completion
+## Cancellation
 
-## Performance
+The client aborts the `fetch` with an `AbortController`. `compare_stream` accepts the Starlette `Request` and does not pass a disconnect check into the generator. Credits are still deducted when `successful_models > 0`, including the minimum of 1 credit described in [CREDIT_SYSTEM.md](./CREDIT_SYSTEM.md). The app does not claim that aborting the browser request stops OpenRouter billing.
 
-- **Time to first token:** 300-800ms (vs 6+ seconds without streaming)
-- **Perceived improvement:** ~10x faster experience
-- **Actual generation time:** Still 5-7 seconds (model-dependent)
+## Nginx
 
-## Backend Endpoint
+Production and SSL configs proxy `/api/` and `/api/v1/` together. There is no separate `location /compare-stream`.
 
-`POST /api/compare-stream`
-
-Accepts the same payload as `/api/compare` but returns an SSE stream instead of JSON.
-
-## Nginx Configuration
-
-For production, ensure Nginx is configured for SSE:
+`nginx/nginx.prod.conf` and `nginx/nginx.ssl.conf`:
 
 ```nginx
-location /compare-stream {
+location ~ ^/api(/v1)?/ {
+    client_max_body_size 20M;
     proxy_pass http://backend:8000;
-    proxy_buffering off;
-    proxy_cache off;
-    proxy_read_timeout 660s;
-    proxy_send_timeout 660s;
     proxy_http_version 1.1;
     proxy_set_header Connection "";
+    proxy_buffering off;
+    proxy_cache off;
+    proxy_request_buffering off;
+    proxy_read_timeout 660s;
+    proxy_send_timeout 660s;
+    chunked_transfer_encoding on;
+    tcp_nodelay on;
 }
 ```
 
-## Stream Cancellation
-
-Users can cancel mid-stream using the abort controller. The backend stops processing and OpenRouter stops billing for remaining tokens on supported providers.
-
-## Browser Support
-
-SSE streaming works in all modern browsers (Chrome 90+, Firefox 88+, Safari 14.1+, Opera 76+).
+`nginx/nginx.conf` and `nginx/nginx.dev-ssl.conf` use the same streaming timeouts on their API proxy.

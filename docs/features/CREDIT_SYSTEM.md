@@ -15,7 +15,9 @@ The credit system manages user quotas for AI model comparisons. **Credits are ti
 **Multi-model compare**
 
 - Fractional credits are summed **across all successful models** in one request.
-- The user is charged **whole credits** = `max(1, ceil(total_fractional))` for that request (minimum **1** credit if anything succeeded; **0** if every model failed).
+- The user is charged **whole credits** = `max(1, ceil(total_fractional))` when the fractional total is positive (`finalize_billed_credits` in `backend/app/llm/tokens.py`).
+- **0** credits when every model failed (`successful_models == 0`), so nothing is deducted.
+- If at least one model succeeded and the fractional total is still 0, `comparison_stream.py` charges **1** credit anyway.
 
 **Image generation**
 
@@ -27,7 +29,7 @@ The credit system manages user quotas for AI model comparisons. **Credits are ti
 
 - `UsageLog.actual_cost` stores summed **USD** attributed to the request (API cost, list-price estimate, or implied USD from legacy credits when needed).
 
-On the free tier, image generation is limited by **daily credits** and by **up to 3 image models per comparison**; there is no separate daily cap on how many Compare runs you can start in image mode. See [IMAGE_GENERATION.md](./IMAGE_GENERATION.md#tier-limits).
+On the free tier, image generation uses the same **daily credits** (`DAILY_CREDIT_LIMITS`) and the same **3 models per comparison** (`SUBSCRIPTION_CONFIG["free"]["model_limit"]`) as text. There is no separate daily cap on how many Compare runs you can start in image mode. Signed-out users may run image models that are on the unregistered allow-list. Image models outside that list return **402**. See [IMAGE_GENERATION.md](./IMAGE_GENERATION.md#tier-limits).
 
 **Global OpenRouter spend cap:** free and anonymous compares are also blocked when the Redis-tracked daily/monthly USD budget is exhausted (HTTP 429, “try again later”). Paid users are unaffected unless a separate paid cap is set. See [OPENROUTER_SPEND_CAP.md](../ops/OPENROUTER_SPEND_CAP.md).
 
@@ -35,8 +37,8 @@ On the free tier, image generation is limited by **daily credits** and by **up t
 
 | Tier | Price | Credits | Period | Model Access |
 |------|-------|---------|--------|--------------|
-| Anonymous | Free | 50/day | Daily | Free-tier models only |
-| Free | Free | 100/day | Daily | Free-tier models only |
+| Anonymous | Free | 50/day | Daily | Unregistered allow-list |
+| Free | Free | 100/day | Daily | Free allow-list; all models during an active trial |
 | Starter | See `TIER_PRICING` | 720/month | Monthly | All models |
 | Starter+ | See `TIER_PRICING` | 1,600/month | Monthly | All models |
 | Pro | See `TIER_PRICING` | 3,300/month | Monthly | All models |
@@ -48,16 +50,20 @@ Monthly pool numbers may be **recalibrated** after observing usage under cost-ba
 
 ## Credit Reset Timing
 
-- **Free/Anonymous:** Credits reset daily (user timezone where configured).
-- **Paid Tiers:** Intended to align with **Stripe billing period** once webhooks sync `billing_period_*`; until then a 30-day window may apply from allocation.
+- **Free/Anonymous:** Credits reset daily at the next midnight in the user's timezone (`reset_daily_credits` in `backend/app/credit_manager.py`).
+- **Paid tiers with `stripe_subscription_id`:** `billing_period_start`, `billing_period_end`, and `credits_reset_at` come from Stripe webhooks (`backend/app/routers/billing.py`). `allocate_monthly_credits` refills the pool and does not overwrite those dates.
+- **Paid allocation without `stripe_subscription_id`:** `allocate_monthly_credits` sets a 30-day window from the allocation time.
 
 When the **monthly pool is refilled** (new billing period), **overage settings reset** as well: see [Overage policy](#overage-policy-pay-as-you-go-for-paid-plans).
 
 ## Model Access Restrictions
 
-- **Unregistered users:** Only budget/efficient models (lowest cost models)
-- **Free tier:** Budget models plus some mid-level models
-- **Paid tiers:** All models available without restrictions
+Access is an allow-list on the registry, not a price band (`is_model_available_for_tier` in `backend/app/llm/registry.py`):
+
+- **Unregistered:** `model_id in UNREGISTERED_TIER_MODELS`
+- **Free:** `model_id in FREE_TIER_MODELS`
+- **Free with an active trial** (`trial_ends_at` still in the future): every model
+- **Starter, Starter+, Pro, Pro+:** every model
 
 ## Overage policy (pay-as-you-go for paid plans)
 
@@ -110,7 +116,7 @@ Streaming **complete** events can include `overage_enabled`, `overage_credits_us
 ## Credit Flow
 
 1. **Pre-request:** Frontend blocks submission when the user has no credits remaining.
-2. **Validation:** Backend estimates required credits (per selected model, list pricing or legacy) and returns **402** if the user cannot afford the estimate **including** allowed overage budget when overages are enabled. It also applies tier rules such as anonymous users not using image generation.
+2. **Validation:** `check_credits_sufficient` (`backend/app/credit_manager.py`) returns a boolean. `POST /api/compare-stream` raises **402** when that check fails for the pre-stream estimate, including allowed overage when overages are on. The same handler returns **402** when a signed-out request includes an image model that is not on the unregistered allow-list. **403** is model-not-in-tier, from the tier check, not from the credit helper.
 3. **Processing:** Streaming reads `usage.cost` when present; otherwise list pricing or legacy path.
 4. **Deduction:** Whole credits are deducted atomically once per successful comparison: **monthly pool → overage** (when enabled). Overage is hard-capped in `deduct_credits`; any shortfall beyond the cap is absorbed and logged as `CREDIT_CAP_ABSORBED` — see [Spending cap vs unlimited](#spending-cap-vs-unlimited).
 5. **Recording:** `CreditTransaction` + `UsageLog` with `actual_cost` and token fields.
@@ -144,7 +150,7 @@ Streaming **complete** events can include `overage_enabled`, `overage_credits_us
 
 ## Error Codes
 
-- **402 Payment Required** - Insufficient credits (or image gen for anonymous)
+- **402 Payment Required** - Insufficient credits (the route raises this; `check_credits_sufficient` itself returns a boolean), or a signed-out compare includes an image model outside the unregistered allow-list
 - **403 Forbidden** - Model not available for user's tier
 
 ## Configuration
