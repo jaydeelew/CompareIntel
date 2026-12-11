@@ -81,6 +81,8 @@ Environment variables, email, and reCAPTCHA: [docs/development/ENVIRONMENT_SETUP
 
 ## More documentation
 
+The documentation map covering architecture, API, feature, testing, and operations guides is [docs/README.md](docs/README.md).
+
 | Topic | Where |
 |-------|--------|
 | Contributing and pull requests | [CONTRIBUTING.md](CONTRIBUTING.md) |
