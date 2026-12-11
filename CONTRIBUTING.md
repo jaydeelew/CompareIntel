@@ -1,162 +1,140 @@
 # Contributing to CompareIntel
 
-Thank you for your interest in contributing to CompareIntel. This document covers how to get started, our workflow, and what we expect from contributors.
+How to set up a local checkout, run tests, and open a pull request.
 
-> **Quick Start:** For the fastest "clone → install → run" path, see [docs/development/QUICKSTART.md](docs/development/QUICKSTART.md).
+Run the app with [docs/development/QUICKSTART.md](docs/development/QUICKSTART.md). Environment variables are in [docs/development/ENVIRONMENT_SETUP.md](docs/development/ENVIRONMENT_SETUP.md). The doc map is [docs/README.md](docs/README.md).
 
----
+## Prerequisites
 
-## Table of Contents
-
-1. [Getting Started](#getting-started)
-2. [Development Setup](#development-setup)
-3. [Git Workflow](#git-workflow)
-4. [Code Style](#code-style)
-5. [Testing](#testing)
-6. [Pull Request Guidelines](#pull-request-guidelines)
-7. [Additional Resources](#additional-resources)
-
----
-
-## Getting Started
-
-### Prerequisites
-
-- **Node.js** ≥ 18.x
-- **Python** ≥ 3.11
+- **Node.js 24** — `.nvmrc`, and `NODE_VERSION` in `.github/workflows/ci.yml`
+- **Python 3.11** — `PYTHON_VERSION` in that same workflow. `backend/requirements.txt` was compiled with Python 3.12
 - **Git**
-- **Docker** (optional, for containerized development)
+- **Docker** is optional. The quick start covers `docker compose up -d`
 
-### First-Time Setup
+## Install and run
 
-1. **Fork and clone** the repository (clone your fork, not the upstream repo)
-2. **Enable pre-commit hooks** (run from repo root):
-   ```bash
-   npm install
-   ```
-   This installs Husky, which runs lint/format checks on `git commit`.
-3. **Set up the backend:**
-   ```bash
-   cd backend
-   python3 -m venv venv
-   source venv/bin/activate   # Windows: venv\Scripts\activate
-   cp .env.example .env
-   # Add SECRET_KEY and OPENROUTER_API_KEY to .env
-   pip install -r requirements-dev.txt
-   ```
-4. **Set up the frontend:**
-   ```bash
-   cd frontend
-   npm install
-   ```
-5. **Verify everything works:**
-   ```bash
-   # Terminal 1
-   cd backend && source venv/bin/activate && uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+Clone the repository:
 
-   # Terminal 2
-   cd frontend && npm run dev
-   ```
-6. **Run tests:**
-   ```bash
-   cd backend && pytest
-   cd frontend && npm run test:run
-   ```
-
-**Optional:** Add the upstream remote to sync with the main repo:
 ```bash
-git remote add upstream https://github.com/ORIGINAL_OWNER/CompareIntel.git
-git fetch upstream
+git clone https://github.com/jaydeelew/CompareIntel.git
+cd CompareIntel
 ```
 
-See [docs/development/ENVIRONMENT_SETUP.md](docs/development/ENVIRONMENT_SETUP.md) for detailed environment configuration.
-
----
-
-## Development Setup
-
-### Local Development (HTTP)
+If you work from a fork, add the upstream remote:
 
 ```bash
-# Terminal 1 - Backend (Windows: use venv\Scripts\activate)
-cd backend && source venv/bin/activate && uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-
-# Terminal 2 - Frontend
-cd frontend && npm run dev
+git remote add upstream https://github.com/jaydeelew/CompareIntel.git
 ```
 
-**Access:** http://localhost:5173
+From the repo root, `npm install` installs the npm workspaces and Husky. Husky then runs on `git commit` (`.husky/pre-commit`):
 
-### Pre-commit Hooks
+- Staged backend Python: `ruff check --fix`, `ruff format`, then `mypy app --ignore-missing-imports` (`backend/scripts/lint-staged.sh`)
+- Staged frontend files: ESLint `--fix` and Prettier (`frontend/.lintstagedrc.json`)
 
-Husky runs automatically on `git commit`:
-
-- **Backend** (when `.py` files are staged): `ruff check`, `ruff format --check`, `mypy`
-- **Frontend**: ESLint (with fix) and Prettier on staged files
-
-Ensure hooks pass before pushing. Run manually:
+Backend:
 
 ```bash
-# Backend
+cd backend
+python3 -m venv venv
+source venv/bin/activate   # Windows: venv\Scripts\activate
+pip install -r requirements-dev.txt
+cp .env.example .env       # set SECRET_KEY and OPENROUTER_API_KEY
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+Frontend, in a second terminal:
+
+```bash
+cd frontend
+npm run dev
+```
+
+Open http://localhost:5173. Vite proxies `/api` to port 8000. Local development uses SQLite and creates tables on startup. PostgreSQL migrations: [backend/migrations/README.md](backend/migrations/README.md).
+
+## Branches and commits
+
+Create a branch from `master`.
+
+| Prefix | Use |
+|--------|-----|
+| `feature/` | New behavior |
+| `fix/` | Bug fix |
+| `refactor/` | Restructuring |
+| `docs/` | Documentation |
+| `test/` | Tests |
+| `chore/` | Tooling and maintenance |
+
+Cursor cloud agents use a different pattern, required by [.cursor/rules/workflow.mdc](.cursor/rules/workflow.mdc): `cursor/<short-topic>-<suffix>`. The suffix comes from the agent instructions.
+
+Commit messages follow Conventional Commits, the same form as recent history on `master`:
+
+```text
+docs(contributing): describe how to run check-ci.sh
+```
+
+Types used in this repo: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `perf`, `ci`.
+
+## Tests
+
+Backend (virtualenv active, cwd `backend/`):
+
+```bash
+pytest tests/unit/          # what ./check-ci.sh runs
+pytest tests/integration/   # integration tests
+pytest                      # both
+```
+
+Frontend (cwd `frontend/`):
+
+```bash
+npm run test:run            # Vitest
+npm run test:coverage       # Vitest with coverage
+npm run test:e2e            # Playwright
+```
+
+Install Playwright browsers once before `npm run test:e2e`:
+
+```bash
+cd frontend && npx playwright install
+```
+
+Coverage gates in CI:
+
+- Backend: `python -m coverage report --fail-under=69.99` (`.github/workflows/ci.yml`)
+- Frontend: Vitest thresholds in `frontend/vite.config.ts` (statements 32, branches 24, functions 35, lines 32)
+
+Guides: [docs/testing/BACKEND_TESTING.md](docs/testing/BACKEND_TESTING.md) and [docs/testing/FRONTEND_TESTING.md](docs/testing/FRONTEND_TESTING.md).
+
+## Before a pull request
+
+From the repo root:
+
+```bash
+./check-ci.sh
+```
+
+That script runs, in order:
+
+1. Repo checks: CSP header sync, nginx proxy and SPA routing scripts, and `backend/scripts/check_model_catalog.py`
+2. Backend, when `backend/venv` exists: `ruff check .`, `ruff format --check .`, `mypy app --ignore-missing-imports`, `pytest tests/unit/ -v`
+3. Frontend, when `frontend/node_modules` exists: `npm run lint`, `npm run type-check`, `npm run build`, `npm run test:run`
+
+`./check-ci.sh` stops after those commands. Playwright (`npm run test:e2e`), integration tests, the coverage gates, `pip-audit`, and `npm audit` run in GitHub Actions (`.github/workflows/ci.yml`).
+
+`.github/workflows/ci.yml` sets `paths-ignore` to `**.md`, `docs/**`, and `.gitignore`. A pull request that only changes those paths does not start that workflow.
+
+Open the pull request against `master`. Name the issue it addresses (`Fixes #123` when the pull request completes that issue). Jack reviews and merges. Agents do not merge or deploy; see [.cursor/rules/workflow.mdc](.cursor/rules/workflow.mdc).
+
+Manual lint, matching the script:
+
+```bash
 cd backend && ruff check . && ruff format --check . && mypy app --ignore-missing-imports
-
-# Frontend
 cd frontend && npm run lint && npm run format:check && npm run type-check
 ```
 
----
+Style config: `backend/pyproject.toml` (Ruff and mypy), `frontend/eslint.config.js`, `frontend/.prettierrc.json`.
 
-## Git Workflow
-
-### Branch Naming
-
-Use descriptive prefixes:
-
-| Prefix | Use case |
-|--------|----------|
-| `feature/` | New functionality |
-| `fix/` | Bug fixes |
-| `refactor/` | Code restructuring |
-| `docs/` | Documentation only |
-| `test/` | Test additions or changes |
-
-**Examples:** `feature/add-export-html`, `fix/credit-calculation`, `docs/update-readme`
-
-### Workflow Steps
-
-1. Create a branch from `master`: `git checkout -b feature/my-feature`
-2. Make changes; keep commits atomic and well-described
-3. Run tests locally before pushing
-4. Push: `git push origin feature/my-feature`
-5. Open a Pull Request on GitHub
-6. Address review feedback; CI must pass
-7. Merge when approved
-
-### Skip CI (Sparingly)
-
-For documentation-only commits: `git commit -m "Update README [skip ci]"`
-
----
-
-## Code Style
-
-### Backend (Python)
-
-- **Ruff** for linting and formatting (Black-compatible)
-- **Mypy** for type checking
-- Config: `backend/pyproject.toml`
-- Run: `ruff check .`, `ruff format .`, `mypy app`
-
-### Frontend (TypeScript/React)
-
-- **ESLint** for linting
-- **Prettier** for formatting
-- **TypeScript** strict mode
-- Config: `frontend/eslint.config.js`, `frontend/.prettierrc` (if present)
-
-### Database Migrations
-
-When adding or changing database models:
+Database model changes:
 
 ```bash
 cd backend
@@ -164,107 +142,18 @@ alembic revision --autogenerate -m "description of changes"
 alembic upgrade head
 ```
 
-See [backend/migrations/README.md](backend/migrations/README.md) for details.
+## More documentation
 
-### General Guidelines
-
-- Follow existing patterns and structure
-- Write clear, purposeful code
-- Prefer small, focused functions and components
-- Add tests for new features
-- Update documentation as needed
-
----
-
-## Testing
-
-### Backend
-
-```bash
-cd backend
-pytest                    # All tests
-pytest tests/unit/        # Unit tests only
-pytest tests/integration/ # Integration tests
-pytest --cov=app         # With coverage
-```
-
-See [docs/testing/BACKEND_TESTING.md](docs/testing/BACKEND_TESTING.md).
-
-### Frontend
-
-```bash
-cd frontend
-npm run test:run          # Unit tests
-npm run test:coverage     # With coverage
-npm run test:e2e          # E2E (Playwright)
-```
-
-**E2E tests:** Before running `npm run test:e2e`, install Playwright browsers:
-```bash
-npx playwright install
-```
-
-See [docs/testing/FRONTEND_TESTING.md](docs/testing/FRONTEND_TESTING.md).
-
-### Coverage Goals
-
-- Target: **70%+** for both frontend and backend
-- Critical paths must have tests
-
----
-
-## Pull Request Guidelines
-
-### Before Submitting
-
-Run the pre-push check script to catch issues early:
-
-```bash
-./check-ci.sh
-```
-
-This runs the same checks as CI: lint, type-check, build, and tests for both frontend and backend.
-
-**Manual checklist:**
-
-- [ ] All tests pass locally
-- [ ] Linting and type checking pass
-- [ ] Pre-commit hooks pass
-- [ ] New code has tests where appropriate
-- [ ] Documentation updated if needed
-
-### PR Description
-
-- Describe the change clearly
-- Reference any related issues (e.g., "Fixes #123")
-- Note any breaking changes
-
-### CI Requirements
-
-- Frontend: lint, type-check, unit tests, build, bundle size
-- Backend: ruff, mypy, unit tests, integration tests, E2E
-- E2E: critical user flows, accessibility
-- Security scan
-
-All must pass before merge.
-
----
-
-## Additional Resources
-
-| Document | Description |
-|----------|-------------|
-| [README.md](README.md) | Project overview, quick start, API reference |
-| [docs/development/QUICKSTART.md](docs/development/QUICKSTART.md) | Minimal clone → install → run guide |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architecture, data flow, key files |
-| [docs/development/WORKFLOW.md](docs/development/WORKFLOW.md) | Dev environments, deployment |
-| [docs/development/ENVIRONMENT_SETUP.md](docs/development/ENVIRONMENT_SETUP.md) | Environment variables |
-| [docs/development/ONBOARDING.md](docs/development/ONBOARDING.md) | First-day checklist: key files, common tasks, where to look |
-| [docs/development/ADDING_NEW_MODELS.md](docs/development/ADDING_NEW_MODELS.md) | Adding AI models |
-| [docs/deployment/CLOUDFLARE_PAGES_PREVIEWS.md](docs/deployment/CLOUDFLARE_PAGES_PREVIEWS.md) | Free Cloudflare Pages PR previews (Jack connects the project) |
-
----
+| Document | What it is |
+|----------|------------|
+| [docs/README.md](docs/README.md) | Map of `docs/` |
+| [docs/development/QUICKSTART.md](docs/development/QUICKSTART.md) | Clone, install, first comparison |
+| [docs/development/ONBOARDING.md](docs/development/ONBOARDING.md) | First-day file map |
+| [docs/development/WORKFLOW.md](docs/development/WORKFLOW.md) | Dev environments and deployment |
+| [docs/development/TOOLING_SETUP.md](docs/development/TOOLING_SETUP.md) | ESLint, Prettier, Ruff, hooks |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architecture notes |
+| [README.md](README.md) | Project overview |
 
 ## License
 
-By contributing, you agree that your contributions will be licensed under the GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later).
+Contributions are licensed under the GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later), the same license as the repository (`LICENSE`, root `package.json`).

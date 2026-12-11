@@ -3,13 +3,25 @@
  * SEO-optimized guide explaining how to use CompareIntel
  */
 
-import React from 'react'
-import { Link } from 'react-router-dom'
+import React, { useEffect } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 
+import { MODEL_LIMITS } from '../../config/constants'
 import { BackToMainCTA } from '../shared'
 import './Pages.css'
 
 export const HowItWorks: React.FC = () => {
+  const location = useLocation()
+
+  useEffect(() => {
+    const hash = location.hash.slice(1)
+    if (!hash) return
+    const id = setTimeout(() => {
+      document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }, 150)
+    return () => clearTimeout(id)
+  }, [location.hash])
+
   return (
     <div className="seo-page">
       <div className="seo-page-container">
@@ -45,12 +57,13 @@ export const HowItWorks: React.FC = () => {
               <div className="step-content">
                 <h3>Get Started (Account Optional)</h3>
                 <p>
-                  Start right away without an account—a handful of models are available to try. For
-                  more models and credits, sign up for a free account (no credit card required).
-                  Free users receive twice the credits of unregistered users. After registering,
-                  verify your email to unlock additional features. Paid tiers add monthly credit
-                  pools and higher model limits — subscribe from Account → Upgrade plan when billing
-                  is enabled.
+                  You can compare without an account. A free account raises the daily credit
+                  allowance and stores history for that account. No credit card is required. If you
+                  create an account, verify your email before you run a comparison. Paid plans, with
+                  monthly credits and higher limits, are on the{' '}
+                  <Link to="/pricing">pricing page</Link>. Open Account → Upgrade plan when checkout
+                  is available. The numbers are in the <Link to="/faq#subscription-tiers">FAQ</Link>
+                  .
                 </p>
               </div>
             </div>
@@ -61,18 +74,18 @@ export const HowItWorks: React.FC = () => {
                 <h3>Select Your AI Models</h3>
                 <p>
                   Browse models from OpenAI, Anthropic, Google, Meta, Mistral, xAI, and more.
-                  Unregistered and Free users can select up to 3 models; paid tiers allow more.
-                  Model availability varies by tier; paid subscribers get the full premium catalog.
-                  Free and unregistered users can use the hide/show premium models button (eye icon)
-                  in the "Select Models to Compare" header to focus on models available to their
-                  tier.
+                  Unregistered and free accounts can select up to {MODEL_LIMITS.unregistered}{' '}
+                  models; paid tiers allow more. Model availability varies by tier; paid subscribers
+                  get the full premium catalog. Free and unregistered users can use the hide/show
+                  premium models button (eye icon) in the "Select Models to Compare" header to focus
+                  on models available to their tier.
                 </p>
                 <p>
-                  <strong>Save your favorite combinations:</strong> Save a model selection with a
-                  custom name for quick access later (2 for unregistered, 3 for free, more for
-                  paid).
-                  <strong>Set a default:</strong> Mark any selection as default to auto-load when
-                  you return.
+                  <strong>Save your favorite combinations:</strong> Save the current models under a
+                  name and, if you want, mark that selection as the default. Selections stay in this
+                  browser. How many you can keep is in the{' '}
+                  <Link to="/faq#subscription-tiers">FAQ</Link>, and the control is described on{' '}
+                  <Link to="/features#saved-model-selections">Features</Link>.
                 </p>
                 <p>
                   <strong>Advanced settings (optional):</strong> Expand the Advanced dropdown to
@@ -341,7 +354,7 @@ export const HowItWorks: React.FC = () => {
               </div>
             </div>
 
-            <div className="step-card">
+            <div className="step-card" id="export">
               <div className="step-number">7</div>
               <div className="step-content">
                 <h3>Export Your Comparisons</h3>
@@ -352,6 +365,57 @@ export const HowItWorks: React.FC = () => {
                 </p>
               </div>
             </div>
+          </section>
+
+          <section className="seo-section" id="share">
+            <h2>Share a comparison</h2>
+            <p>
+              When at least one model has finished, <strong>Share</strong> above the results copies
+              a public link. Anyone with the link can open a read-only page with your prompt and the
+              completed answers. It is not available while a comparison is still running. Do not
+              share a prompt that contains something you would not want public.
+            </p>
+            <p>
+              Export, in step 7, downloads the same comparison as a file. The difference is also in
+              the <Link to="/faq#share-comparisons">FAQ</Link>.
+            </p>
+          </section>
+
+          <section className="seo-section">
+            <h2>Also on the comparison page</h2>
+
+            <h3 id="image-generation">Image generation</h3>
+            <p>
+              Switch the model list to <strong>Image generation models</strong>. A comparison is
+              either text or image, not both. Advanced settings then show aspect ratio and size.
+              Signed-out visitors can run image models that are on the unregistered tier. Other
+              image models ask you to sign up. How image credits are counted is on the{' '}
+              <Link to="/image-generation">image generation page</Link>.
+            </p>
+
+            <h3 id="voice-input">Voice input</h3>
+            <p>
+              The microphone button (<strong>Start voice input</strong>) dictates into the prompt
+              box. It uses the browser&apos;s Web Speech API, which includes Chrome, Edge, and
+              Safari. The browser asks for microphone permission. This types a prompt. It does not
+              start a spoken conversation.
+            </p>
+
+            <h3 id="help-me-choose">Help me choose</h3>
+            <p>
+              Open <strong>Help me choose</strong> in the model list when you want a shortlist by
+              task. The order comes from independent benchmarks, and you still pick the models.
+              Image mode shows image categories. The sources are on the{' '}
+              <Link to="/help-me-choose-methodology">methodology page</Link>.
+            </p>
+
+            <h3 id="guided-tour">Guided tour</h3>
+            <p>
+              The first time you visit while signed out, a welcome dialog offers a short tour. It
+              runs on phones and on desktop and covers a comparison, a follow-up, history, and
+              saving a selection. You can skip it. After you dismiss it, it is not listed in the
+              account menu. This page is the written version.
+            </p>
           </section>
 
           <section className="seo-section">

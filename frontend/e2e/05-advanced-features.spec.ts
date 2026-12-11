@@ -518,7 +518,7 @@ test.describe('Advanced Features', () => {
             el.scrollIntoView({ block: 'center', inline: 'nearest' })
           })
           await clearButton.click()
-          // Touch shows the clear-all hint after the selection is cleared. Confirm it so the
+          // Touch shows the clear-all hint before clearing. Proceed runs the clear so the
           // overlay does not cover the saved-selections control. Desktop has no modal.
           const hintConfirm = authenticatedPage.getByTestId('action-tooltip-modal-confirm')
           const hintTimeout = isMobileE2eProject(testInfo.project.name) ? 2500 : 300

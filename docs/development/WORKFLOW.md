@@ -93,16 +93,12 @@ Then `docker compose -f docker-compose.ssl.yml restart nginx`. A deploy hook ens
 
 ## Git Workflow (Feature Branches + PRs)
 
-1. **Create branch:** `git checkout -b feature/my-feature`
-2. **Commit:** `git add . && git commit -m "Description"`
-3. **Push:** `git push origin feature/my-feature`
-4. **Create PR** on GitHub (tests run automatically)
-5. **Merge** when tests pass; optionally delete branch
+Branch names, commit format, tests, and `./check-ci.sh` are in [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
-**Why PRs:** Failed tests block merge; keeps master stable.
+1. **Create a branch from `master`** using the prefixes in that guide (`feature/`, `fix/`, `docs/`, and the rest). Cursor cloud agents use `cursor/<short-topic>-<suffix>` ([`.cursor/rules/workflow.mdc`](../../.cursor/rules/workflow.mdc)).
+2. **Commit** with a Conventional Commits message.
+3. **Push:** `git push -u origin <branch>`
+4. **Open a pull request** against `master`.
+5. **Jack merges** when the required checks pass.
 
-**Branch naming:** `feature/`, `fix/`, `refactor/`, `docs/`, `test/`
-
-**Skip CI (sparingly):** `git commit -m "Update README [skip ci]"`
-
-**Branch protection:** Require PR, require status checks, require up-to-date. Use 0 approvals for solo dev.
+`.github/workflows/ci.yml` ignores pull requests that only change `**.md`, `docs/**`, or `.gitignore` (`paths-ignore`). A pull request that also changes code starts the workflow.

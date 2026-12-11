@@ -34,7 +34,7 @@ A first-day guide for new developers: key files, common tasks, and orientation. 
 | File | Purpose |
 |------|---------|
 | `backend/app/main.py` | FastAPI app, router includes, CORS, middleware. |
-| `backend/app/routers/api/api.py` | Core API: `/compare-stream`, `/models`, `/conversations`, etc. |
+| `backend/app/routers/api/core.py` | Compare stream, model list, and related `/api` routes. Conversations are `routers/api/conversations.py`. |
 | `backend/app/routers/auth.py` | Auth endpoints: login, register, refresh, verify-email, etc. |
 | `backend/app/model_runner.py` | OpenRouter shim; orchestrates streaming calls. |
 | `backend/app/llm/` | LLM integration: registry, tokenizers, streaming. |
@@ -64,6 +64,7 @@ A first-day guide for new developers: key files, common tasks, and orientation. 
 
 | Doc | When to Use |
 |-----|-------------|
+| [../README.md](../README.md) | Map of the docs folder. |
 | [QUICKSTART.md](QUICKSTART.md) | First-time setup: clone → install → run. |
 | [ARCHITECTURE.md](../ARCHITECTURE.md) | Understand structure, data flow, hooks. |
 | [CONTRIBUTING.md](../../CONTRIBUTING.md) | Branch naming, PR guidelines, code style. |
