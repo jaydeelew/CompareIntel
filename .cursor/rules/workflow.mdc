@@ -14,7 +14,7 @@ alwaysApply: true
 
 ## Branch Naming Convention
 
-All branches must follow this pattern:
+Cursor cloud agents use this pattern:
 
 ```
 cursor/<short-topic>-<suffix>
@@ -25,7 +25,9 @@ Examples:
 - `cursor/add-export-html-c3d4`
 - `cursor/update-model-list-e5f6`
 
-**For Cursor Cloud Agents:** The suffix is provided in your instructions. Never create branches without it.
+The suffix is provided in the agent instructions. Create the branch with that suffix.
+
+Other contributors use the prefixes in [CONTRIBUTING.md](../../CONTRIBUTING.md) (`feature/`, `fix/`, `docs/`, and the rest).
 
 ## Commit Conventions
 
@@ -55,11 +57,7 @@ Examples:
 ./check-ci.sh
 ```
 
-This script runs the same checks as CI:
-- Backend: ruff, mypy, pytest
-- Frontend: ESLint, TypeScript, build, Vitest
-
-See [CONTRIBUTING.md](../CONTRIBUTING.md#pull-request-guidelines) for detailed requirements.
+What that script runs is listed in [CONTRIBUTING.md](../../CONTRIBUTING.md#before-a-pull-request). Playwright, integration tests, coverage, `pip-audit`, and `npm audit` run in GitHub Actions (`.github/workflows/ci.yml`), not inside `./check-ci.sh`.
 
 **All checks must pass** before requesting review. If you cannot fix a failure that also exists on master, document it in the PR body.
 
