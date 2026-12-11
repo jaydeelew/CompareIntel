@@ -728,22 +728,14 @@ export const faqData: FAQItemData[] = [
     id: 'is-compareintel-open-source',
     question: 'Is CompareIntel open source?',
     answer: (
-      <>
-        <p>
-          Yes. CompareIntel's code is public on{' '}
-          <a href="https://github.com/jaydeelew/CompareIntel" rel="noopener noreferrer">
-            GitHub
-          </a>{' '}
-          under the GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later), so anyone
-          can read how it handles prompts, accounts, and stored data.
-        </p>
-        <p>
-          Publishing the code is for transparency. It does not make your data secure, and it does
-          not prove what the live site at compareintel.com is running. Prompts are sent to model
-          providers through OpenRouter. The <Link to="/privacy-policy">Privacy Policy</Link>{' '}
-          describes what is stored and where it goes.
-        </p>
-      </>
+      <p>
+        Yes. CompareIntel's code is public on{' '}
+        <a href="https://github.com/jaydeelew/CompareIntel" rel="noopener noreferrer">
+          GitHub
+        </a>{' '}
+        under the GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later), so anyone can
+        read how it handles prompts, accounts, and stored data.
+      </p>
     ),
   },
   {

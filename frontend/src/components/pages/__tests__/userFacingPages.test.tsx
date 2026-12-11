@@ -169,15 +169,20 @@ describe('user-facing pages', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('describes the public AGPL source as transparency, not a security guarantee', () => {
+  it('says the source is public under AGPL', () => {
     const { unmount } = renderPage(<FAQ />)
     expect(screen.getByText('Is CompareIntel open source?')).toBeInTheDocument()
-    expect(screen.getByText(/AGPL-3.0-or-later/)).toBeInTheDocument()
-    expect(screen.getByText(/does not make your data secure/i)).toBeInTheDocument()
+    expect(screen.getByText(/Yes\. CompareIntel's code is public on/)).toBeInTheDocument()
     expect(
-      screen.getByText(/does not prove what the live site at compareintel.com is running/i)
+      screen.getByText(
+        /under the GNU Affero General Public License v3\.0 or later \(AGPL-3\.0-or-later\), so anyone can read how it handles prompts, accounts, and stored data\./
+      )
     ).toBeInTheDocument()
-    expect(screen.getByText(/through OpenRouter/i)).toBeInTheDocument()
+    expect(screen.queryByText(/does not make your data secure/i)).not.toBeInTheDocument()
+    expect(
+      screen.queryByText(/does not prove what the live site at compareintel.com is running/i)
+    ).not.toBeInTheDocument()
+    expect(screen.queryByText(/through OpenRouter/i)).not.toBeInTheDocument()
     const source = screen.getByRole('link', { name: 'GitHub' })
     expect(source).toHaveAttribute('href', 'https://github.com/jaydeelew/CompareIntel')
     expect(screen.queryByText(/\bMIT\b/)).not.toBeInTheDocument()
