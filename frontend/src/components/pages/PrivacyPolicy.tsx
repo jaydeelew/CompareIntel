@@ -9,13 +9,10 @@ import { Link } from 'react-router-dom'
 import { BackToMainCTA } from '../shared'
 import './Pages.css'
 
-export const PrivacyPolicy: React.FC = () => {
-  const currentDate = new Date().toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  })
+/** Last substantive policy revision (browser extension). Not a rolling "today". */
+const PRIVACY_POLICY_UPDATED = 'November 1, 2026'
 
+export const PrivacyPolicy: React.FC = () => {
   return (
     <div className="seo-page legal-page">
       <div className="seo-page-container">
@@ -28,7 +25,7 @@ export const PrivacyPolicy: React.FC = () => {
         <article className="seo-page-content">
           <header className="seo-page-header">
             <h1>Privacy Policy</h1>
-            <p className="last-updated">Last Updated: {currentDate}</p>
+            <p className="last-updated">Last Updated: {PRIVACY_POLICY_UPDATED}</p>
           </header>
 
           <section className="seo-section">

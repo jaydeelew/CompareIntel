@@ -74,6 +74,19 @@
   margin: 0 auto;
 }
 
+/* Intro copy is larger than body text, so it does not inherit .seo-section a.
+   #3b82f6 on white is about 3.7:1. #2563eb is about 5.2:1, and the underline
+   keeps the link distinct from the gray sentence. */
+.seo-page-intro a {
+  color: #2563eb;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.seo-page-intro a:hover {
+  color: #1d4ed8;
+}
+
 .last-updated {
   font-size: 0.875rem;
   color: #64748b;

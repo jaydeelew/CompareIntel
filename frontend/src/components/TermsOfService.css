@@ -70,6 +70,18 @@
   color: #444;
 }
 
+/* Global links are #3b82f6 with no underline (~3.7:1 on the white card).
+   Body copy is 16px, so that fails WCAG AA. Match the SEO page link color. */
+.terms-content a {
+  color: #2563eb;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.terms-content a:hover {
+  color: #1d4ed8;
+}
+
 .terms-content li::marker {
   color: #0ea5e9;
 }
