@@ -1,1041 +1,290 @@
-# CompareIntel API Documentation
+# CompareIntel API
 
-Complete API reference for CompareIntel endpoints, including request/response schemas, authentication, and error handling.
+Checked December 11, 2026 against `backend/app/routers/` and `backend/app/main.py`.
+
+Pydantic models in `backend/app/schemas.py` and `backend/app/routers/api/core.py` are the field-level source. This page lists routes, who can call them, and the shapes that have gone stale in older notes. Auth cookies and password rules are in [AUTH.md](AUTH.md). Credit economics are in [../features/CREDIT_SYSTEM.md](../features/CREDIT_SYSTEM.md).
 
 ## Base URL
 
-- **Development:** `http://localhost:8000/api`
-- **Production:** `https://compareintel.com/api`
+| | |
+|--|--|
+| Local API | `http://127.0.0.1:8000` |
+| Production API | `https://compareintel.com` |
+
+Every router below except the share HTML page and `/internal` is mounted twice: `/api/...` and `/api/v1/...` (same handler). Examples use `/api`.
+
+`GET https://compareintel.com/api` (no further path) is 404. A live check is `GET https://compareintel.com/api/models` (200, JSON).
+
+The Vite dev server proxies `/api` to the backend. Browser calls from `npm run dev` use that proxy and `credentials: 'include'`.
 
 ## Authentication
 
-CompareIntel uses JWT (JSON Web Tokens) for authentication. Most endpoints require authentication, except for:
-- `/api/auth/*` endpoints (registration, login)
-- `/api/models` (public model list)
-- `/api/anonymous-mock-mode-status` (development only)
+The browser session is two HTTP-only cookies, `access_token` (30 minutes) and `refresh_token` (7 days). `SameSite=lax`, `Path=/`, `Secure` only when `ENVIRONMENT=production`.
 
-### Authentication Flow
+`get_current_user` reads the access cookie first, then `Authorization: Bearer`. Login, register, and refresh set the cookies and also return the tokens in JSON so a non-browser client can use the header.
 
-1. **Register** or **Login** to get access and refresh tokens
-2. Include the access token in the `Authorization` header: `Bearer <access_token>`
-3. Refresh tokens when they expire (access tokens expire in 30 minutes)
+`GET /api/auth/me` returns the user object when the session is valid and JSON `null` when it is not. It does not return 401 for an anonymous caller. Routes that need a user raise 401 themselves.
 
-### Example Authentication Request
+Login is locked for 15 minutes after 5 failed attempts from the same IP (in-memory, 429). Logout clears the cookies. Tokens are not stored server-side, so logout does not revoke a token that a client copied earlier.
 
-```bash
-curl -X POST http://localhost:8000/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "user@example.com",
-    "password": "SecurePass123!"
-  }'
-```
+Password rules, roles, and the anonymous credit limit are in [AUTH.md](AUTH.md).
 
-### Example Authenticated Request
+### Register and login bodies
 
-```bash
-curl -X GET http://localhost:8000/api/auth/me \
-  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-```
-
----
-
-## Error Codes
-
-### HTTP Status Codes
-
-| Code | Meaning | Description |
-|------|---------|-------------|
-| 200 | OK | Request successful |
-| 201 | Created | Resource created successfully |
-| 400 | Bad Request | Invalid request data or parameters |
-| 401 | Unauthorized | Missing or invalid authentication token |
-| 403 | Forbidden | Insufficient permissions |
-| 404 | Not Found | Resource not found |
-| 422 | Unprocessable Entity | Validation error (e.g., invalid email format) |
-| 429 | Too Many Requests | Rate limit exceeded |
-| 500 | Internal Server Error | Server error |
-
-### Error Response Format
+`POST /api/auth/register` — 201. JSON body: `email`, `password`, optional `recaptcha_token`. Response:
 
 ```json
 {
-  "detail": "Error message describing what went wrong"
-}
-```
-
-Some errors may include additional fields:
-
-```json
-{
-  "detail": "Validation error",
-  "code": "VALIDATION_ERROR",
-  "field": "email"
-}
-```
-
----
-
-## Authentication Endpoints
-
-### POST `/api/auth/register`
-
-Register a new user account.
-
-**Request Body:**
-```json
-{
-  "email": "user@example.com",
-  "password": "SecurePass123!"
-}
-```
-
-**Password Requirements:**
-- Minimum 8 characters
-- At least one digit
-- At least one uppercase letter
-- At least one lowercase letter
-- At least one special character: `!@#$%^&*()_+-=[]{};':"\\|,.<>/?`
-
-**Response:** `201 Created`
-```json
-{
-  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "access_token": "<jwt>",
+  "refresh_token": "<jwt>",
   "token_type": "bearer",
   "user": {
     "id": 1,
     "email": "user@example.com",
     "is_verified": false,
     "is_active": true,
-    "role": "user",
-    "is_admin": false,
     "subscription_tier": "free",
     "subscription_status": "active",
     "subscription_period": "monthly",
-    "daily_usage_count": 0,
     "monthly_overage_count": 0,
-    "created_at": "2025-01-15T10:00:00Z"
+    "created_at": "2026-12-11T00:00:00",
+    "trial_ends_at": null,
+    "is_trial_active": false
   }
 }
 ```
 
-**Error Responses:**
-- `400 Bad Request`: Email already registered
-- `422 Unprocessable Entity`: Invalid email format or password doesn't meet requirements
+400 if the email is already registered. 422 if the password fails the rules in AUTH.md.
 
----
+`POST /api/auth/login` — 200, `TokenResponse` only (`access_token`, `refresh_token`, `token_type`). It does not include `user`. 401 for a bad password, 403 if the account is inactive.
 
-### POST `/api/auth/login`
+`POST /api/auth/refresh` — refresh token in the JSON body (`{"refresh_token": "..."}`) or in the cookie. Response is a new `TokenResponse`, and both cookies are rewritten.
 
-Login with email and password.
+`POST /api/auth/verify-email` — body `{"token": "<6-digit code>"}`. The code is what the email contains. 400 if it is wrong, expired, or already used.
 
-**Request Body:**
-```json
-{
-  "email": "user@example.com",
-  "password": "SecurePass123!"
-}
-```
+`POST /api/auth/forgot-password` — unknown emails return `{"message": "If the email exists, a reset link has been sent"}`. Known emails return `{"message": "Password reset email sent"}`.
 
-**Response:** `200 OK`
-```json
-{
-  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "token_type": "bearer",
-  "user": {
-    "id": 1,
-    "email": "user@example.com",
-    "is_verified": true,
-    "is_active": true,
-    "role": "user",
-    "subscription_tier": "pro",
-    "subscription_status": "active",
-    "daily_usage_count": 5,
-    "monthly_overage_count": 0
-  }
-}
-```
+`POST /api/auth/reset-password` — `token`, `new_password`. 200 includes `message` and `email`.
 
-**Error Responses:**
-- `401 Unauthorized`: Invalid email or password
-- `403 Forbidden`: Account is inactive
+`DELETE /api/auth/delete-account` requires a verified user.
 
----
+`GET` and `POST /api/auth/unsubscribe` are HTML pages (omitted from the OpenAPI schema) for email-list links. `GET /api/auth/test` returns `{"message": "Auth router is working"}`.
 
-### POST `/api/auth/refresh`
+## Errors
 
-Refresh an expired access token using a refresh token.
+Most handlers use FastAPI’s `{"detail": "<message>"}`. Request-body validation is 422 with `detail` as a list of `{loc, msg, type}` objects. There is no `code` / `field` wrapper around that.
 
-**Request Body:**
-```json
-{
-  "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-}
-```
+| Status | When |
+|--------|------|
+| 400 | Bad input that a route checks itself (temperature, tier name, bad reset token) |
+| 401 | Missing session on a route that requires one, or bad credentials |
+| 402 | Not enough credits for the compare |
+| 403 | Inactive account, or a dev-only route called outside development |
+| 404 | Missing row, or any verdict route while `VERDICT_V2_ENABLED` is false |
+| 422 | Pydantic validation |
+| 429 | Login lockout, OpenRouter spend cap, or other limiter (may include `Retry-After`) |
+| 204 | Admin user delete, and unshare |
 
-**Response:** `200 OK`
-```json
-{
-  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "token_type": "bearer"
-}
-```
+## Credits and limits
 
-**Error Responses:**
-- `401 Unauthorized`: Invalid or expired refresh token
+Enforcement is credits only. `backend/app/config/constants.py` says so, and `rate_limiting.py` fills the old daily-response fields with zeros.
 
----
+| Tier | Credit pool | Models per compare | History entries |
+|------|-------------|--------------------|-----------------|
+| Unregistered | 50 / day | 3 | 10 (browser) |
+| Free | 100 / day | 3 | 3 |
+| Starter | 720 / month | 6 | 10 |
+| Starter+ | 1,600 / month | 6 | 20 |
+| Pro | 3,300 / month | 9 | 40 |
+| Pro+ | 6,700 / month | 12 | 80 |
 
-### POST `/api/auth/verify-email`
+Text credits are OpenRouter USD × 100 (`CREDITS_PER_DOLLAR`), then list price, then a legacy token formula. A positive total is charged as `max(1, ceil(sum))` whole credits. Paid tiers can opt into overage at $0.013 per credit. Image generations have their own credit helper in `llm/image_credits.py`.
 
-Verify email address with verification token.
+`GET /api/rate-limit-status` (optional auth; query `fingerprint`, `timezone`) returns the credit fields plus the zeroed legacy fields:
 
-**Request Body:**
-```json
-{
-  "token": "verification-token-from-email"
-}
-```
+- Signed in: `credits_allocated`, `credits_used_this_period`, `credits_remaining`, `credits_reset_date`, `subscription_tier`, `authenticated`, `email`, `subscription_status`. `daily_usage`, `daily_limit`, and `remaining_usage` are `0`.
+- Anonymous: `credits_allocated` (50), `credits_used_today`, `credits_remaining`, `subscription_tier` `"unregistered"`, `authenticated` false, `ip_address`. The same three legacy fields are `0`. If `fingerprint` is set, `fingerprint_usage` and `fingerprint_remaining` copy those zeros; they are not the credit balance.
 
-**Response:** `200 OK`
-```json
-{
-  "message": "Email verified successfully"
-}
-```
+`GET /api/credits/balance` is what the UI reads (optional auth, plus `fingerprint` and `timezone` for anonymous). Signed-in payload includes `credits_allocated`, `credits_used_this_period`, `credits_remaining`, `total_credits_used`, period boundaries, `period_type`, `subscription_tier`, and overage fields.
 
-**Error Responses:**
-- `400 Bad Request`: Invalid or expired verification token
-- `400 Bad Request`: Email already verified
+`GET /api/credits/usage` requires auth. Query `page` (default 1) and `per_page` (default 50).
 
----
+## Compare stream
 
-### POST `/api/auth/resend-verification`
+`POST /api/compare-stream` — optional auth. SSE body (`data: {json}\n\n`).
 
-Resend verification email.
-
-**Request Body:**
-```json
-{
-  "email": "user@example.com"
-}
-```
-
-**Response:** `200 OK`
-```json
-{
-  "message": "Verification email sent"
-}
-```
-
----
-
-### POST `/api/auth/forgot-password`
-
-Request password reset email.
-
-**Request Body:**
-```json
-{
-  "email": "user@example.com"
-}
-```
-
-**Response:** `200 OK`
-```json
-{
-  "message": "Password reset email sent"
-}
-```
-
----
-
-### POST `/api/auth/reset-password`
-
-Reset password with reset token.
-
-**Request Body:**
-```json
-{
-  "token": "reset-token-from-email",
-  "new_password": "NewSecurePass123!"
-}
-```
-
-**Response:** `200 OK`
-```json
-{
-  "message": "Password reset successfully"
-}
-```
-
-**Error Responses:**
-- `400 Bad Request`: Invalid or expired reset token
-- `422 Unprocessable Entity`: Password doesn't meet requirements
-
----
-
-### POST `/api/auth/logout`
-
-Logout and invalidate refresh token.
-
-**Authentication:** Required
-
-**Response:** `200 OK`
-```json
-{
-  "message": "Logged out successfully"
-}
-```
-
----
-
-### GET `/api/auth/me`
-
-Get current authenticated user information.
-
-**Authentication:** Required
-
-**Response:** `200 OK`
-```json
-{
-  "id": 1,
-  "email": "user@example.com",
-  "is_verified": true,
-  "is_active": true,
-  "role": "user",
-  "is_admin": false,
-  "subscription_tier": "pro",
-  "subscription_status": "active",
-  "subscription_period": "monthly",
-  "daily_usage_count": 5,
-  "monthly_overage_count": 0,
-  "created_at": "2025-01-15T10:00:00Z"
-}
-```
-
----
-
-### DELETE `/api/auth/delete-account`
-
-Delete user account permanently.
-
-**Authentication:** Required
-
-**Response:** `200 OK`
-```json
-{
-  "message": "Account deleted successfully"
-}
-```
-
----
-
-## Core AI Comparison Endpoints
-
-### POST `/api/compare-stream`
-
-Compare multiple AI models with a single prompt using Server-Sent Events (SSE) streaming.
-
-**Authentication:** Optional
-
-**Request Body:**
 ```json
 {
   "input_data": "Explain quantum computing",
-  "models": ["openai/gpt-4", "anthropic/claude-3-opus"],
-  "conversation_history": [
-    {"role": "user", "content": "What is AI?"},
-    {"role": "assistant", "content": "AI stands for...", "model_id": "openai/gpt-4"},
-    {"role": "assistant", "content": "Artificial Intelligence...", "model_id": "anthropic/claude-3-opus"}
-  ],
-  "conversation_id": 123,
-  "browser_fingerprint": "abc123",
-  "estimated_input_tokens": 50,
+  "models": ["provider/model-a", "provider/model-b"],
+  "conversation_history": [],
+  "attached_images": [],
+  "browser_fingerprint": null,
+  "conversation_id": null,
+  "estimated_input_tokens": null,
   "timezone": "America/Chicago",
-  "location": "Granbury, TX, USA",
+  "location": null,
   "enable_web_search": false,
-  "temperature": 0.7,
-  "top_p": 1.0,
-  "max_tokens": null
+  "temperature": null,
+  "top_p": null,
+  "max_tokens": null,
+  "image_config": null,
+  "client_source": null
 }
 ```
 
-**Optional parameters:**
-- `temperature` (0.0–2.0): Response randomness. Lower = more deterministic.
-- `top_p` (0.0–1.0): Nucleus sampling. 1.0 = no limit.
-- `max_tokens` (256–65536): Cap on output length. Omit or null = model default.
+Model ids come from `GET /api/models`. `input_data` max length is 300,000 characters. `temperature` is 0–2, `top_p` is 0–1, `max_tokens` is 256 through `OPENROUTER_MAX_OUTPUT_TOKENS` (default 8192). `image_config` is `{"aspect_ratio": "16:9", "image_size": "2K"}` for image models. Each model receives user turns and only its own assistant turns (`model_id`).
 
-**Conversation History Filtering:**
-- Each model receives **only its own conversation history** for independent comparisons
-- **User messages** are included for all models (shared context)
-- **Assistant messages** are filtered by `model_id` - each model only sees its own previous responses
-- This ensures fair, independent model comparisons without cross-contamination
-- If `model_id` is not provided for an assistant message, it will be sent to all models (legacy support)
+Event `type` values:
 
-**Response:** `200 OK` (Streaming)
+| type | Meaning |
+|------|---------|
+| `start` | Model began |
+| `chunk` | Text delta (`content`) |
+| `reasoning` | Separable reasoning delta (`content`). Not stored as the answer |
+| `image` | Image URL (`url`) |
+| `keepalive` | Still working |
+| `done` | Model finished (`error` boolean) |
+| `complete` | All models finished (`metadata`) |
+| `error` | Stream failed (`message`) |
 
-The response is a stream of Server-Sent Events:
+The browser reads this with `fetch` and `response.body`, not `EventSource` (`EventSource` cannot POST).
 
-```
-data: {"model": "openai/gpt-4", "type": "start"}
-
-data: {"model": "openai/gpt-4", "type": "chunk", "content": "Quantum"}
-
-data: {"model": "openai/gpt-4", "type": "chunk", "content": " computing"}
-
-data: {"model": "openai/gpt-4", "type": "done"}
-
-data: {"model": "anthropic/claude-3-opus", "type": "start"}
-
-data: {"model": "anthropic/claude-3-opus", "type": "chunk", "content": "Quantum"}
-
-data: {"type": "complete", "metadata": {"processing_time_ms": 3500, "models_successful": 3}}
-```
-
-**Event Types:**
-- `start`: Model started processing
-- `chunk`: Token chunk received
-- `done`: Model finished processing
-- `complete`: All models finished
-- `error`: Error occurred
-
-**Example JavaScript Client:**
 ```javascript
-const eventSource = new EventSource('/api/compare-stream', {
-  method: 'POST',
+const response = await fetch("/api/compare-stream", {
+  method: "POST",
+  credentials: "include",
+  headers: { "Content-Type": "application/json" },
   body: JSON.stringify({
     input_data: "Explain quantum computing",
-    models: ["openai/gpt-4"]
-  })
+    models: ["provider/model-a"],
+  }),
 });
 
-eventSource.onmessage = (event) => {
-  const data = JSON.parse(event.data);
-  if (data.type === 'chunk') {
-    console.log(`Model ${data.model}: ${data.content}`);
-  }
-};
-```
-
----
-
-### GET `/api/models`
-
-Get list of all available AI models.
-
-**Authentication:** Not required
-
-**Response:** `200 OK`
-```json
-{
-  "models": {
-    "openai/gpt-4": {
-      "id": "openai/gpt-4",
-      "name": "GPT-4",
-      "provider": "OpenAI",
-      "context_length": 8192,
-      "pricing": {
-        "prompt": "0.03",
-        "completion": "0.06"
-      }
-    },
-    ...
-  },
-  "models_by_provider": {
-    "OpenAI": ["openai/gpt-4", "openai/gpt-3.5-turbo", ...],
-    "Anthropic": ["anthropic/claude-3-opus", ...],
-    ...
-  }
-}
-```
-
----
-
-### GET `/api/rate-limit-status`
-
-Get current rate limit status.
-
-**Authentication:** Optional
-
-**Query Parameters:**
-- `fingerprint` (string, optional): Browser fingerprint for anonymous users
-
-**Response (Authenticated User):** `200 OK`
-```json
-{
-  "daily_usage": 5,
-  "daily_limit": 200,
-  "remaining_usage": 195,
-  "subscription_tier": "pro",
-  "usage_reset_date": "2025-01-16",
-  "authenticated": true,
-  "email": "user@example.com",
-  "subscription_status": "active"
-}
-```
-
-**Response (Anonymous User):** `200 OK`
-```json
-{
-  "daily_usage": 3,
-  "daily_limit": 10,
-  "remaining_usage": 7,
-  "authenticated": false,
-  "ip_address": "192.168.1.1",
-  "fingerprint_usage": 2,
-  "fingerprint_remaining": 8
-}
-```
-
----
-
-### GET `/api/model-stats`
-
-Get performance statistics for models.
-
-**Authentication:** Not required
-
-**Response:** `200 OK`
-```json
-{
-  "openai/gpt-4": {
-    "success": 150,
-    "failure": 2,
-    "last_error": null,
-    "last_success": "2025-01-15T10:00:00Z"
-  },
-  ...
-}
-```
-
----
-
-### GET `/api/conversations`
-
-List user's conversations.
-
-**Authentication:** Required
-
-**Query Parameters:**
-- `page` (integer, optional): Page number (default: 1)
-- `per_page` (integer, optional): Items per page (default: 20)
-
-**Response:** `200 OK`
-```json
-[
-  {
-    "id": 1,
-    "title": "Quantum Computing Discussion",
-    "input_data": "Explain quantum computing",
-    "models_used": ["openai/gpt-4", "anthropic/claude-3-opus"],
-    "created_at": "2025-01-15T10:00:00Z",
-    "message_count": 4
-  },
-  ...
-]
-```
-
----
-
-### GET `/api/conversations/{id}`
-
-Get detailed conversation with messages.
-
-**Authentication:** Required
-
-**Response:** `200 OK`
-```json
-{
-  "id": 1,
-  "title": "Quantum Computing Discussion",
-  "input_data": "Explain quantum computing",
-  "models_used": ["openai/gpt-4", "anthropic/claude-3-opus"],
-  "created_at": "2025-01-15T10:00:00Z",
-  "messages": [
-    {
-      "id": 1,
-      "model_id": null,
-      "role": "user",
-      "content": "Explain quantum computing",
-      "success": true,
-      "created_at": "2025-01-15T10:00:00Z"
-    },
-    {
-      "id": 2,
-      "model_id": "openai/gpt-4",
-      "role": "assistant",
-      "content": "Quantum computing is...",
-      "success": true,
-      "processing_time_ms": 1200,
-      "created_at": "2025-01-15T10:00:01Z"
-    }
-  ]
-}
-```
-
-**Error Responses:**
-- `404 Not Found`: Conversation not found or doesn't belong to user
-
----
-
-### DELETE `/api/conversations/{id}`
-
-Delete a conversation.
-
-**Authentication:** Required
-
-**Response:** `200 OK`
-```json
-{
-  "message": "Conversation deleted successfully"
-}
-```
-
-**Error Responses:**
-- `404 Not Found`: Conversation not found or doesn't belong to user
-
----
-
-## Admin Endpoints
-
-All admin endpoints require admin privileges (`is_admin: true`).
-
-### GET `/api/admin/stats`
-
-Get admin dashboard statistics.
-
-**Authentication:** Required (Admin)
-
-**Response:** `200 OK`
-```json
-{
-  "total_users": 150,
-  "active_users": 120,
-  "verified_users": 100,
-  "users_by_tier": {
-    "free": 50,
-    "starter": 30,
-    "pro": 20
-  },
-  "users_by_role": {
-    "user": 145,
-    "admin": 5
-  },
-  "recent_registrations": 10,
-  "total_usage_today": 500,
-  "admin_actions_today": 5
-}
-```
-
----
-
-### GET `/api/admin/users`
-
-List all users with pagination.
-
-**Authentication:** Required (Admin)
-
-**Query Parameters:**
-- `page` (integer, optional): Page number (default: 1)
-- `per_page` (integer, optional): Items per page (default: 20)
-- `search` (string, optional): Search by email
-- `tier` (string, optional): Filter by subscription tier
-- `role` (string, optional): Filter by role
-
-**Response:** `200 OK`
-```json
-{
-  "users": [
-    {
-      "id": 1,
-      "email": "user@example.com",
-      "is_verified": true,
-      "is_active": true,
-      "role": "user",
-      "subscription_tier": "pro",
-      "daily_usage_count": 5,
-      "created_at": "2025-01-15T10:00:00Z"
-    }
-  ],
-  "total": 150,
-  "page": 1,
-  "per_page": 20,
-  "total_pages": 8
-}
-```
-
----
-
-### GET `/api/admin/users/{user_id}`
-
-Get user details.
-
-**Authentication:** Required (Admin)
-
-**Response:** `200 OK`
-```json
-{
-  "id": 1,
-  "email": "user@example.com",
-  "is_verified": true,
-  "is_active": true,
-  "role": "user",
-  "subscription_tier": "pro",
-  "subscription_status": "active",
-  "daily_usage_count": 5,
-  "monthly_overage_count": 0,
-  "created_at": "2025-01-15T10:00:00Z"
-}
-```
-
----
-
-### POST `/api/admin/users`
-
-Create a new user.
-
-**Authentication:** Required (Admin)
-
-**Request Body:**
-```json
-{
-  "email": "newuser@example.com",
-  "password": "SecurePass123!",
-  "role": "user",
-  "subscription_tier": "pro",
-  "subscription_period": "monthly",
-  "is_active": true,
-  "is_verified": false
-}
-```
-
-**Response:** `201 Created`
-```json
-{
-  "id": 151,
-  "email": "newuser@example.com",
-  "is_verified": false,
-  "is_active": true,
-  "role": "user",
-  "subscription_tier": "pro",
-  "created_at": "2025-01-15T10:00:00Z"
-}
-```
-
----
-
-### PUT `/api/admin/users/{user_id}`
-
-Update user information.
-
-**Authentication:** Required (Admin)
-
-**Request Body:** (all fields optional)
-```json
-{
-  "email": "updated@example.com",
-  "role": "moderator",
-  "subscription_tier": "pro_plus",
-  "subscription_status": "active",
-  "is_active": true,
-  "is_verified": true
-}
-```
-
-**Response:** `200 OK`
-```json
-{
-  "id": 1,
-  "email": "updated@example.com",
-  "role": "moderator",
-  "subscription_tier": "pro_plus",
-  "subscription_status": "active",
-  "is_active": true,
-  "is_verified": true
-}
-```
-
----
-
-### DELETE `/api/admin/users/{user_id}`
-
-Delete a user.
-
-**Authentication:** Required (Admin)
-
-**Response:** `200 OK`
-```json
-{
-  "message": "User deleted successfully"
-}
-```
-
----
-
-### POST `/api/admin/users/{user_id}/toggle-active`
-
-Toggle user active status.
-
-**Authentication:** Required (Admin)
-
-**Response:** `200 OK`
-```json
-{
-  "id": 1,
-  "is_active": false,
-  "message": "User deactivated"
-}
-```
-
----
-
-### POST `/api/admin/users/{user_id}/reset-usage`
-
-Reset user's daily usage count.
-
-**Authentication:** Required (Admin)
-
-**Response:** `200 OK`
-```json
-{
-  "message": "Usage reset successfully",
-  "user_id": 1
-}
-```
-
----
-
-### POST `/api/admin/users/{user_id}/toggle-mock-mode`
-
-Toggle mock mode for testing (bypasses rate limits).
-
-**Authentication:** Required (Admin)
-
-**Response:** `200 OK`
-```json
-{
-  "message": "Mock mode toggled",
-  "user_id": 1,
-  "mock_mode_enabled": true
-}
-```
-
----
-
-### POST `/api/admin/users/{user_id}/change-tier`
-
-Change user's subscription tier.
-
-**Authentication:** Required (Admin)
-
-**Request Body:**
-```json
-{
-  "tier": "pro_plus",
-  "period": "yearly"
-}
-```
-
-**Response:** `200 OK`
-```json
-{
-  "message": "Tier updated successfully",
-  "user_id": 1,
-  "new_tier": "pro_plus",
-  "new_period": "yearly"
-}
-```
-
----
-
-### POST `/api/admin/users/{user_id}/send-verification`
-
-Resend verification email to user.
-
-**Authentication:** Required (Admin)
-
-**Response:** `200 OK`
-```json
-{
-  "message": "Verification email sent"
-}
-```
-
----
-
-### POST `/api/admin/users/{user_id}/reset-password`
-
-Admin-initiated password reset.
-
-**Authentication:** Required (Admin)
-
-**Request Body:**
-```json
-{
-  "new_password": "NewSecurePass123!"
-}
-```
-
-**Response:** `200 OK`
-```json
-{
-  "message": "Password reset successfully"
-}
-```
-
----
-
-### GET `/api/admin/action-logs`
-
-View admin action logs.
-
-**Authentication:** Required (Admin)
-
-**Query Parameters:**
-- `page` (integer, optional): Page number
-- `per_page` (integer, optional): Items per page
-- `admin_user_id` (integer, optional): Filter by admin user
-- `action_type` (string, optional): Filter by action type
-
-**Response:** `200 OK`
-```json
-[
-  {
-    "id": 1,
-    "admin_user_id": 5,
-    "admin_user_email": "admin@example.com",
-    "target_user_id": 1,
-    "target_user_email": "user@example.com",
-    "action_type": "change_tier",
-    "action_description": "Changed subscription tier to pro_plus",
-    "details": "{\"old_tier\": \"pro\", \"new_tier\": \"pro_plus\"}",
-    "ip_address": "192.168.1.1",
-    "user_agent": "Mozilla/5.0...",
-    "created_at": "2025-01-15T10:00:00Z"
-  }
-]
-```
-
----
-
-## Rate Limiting
-
-Rate limits are enforced per subscription tier:
-
-| Tier | Daily Limit | Model Limit per Comparison |
-|------|-------------|----------------------------|
-| Anonymous | 10 | 3 |
-| Free | 20 | 3 |
-| Starter | 50 | 6 |
-| Starter+ | 100 | 6 |
-| Pro | 200 | 9 |
-| Pro+ | 400 | 12 |
-
-**Note:** Usage is tracked by individual model responses, not comparisons. Each model in a comparison counts as one response toward the daily limit.
-
-When rate limit is exceeded, the API returns `429 Too Many Requests`:
-
-```json
-{
-  "detail": "Rate limit exceeded. Daily limit: 20, Used: 20, Remaining: 0"
-}
-```
-
----
-
-## WebSocket / SSE Streaming
-
-The `/api/compare-stream` endpoint uses Server-Sent Events (SSE) for real-time streaming of model responses.
-
-### Client Implementation Example
-
-**JavaScript:**
-```javascript
-async function streamComparison(inputData, models) {
-  const response = await fetch('/api/compare-stream', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${accessToken}`
-    },
-    body: JSON.stringify({
-      input_data: inputData,
-      models: models,
-      tier: 'standard'
-    })
-  });
-
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-
-    const chunk = decoder.decode(value);
-    const lines = chunk.split('\n');
-
-    for (const line of lines) {
-      if (line.startsWith('data: ')) {
-        const data = JSON.parse(line.slice(6));
-        handleStreamEvent(data);
-      }
+const reader = response.body.getReader();
+const decoder = new TextDecoder();
+let buffer = "";
+while (true) {
+  const { done, value } = await reader.read();
+  if (done) break;
+  buffer += decoder.decode(value, { stream: true });
+  const lines = buffer.split("\n");
+  buffer = lines.pop() ?? "";
+  for (const line of lines) {
+    if (!line.startsWith("data: ")) continue;
+    const event = JSON.parse(line.slice(6));
+    if (event.type === "chunk") {
+      console.log(event.model, event.content);
     }
   }
 }
-
-function handleStreamEvent(data) {
-  switch (data.type) {
-    case 'start':
-      console.log(`Model ${data.model} started`);
-      break;
-    case 'chunk':
-      appendToModelOutput(data.model, data.content);
-      break;
-    case 'done':
-      console.log(`Model ${data.model} finished`);
-      break;
-    case 'complete':
-      console.log('All models complete', data.metadata);
-      break;
-    case 'error':
-      console.error('Error:', data.message);
-      break;
-  }
-}
 ```
 
----
+`POST /api/estimate-tokens` — optional auth. Body: `input_data`, optional `model_id`, optional `conversation_history`. Response: `input_tokens`, `conversation_history_tokens`, `total_input_tokens`, `model_id`.
 
-## Best Practices
+`GET /api/models` — optional auth. Returns a JSON object:
 
-1. **Always handle errors**: Check status codes and parse error responses
-2. **Use refresh tokens**: Implement automatic token refresh before expiration
-3. **Respect rate limits**: Check `/api/rate-limit-status` before making requests
-4. **Use streaming**: For better UX, use `/api/compare-stream` for real-time responses
-5. **Cache model list**: The `/api/models` endpoint is cached, but cache locally too
-6. **Handle network errors**: Implement retry logic for transient failures
-7. **Validate input**: Check tier limits before sending requests
+- `models`: array of model objects (not a map keyed by id), filtered to the caller’s tier
+- `models_by_provider`: provider name → array of the same objects
+- `user_tier`: `unregistered` when anonymous
+- `is_trial_active`
 
----
+`GET /api/anonymous-mock-mode-status` — public. Outside `ENVIRONMENT=development` the body is `{ "anonymous_mock_mode_enabled": false, "is_development": false }`.
 
-## OpenAPI / Swagger Documentation
+## Conversations
 
-Interactive API documentation is available at:
-- **Development:** `http://localhost:8000/docs`
-- **Production:** `https://compareintel.com/docs`
+All of these require a signed-in user (401 otherwise). There is no `page` query on the list.
 
-The Swagger UI provides:
-- Interactive API testing
-- Request/response schemas
-- Authentication testing
-- Example requests
+| Method | Path | Notes |
+|--------|------|--------|
+| GET | `/api/conversations` | Summaries for this user, newest first, after the tier history cap is applied |
+| GET | `/api/conversations/{id}` | Detail plus messages. 404 if it is not theirs |
+| PATCH | `/api/conversations/{id}` | Body `{ "saved": true|false }`. Response is the summary |
+| DELETE | `/api/conversations/{id}` | Delete one |
+| DELETE | `/api/conversations/all` | Delete all of this user’s conversations |
+| POST | `/api/conversations/import` | Import anonymous history after signup |
+| POST | `/api/conversations/breakout` | Single-model thread from a comparison |
 
----
+## Shares, billing, preferences, verdicts
 
-**Last Updated:** January 2025  
-**API Version:** 1.0.0
+| Method | Path | Auth | Notes |
+|--------|------|------|--------|
+| POST | `/api/shares` | Optional | 201. Snapshot of a finished comparison. Response includes `slug`, `url`, and `revoke_token` |
+| GET | `/api/shares/{slug}` | Public | 404 if unpublished or unknown |
+| POST | `/api/shares/{slug}/unshare` | Optional | 204. Owner session or revoke token |
+| GET | `/c/{slug}` | Public | HTML permalink. Not under `/api`. Production nginx proxies this path to the backend |
+| POST | `/api/billing/create-checkout-session` | User | Stripe Checkout |
+| POST | `/api/billing/create-portal-session` | User | Stripe Customer Portal |
+| GET | `/api/billing/overage-settings` | User | |
+| PUT | `/api/billing/overage-settings` | User | |
+| POST | `/api/billing/webhooks/stripe` | Stripe signature | No user JWT |
+| GET | `/api/user/preferences` | User | 401 if anonymous |
+| PUT | `/api/user/preferences` | User | |
+| PUT | `/api/verdicts` | Optional | 404 unless `VERDICT_V2_ENABLED` |
+| GET | `/api/verdicts/{comparison_id}` | Optional | Same flag. Anonymous calls send `X-Verdict-Anon-Token` |
+| GET | `/api/verdicts/conversations/{id}/category` | User | Same flag |
+| PATCH | `/api/verdicts/conversations/{id}/category` | User | Same flag |
+| GET | `/api/geo/photon/reverse` | Public | Reverse geocode proxy |
+| GET | `/api/link-preview` | Optional | Rate limited |
+| GET | `/api/link-preview/image` | Optional | |
 
+## Admin
+
+Prefix `/api/admin`. Callers need `is_admin` and role `admin` or `super_admin`. The stored `moderator` role is not enough for these routes. Delete user and change tier require `super_admin`.
+
+| Method | Path | Role |
+|--------|------|------|
+| GET | `/api/admin/stats` | admin |
+| GET | `/api/admin/analytics/visitors` | admin |
+| GET | `/api/admin/users` | admin |
+| GET | `/api/admin/users/{user_id}` | admin |
+| POST | `/api/admin/users` | admin |
+| PUT, PATCH | `/api/admin/users/{user_id}` | admin |
+| DELETE | `/api/admin/users/{user_id}` | super_admin, **204** empty body |
+| POST | `/api/admin/users/{user_id}/reset-password` | admin |
+| POST | `/api/admin/users/{user_id}/send-verification` | admin |
+| POST | `/api/admin/users/{user_id}/toggle-active` | admin |
+| POST | `/api/admin/users/{user_id}/reset-usage` | admin |
+| POST | `/api/admin/users/{user_id}/toggle-mock-mode` | admin |
+| POST | `/api/admin/users/{user_id}/change-tier` | super_admin. Body field `subscription_tier`: `free`, `starter`, `starter_plus`, `pro`, `pro_plus` |
+| GET | `/api/admin/action-logs` | admin |
+| GET | `/api/admin/settings` | admin |
+| POST | `/api/admin/settings/toggle-anonymous-mock-mode` | admin |
+| POST | `/api/admin/settings/zero-anonymous-usage` | admin |
+| POST | `/api/admin/maintenance/cleanup-usage-logs` | admin |
+| GET | `/api/admin/models` | admin |
+| POST | `/api/admin/models/validate` | admin |
+| POST | `/api/admin/models/add` | admin |
+| POST | `/api/admin/models/add-stream` | admin |
+| POST | `/api/admin/models/delete` | admin |
+| POST | `/api/admin/models/update-knowledge-cutoff` | admin |
+| GET | `/api/admin/search-providers` | admin |
+| POST | `/api/admin/search-providers/set-active` | admin |
+| GET | `/api/admin/search-providers/test` | admin |
+| POST | `/api/admin/search-providers/test-provider` | admin |
+
+Response models (`AdminUserResponse`, `AdminStatsResponse`, and the rest) are in `backend/app/schemas.py`. User payloads use credit fields (`credits_used_this_period`), not a `daily_usage_count` column.
+
+## Process and dev routes
+
+| Method | Path | Notes |
+|--------|------|--------|
+| GET | `/` | FastAPI process root. Production nginx serves the SPA at `/` and does not proxy this |
+| GET | `/health` | Database check on the API process. Not in the production nginx proxy list |
+| GET | `/api/model-stats` | No auth. In-memory success/failure counters for **this process**, under the key `model_statistics`. Empty after a restart |
+| POST | `/api/dev/reset-rate-limit` | 403 unless `ENVIRONMENT=development` |
+| POST | `/api/dev/create-test-user` | 403 unless `ENVIRONMENT=development` |
+| GET | `/internal/metrics/host` | `include_in_schema=false`. Bearer `METRICS_TOKEN`. 404 if the token is unset. Nginx proxies this exact path |
+| GET | `/internal/ops-stats` | Bearer `OPS_STATS_TOKEN`. 404 if unset. Nginx proxies this exact path |
+
+## OpenAPI
+
+The FastAPI app does not disable the default docs. On a local API process:
+
+- Swagger UI: `http://127.0.0.1:8000/docs`
+- ReDoc: `http://127.0.0.1:8000/redoc`
+- Schema: `http://127.0.0.1:8000/openapi.json`
+
+The OpenAPI `info.license` name is `AGPL-3.0-or-later`.
+
+Production nginx (`nginx/nginx.prod.conf`) proxies `/api`, `/c/{slug}`, and two `/internal` paths. It does not proxy `/docs`. `https://compareintel.com/docs` is the site 404 page, not Swagger.

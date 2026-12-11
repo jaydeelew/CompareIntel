@@ -1,674 +1,221 @@
 # CompareIntel Architecture
 
-**Last Updated:** January 21, 2026
+**Last checked:** December 11, 2026, against `master`.
 
-This document provides a comprehensive overview of the CompareIntel codebase architecture, designed to help developers quickly understand how the application is organized and how different parts interact.
+This is the system map. Endpoint details are in [architecture/API.md](architecture/API.md). Auth cookies and roles are in [architecture/AUTH.md](architecture/AUTH.md). Tables and migrations are in [architecture/DATABASE.md](architecture/DATABASE.md). The home-page component tree is in [user-interface/UI.md](user-interface/UI.md).
 
----
+## Overview
 
-## Table of Contents
+CompareIntel lets a person send one prompt to several models and read the replies side by side. The browser app is React 18, TypeScript, and Vite. Styling is plain CSS under `frontend/src/styles/` (there is no Tailwind). Routing is React Router 7 (`BrowserRouter` in `frontend/src/main.tsx`, routes in `frontend/src/App.tsx`). The API is FastAPI with SQLAlchemy and Pydantic. Production data is PostgreSQL. Local default is SQLite (`sqlite:///./data/compareintel.db`). Model calls go through OpenRouter.
 
-1. [Project Overview](#1-project-overview)
-2. [Directory Structure](#2-directory-structure)
-3. [Component Architecture](#3-component-architecture)
-4. [Custom Hooks](#4-custom-hooks)
-5. [Data Flow](#5-data-flow)
-6. [State Management Patterns](#6-state-management-patterns)
-7. [API Integration](#7-api-integration)
-8. [Testing Strategy](#8-testing-strategy)
+The same FastAPI routers are mounted at `/api` and `/api/v1`.
 
----
+### What the product actually does
 
-## 1. Project Overview
+| Area | Where it lives |
+|------|----------------|
+| Streaming compare | `POST /api/compare-stream` → `services/comparison_stream.py` → `llm/streaming.py` |
+| Credits | `config/constants.py`, `credit_manager.py`, `rate_limiting.py` |
+| Auth | HTTP-only cookies (`utils/cookies.py`), JWT in `auth.py`. See [AUTH.md](architecture/AUTH.md) |
+| History | Anonymous: `localStorage`, cap 10. Signed-in: Postgres, tier caps below |
+| Share links | `POST /api/shares`, public page `GET /c/{slug}` |
+| Help me choose | `frontend/src/components/comparison/HelpMeChoose.tsx` |
+| Image generation | Same compare stream, with `image_config` and image models |
+| Verdicts | Routes exist; they return 404 unless `VERDICT_V2_ENABLED` is true |
+| Browser extension | `extension/` (Chrome MV3 side panel). See [deployment/EXTENSION.md](deployment/EXTENSION.md) |
+| Export | PDF, Markdown, JSON, and HTML from `useExport` |
 
-CompareIntel is a full-stack web application that enables users to compare responses from 50+ AI language models simultaneously. The application is built with:
+Credit pools, prices, and overage rules are also written up in [features/CREDIT_SYSTEM.md](features/CREDIT_SYSTEM.md). Streaming behavior is in [features/STREAMING.md](features/STREAMING.md).
 
-- **Frontend:** React 18 + TypeScript + Vite
-- **Backend:** FastAPI + SQLAlchemy + Pydantic
-- **Database:** PostgreSQL (production) / SQLite (development)
-- **External API:** OpenRouter for AI model access
-
-### Key Features
-
-| Feature | Description |
-|---------|-------------|
-| Real-time Streaming | SSE-based streaming for simultaneous model responses |
-| Conversation History | Per-model context for follow-up questions |
-| Credit System | Tiered subscriptions with daily/monthly pools; optional pay-as-you-go overages on paid plans (see [CREDIT_SYSTEM.md](features/CREDIT_SYSTEM.md)) |
-| Authentication | JWT-based auth with HTTP-only cookie storage |
-| Export | PDF, Markdown, JSON, and HTML export options |
-| Web Search | Optional web search integration for supported models |
-
----
-
-## 2. Directory Structure
+## Directory structure
 
 ```
 CompareIntel/
-├── backend/                    # FastAPI backend
+├── backend/
 │   ├── app/
-│   │   ├── config/             # Settings, constants, tier limits
-│   │   ├── middleware/         # Profiling, custom middleware
-│   │   ├── routers/            # API route handlers
-│   │   │   ├── api.py          # Core comparison endpoints
-│   │   │   ├── auth.py         # Authentication endpoints
-│   │   │   ├── admin.py        # Admin panel endpoints
-│   │   │   └── dev.py          # Development-only endpoints
-│   │   ├── search/             # Web search integration
-│   │   ├── services/           # Business logic services
-│   │   ├── utils/              # Helper functions
-│   │   ├── auth.py             # JWT and password utilities
-│   │   ├── credit_manager.py   # Credit allocation and tracking
-│   │   ├── database.py         # SQLAlchemy engine and session
-│   │   ├── models.py           # SQLAlchemy ORM models
-│   │   ├── model_runner.py     # OpenRouter API integration
-│   │   ├── rate_limiting.py    # Usage limits and tracking
-│   │   └── schemas.py          # Pydantic request/response schemas
-│   ├── tests/                  # Backend test suite
-│   └── requirements.txt
-│
-├── frontend/
-│   ├── src/
-│   │   ├── components/         # React components (see §3)
-│   │   ├── contexts/           # React Context providers
-│   │   ├── hooks/              # Custom React hooks (see §4)
-│   │   ├── pages/              # Page-level components
-│   │   │   └── MainPage.tsx    # Main comparison page (contains comparison flow)
-│   │   ├── services/           # API client and services
-│   │   ├── styles/             # CSS modules and global styles
-│   │   ├── types/              # TypeScript type definitions
-│   │   ├── utils/              # Utility functions
-│   │   ├── config/             # Frontend configuration
-│   │   ├── App.tsx             # Application shell (routing setup)
-│   │   └── main.tsx            # Application entry point
-│   ├── e2e/                    # Playwright E2E tests
-│   └── package.json
-│
-├── nginx/                      # Nginx configurations
-├── docs/                       # Documentation
-│   └── development/            # Development-related docs
-├── docker-compose.yml          # Development setup
-└── docker-compose.prod.yml     # Production setup
+│   │   ├── config/             # settings.py, constants.py
+│   │   ├── llm/                # OpenRouter client, streaming, model registry
+│   │   ├── middleware/
+│   │   ├── routers/
+│   │   │   ├── api/            # compare, conversations, credits, shares, verdicts
+│   │   │   ├── admin/
+│   │   │   ├── auth.py
+│   │   │   ├── billing.py
+│   │   │   ├── internal.py
+│   │   │   └── share_pages.py  # HTML at /c/{slug}
+│   │   ├── search/             # Web search providers
+│   │   ├── services/
+│   │   ├── utils/              # cookies, request helpers
+│   │   ├── auth.py             # JWT and passwords
+│   │   ├── credit_manager.py
+│   │   ├── database.py
+│   │   ├── dependencies.py     # current user, admin role
+│   │   ├── main.py
+│   │   ├── models.py           # SQLAlchemy models (one module)
+│   │   ├── model_runner.py     # re-exports app.llm
+│   │   ├── rate_limiting.py    # credit checks; legacy daily counters are zeros
+│   │   └── schemas.py
+│   ├── data/models_registry.json
+│   ├── openrouter_models.json  # pricing, vision, temperature metadata
+│   ├── migrations/             # Alembic (production schema path)
+│   └── entrypoint.sh
+├── frontend/src/
+│   ├── components/             # see user-interface/UI.md
+│   ├── contexts/               # Auth, theme, PWA install
+│   ├── hooks/
+│   ├── pages/                  # MainPage, AdminPage
+│   ├── services/               # API client and feature services
+│   ├── App.tsx                 # providers and routes
+│   └── main.tsx                # BrowserRouter
+├── extension/
+├── nginx/
+└── docs/
 ```
 
----
-
-## 3. Component Architecture
-
-### 3.1 Component Hierarchy
-
-```
-App.tsx (Application shell - routing only)
-├── ErrorBoundary
-│   └── AuthProvider (Context)
-│       └── Routes
-│           └── Layout (shared layout wrapper)
-│               ├── Outlet (renders route content)
-│               │   ├── MainPage (comparison flow - contains all state/hooks)
-│               │   │   ├── Navigation
-│               │   │   ├── Hero
-│               │   │   ├── ComparisonForm (prompt input)
-│               │   │   ├── ModelsSection (model selection)
-│               │   │   │   ├── ModelsSectionHeader
-│               │   │   │   └── Provider dropdowns with model checkboxes
-│               │   │   ├── LoadingSection (during streaming)
-│               │   │   └── ResultsDisplay (comparison results)
-│               │   │       ├── ResultsSectionHeader
-│               │   │       └── ResultCard[] (one per model)
-│               │   ├── About, Features, FAQ, etc. (static pages)
-│               │   └── AdminPanel (admin-only)
-│               └── Footer
-```
-
-### 3.2 Component Categories
-
-#### Page Components (`pages/`)
-
-| Component | Purpose |
-|-----------|---------|
-| `MainPage` | Main comparison page containing all comparison flow logic, state, and hooks |
-
-#### Layout Components (`components/layout/`)
-
-| Component | Purpose |
-|-----------|---------|
-| `Layout` | Shared layout wrapper with Footer and scroll-to-top behavior |
-| `Navigation` | Top navigation bar with auth controls |
-| `Hero` | Landing page hero section with value proposition |
-| `MockModeBanner` | Development banner showing mock mode status |
-| `InstallPrompt` | PWA installation prompt |
-
-#### Comparison Flow Components (`components/comparison/`)
-
-| Component | Purpose |
-|-----------|---------|
-| `ComparisonForm` | Prompt textarea with file attachment, speech input |
-| `ComparisonView` | Wrapper for conversation history display |
-| `ModelsSection` | Model selection grid with provider grouping |
-| `ModelsSectionHeader` | Header with "Select All" and tier badges |
-| `LoadingSection` | Animated loading state during API calls |
-| `ResultsDisplay` | Container for all model response cards |
-| `ResultsSectionHeader` | Header with export, copy, scroll-lock controls |
-| `ResultCard` | Individual model response with markdown rendering |
-| `StreamingIndicator` | Visual indicator for active streaming |
-
-#### Auth Components (`components/auth/`)
-
-| Component | Purpose |
-|-----------|---------|
-| `AuthModal` | Login/Register modal dialog |
-| `VerifyEmail` | Email verification page |
-| `VerificationBanner` | Prompt to verify email |
-| `ResetPassword` | Password reset flow |
-
-#### Shared Components (`components/shared/`)
-
-| Component | Purpose |
-|-----------|---------|
-| `ErrorBoundary` | React error boundary for graceful error handling |
-| `LoadingSpinner` | Reusable loading indicator |
-| `CreditWarningBanner` | Warnings for low pool, overage in use, overage cap hit |
-| `DoneSelectingCard` | Prompt to start comparison after model selection |
-
----
-
-## 4. Custom Hooks
-
-### 4.1 Hook Categories
-
-The hooks are organized into three categories based on their responsibility:
-
-#### Data Fetching Hooks
-
-| Hook | Purpose |
-|------|---------|
-| `useAuth` | Access authentication context (user, login, logout) |
-| `useRateLimitStatus` | Fetch and cache rate limit/credit status |
-| `useConversationHistory` | Load and manage conversation history |
-| `useBrowserFingerprint` | Generate/persist browser fingerprint for anonymous users |
-
-#### UI Behavior Hooks
-
-| Hook | Purpose |
-|------|---------|
-| `useScrollManagement` | Auto-scroll during streaming, scroll-lock synchronization |
-| `useDoneSelectingCard` | Visibility logic for "Start Comparison" card |
-| `useResponsive` | Responsive breakpoint detection |
-| `useBreakpoint` | Named breakpoint hooks (isMobile, isTablet, etc.) |
-| `useTouchDevice` | Detect touch-capable devices |
-
-#### Feature Hooks
-
-| Hook | Purpose |
-|------|---------|
-| `useComparisonStreaming` | Core streaming logic (SSE connection, state updates, timeouts) |
-| `useModelManagement` | Model selection with tier restrictions |
-| `useModelSelection` | Low-level model selection state |
-| `useModelComparison` | Comparison request orchestration |
-| `useExport` | PDF/Markdown/JSON/HTML export functionality |
-| `useScreenshotCopy` | Screenshot capture and clipboard copy |
-| `useCreditsRemaining` | Credit calculation for different user types |
-| `useFileHandling` | File upload parsing (PDF, Word, text) |
-| `useSpeechRecognition` | Voice input via Web Speech API |
-| `useConversationManager` | Conversation CRUD operations |
-| `useSavedModelSelections` | Persist model selection presets |
-| `useSavedSelectionManager` | Load/save selection preset management |
-| `useCreditWarningManager` | Low credit warning state |
-| `useTabCoordination` | Cross-tab state synchronization |
-
-### 4.2 Key Hook Details
-
-#### `useComparisonStreaming`
-
-The most complex hook, handling the entire comparison flow:
-
-```
-User submits prompt
-    │
-    ▼
-Input Validation
-├── Token limit check
-├── Credit availability check
-└── Email verification check (authenticated users)
-    │
-    ▼
-SSE Connection Setup
-├── Create AbortController for cancellation
-├── Open streaming connection to /api/compare-stream
-└── Initialize per-model state
-    │
-    ▼
-Stream Processing Loop
-├── Parse SSE events (start, chunk, done, complete, error)
-├── Update conversation state per chunk
-├── Handle keepalive events (reset timeout)
-└── Manage timeout for unresponsive models
-    │
-    ▼
-Completion
-├── Update credit balance
-├── Save to history (localStorage or API)
-└── Cleanup resources
-```
-
-#### `useScrollManagement`
-
-Manages scroll behavior for multiple result cards during streaming:
-
-- **Auto-scroll:** Keeps latest content visible during streaming
-- **Scroll Lock:** Synchronizes scroll position across all cards
-- **User Override:** Pauses auto-scroll when user manually scrolls
-- **Page Scroll Detection:** Prevents interference between card and page scrolling
-
-#### `useModelManagement`
-
-Handles model selection with business rules:
-
-- **Tier Restrictions:** Limits model access based on subscription tier
-- **Max Selection Limit:** Enforces per-tier model count limits
-- **Follow-up Mode:** Restricts changes to originally selected models
-- **Provider Grouping:** Toggle all models for a provider
-
----
-
-## 5. Data Flow
-
-### 5.1 Authentication Flow
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                        User Authentication                        │
-└─────────────────────────────────────────────────────────────────┘
-
-1. Initial Load
-   App.tsx mounts → AuthContext.useEffect
-       │
-       ▼
-   Fetch /api/auth/me (with credentials)
-       │
-       ├── 200 OK → Set user state, authenticated
-       │
-       └── 401 Unauthorized → Try /api/auth/refresh
-                                  │
-                                  ├── Success → Retry /api/auth/me → Set user
-                                  │
-                                  └── Failure → User remains anonymous
-
-2. Login/Register
-   User submits credentials → POST /api/auth/login or /api/auth/register
-       │
-       ▼
-   Backend sets HTTP-only cookies (access_token, refresh_token)
-       │
-       ▼
-   Fetch /api/auth/me → Set user state
-
-3. Token Refresh (every 14 minutes)
-   AuthContext.useEffect interval → POST /api/auth/refresh
-       │
-       ▼
-   Backend rotates tokens in cookies
-```
-
-### 5.2 Comparison/Streaming Flow
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                      Comparison Flow                              │
-└─────────────────────────────────────────────────────────────────┘
-
-1. User Input
-   ComparisonForm (prompt) + ModelsSection (model selection)
-       │
-       ▼
-2. Validation (useComparisonStreaming)
-   - Check input token count against limits
-   - Check credit availability
-   - Check email verification (if authenticated)
-       │
-       ▼
-3. SSE Connection
-   POST /api/compare-stream with:
-   - input_data (prompt)
-   - models[] (selected model IDs)
-   - conversation_history[] (for follow-ups)
-   - browser_fingerprint (for anonymous rate limiting)
-       │
-       ▼
-4. Backend Processing (model_runner.py)
-   For each model in parallel:
-   - Call OpenRouter API with streaming
-   - Yield SSE events: start → chunk* → done
-   - After all models: complete event with metadata
-       │
-       ▼
-5. Frontend Processing
-   Parse SSE events → Update ModelConversation[] state
-   - START: Create placeholder message
-   - CHUNK: Append content to message
-   - DONE: Mark model as complete
-   - COMPLETE: Update credits, save history
-       │
-       ▼
-6. Display
-   ResultsDisplay renders ResultCard for each ModelConversation
-   - Real-time content updates during streaming
-   - Markdown/LaTeX/code rendering
-```
-
-### 5.3 Credit System Flow
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                       Credit System                               │
-└─────────────────────────────────────────────────────────────────┘
-
-Credit calculation (text, per model):
-  1) OpenRouter usage.cost (USD) x CREDITS_PER_DOLLAR (fractional credits), or
-  2) List pricing from openrouter_models.json x tokens, or
-  3) Legacy effective_tokens formula (fallback).
-
-Per request: sum fractional credits across successful models; charge max(1, ceil(total))
-whole credits. UsageLog.actual_cost stores attributed USD.
-
-User types (pools):
-  ┌─────────────────┬───────────────┬─────────────────────────┐
-  │ User Type       │ Credit Pool   │ Reset Schedule          │
-  ├─────────────────┼───────────────┼─────────────────────────┤
-  │ Anonymous       │ 50/day        │ Daily (midnight local)  │
-  │ Free            │ 100/day       │ Daily (midnight local)  │
-  │ Starter         │ 720/month     │ Monthly (Stripe period)   │
-  │ Starter+        │ 1,600/month   │ Monthly (Stripe period)   │
-  │ Pro             │ 3,300/month   │ Monthly (Stripe period)   │
-  │ Pro+            │ 6,700/month   │ Monthly (Stripe period)   │
-  └─────────────────┴───────────────┴─────────────────────────┘
-
-Overage (paid tiers, opt-in): After the monthly pool is exhausted, `credit_manager` may consume overage credits if `overage_enabled` and within optional dollar cap; overage settings reset when monthly credits are re-allocated (see [CREDIT_SYSTEM.md](features/CREDIT_SYSTEM.md)).
-
-Billing (optional): POST /api/billing/create-checkout-session, POST /api/billing/webhooks/stripe; GET/PUT /api/billing/overage-settings for overage preferences.
-
-Credit check flow:
-  1. Backend /api/compare-stream estimates required credits (per model); 402 if insufficient (including overage budget when enabled)
-  2. Stream completes; comparison_stream sums USD/credits and deducts via credit_manager
-  3. COMPLETE / balance endpoints refresh UI; complete metadata may include overage fields
-```
-
-### 5.4 Conversation Persistence
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                   Conversation Persistence                        │
-└─────────────────────────────────────────────────────────────────┘
-
-Anonymous Users:
-  - Stored in localStorage
-  - Key: 'compareintel_conversations'
-  - Limited history (2 conversations)
-  - Cleared on browser data clear
-
-Authenticated Users:
-  - Stored in PostgreSQL via API
-  - Unlimited history based on tier
-  - Synced across devices
-  - API endpoints:
-    - GET /api/conversations (list)
-    - GET /api/conversations/{id} (detail)
-    - DELETE /api/conversations/{id} (delete)
-    - POST /api/conversations/breakout (create breakout)
-
-Follow-up Mode:
-  - User clicks "Follow Up" on a conversation
-  - Original models are locked for consistency
-  - conversation_history sent with new prompt
-  - Per-model filtering ensures context continuity
-```
-
----
-
-## 6. State Management Patterns
-
-### 6.1 State Architecture
-
-CompareIntel uses **local state + custom hooks** rather than global state management (Redux/Zustand). This decision was made because:
-
-1. Most state is UI-specific and doesn't need global access
-2. The comparison flow is largely linear with clear data ownership
-3. Custom hooks provide good encapsulation and reusability
-4. Simpler mental model for contributors
-
-### 6.2 State Categories
-
-| Category | Storage | Example |
-|----------|---------|---------|
-| **Auth State** | React Context | User, isAuthenticated |
-| **UI State** | Local useState | isModalOpen, selectedModels |
-| **Form State** | Local useState | input, attachedFiles |
-| **Server State** | Hooks + API | conversations, creditBalance |
-| **Persistent State** | localStorage | savedSelections, anonymousHistory |
-
-### 6.3 State Flow in MainPage.tsx
-
-The comparison flow state and logic has been moved from `App.tsx` to `MainPage.tsx` for better separation of concerns. `App.tsx` now only handles routing setup.
-
-```typescript
-// In MainPage.tsx
-
-// Auth state from context
-const { isAuthenticated, user } = useAuth()
-
-// Core comparison state (local)
-const [conversations, setConversations] = useState<ModelConversation[]>([])
-const [isStreaming, setIsStreaming] = useState(false)
-const [error, setError] = useState<string | null>(null)
-
-// Model selection state (hook)
-const { selectedModels, setSelectedModels } = useModelSelection()
-
-// Credit state (hook)
-const { creditBalance, refreshCredits } = useRateLimitStatus(fingerprint)
-
-// Streaming orchestration (hook)
-const { submitComparison, cancelComparison } = useComparisonStreaming({
-  // Injects all required state and callbacks
-})
-```
-
-### 6.4 Cross-Component Communication
-
-Components communicate through:
-
-1. **Props** — Direct parent-to-child data passing
-2. **Callbacks** — Child-to-parent event notification
-3. **Context** — Shared state (auth only)
-4. **Refs** — Imperative handles for scroll position, timers
-
----
-
-## 7. API Integration
-
-### 7.1 API Client Architecture
+`backend/app/api/` and `backend/app/core/security.py` do not exist. Core compare routes are `backend/app/routers/api/core.py`, not a single `routers/api.py`.
+
+## Frontend shell
+
+`App.tsx` wraps the tree in `ErrorBoundary`, `ThemeProvider`, `AuthProvider`, and `PWAInstallProvider`. Every route renders inside `Layout` (`Outlet`, `Footer`, `InstallPrompt`, Stripe return sync). `App.tsx` does not hold comparison state.
+
+`MainPage` (`frontend/src/pages/MainPage.tsx`) owns the compare flow: model selection, composer, streaming, history, tutorial, and modals. It renders `Navigation`, `ComparisonPageContent`, `ModalManager`, and the tutorial. `ComparisonPageContent` lays out `Hero` → `ComparisonForm`, `ModelsArea`, and `ResultsArea` inside `ComparisonView`.
+
+Marketing routes (`/about`, `/pricing`, `/faq`, `/models`, `/c/:shareSlug`, and the rest) are lazy-loaded page components. `/admin` is `AdminPage`, which checks `useAuth` and redirects anonymous visitors home. `ProtectedRoute` exists and is not used by the router.
+
+## OpenRouter
+
+The compare path does not pick a single “best” model. The client sends the selected model ids. `call_openrouter_streaming` in `backend/app/llm/streaming.py` calls `https://openrouter.ai/api/v1` chat completions with `stream: true`. The lineup the UI can select is `backend/data/models_registry.json` (`load_registry` in `llm/registry.py`). List prices, vision, and temperature flags come from `backend/openrouter_models.json`.
+
+Each selected model is streamed in parallel. Assistant history is filtered so a model sees user turns plus its own earlier replies (`model_id` match). Web search, when enabled, attaches tools and uses the active provider in `app_settings`. Image models use the same stream with `image_config` (`aspect_ratio`, `image_size`). Text billing uses OpenRouter `usage.cost` in USD times `CREDITS_PER_DOLLAR` (100), then list price per token, then a legacy effective-token formula if both are missing. A positive total is charged as `max(1, ceil(sum))` whole credits (`finalize_billed_credits`).
+
+Spend caps (`OPENROUTER_*_SPEND_CAP_USD`, default 0 = off) can reject a compare with 429 before any model call. See [ops/OPENROUTER_SPEND_CAP.md](ops/OPENROUTER_SPEND_CAP.md).
+
+## Credits, model caps, and history
+
+Usage is limited by credits. There is no separate daily cap on the number of model responses. `GET /api/rate-limit-status` still returns `daily_usage`, `daily_limit`, and `remaining_usage`, and those three are always `0`.
+
+Numbers are `backend/app/config/constants.py` (mirrored in `frontend/src/config/constants.ts`).
+
+| Tier | Pool | Models per compare | Saved history entries |
+|------|------|--------------------|------------------------|
+| Unregistered | 50 credits / day | 3 | 10 (browser only) |
+| Free | 100 credits / day | 3 | 3 |
+| Starter ($9) | 720 / month | 6 | 10 |
+| Starter+ ($19) | 1,600 / month | 6 | 20 |
+| Pro ($39) | 3,300 / month | 9 | 40 |
+| Pro+ ($79) | 6,700 / month | 12 | 80 |
+
+Paid tiers may opt into overage at $0.013 per credit (`OVERAGE_USD_PER_CREDIT`). Insufficient credits return **402**. Free and unregistered daily pools reset on the user’s local midnight. Paid pools follow the billing period.
+
+Anonymous history is trimmed in the browser (`HISTORY_ENTRY_LIMITS.unregistered`). Signed-in history is trimmed on the server (`enforce_history_limit`); oldest unsaved conversations go first. History is not unlimited on any tier.
+
+## Authentication flow
+
+1. On load, `AuthContext` calls `GET /api/auth/me` with credentials. A missing session returns JSON `null` (not 401).
+2. Login and register (`POST /api/auth/login`, `POST /api/auth/register`) set `access_token` and `refresh_token` cookies and also return the tokens in JSON. The browser client uses the cookies.
+3. Every 14 minutes the client calls `POST /api/auth/refresh`. The refresh token is read from the cookie, or from the JSON body if one is sent.
+4. `dependencies.get_current_user` reads the access cookie first, then `Authorization: Bearer`.
+
+Cookies are `HttpOnly`, `Path=/`, `SameSite=lax`, and `Secure` when `ENVIRONMENT` is `production`. Access tokens last 30 minutes. Refresh tokens last 7 days. Details and the anonymous credit rule are in [AUTH.md](architecture/AUTH.md).
+
+## Compare flow
+
+1. `ComparisonForm` and `ModelsArea` collect the prompt and model ids.
+2. `useComparisonStreaming` checks tokens, credits, and (for signed-in users) email verification, then `POST`s `/api/compare-stream`.
+3. The response is SSE (`text/event-stream`), read with `fetch` and a `ReadableStream` (`apiClient.stream` → `processComparisonStream`). It is not an `EventSource`. `EventSource` cannot send a POST body.
+4. Events are `start`, `chunk`, `reasoning`, `image`, `keepalive`, `done`, `complete`, and `error`. See [API.md](architecture/API.md).
+5. `ResultsArea` renders one `ResultCard` per model. On `complete`, credits refresh and the conversation is saved (localStorage or `POST` history via the conversations API).
+
+Request fields that matter: `input_data` (max 300,000 characters), `models`, `conversation_history`, `attached_images`, `browser_fingerprint`, `conversation_id`, `timezone`, `location`, `enable_web_search`, `temperature` (0–2), `top_p` (0–1), `max_tokens` (256 through `OPENROUTER_MAX_OUTPUT_TOKENS`, default 8192), `image_config`, `client_source`.
+
+## Conversation persistence
+
+Anonymous conversations stay in the browser:
+
+- Index key: `compareintel_conversation_history`
+- One payload per id: `compareintel_conversation_${id}`
+- Large images may move to IndexedDB (`compareintel_conversation_attachments`)
+
+Signed-in conversations are rows in `conversations` / `conversation_messages`. The list endpoint is `GET /api/conversations` (authentication required; no paging query). Follow-up mode locks the original model set and sends prior turns, filtered per model on the server.
+
+## State
+
+There is no Redux or Zustand store. Comparison state sits in `MainPage` and hooks (`useModelComparison`, `useComparisonStreaming`, `useModelSelection`, and the others under `frontend/src/hooks/`). Shared React context is auth, theme, and PWA install — not the compare transcript.
+
+`useAuth` is exported from `frontend/src/contexts/AuthContext.tsx`, not from `hooks/`. There is no `useTabCoordination` hook.
+
+## API client
 
 ```
 frontend/src/services/
-├── api/
-│   ├── client.ts          # ApiClient class with fetch wrapper
-│   ├── errors.ts          # Custom error classes (ApiError, PaymentRequiredError)
-│   └── interceptors.ts    # Request/response interceptors
-├── compareService.ts      # Comparison-related endpoints
-├── authService.ts         # Authentication endpoints
-├── creditService.ts       # Credit balance endpoints
-├── conversationService.ts # Conversation history endpoints
-├── modelsService.ts       # Model list endpoint
-└── index.ts               # Re-exports all services
+├── api/client.ts         # fetch wrapper, cache, stream()
+├── api/interceptors.ts   # credentials: 'include', or Bearer if auth mode is bearer
+├── api/errors.ts
+├── compareService.ts     # POST /compare-stream
+├── sseProcessor.ts
+├── authService.ts
+├── conversationService.ts
+├── creditService.ts
+├── shareService.ts
+├── billingService.ts
+└── modelsService.ts
 ```
 
-### 7.2 API Client Features
+Default auth mode sends `credentials: 'include'` and does not attach an `Authorization` header. Bearer mode is a separate client setting.
 
-The `ApiClient` class provides:
+The balance call the UI uses is `GET /api/credits/balance`, not `/api/credit-balance`.
 
-| Feature | Description |
-|---------|-------------|
-| **Automatic credentials** | `credentials: 'include'` for cookie-based auth |
-| **Response caching** | Configurable TTL for GET requests |
-| **Error transformation** | Converts HTTP errors to typed ApiError classes |
-| **Streaming support** | `stream()` method for SSE endpoints |
-| **Request deduplication** | Prevents duplicate in-flight requests |
+## Configuration
 
-### 7.3 Key API Endpoints
+Settings are the Pydantic model in `backend/app/config/settings.py` (`env_file=".env"`, case-insensitive). `secret_key` is required. Everything else has a default.
 
-#### Comparison
+| Setting | Default | Role |
+|---------|---------|------|
+| `environment` | `development` | `development` skips Alembic in `entrypoint.sh` and runs `create_all`. `production` runs Alembic and skips `create_all`. Cookie `Secure` is on only in production |
+| `database_url` | `sqlite:///./data/compareintel.db` | Postgres URLs are normalized to `postgresql+psycopg2://` |
+| `openrouter_api_key` | empty | Required for live model calls (`validate_config` warns) |
+| `frontend_url` | `http://localhost:5173` | Links in email |
+| `extension_cors_origins` | empty | Extra exact `chrome-extension://` or `moz-extension://` origins |
+| `redis_enabled` / `redis_url` | off / unset | Anonymous credit counters and cache; memory fallback when unset |
+| `verdict_v2_enabled` | false | Verdict routes 404 while false |
+| `stripe_*` | unset | Checkout, portal, webhook, overage prices |
+| `openrouter_*_spend_cap_usd` | `0` | `0` disables that cap |
+| `individual_model_timeout` | `120` | Seconds per model call |
+| `openrouter_max_output_tokens` | `8192` | Upper bound for requested `max_tokens` |
 
-```
-POST /api/compare-stream
-  Request: { input_data, models[], conversation_history[], browser_fingerprint }
-  Response: SSE stream of events
+CORS allowlist is the fixed list in `backend/app/cors.py` plus `extension_cors_origins`. Credentials are allowed. Methods and headers are `*`.
 
-POST /api/estimate-tokens
-  Request: { input_data, model_id?, conversation_history[] }
-  Response: { input_tokens, total_input_tokens }
-```
+`ENVIRONMENT=development` in `backend/entrypoint.sh` starts `uvicorn --reload` and does not run Alembic. Any other value runs `alembic upgrade head` and then Gunicorn. See [DATABASE.md](architecture/DATABASE.md).
 
-#### Authentication
+## Testing
 
-```
-POST /api/auth/login      → Sets HTTP-only cookies
-POST /api/auth/register   → Creates user, sets cookies
-POST /api/auth/logout     → Clears cookies
-POST /api/auth/refresh    → Rotates tokens
-GET  /api/auth/me         → Returns current user
-```
-
-#### Credits
-
-```
-GET /api/rate-limit-status?fingerprint=...&timezone=...
-  Response: { remaining_usage, daily_limit, subscription_tier, ... }
-
-GET /api/credit-balance
-  Response: { current_balance, credits_used, billing_period_start, ... }
-```
-
----
-
-## 8. Testing Strategy
-
-### 8.1 Test Pyramid
-
-```
-           ┌─────────┐
-           │  E2E    │  Playwright (user journeys)
-          ┌┴─────────┴┐
-          │Integration│  API + Component integration
-         ┌┴───────────┴┐
-         │    Unit     │  Vitest (hooks, utils, services)
-        ┌┴─────────────┴┐
-        │     Types     │  TypeScript (compile-time checks)
-        └───────────────┘
-```
-
-### 8.2 E2E Tests (Playwright)
-
-Located in `frontend/e2e/`:
-
-| Test File | Coverage |
-|-----------|----------|
-| `01-unregistered-user-journey.spec.ts` | Anonymous user flow |
-| `03-authenticated-comparison.spec.ts` | Logged-in user comparisons |
-| `04-conversation-management.spec.ts` | History, follow-ups, breakouts |
-| `05-advanced-features.spec.ts` | Export, scroll-lock, etc. |
-| `09-results-display-regression.spec.ts` | ResultsDisplay edge cases |
-
-### 8.3 Unit Tests (Vitest)
-
-Located alongside source files:
-
-```
-frontend/src/hooks/
-├── useCreditsRemaining.ts
-├── useCreditsRemaining.test.ts  # Hook unit tests
-└── ...
-
-frontend/src/components/comparison/__tests__/
-├── ResultsDisplay.test.tsx      # Component tests
-└── ...
-```
-
-### 8.4 Running Tests
+Playwright specs are in `frontend/e2e/`. Journey specs include `01-unregistered-user-journey.spec.ts`, `03-authenticated-comparison.spec.ts`, `04-conversation-management.spec.ts`, `05-advanced-features.spec.ts`, and `09-results-display-regression.spec.ts`. The folder also has layout, mobile, accessibility, and tutorial specs.
 
 ```bash
-# Frontend unit tests
-cd frontend && npm run test
-
-# Frontend E2E tests
-cd frontend && npm run test:e2e
-
-# Backend tests
-cd backend && pytest
-
-# Type checking
+cd frontend && npm run test          # Vitest
+cd frontend && npm run test:e2e      # Playwright
 cd frontend && npm run type-check
-
-# Linting
-cd frontend && npm run lint
+cd backend && pytest
 ```
 
----
+## Design choices
 
-## Design Decisions
+**Local state and hooks.** Compare state is owned by `MainPage`. Context is limited to session, theme, and install prompt.
 
-### Why No Global State Management?
+**HTTP-only cookies.** The browser cannot read the JWTs. `SameSite=lax` is the cookie policy in `utils/cookies.py`. JSON tokens are still returned for non-browser clients, and `Authorization: Bearer` is accepted as a fallback.
 
-We chose local state + hooks over Redux/Zustand because:
+**fetch streaming, not WebSockets.** Compare traffic is one-way SSE over a POST. The client reads the body with `fetch` because `EventSource` is GET-only.
 
-1. **Simpler onboarding:** New developers don't need to learn additional libraries
-2. **Colocation:** State lives near the components that use it
-3. **Type safety:** TypeScript provides excellent inference with hooks
-4. **Performance:** No global re-renders; state updates are scoped
+## Files to read first
 
-### Why HTTP-only Cookies for Auth?
-
-Using HTTP-only cookies instead of localStorage:
-
-1. **XSS protection:** Tokens aren't accessible to JavaScript
-2. **Automatic inclusion:** Browser handles cookie attachment
-3. **CSRF mitigation:** Combined with SameSite=Strict
-4. **Simplified code:** No manual token management in API calls
-
-### Why SSE Over WebSockets?
-
-Server-Sent Events (SSE) for streaming because:
-
-1. **Simpler protocol:** One-way communication is sufficient
-2. **HTTP/2 multiplexing:** Multiple streams over one connection
-3. **Automatic reconnection:** Built into EventSource API
-4. **Proxy-friendly:** Works with standard HTTP infrastructure
-
----
-
-## Quick Reference
-
-### Adding a New Feature
-
-1. **Define types** in `frontend/src/types/`
-2. **Add API service** in `frontend/src/services/`
-3. **Create hook** in `frontend/src/hooks/` (if stateful)
-4. **Build component** in `frontend/src/components/`
-5. **Write tests** alongside the code
-6. **Update this doc** if architecture changes
-
-### Key Files to Understand
-
-| File | Purpose |
-|------|---------|
-| `App.tsx` | Application shell - routing setup and provider composition |
-| `MainPage.tsx` | Main comparison page - contains all comparison flow state and logic |
-| `Layout.tsx` | Shared layout wrapper with Footer and scroll-to-top behavior |
-| `AuthContext.tsx` | Authentication state and methods |
-| `useComparisonStreaming.ts` | Core streaming logic |
-| `compareService.ts` | API client for comparisons |
-| `backend/app/model_runner.py` | OpenRouter integration |
-| `backend/app/routers/api.py` | Core API endpoints |
-
----
-
-*This document is maintained as part of the Phase 2 Developer Experience initiative.*
+| File | Why |
+|------|-----|
+| `frontend/src/App.tsx` | Routes and providers |
+| `frontend/src/pages/MainPage.tsx` | Compare state |
+| `frontend/src/components/main-page/ComparisonPageContent.tsx` | Home layout |
+| `frontend/src/hooks/useComparisonStreaming.ts` | Submit and SSE |
+| `frontend/src/services/compareService.ts` | Compare client |
+| `backend/app/main.py` | App, CORS, router mounts, `create_all` |
+| `backend/app/routers/api/core.py` | Models, compare, rate-limit status |
+| `backend/app/llm/streaming.py` | OpenRouter request |
+| `backend/app/config/constants.py` | Tiers, credits, history caps |
