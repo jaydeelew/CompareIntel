@@ -1,283 +1,91 @@
-# Performance Monitoring Guide
+# Performance monitoring
 
-This document describes the performance monitoring infrastructure implemented in CompareIntel, including Web Vitals tracking, performance markers, and performance budgets.
+Web Vitals, custom markers, and the budgets the frontend code actually applies. Bundle limits that CI enforces are in [BUNDLE_OPTIMIZATION.md](./BUNDLE_OPTIMIZATION.md).
 
-## Overview
+Modules:
 
-CompareIntel includes comprehensive performance monitoring to track:
-- **Core Web Vitals** (LCP, CLS, FCP, TTFB, INP)
-- **Custom performance markers** for API requests and key operations
-- **Performance budgets** to prevent bundle size regressions
+- `frontend/src/utils/performance.ts` — budgets, `initWebVitals`, `PerformanceMarker`, `checkPerformanceBudgets`, `getPerformanceSummary`
+- `frontend/src/hooks/usePerformance.ts` — optional React wrappers
+- `frontend/src/services/api/client.ts` — marks each HTTP call
+- `frontend/src/main.tsx` — calls `initWebVitals` at startup
 
-**Note**: FID (First Input Delay) is not tracked as it has been deprecated and replaced by INP (Interaction to Next Paint).
+There is no `@/` import alias. Import these with a relative path from the file you are in, the same way `main.tsx` imports `./utils/performance`.
 
-## Web Vitals Tracking
+## Web Vitals
 
-Web Vitals are automatically tracked on application startup. Metrics are logged in development and can be sent to an analytics endpoint in production.
+`initWebVitals` subscribes to LCP, CLS, FCP, TTFB, and INP from the `web-vitals` package. FID is not subscribed. `PERFORMANCE_BUDGETS.FID` is still in the constants object and is unused.
 
-### Core Web Vitals
+Ratings come from `getRating`: good when the value is at or under the threshold, needs-improvement up to 1.5× that threshold, and poor above that. These are the app's bands. They are tighter than Google's published "needs improvement" cutoffs for CLS, FCP, TTFB, and INP.
 
-The following metrics are tracked:
+| Metric | Threshold (good) | Needs improvement | Poor |
+| --- | --- | --- | --- |
+| LCP | ≤ 2.5 s | ≤ 3.75 s | > 3.75 s |
+| CLS | ≤ 0.1 | ≤ 0.15 | > 0.15 |
+| FCP | ≤ 1.8 s | ≤ 2.7 s | > 2.7 s |
+| TTFB | ≤ 800 ms | ≤ 1.2 s | > 1.2 s |
+| INP | ≤ 200 ms | ≤ 300 ms | > 300 ms |
 
-- **LCP (Largest Contentful Paint)**: Measures loading performance
-  - Good: < 2.5s
-  - Needs Improvement: 2.5s - 3.75s
-  - Poor: > 3.75s
-
-- **CLS (Cumulative Layout Shift)**: Measures visual stability
-  - Good: < 0.1
-  - Needs Improvement: 0.1 - 0.25
-  - Poor: > 0.25
-
-- **FCP (First Contentful Paint)**: Measures initial render
-  - Good: < 1.8s
-  - Needs Improvement: 1.8s - 3s
-  - Poor: > 3s
-
-- **TTFB (Time to First Byte)**: Measures server response time
-  - Good: < 800ms
-  - Needs Improvement: 800ms - 1.8s
-  - Poor: > 1.8s
-
-- **INP (Interaction to Next Paint)**: Measures interactivity (replaces FID)
-  - Good: < 200ms
-  - Needs Improvement: 200ms - 500ms
-  - Poor: > 500ms
-
-### Configuration
-
-Web Vitals tracking is initialized in `src/main.tsx`. To send metrics to an analytics endpoint in production, set the `VITE_PERFORMANCE_ENDPOINT` environment variable:
+In development, each metric is logged through the app logger at debug level, with a rating emoji. A production build POSTs the metric only when `VITE_PERFORMANCE_ENDPOINT` is set, the build is not a preview, and Vite is not in dev mode (`isAnalyticsEnabled` in `frontend/src/config/deployEnv.ts`). Preview builds strip that variable. This backend has no `/api/performance` route. Leave the variable unset unless you have a collector that accepts the JSON body (`name`, `value`, `rating`, `id`, `delta`, `navigationType`, `url`, `timestamp`).
 
 ```bash
-VITE_PERFORMANCE_ENDPOINT=https://your-analytics-endpoint.com/api/performance
+VITE_PERFORMANCE_ENDPOINT=https://your-collector.example/performance
 ```
 
-## Performance Markers
+`your-collector.example` is a placeholder. It is not a CompareIntel host.
 
-Performance markers allow you to measure custom operations in your code.
-
-### Basic Usage
+## Markers
 
 ```typescript
-import { PerformanceMarker } from '@/utils/performance';
+import { PerformanceMarker } from '../utils/performance'
 
-// Start a measurement
-PerformanceMarker.start('my-operation');
-
-// ... do work ...
-
-// End the measurement
-const duration = PerformanceMarker.end('my-operation');
-```
-
-### Measuring Async Operations
-
-```typescript
-import { PerformanceMarker } from '@/utils/performance';
+PerformanceMarker.start('my-operation')
+const duration = PerformanceMarker.end('my-operation')
 
 const result = await PerformanceMarker.measure('api-call', async () => {
-  return await fetch('/api/data');
-});
+  return await fetch('/api/data')
+})
 ```
 
-### Measuring API Requests
+The API client does not use the `api:GET:models` shape. Each attempt is named `api:${method}:${endpointName}:${requestId}`, plus `:attemptN` on a retry (`frontend/src/services/api/client.ts`). `measureApiRequest` in `performance.ts` uses `api:${endpoint}` and is a separate helper. The client does not call it.
 
-API requests are automatically tracked by the API client. Each request is measured with a marker like `api:GET:models` or `api:POST:compare`.
-
-### Measuring Component Renders
+`useRenderPerformance` names marks `render:${componentName}:${n}`:
 
 ```typescript
-import { useRenderPerformance } from '@/hooks/usePerformance';
+import { useRenderPerformance } from '../hooks/usePerformance'
 
 function MyComponent() {
-  const { measureRender } = useRenderPerformance('MyComponent');
-  
-  useEffect(() => {
-    measureRender(() => {
-      // Component render logic
-    });
-  }, []);
+  const { measureRender } = useRenderPerformance('MyComponent')
+  measureRender(() => {
+    // work to time
+  })
 }
 ```
 
-## Performance Budgets
+`useAsyncPerformance(name).measure(fn)` delegates to `PerformanceMarker.measure`. `useWebVitals` and `usePerformanceTracking` call `initWebVitals` again. `main.tsx` already does that once, so those hooks are optional and will register another listener.
 
-Performance budgets are defined in `src/utils/performance.ts` and enforced at multiple levels:
+## Budgets
 
-### Bundle Size Budgets
+Runtime constants in `PERFORMANCE_BUDGETS`:
 
-- **Largest Entry Chunk**: < 200KB (gzipped) - The largest JavaScript chunk that loads initially
-- **Initial Bundle Total**: < 500KB (gzipped) - Sum of all initial chunks (excluding lazy-loaded chunks)
-- **Individual Chunk**: < 100KB (gzipped) - Individual chunks must be under this limit (vendor chunks can be up to 200KB)
+- LCP 2500 ms, CLS 0.1, FCP 1800 ms, TTFB 800 ms, INP 200 ms
+- `BUNDLE_SIZE` 200 KB (the constant only; CI uses the script in the bundle guide)
+- `INITIAL_LOAD` 3000 ms
 
-**Note**: Lazy-loaded chunks (e.g., PDF viewer, admin panel) are excluded from initial bundle calculations as they load on-demand.
-
-### Runtime Budgets
-
-- **LCP**: < 2.5s
-- **CLS**: < 0.1
-- **FCP**: < 1.8s
-- **TTFB**: < 800ms
-- **INP**: < 200ms
-- **Initial Load**: < 3s
-
-### Checking Budgets
-
-#### Build Time
-
-Bundle size budgets are checked during build:
-
-```bash
-npm run build
-npm run bundle:size
-```
-
-The `bundle:size` script will:
-- Analyze all JavaScript bundles
-- Check against defined limits
-- Report violations with suggestions
-
-#### Runtime
-
-Check performance budgets at runtime:
+`checkPerformanceBudgets()` reads navigation timing (TTFB, DOMContentLoaded, load) and FCP from paint entries. It does not score LCP, CLS, or INP. Those stay on the Web Vitals subscription.
 
 ```typescript
-import { checkPerformanceBudgets } from '@/utils/performance';
+import { checkPerformanceBudgets, getPerformanceSummary } from '../utils/performance'
 
-const { passed, metrics } = checkPerformanceBudgets();
-
-if (!passed) {
-  console.warn('Performance budgets exceeded:', metrics);
-}
+const { passed, metrics } = checkPerformanceBudgets()
+const summary = getPerformanceSummary()
 ```
 
-## Performance Hooks
+`getPerformanceSummary()` returns navigation, paint, and resource entries from the Performance API.
 
-Performance hooks are available for component-level performance tracking. **Note**: Web Vitals are already automatically tracked globally via `initWebVitals()` in `main.tsx`, so these hooks are optional and primarily useful for component-specific measurements.
+Gzip bundle gates (200 KB entry, 480 KB initial total, 100 KB per ordinary chunk) are in [BUNDLE_OPTIMIZATION.md](./BUNDLE_OPTIMIZATION.md). `npm run build:analyze` writes `frontend/dist/stats.html`.
 
-### useWebVitals
+## Related code
 
-Track Web Vitals metrics in a component (optional - already tracked globally):
-
-```typescript
-import { useWebVitals } from '@/hooks/usePerformance';
-
-function MyComponent() {
-  useWebVitals((metric) => {
-    console.log(`${metric.name}: ${metric.value}ms (${metric.rating})`);
-  });
-}
-```
-
-### usePerformanceTracking
-
-Enable performance tracking in a component (optional - already enabled globally):
-
-```typescript
-import { usePerformanceTracking } from '@/hooks/usePerformance';
-
-function MyComponent() {
-  usePerformanceTracking(true); // Enable tracking
-}
-```
-
-### useRenderPerformance
-
-Measure component render performance:
-
-```typescript
-import { useRenderPerformance } from '@/hooks/usePerformance';
-
-function MyComponent() {
-  const { measureRender } = useRenderPerformance('MyComponent');
-  
-  useEffect(() => {
-    measureRender(() => {
-      // Component render logic
-    });
-  }, []);
-}
-```
-
-### useAsyncPerformance
-
-Measure async operations:
-
-```typescript
-import { useAsyncPerformance } from '@/hooks/usePerformance';
-
-function MyComponent() {
-  const { measure } = useAsyncPerformance('data-fetch');
-  
-  const fetchData = async () => {
-    return await measure(async () => {
-      return await api.get('/data');
-    });
-  };
-}
-```
-
-## Performance Summary
-
-Get a summary of all performance metrics:
-
-```typescript
-import { getPerformanceSummary } from '@/utils/performance';
-
-const summary = getPerformanceSummary();
-console.log('Navigation timing:', summary.navigation);
-console.log('Paint timing:', summary.paint);
-console.log('Resource timing:', summary.resource);
-```
-
-## Development vs Production
-
-### Development
-
-In development mode:
-- All metrics are logged to the console
-- Performance markers are logged with emoji indicators (✅ ⚠️ ❌)
-- Detailed timing information is available
-
-### Production
-
-In production mode:
-- Metrics are sent to analytics endpoint (if configured)
-- Minimal console logging
-- Metrics are collected silently without impacting UX
-
-## Best Practices
-
-1. **Measure Critical Paths**: Focus on measuring operations that impact user experience
-2. **Avoid Overhead**: Don't measure every operation - focus on key user flows
-3. **Monitor Trends**: Track metrics over time to identify regressions
-4. **Set Alerts**: Configure alerts for performance budget violations
-5. **Optimize Incrementally**: Use metrics to guide optimization efforts
-
-## Troubleshooting
-
-### Metrics Not Appearing
-
-- Ensure `initWebVitals()` is called in `main.tsx`
-- Check browser console for errors
-- Verify Web Vitals API is supported (modern browsers)
-
-### Performance Markers Not Working
-
-- Ensure `PerformanceMarker.start()` is called before `PerformanceMarker.end()`
-- Check that marker names match exactly
-- Verify markers aren't cleared prematurely
-
-### Bundle Size Violations
-
-- Run `npm run build:analyze` to visualize bundle contents
-- Check for large dependencies
-- Consider code splitting for large features
-- Remove unused dependencies
-
-## Related Documentation
-
-- [Implementation Plan](../getting-started/IMPLEMENTATION_PLAN_2025.md) - Phase 5, Task 3
-- [Bundle Size Guide](./BUNDLE_SIZE.md) - Detailed bundle optimization guide
-- [API Client Documentation](./API_CLIENT.md) - API client performance features
-
+- [BUNDLE_OPTIMIZATION.md](./BUNDLE_OPTIMIZATION.md)
+- `frontend/src/services/api/client.ts`
+- `frontend/src/main.tsx`

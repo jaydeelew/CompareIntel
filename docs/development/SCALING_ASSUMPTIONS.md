@@ -17,7 +17,7 @@ Load, concurrency, and retention expectations for CompareIntel infrastructure an
 
 - **Credit limits** throttle usage per user (e.g. 50/day anonymous, 100/day free).
 - **OpenRouter** is the primary external bottleneck; model latency dominates comparison duration.
-- **Nginx proxy** timeouts: 660s read/send for SSE (extended mode up to 10 min).
+- **Nginx proxy** timeouts: 660s read and send on the `/api` location in `nginx/nginx.ssl.conf` and `nginx/nginx.prod.conf`. The nginx comments still describe that window as covering long SSE compares (historically called extended mode, about 10 minutes). The product no longer has a separate extended-mode toggle. Usage is limited by credits and `OPENROUTER_MAX_OUTPUT_TOKENS` (default 8192).
 
 ---
 
@@ -35,7 +35,7 @@ Load, concurrency, and retention expectations for CompareIntel infrastructure an
 
 1. **OpenRouter API** — parallel model calls; rate limits and latency are external.
 2. **Search API** — 3 req/min per worker (or global if Redis); Brave/Tavily limits.
-3. **Database** — PostgreSQL connection pool sized by SQLAlchemy defaults.
+3. **Database** — PostgreSQL pool from `DB_POOL_SIZE` and `DB_MAX_OVERFLOW` (defaults 5 and 10 per worker). See below.
 4. **Anonymous rate limit storage** — Redis-backed when enabled; falls back to in-memory per-worker when Redis unavailable.
 
 ---
@@ -44,30 +44,36 @@ Load, concurrency, and retention expectations for CompareIntel infrastructure an
 
 | Data | Retention | Notes |
 |------|-----------|-------|
-| **UsageLog (detail)** | 90 days | see `DATA_RETENTION_IMPLEMENTATION.md` |
+| **UsageLog (detail)** | 90 days | `cleanup_old_usage_logs(..., keep_days=90)` in `backend/app/data_retention.py`. Admin route: `POST /api/admin/maintenance/cleanup-usage-logs` |
 | **UsageLog (aggregates)** | Indefinite | monthly summaries in `usage_log_monthly_aggregates` |
-| **Conversations** | Never deleted | user-owned; tier-based limits on count displayed/stored |
-| **Conversation messages** | Never deleted | cascade with conversation |
+| **Conversations** | Capped | saved rows are kept. Oldest unsaved rows past the tier cap are deleted |
+| **Conversation messages** | Cascade | deleted with the conversation (`ondelete="CASCADE"`) |
 | **Redis** | Ephemeral | rate limit + cache; 64MB max, `volatile-lru` |
 
-### Per-Tier Conversation Limits
+### Per-tier history caps
 
-| Tier | Conversations |
-|------|---------------|
-| Unregistered | 2 |
+`HISTORY_ENTRY_LIMITS` in `backend/app/config/constants.py` (mirrored in `frontend/src/config/constants.ts`). The cap is not "this many conversations and then stop." Saved rows stay. Unsaved rows past the remaining budget are trimmed. If saved rows already fill the cap, one unsaved row can remain (`trimHistoryEntries` / `conversations_to_delete`).
+
+| Tier | History cap |
+|------|-------------|
+| Unregistered | 10 |
 | Free | 3 |
 | Starter | 10 |
 | Starter+ | 20 |
 | Pro | 40 |
 | Pro+ | 80 |
 
+Unregistered history lives in the browser (`localStorage` key `compareintel_conversation_history`). Signed-in history is in Postgres and is trimmed by `enforce_history_limit`.
+
 ---
 
 ## Storage Growth
 
+Planning estimates from the original capacity note, not a measurement of production:
+
 - **UsageLog:** ~1 KB/entry; ~90 MB for 90 days at ~1K entries/day.
 - **Monthly aggregates:** ~0.5 KB/month; negligible long-term.
-- **Conversations:** Variable; text-heavy; grows with users and retention.
+- **Conversations:** Variable; text-heavy; grows with users. Unsaved rows past the history cap are removed.
 
 ---
 
@@ -189,7 +195,7 @@ The JSON has no emails, names, user ids, or prompts:
 
 Counts are `COUNT(*)` (and a range count on the indexed `users.created_at` column). Safe to call about once a day. The per-IP limit is in-process, so each Gunicorn worker has its own window.
 
-`users.created_at` is indexed by migration `0020_users_created_at_idx`. After pulling this change, apply it locally:
+`users.created_at` is indexed by migration `0020_users_created_at_idx` (`backend/migrations/versions/20261207_000000_add_users_created_at_index.py`). If a local database is behind that revision:
 
 ```bash
 cd backend && source venv/bin/activate && alembic upgrade head
@@ -200,7 +206,7 @@ cd backend && source venv/bin/activate && alembic upgrade head
 ## Scaling Considerations
 
 1. **Horizontal scaling** — Add Gunicorn workers (`WEB_CONCURRENCY`) or run multiple backend replicas behind a load balancer. When scaling workers or replicas, adjust database pool settings to stay under the connection limit. Redis is used for distributed anonymous rate limiting and shared caching to maintain consistency across workers/replicas.
-2. **Database** — Tune connection pool settings based on your Postgres instance's connection limit and replica count. Monitor connection usage with `SELECT count(*) FROM pg_stat_activity;`. Run data retention job monthly (see `DATA_RETENTION_IMPLEMENTATION.md`).
+2. **Database** — Tune connection pool settings based on your Postgres instance's connection limit and replica count. Monitor connection usage with `SELECT count(*) FROM pg_stat_activity;`. Run the usage-log cleanup when detailed rows should be folded into monthly aggregates (`POST /api/admin/maintenance/cleanup-usage-logs`, default `keep_days=90`). See [DATA_RETENTION_IMPLEMENTATION.md](../features/DATA_RETENTION_IMPLEMENTATION.md).
 3. **Redis** — Enable for production; coordinates search rate limits AND anonymous user rate limits across workers. Also provides shared cache for AppSettings, models, and user data. See Redis section below.
 4. **OpenRouter** — No control; design for graceful degradation when external API is slow or rate-limited.
 

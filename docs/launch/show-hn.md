@@ -28,9 +28,9 @@ I got tired of bouncing between ChatGPT, Claude, Gemini, and image tools when I 
 
 How it works: the site is a React/Vite SPA with a FastAPI backend. Models are called through OpenRouter, so I am not maintaining a separate API key per vendor. Responses stream in as they generate. After a run, you can share an immutable snapshot at a short /c/{slug} URL.
 
-You can try it without signing up. Unregistered use is 50 credits per day and up to 3 models per comparison. A free account is 100 credits per day, still 3 models per run; image generation needs an account. Credits follow underlying API cost (OpenRouter USD, 100 credits per $1), so a cheap model burns less than a frontier one for similar work. Paid plans add a monthly credit pool and raise the models-per-run cap (6 / 6 / 9 / 12). TODO(Jack): confirm live Stripe amounts match the in-repo list prices before posting — Starter $9, Starter+ $19, Pro $39, Pro+ $79 per month; optional overage is $0.013 per credit when enabled. If live billing differs, replace those numbers or drop the dollar amounts.
+You can try it without signing up. Unregistered use is 50 credits per day and up to 3 models per comparison. A free account is 100 credits per day, still 3 models per run. A few image models run without an account; the rest need a free account. Credits follow underlying API cost (OpenRouter USD, 100 credits per $1), so a cheap model burns less than a frontier one for similar work. Paid plans add a monthly credit pool and raise the models-per-run cap (6 / 6 / 9 / 12). TODO(Jack): confirm live Stripe amounts match the in-repo list prices before posting — Starter $9, Starter+ $19, Pro $39, Pro+ $79 per month; optional overage is $0.013 per credit when enabled. If live billing differs, replace those numbers or drop the dollar amounts.
 
-Limits worth knowing: completion length is capped per request. Free and anonymous traffic also sits behind a global OpenRouter spend cap, so on a busy day you may see "try again later."
+Limits worth knowing: each request has a completion-token ceiling (default 8192). When the free and anonymous OpenRouter spend cap is turned on, a busy day can return "The service is busy right now. Please try again later."
 
 Starting points:
 
@@ -62,7 +62,7 @@ I am a solo developer. The interesting bits for this crowd are probably the stre
 
 ---
 
-## Live URLs used (verified HTTP 200 on 2026-10-30)
+## Live URLs used (HTTP checked 2026-12-11)
 
 | Page | URL |
 |------|-----|
@@ -70,9 +70,9 @@ I am a solo developer. The interesting bits for this crowd are probably the stre
 | Models index | https://compareintel.com/models |
 | Claude Opus 5 | https://compareintel.com/models/claude-opus-5 |
 | GPT-5.5 | https://compareintel.com/models/gpt-5-5 |
-| Gemini 3.1 Pro Preview | https://compareintel.com/models/gemini-3-1-pro-preview |
+| Gemini 4 Argon | https://compareintel.com/models/gemini-4-argon |
 | Claude Sonnet 4.6 | https://compareintel.com/models/claude-sonnet-4-6 |
-| DeepSeek V4 Flash | https://compareintel.com/models/deepseek-v4-flash |
+| DeepSeek V4.1 Flash | https://compareintel.com/models/deepseek-v4-1-flash |
 | Kimi K3 | https://compareintel.com/models/kimi-k3 |
 | Grok 4.5 | https://compareintel.com/models/grok-4-5 |
 | GPT-5.4 | https://compareintel.com/models/gpt-5-4 |
@@ -100,13 +100,13 @@ A real permalink is only created when someone clicks **Share** on a finished com
 | Claim | Source |
 |-------|--------|
 | React/Vite SPA + FastAPI, OpenRouter | `README.md`, `AGENTS.md` |
-| Anonymous 50 credits/day, free 100/day, 3 models | `backend/app/config/constants.py` (`DAILY_CREDIT_LIMITS`, `ANONYMOUS_MODEL_LIMIT`); live homepage shows unregistered 3-model / 50-credit copy |
-| Paid model caps 6 / 6 / 9 / 12 | `MODEL_LIMITS` in the same constants file |
-| List prices $9 / $19 / $39 / $79; overage $0.013 | `TIER_PRICING`, `OVERAGE_USD_PER_CREDIT` — **confirm live Stripe** (`docs/internal/PRICING_SHEET.md`; Features page calls these illustrative) |
+| Anonymous 50 credits/day, free 100/day, 3 models | `backend/app/config/constants.py` and `frontend/src/config/constants.ts` (`DAILY_CREDIT_LIMITS`, `ANONYMOUS_MODEL_LIMIT`). The compare form renders those constants |
+| Paid model caps 6 / 6 / 9 / 12 | `MODEL_LIMITS` in the same constants file (starter, starter_plus, pro, pro_plus) |
+| List prices $9 / $19 / $39 / $79; overage $0.013 | `TIER_PRICING`, `OVERAGE_USD_PER_CREDIT`. The Pricing page uses the same constants. **Confirm live Stripe** before posting (`docs/internal/PRICING_SHEET.md`) |
 | Credits = OpenRouter USD × 100 | `CREDITS_PER_DOLLAR`, `docs/features/CREDIT_SYSTEM.md` |
-| Image gen requires an account | `docs/features/IMAGE_GENERATION.md` |
-| Global spend cap for free/anonymous | `docs/features/RATE_LIMITING.md`, `docs/ops/OPENROUTER_SPEND_CAP.md` |
-| Max output tokens default 8192 | `OPENROUTER_MAX_OUTPUT_TOKENS` |
+| Some image models work without an account | `image_unregistered_tier_models` in `backend/data/models_registry.json`. Other image models return HTTP 402 from compare-stream (`backend/app/routers/api/core.py`) |
+| Spend cap message | `TRY_AGAIN_LATER_MESSAGE` in `backend/app/spend_cap.py`. The cap is off when the USD env vars are `0` |
+| Max output tokens default 8192 | `OPENROUTER_MAX_OUTPUT_TOKENS` in `backend/app/config/settings.py` |
 
 ## Jack TODOs before posting
 

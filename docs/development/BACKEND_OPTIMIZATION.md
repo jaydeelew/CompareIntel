@@ -1,145 +1,27 @@
-# Backend Optimization Summary
+# Backend optimization notes
 
-This document summarizes the backend optimizations implemented for Phase 5, Task 4 of the implementation plan.
+This is the Phase 5 write-up of four backend changes, with the behavior that is actually in the tree called out. The percentage improvements in the original note were expectations. They were not re-measured for this refresh.
 
-## Overview
+## Current behavior
 
-The backend optimization focuses on four key areas:
-1. Database query optimization
-2. Caching layer implementation
-3. API endpoint profiling
-4. Database connection pooling
+| Area | What the code does now |
+| --- | --- |
+| Conversation list | `get_conversations()` in `backend/app/routers/api/conversations.py` loads conversations, then one grouped `count()` of messages. It is not one count query per row. |
+| Indexes | Migrations index `conversations.user_id` and `conversations.created_at` separately, and `conversation_messages.conversation_id`. There is no composite `(user_id, created_at)` index. |
+| Cache | `backend/app/cache.py` caches AppSettings for 5 minutes, the model list for 1 hour (dropped when the registry mtime changes), and a user row for 1 minute. Redis is used when it is enabled. Otherwise the same TTLs sit in process memory. |
+| Profiling | `ProfilingMiddleware` is registered in `backend/app/main.py`. It sets `X-Process-Time`. It logs `Slow request:` above 1 second and `VERY SLOW REQUEST:` above 3 seconds. `/health` and `/` are skipped. |
+| Postgres pool | Defaults in `backend/app/config/settings.py`: `pool_size` 5, `max_overflow` 10, `pool_timeout` 30, `pool_recycle` 3600, `pool_pre_ping` true. Override with `DB_POOL_*`. With 2 workers that is 30 connections per replica. |
+| SQLite | `NullPool` (no pool). `check_same_thread` is false, the lock timeout is 20 seconds, and each connection sets foreign keys and WAL. Pool settings are ignored. |
 
-## 1. Database Query Optimization
+The older note's `pool_size=10` and `max_overflow=20`, the `backend/app/routers/api.py` path, and the SQLite `pool_pre_ping` line do not match this code. User caching is implemented. It is not a future stub. Redis is already the shared cache for more than one worker. See [SCALING_ASSUMPTIONS.md](./SCALING_ASSUMPTIONS.md).
 
-### N+1 Query Fix
+## What was changed
 
-**Problem:** The `/conversations` endpoint was making N+1 queries - one query per conversation to count messages.
+### Conversation message counts
 
-**Solution:** Optimized to use a single aggregated query:
-- Before: N queries (one per conversation)
-- After: 2 queries total (one for conversations, one for all message counts)
+The list endpoint used to count messages once per conversation. It now runs the conversation query and one aggregated count. That is still the shape of `get_conversations()`.
 
-**Location:** `backend/app/routers/api.py` - `get_conversations()` endpoint
-
-**Impact:** 
-- Reduces database load significantly when users have many conversations
-- Improves response time from O(n) to O(1) for message counting
-
-### Database Indexes
-
-**Added:** Database indexes for performance optimization on frequently queried columns:
-- Composite indexes for common query patterns
-- Indexes on foreign keys and date columns
-- Optimized for user_id + created_at queries
-
-**Impact:**
-- Faster lookups for user conversations
-- Faster message counting queries
-- Improved performance for admin queries
-
-## 2. Caching Layer
-
-### Implementation
-
-Created a simple in-memory cache with TTL support for frequently accessed, rarely-changing data.
-
-**Features:**
-- TTL-based expiration
-- Automatic cleanup of expired entries
-- Helper functions for common caching patterns
-
-**Location:** `backend/app/cache.py`
-
-### Cached Data
-
-1. **AppSettings** (5-minute TTL)
-   - Cached in: `/anonymous-mock-mode-status`, `/compare`, `/compare-stream`, admin endpoints
-   - Cache invalidated on settings updates
-   - Impact: Eliminates repeated database queries for settings
-
-2. **Model List** (1-hour TTL)
-   - Cached in: `/models` endpoint
-   - Impact: Reduces overhead for static data
-
-3. **User Data** (1-minute TTL, ready for future use)
-   - Helper functions available for user caching
-   - Short TTL since user data can change
-
-**Impact:**
-- Reduces database load for frequently accessed data
-- Improves response times for cached endpoints
-- AppSettings queries reduced from N to 1 per 5 minutes
-
-## 3. API Endpoint Profiling
-
-### Profiling Middleware
-
-Added middleware to track request/response times and identify slow endpoints.
-
-**Features:**
-- Tracks processing time for all requests
-- Adds `X-Process-Time` header to responses
-- Logs warnings for slow requests (>1s)
-- Logs critical warnings for very slow requests (>3s)
-
-**Location:** `backend/app/middleware/profiling.py`
-
-**Configuration:**
-- Slow request threshold: 1 second
-- Very slow request threshold: 3 seconds
-- Skips health checks and root endpoint
-
-**Impact:**
-- Enables identification of performance bottlenecks
-- Provides metrics for monitoring
-- Helps prioritize optimization efforts
-
-## 4. Database Connection Pooling
-
-### Configuration
-
-Optimized database connection pooling for both PostgreSQL and SQLite.
-
-**PostgreSQL:**
-- `pool_size=10`: Maintains 10 connections
-- `max_overflow=20`: Allows up to 30 total connections
-- `pool_pre_ping=True`: Verifies connections before use
-- `pool_recycle=3600`: Recycles connections after 1 hour
-
-**SQLite:**
-- `check_same_thread=False`: Enables multi-threaded access
-- `pool_pre_ping=True`: Verifies connections
-
-**Location:** `backend/app/database.py`
-
-**Impact:**
-- Reduces connection overhead
-- Prevents connection exhaustion
-- Improves performance under load
-
-## Performance Metrics
-
-### Expected Improvements
-
-1. **Database Queries:**
-   - N+1 queries eliminated in `/conversations` endpoint
-   - AppSettings queries reduced by ~95% (cached)
-   - Model list queries reduced by ~99% (cached)
-
-2. **Response Times:**
-   - `/conversations`: 50-80% faster for users with many conversations
-   - `/models`: Near-instant response (cached)
-   - `/anonymous-mock-mode-status`: 90%+ faster (cached)
-
-3. **Database Load:**
-   - Reduced connection overhead with pooling
-   - Faster queries with indexes
-   - Lower overall database CPU usage
-
-## Usage
-
-### Cache Management
+### Cache helpers
 
 ```python
 from app.cache import (
@@ -147,71 +29,46 @@ from app.cache import (
     invalidate_app_settings_cache,
     get_cached_models,
     get_cached_user,
-    invalidate_user_cache
+    invalidate_user_cache,
 )
 
-# Get cached AppSettings
-def get_settings():
-    return db.query(AppSettings).first()
-settings = get_cached_app_settings(get_settings)
-
-# Invalidate cache after updates
+settings = get_cached_app_settings(lambda: db.query(AppSettings).first())
 invalidate_app_settings_cache()
+invalidate_user_cache(user_id)
 ```
+
+Call the invalidate helpers after a write. A process restart drops the in-memory copy. Redis keeps its keys until the TTL.
+
+AppSettings goes through this cache for the anonymous mock-mode check (development compare-stream, and `GET /anonymous-mock-mode-status` when `ENVIRONMENT=development`) and for admin settings. It is not wrapped around every compare. Outside development, `/anonymous-mock-mode-status` returns `anonymous_mock_mode_enabled: false` without reading the cache. The model list cache is `get_cached_models` on the models endpoint in `backend/app/routers/api/core.py`.
 
 ### Profiling
 
-The profiling middleware is automatically enabled. Check logs for:
-- `Slow request:` - Requests taking >1 second
-- `VERY SLOW REQUEST:` - Requests taking >3 seconds
+The middleware is on for every request that is not skipped. Look for the two log lines above. The original note's "~0.1 ms overhead" was an estimate, not a measurement in this repo.
 
-Response headers include `X-Process-Time` for client-side monitoring.
+### Pooling
 
-## Future Optimizations
+Postgres uses the settings above (`backend/app/database.py`). Size the pool with:
 
-1. **Redis Integration:**
-   - Replace in-memory cache with Redis for multi-instance deployments
-   - Enable distributed caching
+```
+workers × (pool_size + max_overflow) × replicas ≤ database connection limit
+```
 
-2. **Query Result Caching:**
-   - Cache frequently accessed user data
-   - Cache conversation summaries
+Examples are in [SCALING_ASSUMPTIONS.md](./SCALING_ASSUMPTIONS.md#database-connection-pooling).
 
-3. **Database Query Optimization:**
-   - Add query result caching for expensive queries
-   - Implement read replicas for read-heavy workloads
+## Expectations from the original note
 
-4. **Model Runner Optimization:**
-   - Connection pooling for OpenAI client (if needed)
-   - Adaptive batch sizing based on load
+These were the hoped-for effects. They are not a current benchmark:
 
-## Testing
+- Fewer settings and model-list queries because of the TTLs.
+- A shorter `/conversations` response when a user has many conversations, because the per-row counts went away.
+- Less connection setup on Postgres because of the pool.
 
-To verify optimizations:
+## Checking it
 
-1. **Database Queries:**
-   ```bash
-   # Enable SQL query logging
-   # Set echo=True in database.py temporarily
-   # Compare query counts before/after
-   ```
+1. Set `echo=True` on the engine in `database.py` temporarily and count SQL lines for `GET /api/conversations`.
+2. The `cached` decorator logs `Cache hit` and `Cache miss`. The AppSettings, model, and user helpers do not log each hit. Redis hits log `Cache hit (Redis)`.
+3. Read `X-Process-Time` and the slow-request log lines.
 
-2. **Cache Effectiveness:**
-   ```bash
-   # Check logs for cache hits/misses
-   # Monitor database query counts
-   ```
+## What is already done, and what is not
 
-3. **Profiling:**
-   ```bash
-   # Check logs for slow request warnings
-   # Monitor X-Process-Time headers
-   ```
-
-## Notes
-
-- Cache is in-memory and will be lost on server restart
-- For production with multiple instances, consider Redis
-- Profiling adds minimal overhead (~0.1ms per request)
-- Indexes may take time to build on large databases
-
+Redis shared cache, anonymous rate limits, and search rate limits are in the tree. They fall back to memory when Redis is off. Read replicas, a second cache of conversation summaries, and adaptive OpenRouter batching are not implemented.

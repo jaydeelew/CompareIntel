@@ -2,7 +2,7 @@
 
 These files are **drafts for Jack's review**. Nothing in this directory is posted, submitted, scheduled, emailed, or otherwise published unless Jack explicitly approves that specific item.
 
-This is slice 1 of GitHub issue #40 (launch drafts). Later slices (not in this PR) cover Reddit posts, an X thread, a Chrome Web Store listing refresh, and a one-at-a-time launch sequence.
+This folder is the start of GitHub issue #40 (launch drafts). It has the Show HN draft and the directory checklist. Reddit posts, an X thread, a Chrome Web Store listing refresh, and a one-at-a-time launch sequence are still not in this folder.
 
 ## Do not post
 
@@ -21,7 +21,7 @@ This is slice 1 of GitHub issue #40 (launch drafts). Later slices (not in this P
 ## How to use
 
 1. Jack edits the TODOs (especially a real `/c/{slug}` permalink and a live Stripe price check).
-2. Jack posts or submits himself, one channel at a time, after the site is stable (see #40: monitoring #33, spend cap #39, shareable links #36).
+2. Jack posts or submits himself, one channel at a time. Share permalinks, the OpenRouter spend cap, and host metrics are in the repo (issues #36, #39, and #33). Posting is still Jack's decision.
 3. After a real submission, update that row's **Status** in `directories.md` from `not submitted`. Do not pre-mark anything as submitted.
 
 ## Related issues
