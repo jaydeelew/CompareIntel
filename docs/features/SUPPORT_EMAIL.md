@@ -2,33 +2,56 @@
 
 CompareIntel uses `support@compareintel.com` as the primary support contact throughout the application.
 
-## Where It Appears
+## Where it appears
 
-### Email Templates
-All automated emails (verification, password reset, subscription confirmation, usage warnings) include the support email in the footer.
+### Email templates
 
-### Frontend Footer
-The Footer component displays the support email with a mailto link on every page.
+HTML lives in `backend/app/templates/`. `backend/app/email_service.py` loads those files. It does not inline the HTML.
 
-### User Menu
-Authenticated users see a "Contact Support" option in their user menu that opens an email client.
+User-facing mail that includes `support@compareintel.com` in the footer:
+
+- `verification_email.html`
+- `password_reset_email.html`
+- `subscription_confirmation.html`
+- `usage_limit_warning.html`
+- `trial_expired.html`
+- `new_models_added.html`
+
+Operational mail that does **not** include the support address: `new_user_signup.html` (admin notification), `model_availability_report.html`, `new_model_discovery.html`, and `spend_cap_alert.html`. `email_service.py` also sends some of those reports **to** `support@compareintel.com`.
+
+`backend/app/services/unsubscribe.py` includes the same address in its footer HTML.
+
+### Frontend footer
+
+`frontend/src/components/Footer.tsx` renders a `mailto:support@compareintel.com` link. The shared layout includes that footer on the pages that use it.
+
+### User menu
+
+Signed-in users get a **Contact Support** item in `frontend/src/components/auth/UserMenu.tsx`. It is a `mailto:support@compareintel.com` link.
+
+The same address is in the public FAQ, privacy policy, terms, and the JSON-LD on `frontend/index.html`.
 
 ## Visibility
 
-- **All users:** Footer is visible on every page without authentication
-- **Registered users:** Additional access via User Menu dropdown
-- **In emails:** All automated emails include support contact
+- **Pages that use the shared layout:** the footer mailto is visible without signing in
+- **Signed-in users:** the user menu adds Contact Support
+- **User-facing automated mail:** the templates listed above include the address. Not every template the backend sends does.
 
-## Zoho Configuration
+## Zoho configuration
 
-Recommended email aliases (all forwarding to same inbox):
-- `support@compareintel.com` (primary)
+These aliases are mailbox setup, not application code. The app only names `support@compareintel.com`.
+
+Recommended aliases, all forwarding to the same inbox:
+
+- `support@compareintel.com` (primary, and the only address in the product)
 - `hello@compareintel.com`
 - `contact@compareintel.com`
 - `help@compareintel.com`
 
 ## Files
 
-- Backend templates: `backend/app/email_service.py`
-- Footer component: `frontend/src/components/Footer.tsx`
+- Templates: `backend/app/templates/*.html`
+- Loader and outbound support mailbox: `backend/app/email_service.py`
+- Unsubscribe footer: `backend/app/services/unsubscribe.py`
+- Footer: `frontend/src/components/Footer.tsx`
 - User menu: `frontend/src/components/auth/UserMenu.tsx`

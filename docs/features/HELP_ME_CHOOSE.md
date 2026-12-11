@@ -4,11 +4,11 @@ The "Help me choose" feature provides decision support for model selection. User
 
 ## Overview
 
-A "Help me choose" button sits next to the Advanced button in the model selection area. Clicking it opens a dropdown with fifteen categories displayed horizontally (they stay in a sideways row on a phone, too). Each category lists models ranked by benchmark score (highest first). All models shown are strong in their category. Users can check individual models or use "Select top 3" per category; selections apply immediately and respect tier restrictions and `maxModelsLimit`. General is always last. An unranked category does not offer "Select top 3".
+A "Help me choose" button sits next to the Advanced button in the model selection area. Clicking it opens a dropdown with fifteen categories displayed horizontally (they stay in a sideways row on a phone, too). Each category lists models ranked by benchmark score (highest first). All models shown are strong in their category. Users can check individual models or use "Select top 3" per category; selections apply immediately and respect tier restrictions and `maxModelsLimit`. General is always last. An unranked category does not offer "Select top 3" (`HELP_ME_CHOOSE_PRESET_COUNT` is 3). The button is also disabled during a follow-up. No category in `helpMeChooseRecommendations.ts` sets `unranked: true` today. The web-research scraper can still record an unranked list when every board is empty and the category has no previous ranks. That is data, not the UI flag.
 
-**Categories:** Best for coding, Best for writing, Best for math, Best for reasoning, Best for long context, Best value (cost-effective), Fastest responses, Best for multilingual, Best for legal, Best for vision, Best for image generation, Best for medical, Product Comparison, Web Research, General.
+**Categories (display label, then id):** Best for coding (`coding`), Best for writing (`writing`), Best for math (`math`), Best for reasoning (`reasoning`), Best for long context (`long-context`), Best value (`cost-effective`), Fastest responses (`fast`), Best for multilingual (`multilingual`), Best for legal (`legal`), Best for vision (`images`), Best for image generation (`image-generation`), Best for medical (`medical`), Product Comparison (`product-comparison`), Web Research (`web-research`), General (`general`). General is always last.
 
-**Inclusion rule:** Only models with numeric benchmark scores from well-respected, publicly available sources are included. Models without benchmark scores are not added. Each category has at least two models. Model IDs must exist in the active CompareIntel lineup: `models_by_provider` in `backend/data/models_registry.json` (the same catalog the frontend loads via `GET /models`). Tier allow-lists are subsets of that lineup, not a second catalog.
+**Inclusion rule:** Only models with numeric benchmark scores from well-respected, publicly available sources are included. Models without benchmark scores are not added. Each category has at least two models. Model IDs must exist in the active CompareIntel lineup: `models_by_provider` in `backend/data/models_registry.json` (the same catalog the frontend loads via `GET /api/models`, also mounted at `GET /api/v1/models`). Tier allow-lists are subsets of that lineup, not a second catalog.
 
 ## Key Behaviors
 
@@ -37,7 +37,7 @@ Two additional data sources are planned:
 
 1. **CompareIntel's own fixed-prompt evaluations (planned):** Standardized evaluations using model-judged scoring. The judge model will be disclosed. These results will be clearly labeled as CompareIntel evaluations—never as user votes.
 
-2. **User votes from blind side-by-side comparisons (planned):** Users will see two model outputs side-by-side (without revealing which model produced each) and pick the better one. Vote-based rankings will only be shown once a model has received at least 200 votes against at least 5 different opponent models. Models below this threshold will continue to show benchmark-based rankings.
+2. **User votes from blind side-by-side comparisons (planned for these rankings):** Users will see two model outputs side-by-side (without revealing which model produced each) and pick the better one. Help Me Choose rows stay `source_type: rating_site` until that switch. The verdict panel already applies the same numeric bar as a fallback: `COMMUNITY_VOTE_MIN_VOTES` (200) and `COMMUNITY_VOTE_MIN_OPPONENTS` (5) in `frontend/src/utils/verdictUserVotes.ts`. A model under that bar keeps the benchmark label. Those constants do not rewrite `helpMeChooseRecommendations.ts`.
 
 ### Labeling and Transparency
 
@@ -95,7 +95,7 @@ Machine-readable LMArena rows come from the public dataset [`lmarena-ai/leaderbo
 | Registry / lineup sync script | `backend/scripts/sync_help_me_choose_with_registry.py` |
 | Lineup source of truth | `backend/data/models_registry.json` → `models_by_provider` |
 | Lineup membership test | `frontend/src/data/__tests__/helpMeChooseRecommendations.test.ts` (fails CI if a ranked model is not in the lineup) |
-| Admin integration | `backend/app/routers/admin/models_management.py` |
+| Admin integration | `backend/app/routers/admin/models_management.py` calls `run_lineup_steps`. The benchmark subprocess is `default_run_benchmarks` in `backend/app/routers/admin/lineup_parity.py`, which runs `research_model_benchmarks.py`. |
 
 ## Automation
 
@@ -133,7 +133,7 @@ Data-driven categories apply qualification thresholds to maintain quality:
 | Category | Threshold | Constant |
 |----------|-----------|----------|
 | Best value | &lt; $1.00/1M tokens avg | `COST_EFFECTIVE_MAX_PRICE` |
-| Fastest responses | ≥ 50 and ≤ 2500 tokens/sec | `FAST_MIN_THROUGHPUT`, `FAST_MAX_THROUGHPUT` |
+| Fastest responses | ≥ 50 and ≤ 2500 tokens/sec on `--refresh-all` (`is_plausible_score` drops values above `FAST_MAX_THROUGHPUT`). The single-model admin path (`determine_categories`) only checks `tps >= FAST_MIN_THROUGHPUT`. | `FAST_MIN_THROUGHPUT`, `FAST_MAX_THROUGHPUT` |
 | Coding | Percentile ≥ 1 within the board that supplied the row | `CODING_MIN_SWE_BENCH_PRO` |
 | Math | Every matched Arena Score (human preference, not an exam percent) | — |
 | Reasoning | Arena Score ≥ 80 (the old MMLU-Pro floor; Arena Scores are about 1000–1600, so it does not drop them) | `REASONING_MIN_MMLU_PRO` |

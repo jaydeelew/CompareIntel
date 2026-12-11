@@ -12,13 +12,13 @@ When adding a model via the admin panel:
 
 1. **Detection:** The add flow fetches OpenRouter model data and checks `output_modalities` for `"image"`.
 2. **Registry:** Image models are added with `supports_image_generation: true` and `category: "Image"`.
-3. **Scripts:** Skips `setup_model_renderer.py` (no math/formatting analysis). Runs `research_model_benchmarks.py` to fetch Text-to-Image Arena scores from kearai.com and add the model to the "Help me choose" dropdown when scores are available.
+3. **Scripts:** Skips `setup_model_renderer.py` (no math/formatting analysis). The lineup step in `backend/app/routers/admin/lineup_parity.py` runs `research_model_benchmarks.py`. Text-to-image scores come from the LMArena Hugging Face dataset first. The KEAR blog table is only the fallback when that fetch returns no rows. A score is added to "Help me choose" when the model matches a published row. The script does not invent a score.
 
 ## Credit Rules
 
-- **Token-based models** (e.g., Gemini): Use existing `calculate_credits()` when `usage` is present.
-- **Per-image models:** Use `credits = pricing.image × CREDITS_PER_DOLLAR × num_images` from OpenRouter metadata.
-- **Fallback:** If `pricing.image` is missing, use `IMAGE_CREDITS_PER_GENERATION`.
+- **Text / chat models:** `fractional_credits_for_text_usage` in `backend/app/services/comparison_stream.py` (OpenRouter `usage.cost`, then list price, then the legacy effective-token formula). See [CREDIT_SYSTEM.md](./CREDIT_SYSTEM.md).
+- **Image models:** `calculate_image_credits_fractional` in `backend/app/llm/image_credits.py`: `pricing.image × CREDITS_PER_DOLLAR × num_images`.
+- **Fallback:** If `pricing.image` is missing or not positive, `IMAGE_CREDITS_PER_GENERATION` (5) per image.
 
 Constants in `backend/app/config/constants.py`:
 - `CREDITS_PER_DOLLAR` - Converts OpenRouter pricing.image ($) to credits
@@ -26,12 +26,12 @@ Constants in `backend/app/config/constants.py`:
 
 ## Tier Limits
 
-- **Unregistered:** Cannot use image models (`compare-stream` returns 402 when any selected model supports image generation and there is no authenticated user).
-- **Registered free tier:** No separate daily cap on image comparison **runs**. Limits are **daily credits** (`DAILY_CREDIT_LIMITS`) and **up to 3 models per comparison** (`SUBSCRIPTION_CONFIG` / `model_limit` for tier `free`). Each generation charges credits per the [Credit Rules](#credit-rules) above.
+- **Unregistered:** Image models whose registry `tier_access` is `unregistered` can be selected and compared without an account. Any other image model in the request makes `POST /api/compare-stream` return **402** (`backend/app/routers/api/core.py`).
+- **Registered free tier:** No separate daily cap on image comparison **runs**. Limits are **daily credits** (`DAILY_CREDIT_LIMITS["free"]` = 100) and **3 models per comparison** (`SUBSCRIPTION_CONFIG["free"]["model_limit"]`). Each generation charges credits per the [Credit Rules](#credit-rules) above.
 
-## Unregistered User Gating
+## Unregistered user gating
 
-Unregistered users see image models in the list but cannot select them. Clicking an image model shows a sign-up modal. The Compare button is effectively disabled (no models selected).
+`isImageModelLockedForSignedOutUser` in `frontend/src/utils/modelTierAccess.ts` locks image models whose `tier_access` is not `unregistered`. Those rows show the sign-up modal and cannot be selected. Image models on the unregistered allow-list stay selectable, and the Compare button stays available when one of those models is selected.
 
 ## Aspect Ratio and Resolution
 
