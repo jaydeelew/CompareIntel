@@ -1,335 +1,246 @@
-# Environment Setup Guide
+# Environment setup
 
-This guide explains how to configure environment variables for CompareIntel, covering both backend and frontend setup.
+How environment variables are loaded for the CompareIntel backend and frontend, and what each one does in the current code.
 
-**Quick Start:** Copy the example files and fill in your values:
+Copy the examples and fill in the two required backend values:
+
 ```bash
-# Backend
 cp backend/.env.example backend/.env
-# Edit backend/.env and add your OPENROUTER_API_KEY and SECRET_KEY
+# Set SECRET_KEY and OPENROUTER_API_KEY
 
-# Frontend (optional - defaults work for local development)
+# Optional. Defaults are enough for local Vite.
 cp frontend/.env.example frontend/.env
 ```
 
----
+Backend settings are Pydantic fields in `backend/app/config/settings.py` (names are the uppercase field names). `backend/app/email_service.py` and a few other modules also read `os.environ` directly. Frontend variables the app reads are declared in `frontend/src/vite-env.d.ts`. `VITE_SENTRY_RELEASE` is read in `frontend/src/utils/sentry.ts` and is not in that type file. `envPrefix` in `frontend/vite.config.ts` also exposes `CF_PAGES`. The type file lists `CF_PAGES`, `CF_PAGES_BRANCH`, `CF_PAGES_COMMIT_SHA`, and `CF_PAGES_URL`. Preview detection uses `CF_PAGES`.
 
-## 📋 Table of Contents
+`backend/.env.example` still points at `docs/getting-started/ENVIRONMENT_SETUP.md`. That path is not in the repo. This file is the guide.
 
-1. [Backend Configuration](#backend-configuration)
-2. [Frontend Configuration](#frontend-configuration)
-3. [Required vs Optional Variables](#required-vs-optional-variables)
-4. [Environment-Specific Setup](#environment-specific-setup)
-5. [Troubleshooting](#troubleshooting)
+## Backend
 
----
+### Required to boot
 
-## 🔧 Backend Configuration
-
-### Required Variables
-
-These variables **must** be set for the backend to run:
+`validate_config()` in `backend/app/config/validation.py` refuses to start unless these are set. `SKIP_CONFIG_VALIDATION=true` skips that check. Tests and CI use the skip. A normal dev server should not.
 
 #### `SECRET_KEY`
-- **Purpose:** JWT token signing and encryption
-- **Generate:** `python3 -c "import secrets; print(secrets.token_urlsafe(32))"`
-- **Example:** `SECRET_KEY=abc123xyz...`
-- **⚠️ Security:** Use a strong, randomly generated key. Never commit this to version control!
+
+JWT signing key (`HS256` in `backend/app/auth.py`). It is not an encryption key for stored data.
+
+```bash
+python3 -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+A key shorter than 32 characters is a warning, not a hard error. Do not commit a real key.
 
 #### `OPENROUTER_API_KEY`
-- **Purpose:** Authentication for OpenRouter API (access to 50+ AI models)
-- **Get it:** [https://openrouter.ai/keys](https://openrouter.ai/keys)
-- **Format:** `sk-or-v1-...`
-- **Example:** `OPENROUTER_API_KEY=sk-or-v1-abc123...`
 
-### Optional Variables
+OpenRouter key (`sk-or-v1-...`) from [https://openrouter.ai/keys](https://openrouter.ai/keys). The field defaults to an empty string, and startup treats empty as missing. The registry currently lists on the order of 100 models. The old "50+" line undercounted it.
 
-#### Security Configuration
+### Database
 
-**`RECAPTCHA_SECRET_KEY`** (Backend)
-- **Purpose:** reCAPTCHA v3 secret key for bot protection on registration
-- **Get it:** [Google reCAPTCHA Admin](https://www.google.com/recaptcha/admin)
-- **Note:** If not set, reCAPTCHA verification is skipped (useful for development)
-- **Example:** `RECAPTCHA_SECRET_KEY=6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe`
+#### `DATABASE_URL`
 
-**`VITE_RECAPTCHA_SITE_KEY`** (Frontend)
-- **Purpose:** reCAPTCHA v3 site key for frontend integration
-- **Get it:** [Google reCAPTCHA Admin](https://www.google.com/recaptcha/admin) (same account as secret key)
-- **Note:** If not set, reCAPTCHA is skipped on frontend
-- **Example:** `VITE_RECAPTCHA_SITE_KEY=6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI`
+- **Code default:** `sqlite:///./data/compareintel.db` (`settings.py`). Relative SQLite paths are resolved from the `backend/` directory, so that file is `backend/data/compareintel.db`.
+- **`backend/.env.example` still says** `sqlite:///./compareintel.db`. `backend/app/database.py` rewrites that old default to the same `backend/data/compareintel.db` file.
+- **Postgres:** `postgresql://user:password@host:5432/compareintel` (also accepted: `postgresql+psycopg2://`, which `normalize_postgres_url` already applies).
+- **Docker Compose** (`docker-compose.yml`): user `compareintel`, database `compareintel`, password `${POSTGRES_PASSWORD:-changeme_in_production}`, host `postgres`. The example file's `compareintel:compareintel` password does not match that default.
 
-#### Database Configuration
+SQLite uses `NullPool`. The `DB_POOL_*` variables apply only to Postgres. Defaults: size 5, overflow 10, timeout 30 seconds, recycle 3600 seconds, pre-ping on. See [SCALING_ASSUMPTIONS.md](./SCALING_ASSUMPTIONS.md#database-connection-pooling).
 
-**`DATABASE_URL`**
-- **Default:** `sqlite:///./data/compareintel.db` (SQLite in `backend/data/` directory)
-- **Development:** SQLite is fine for local development. Database files are stored in `backend/data/` for clean project structure.
-- **Production:** Use PostgreSQL for better performance and scalability
-- **SQLite Example:** `DATABASE_URL=sqlite:///./data/compareintel.db` (stored in `backend/data/`)
-- **PostgreSQL Example:** `DATABASE_URL=postgresql://user:password@localhost:5432/compareintel`
-- **Docker Example:** `DATABASE_URL=postgresql://compareintel:compareintel@postgres:5432/compareintel`
+### Email
 
-#### Email Configuration (Optional)
+Email sends only when `MAIL_USERNAME`, `MAIL_PASSWORD`, and `MAIL_FROM` (with an `@`) are all set. Otherwise the send is skipped and a line is printed. A verification email also prints the code. Signup awaits that call when `ENVIRONMENT=development` so the print shows in the server log. Other environments queue verification as a background task. Both paths use FastMail. There is no separate synchronous mailer.
 
-Email is **optional** - if not configured, verification emails will be skipped in development.
+If you do configure it, `email_service.py` defaults are `MAIL_FROM=noreply@compareintel.com`, `MAIL_SERVER=smtp.zeptomail.com`, and `MAIL_PORT=587`.
 
-**ZeptoMail / Zoho (Recommended):**
+ZeptoMail: create a Mail Agent at [ZeptoMail](https://www.zoho.com/zeptomail/) and use the SMTP credentials. Gmail app passwords: [Google Account app passwords](https://myaccount.google.com/apppasswords).
+
+`MAIL_UNDELIVERABLE_DOMAINS` replaces the built-in denylist when set. The defaults are `test.com`, `example.com`, `example.net`, `example.org`, `localhost`, `test`, `example`, and `invalid`. Each entry matches that domain and its subdomains. A blank value keeps the defaults.
+
+`NEW_USER_NOTIFICATION_EMAIL` is used only when `ENVIRONMENT=production`, for a notice on signup. `SPEND_ALERT_EMAIL` falls back to it for 50% and 80% spend-cap mail.
+
+### `FRONTEND_URL`
+
+Links in email and the default Stripe Checkout success URL. Default `http://localhost:5173`. Production `https://compareintel.com`.
+
+### `ENVIRONMENT`
+
+Default `development`. `validate_config()` treats `development`, `production`, `staging`, and `test` as standard values. Mock model responses are allowed in `development` and `test` only.
+
+`development` includes `error_message` on a database 503, awaits the signup verification email, and uses process log level INFO. Everything else uses WARNING (`default_log_level` in `backend/app/main.py`).
+
+`production` sets the auth cookie `Secure` flag, builds share links on `https://compareintel.com`, and sets the SQLAlchemy logger to ERROR (WARNING otherwise). Signup notifications run only in production.
+
+`staging` passes the validator and then follows the equality checks. It is not `development` and not `production`, so it does not get mock responses, the 503 `error_message`, secure cookies, or the production share host.
+
+### Extension CORS
+
+`EXTENSION_CORS_ORIGINS` is a comma-separated list of exact `chrome-extension://<id>` and `moz-extension://<id>` origins. Empty means no extension origin is allowed. The published Chrome Web Store id used in the repo is `chrome-extension://iaeeeakmomhbakmjhgcifakpdkbenojj`. Set the real value in the production `.env` at deploy. Restart the API after changing it.
+
+### Spend caps, Redis, and workers
+
+| Variable | Default | Role |
+| --- | --- | --- |
+| `OPENROUTER_DAILY_SPEND_CAP_USD` | `0` | Free and anonymous daily USD cap. `0` is off |
+| `OPENROUTER_MONTHLY_SPEND_CAP_USD` | `0` | Free and anonymous monthly USD cap |
+| `OPENROUTER_PAID_DAILY_SPEND_CAP_USD` | `0` | Paid daily cap |
+| `OPENROUTER_PAID_MONTHLY_SPEND_CAP_USD` | `0` | Paid monthly cap |
+| `OPENROUTER_MAX_OUTPUT_TOKENS` | `8192` | Completion-token ceiling sent to OpenRouter |
+| `OPENROUTER_SPEND_FAIL_CLOSED` | `true` | When the counter store is unavailable, free compares are refused. Paid compares are refused only if a paid cap is set. Outside production, a down Redis uses in-process counters, so this path is production with memory fallback left off |
+| `OPENROUTER_SPEND_MEMORY_FALLBACK` | `false` | In production, off means no per-worker counters. Outside production those counters are used when Redis is down even if this flag is false |
+| `REDIS_ENABLED` | `false` | Shared rate limits, cache, and spend counters |
+| `REDIS_URL` | unset | Example `redis://localhost:6379/0` |
+| `WEB_CONCURRENCY` | `2` | Gunicorn workers. `GUNICORN_WORKERS` is an alias |
+| `COMPARE_INTEL_THREAD_POOL_MAX` | unset | Caps the blocking-thread pool (1–32). Unset uses `min(8, max(2, cpu+2))` |
+
+A global spend cap needs Redis. Details: [OPENROUTER_SPEND_CAP.md](../ops/OPENROUTER_SPEND_CAP.md).
+
+### Stripe
+
+All optional, unset by default. Webhook URL is `{API}/api/billing/webhooks/stripe`. Monthly Prices must match `TIER_PRICING` ($9 / $19 / $39 / $79). Overage is $0.013 per credit.
+
+`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_STARTER`, `STRIPE_PRICE_STARTER_PLUS`, `STRIPE_PRICE_PRO`, `STRIPE_PRICE_PRO_PLUS`, `STRIPE_OVERAGE_METER_ID`, `STRIPE_OVERAGE_PRODUCT_ID`, `STRIPE_PRICE_OVERAGE`.
+
+See [STRIPE_WEBHOOK_RUNBOOK.md](../ops/STRIPE_WEBHOOK_RUNBOOK.md).
+
+### Other backend variables
+
+| Variable | Default | Role |
+| --- | --- | --- |
+| `RECAPTCHA_SECRET_KEY` | unset | Registration check. Unset skips verification |
+| `BRAVE_SEARCH_API_KEY` | unset | Optional search provider |
+| `TAVILY_API_KEY` | unset | Optional search provider |
+| `SEARCH_RATE_LIMIT_PER_MINUTE` | `3` | Per worker, or global when Redis is on |
+| `SEARCH_MAX_CONCURRENT` | `2` | |
+| `SEARCH_DELAY_BETWEEN_REQUESTS` | `3.0` | Seconds |
+| `SEARCH_PROVIDER_RATE_LIMITS` | unset | JSON object of per-provider limits |
+| `SEARCH_CACHE_ENABLED` | `true` | |
+| `SEARCH_CACHE_TTL_SECONDS` | `300` | |
+| `SEARCH_CIRCUIT_BREAKER_ENABLED` | `true` | |
+| `INDIVIDUAL_MODEL_TIMEOUT` | `120` | Seconds |
+| `MODEL_INACTIVITY_TIMEOUT` | `55` | Seconds without a chunk before a model is timed out |
+| `VERDICT_V2_ENABLED` | `false` | Best Response votes. Leave unset in production |
+| `VERDICT_CLASSIFIER_MODEL` | `mistralai/mistral-small-3.2-24b-instruct` | Used only when verdict v2 is on |
+| `VERDICT_CLASSIFIER_MONTHLY_USD_CAP` | `5.0` | Then the local heuristic runs alone |
+| `METRICS_TOKEN` | unset | Bearer for `GET /internal/metrics/host`. Empty disables it (404) |
+| `OPS_STATS_TOKEN` | unset | Bearer for `GET /internal/ops-stats`. Empty disables it (404) |
+| `SENTRY_DSN` | unset | Backend error reporting |
+| `SENTRY_ENVIRONMENT` | `ENVIRONMENT`, else `production` | |
+| `SENTRY_RELEASE` or `GIT_SHA` | unset | Release string. Fallback in `main.py` is `1.0.0` |
+| `DB_POOL_SIZE` | `5` | Postgres only |
+| `DB_MAX_OVERFLOW` | `10` | Postgres only |
+| `DB_POOL_TIMEOUT` | `30` | Postgres only |
+| `DB_POOL_RECYCLE` | `3600` | Postgres only |
+| `DB_POOL_PRE_PING` | `true` | Postgres only |
+
+Host metrics and ops stats are proxied on the public site at `https://compareintel.com/internal/metrics/host` and `https://compareintel.com/internal/ops-stats`. Nginx does not authenticate them. The bearer token does. See [SCALING_ASSUMPTIONS.md](./SCALING_ASSUMPTIONS.md).
+
+### Backend setup
+
 ```bash
-MAIL_USERNAME=emailapikey
-MAIL_PASSWORD=your_zeptomail_smtp_password
-MAIL_FROM=noreply@yourdomain.com
-MAIL_SERVER=smtp.zeptomail.com
-MAIL_PORT=587
+cd backend
+cp .env.example .env
+python3 -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
-Create a Mail Agent at [ZeptoMail](https://www.zoho.com/zeptomail/) → Setup Options → SMTP.
 
-**SMTP (Alternative):**
+Put the printed value in `SECRET_KEY` and an OpenRouter key in `OPENROUTER_API_KEY`. Confirm they load:
+
 ```bash
-MAIL_SERVER=smtp.gmail.com
-MAIL_PORT=587
-MAIL_USERNAME=your-email@gmail.com
-MAIL_PASSWORD=your-app-password
-MAIL_FROM=your-email@gmail.com
+python3 -c "from dotenv import load_dotenv; import os; load_dotenv(); print('SECRET_KEY:', 'SET' if os.getenv('SECRET_KEY') else 'MISSING'); print('OPENROUTER_API_KEY:', 'SET' if os.getenv('OPENROUTER_API_KEY') else 'MISSING')"
 ```
 
-**Gmail Setup:**
-1. Enable 2-factor authentication
-2. Generate an "App Password" at [Google Account Settings](https://myaccount.google.com/apppasswords)
-3. Use the app password (not your regular password) in `MAIL_PASSWORD`
+## Frontend
 
-#### Frontend URL
+No frontend variable is required for local development. The Vite dev server proxies `/api` to `http://127.0.0.1:8000`.
 
-**`FRONTEND_URL`**
-- **Purpose:** Used in email verification and password reset links
-- **Development:** `FRONTEND_URL=http://localhost:5173`
-- **Production:** `FRONTEND_URL=https://compareintel.com`
+### API URL
 
-#### Environment
+`VITE_API_URL` defaults to `/api` when unset (`getApiBaseUrlFromEnv`).
 
-**`ENVIRONMENT`**
-- **Options:** `development`, `staging`, `production`
-- **Effects:**
-  - Error handling (more verbose in development)
-  - Email sending behavior (synchronous in development for debugging)
-- **Default:** `development`
+Production is the same origin. `nginx/nginx.ssl.conf` proxies `location ~ ^/api(/v1)?/` to the backend, and the public site is `https://compareintel.com`. Set:
 
-**`EXTENSION_CORS_ORIGINS`**
-- **Purpose:** Allowlist of exact browser-extension origins that may make credentialed CORS requests to the API
-- **Format:** Comma-separated `chrome-extension://<id>` and/or `moz-extension://<id>` (id required; no wildcards, paths, or other schemes)
-- **Default:** unset / empty — **no** extension origins are allowed
-- **Development (unpacked extension):** copy the ID from `chrome://extensions` (or Firefox `about:debugging`)
-- **Production:** put the real value in the prod `.env` at deploy
-- **Production value:** `EXTENSION_CORS_ORIGINS=chrome-extension://iaeeeakmomhbakmjhgcifakpdkbenojj`
-
-### Backend Setup Steps
-
-1. **Copy the example file:**
-   ```bash
-   cd backend
-   cp .env.example .env
-   ```
-
-2. **Generate a secret key:**
-   ```bash
-   python3 -c "import secrets; print(secrets.token_urlsafe(32))"
-   ```
-   Copy the output to `SECRET_KEY` in your `.env` file.
-
-3. **Add your OpenRouter API key:**
-   - Get your key from [OpenRouter](https://openrouter.ai/keys)
-   - Add it to `OPENROUTER_API_KEY` in your `.env` file
-
-4. **Configure email (optional):**
-   - Add ZeptoMail or SMTP credentials if you want email verification
-
-5. **Verify your configuration:**
-   ```bash
-   # Check that variables are loaded
-   python3 -c "from dotenv import load_dotenv; import os; load_dotenv(); print('SECRET_KEY:', 'SET' if os.getenv('SECRET_KEY') else 'MISSING'); print('OPENROUTER_API_KEY:', 'SET' if os.getenv('OPENROUTER_API_KEY') else 'MISSING')"
-   ```
-
----
-
-## 🎨 Frontend Configuration
-
-### Required Variables
-
-**None!** The frontend works with defaults for local development.
-
-### Optional Variables
-
-#### API Configuration
-
-**`VITE_API_URL`**
-- **Default:** `/api` (uses Vite proxy)
-- **Development:** `/api` (recommended - uses proxy)
-- **Production (same domain):** `/api`
-- **Production (different domain):** `https://api.compareintel.com/api`
-- **Direct connection:** `http://127.0.0.1:8000` (bypasses proxy)
-
-**How it works:**
-- Development: Vite dev server proxies `/api/*` → `http://127.0.0.1:8000/api/*`
-- Production: Uses the full URL if set, or `/api` if relative
-
-**`VITE_API_BASE_URL`** (Legacy)
-- **Status:** Deprecated, kept for backward compatibility
-- **Use:** `VITE_API_URL` instead
-
-#### Performance Monitoring
-
-**`VITE_PERFORMANCE_ENDPOINT`**
-- **Purpose:** Send Web Vitals metrics to your analytics endpoint in production
-- **Default:** Not set (metrics only logged to console in development)
-- **Production:** Set to your endpoint URL to collect performance data
-- **Example:** `VITE_PERFORMANCE_ENDPOINT=https://api.compareintel.com/api/performance`
-
-**How it works:**
-- Development: Metrics are logged to console only
-- Production: If set, metrics are POSTed to your endpoint as JSON
-- Metrics include LCP, CLS, FCP, TTFB, INP with ratings and timestamps
-- Endpoint should accept POST requests and return 200 status
-
-**Note:** Only active in production builds. The endpoint receives performance data automatically - no frontend code changes needed. Preview builds (`VITE_DEPLOY_ENV=preview` or `CF_PAGES=1`) strip this variable and never send the beacon.
-
-**`VITE_CF_BEACON_TOKEN`**
-- **Purpose:** Cloudflare Web Analytics public beacon token (safe to commit)
-- **Default:** production builds use the CompareIntel token; other modes leave it unset
-- **Runtime:** the HTML loader only injects `beacon.min.js` when `location.hostname === 'compareintel.com'`
-- **Preview:** stripped (`''`) so Pages HTML never includes the beacon script
-
-#### Cloudflare Pages previews
-
-**`VITE_DEPLOY_ENV`**
-- **Purpose:** Mark a frontend build as a PR preview
-- **Values:** `preview` (Pages / local `npm run build:preview`) or `production` (opts out of preview guards even if `CF_PAGES=1`)
-- **Effect:** noindex, mock `/preview-api`, no analytics, production secrets stripped
-- **Guide:** [CLOUDFLARE_PAGES_PREVIEWS.md](../deployment/CLOUDFLARE_PAGES_PREVIEWS.md)
-
-### Frontend Setup Steps
-
-1. **Copy the example file (optional):**
-   ```bash
-   cd frontend
-   cp .env.example .env
-   ```
-
-2. **Configure API URL (if needed):**
-   - Default (`/api`) works for local development
-   - Only change if you need to bypass the proxy or connect to a different backend
-
-3. **Restart dev server:**
-   ```bash
-   # Changes to .env require restarting the dev server
-   npm run dev
-   ```
-
----
-
-## ✅ Required vs Optional Variables
-
-### Backend
-
-| Variable | Required | Default | Notes |
-|----------|----------|---------|-------|
-| `SECRET_KEY` | ✅ Yes | None | Must be set |
-| `OPENROUTER_API_KEY` | ✅ Yes | None | Must be set |
-| `DATABASE_URL` | ❌ No | `sqlite:///./data/compareintel.db` | SQLite for dev (stored in `backend/data/`) |
-| `ENVIRONMENT` | ❌ No | `development` | Affects errors/email |
-| `EXTENSION_CORS_ORIGINS` | ❌ No | empty | Prod: `chrome-extension://iaeeeakmomhbakmjhgcifakpdkbenojj` (set in prod `.env` at deploy); empty = none |
-| `FRONTEND_URL` | ❌ No | `http://localhost:5173` | For email links |
-| `MAIL_*` | ❌ No | None | Email optional |
-| `RECAPTCHA_SECRET_KEY` | ❌ No | None | Bot protection (optional) |
-| `OPENROUTER_DAILY_SPEND_CAP_USD` | ❌ No | `0` | Free/anonymous daily OpenRouter USD cap (`0` = off). See [OPENROUTER_SPEND_CAP.md](../ops/OPENROUTER_SPEND_CAP.md) |
-| `OPENROUTER_MONTHLY_SPEND_CAP_USD` | ❌ No | `0` | Free/anonymous monthly OpenRouter USD cap |
-| `OPENROUTER_PAID_DAILY_SPEND_CAP_USD` | ❌ No | `0` | Optional paid-user daily USD cap |
-| `OPENROUTER_MAX_OUTPUT_TOKENS` | ❌ No | `8192` | Per-request completion-token ceiling |
-| `SPEND_ALERT_EMAIL` | ❌ No | None | 50%/80% cap alerts; falls back to `NEW_USER_NOTIFICATION_EMAIL` |
-| `REDIS_ENABLED` / `REDIS_URL` | ❌ No | unset | Required in production for a global spend cap |
-| `METRICS_TOKEN` | ❌ No | unset | Bearer for `GET /internal/metrics/host`. Empty disables the route (404) |
-| `OPS_STATS_TOKEN` | ❌ No | unset | Bearer for `GET https://compareintel.com/internal/ops-stats`. Empty disables the route (404). Production nginx exact-match proxies this URL |
-
-### Frontend
-
-| Variable | Required | Default | Notes |
-|----------|----------|---------|-------|
-| `VITE_API_URL` | ❌ No | `/api` | Works with proxy |
-| `VITE_RECAPTCHA_SITE_KEY` | ❌ No | None | Bot protection (optional) |
-| `VITE_PERFORMANCE_ENDPOINT` | ❌ No | None | Performance analytics (production only; stripped on previews) |
-| `VITE_CF_BEACON_TOKEN` | ❌ No | production default | Cloudflare Web Analytics (compareintel.com only; stripped on previews) |
-| `VITE_DEPLOY_ENV` | ❌ No | unset | `preview` for Cloudflare Pages PR builds |
-
----
-
-## 🌍 Environment-Specific Setup
-
-### Local Development
-
-**Backend `.env`:**
 ```bash
+VITE_API_URL=/api
+```
+
+`https://api.compareintel.com` does not resolve. It is not the production API. `frontend/src/config/deployEnv.ts` lists `api.compareintel.com` only so a preview build refuses to call that host. `frontend/.env.example` also shows a legacy direct URL, `http://54.163.207.252:8000`. That address is on the same blocked-host list. Do not point a production build at it.
+
+`VITE_API_BASE_URL` is still read as a fallback in a few auth modules (`AuthContext`, password forms, extension handoff). Prefer `VITE_API_URL`.
+
+A direct local backend, skipping the proxy, is `VITE_API_URL=http://127.0.0.1:8000`. That origin must be allowed by backend CORS.
+
+### Analytics, Sentry, reCAPTCHA, extension
+
+| Variable | Default | Role |
+| --- | --- | --- |
+| `VITE_RECAPTCHA_SITE_KEY` | unset | Registration widget. Unset skips it |
+| `VITE_PERFORMANCE_ENDPOINT` | unset | POST target for Web Vitals. No backend route collects this. Stripped on previews |
+| `VITE_SENTRY_DSN` | unset | Frontend Sentry. Stripped on previews |
+| `VITE_SENTRY_ENVIRONMENT` | `production` when the DSN is set | |
+| `VITE_SENTRY_RELEASE` | falls back to `VITE_APP_VERSION` | |
+| `VITE_APP_VERSION` | unset | Optional release label |
+| `VITE_EXTENSION_ID` | example file sets `iaeeeakmomhbakmjhgcifakpdkbenojj` | Auth handoff to the extension |
+| `VITE_CF_BEACON_TOKEN` | token is already in `frontend/index.html` | Public Cloudflare Web Analytics token. The loader runs only when `location.hostname` is `compareintel.com`. Previews strip the script |
+| `VITE_DEPLOY_ENV` | unset | `preview` forces the mock `/preview-api`, noindex, and strips the secrets above. `production` opts out of that even if `CF_PAGES=1` |
+| `CF_PAGES` | set by Cloudflare Pages | Treated as a preview unless `VITE_DEPLOY_ENV=production` |
+
+Preview builds: [CLOUDFLARE_PAGES_PREVIEWS.md](../deployment/CLOUDFLARE_PAGES_PREVIEWS.md).
+
+Restart `npm run dev` after any `.env` change. Vite inlines `VITE_*` at startup.
+
+### Local preview server
+
+`npm run preview` is `frontend/scripts/preview-server.js`. It proxies `/api` at the backend.
+
+```bash
+cd backend && python3 -m uvicorn app.main:app --port 8000
+cd frontend && npm run build && npm run preview
+```
+
+Open `http://localhost:4173`. `PORT` defaults to 4173. `BACKEND_URL` defaults to `http://127.0.0.1:8000`.
+
+## Examples
+
+### Local API
+
+```bash
+# backend/.env
 DATABASE_URL=sqlite:///./data/compareintel.db
-SECRET_KEY=<generate-with-python-secrets>
-OPENROUTER_API_KEY=sk-or-v1-your-key
-ENVIRONMENT=development
-FRONTEND_URL=http://localhost:5173
-# Email optional - skip for local dev
-```
-
-**Frontend `.env`:**
-```bash
-VITE_API_URL=/api
-```
-
-### Docker Development
-
-**Backend `.env`:**
-```bash
-DATABASE_URL=postgresql://compareintel:compareintel@postgres:5432/compareintel
-SECRET_KEY=<generate-with-python-secrets>
+SECRET_KEY=<generated>
 OPENROUTER_API_KEY=sk-or-v1-your-key
 ENVIRONMENT=development
 FRONTEND_URL=http://localhost:5173
 ```
 
-**Frontend `.env`:**
 ```bash
+# frontend/.env
 VITE_API_URL=/api
 ```
 
-Note: Docker Compose can also use environment variables directly or from `.env` files.
+### Docker Compose
 
-### Testing Production Build Locally (Preview Server)
-
-To test the production build locally before deploying, use the preview server. It proxies `/api/*` to the backend (matching Vite dev server behavior).
-
-1. **Start the backend:**
-   ```bash
-   cd backend && python3 -m uvicorn app.main:app --port 8000
-   ```
-
-2. **Build and run the preview server:**
-   ```bash
-   cd frontend && npm run build && npm run preview
-   ```
-
-3. **Open** `http://localhost:4173` in your browser.
-
-**Environment variables:**
-- `PORT` – Preview server port (default: 4173)
-- `BACKEND_URL` – Backend URL for API proxy (default: `http://127.0.0.1:8000`)
-
-Example with custom backend:
 ```bash
-BACKEND_URL=http://192.168.1.100:8000 npm run preview
+# backend/.env
+DATABASE_URL=postgresql://compareintel:${POSTGRES_PASSWORD:-changeme_in_production}@postgres:5432/compareintel
+SECRET_KEY=<generated>
+OPENROUTER_API_KEY=sk-or-v1-your-key
+ENVIRONMENT=development
+FRONTEND_URL=http://localhost:5173
 ```
+
+The Compose frontend service sets `VITE_API_URL=/api`.
 
 ### Production
 
-**Backend `.env`:**
 ```bash
+# backend/.env
 DATABASE_URL=postgresql://user:password@db-host:5432/compareintel
-SECRET_KEY=<strong-random-key-generated-once>
+SECRET_KEY=<strong-random-key>
 OPENROUTER_API_KEY=sk-or-v1-production-key
 ENVIRONMENT=production
 FRONTEND_URL=https://compareintel.com
+REDIS_ENABLED=true
+REDIS_URL=redis://redis:6379/0
 MAIL_USERNAME=emailapikey
 MAIL_PASSWORD=your_zeptomail_smtp_password
 MAIL_FROM=noreply@compareintel.com
@@ -337,110 +248,55 @@ MAIL_SERVER=smtp.zeptomail.com
 MAIL_PORT=587
 ```
 
-**Frontend `.env`:**
-```bash
-VITE_API_URL=/api
-# Or if backend is on different domain:
-# VITE_API_URL=https://api.compareintel.com/api
+`docker-compose.ssl.yml` builds the frontend image with `VITE_API_URL=/api`. Optional build args are `VITE_RECAPTCHA_SITE_KEY`, `VITE_SENTRY_DSN`, `VITE_SENTRY_ENVIRONMENT` (default `production`), and `VITE_SENTRY_RELEASE` (the `GIT_SHA` build arg).
 
-# Optional: Send performance metrics to analytics
-# VITE_PERFORMANCE_ENDPOINT=https://api.compareintel.com/api/performance
-```
+Do not set `VITE_API_URL` to `https://api.compareintel.com/api`. That host is not in DNS, and the live site serves the API on `https://compareintel.com/api`.
 
----
-
-## 🔍 Troubleshooting
-
-### Backend Issues
+## Troubleshooting
 
 **"SECRET_KEY environment variable is not set"**
-- ✅ Solution: Generate a key and add it to `backend/.env`
-- Command: `python3 -c "import secrets; print(secrets.token_urlsafe(32))"`
 
-**"OPENROUTER_API_KEY not found"**
-- ✅ Solution: Get your key from [OpenRouter](https://openrouter.ai/keys) and add to `.env`
+Generate one with the `secrets.token_urlsafe` command above and put it in `backend/.env`. Restart the API.
+
+**"OPENROUTER_API_KEY environment variable is not set"**
+
+Add a key from [OpenRouter](https://openrouter.ai/keys).
 
 **Database connection errors**
-- ✅ Check `DATABASE_URL` format
-- ✅ For PostgreSQL: Verify credentials and that database exists
-- ✅ For SQLite: Check file permissions
+
+Check the URL scheme (`sqlite:///` or `postgresql://`). For Postgres, confirm the role and database exist. For SQLite, the process must be able to create `backend/data/`.
 
 **Email not sending**
-- ✅ Email is optional - check logs to see if it's configured
-- ✅ Verify ZeptoMail SMTP credentials (Mail Agent → Setup → SMTP)
-- ✅ Ensure `MAIL_FROM` is a verified/configured sender in ZeptoMail
-- ✅ In development, emails are sent synchronously (check console)
 
-### Frontend Issues
+Unset username or password means the send is skipped. ZeptoMail needs a verified `MAIL_FROM`. Partial config (more than one of the four fields, but not all of them) logs a warning.
 
-**"Failed to fetch models" / "Network error: Failed to fetch" / ERR_CONNECTION_REFUSED**
-- ✅ **Development:** Ensure backend is running (`python3 -m uvicorn app.main:app --port 8000`)
-- ✅ **Preview (production build):** Use `npm run preview` – it proxies `/api` to the backend. Start the backend first.
-- ✅ **Deployed production:** Ensure the full stack is running (nginx + backend). Access via nginx (e.g. port 8080), not static files only.
+**"Failed to fetch models" or connection refused**
 
-**API calls failing with CORS errors**
-- ✅ Make sure `VITE_API_URL=/api` (uses proxy)
-- ✅ Or set to full backend URL with CORS configured
-- ✅ Browser extension: set `EXTENSION_CORS_ORIGINS` to the exact `chrome-extension://<id>` or `moz-extension://<id>` (empty allows no extensions)
-- ✅ Restart the backend after changing `EXTENSION_CORS_ORIGINS`
-- ✅ Restart dev server after changing `.env`
+Start the API: `python3 -m uvicorn app.main:app --host 127.0.0.1 --port 8000`. For a production build on your machine, use `npm run preview` so `/api` is proxied. The live site is `https://compareintel.com` (TLS nginx from `docker-compose.ssl.yml`). Local Compose publishes nginx on port 8080 (`docker-compose.yml` maps `8080:80`; `docker-compose.prod.yml` listens on 8080).
 
-**API calls going to wrong URL**
-- ✅ Check `VITE_API_URL` value
-- ✅ Restart dev server (Vite requires restart for env changes)
-- ✅ Check browser console for actual URL being used
+**CORS**
 
-**Environment variables not working**
-- ✅ All Vite variables must start with `VITE_`
-- ✅ Restart dev server after changes
-- ✅ Check `import.meta.env.VITE_API_URL` in browser console
+Keep `VITE_API_URL=/api` in dev so the browser talks to Vite. An absolute API URL has to be allowed by backend CORS. Extension origins need `EXTENSION_CORS_ORIGINS`. Restart the API after that change and Vite after a `VITE_` change.
 
-### General Issues
+**`.env` ignored**
 
-**Changes to `.env` not taking effect**
-- ✅ Backend: Restart the FastAPI server
-- ✅ Frontend: Restart the Vite dev server
-- ✅ Docker: Rebuild containers or restart services
+The backend reads `backend/.env`. The frontend reads `frontend/.env`. The filename is `.env`. Docker Compose also loads `backend/.env` via `env_file` and needs a recreate when those values change.
 
-**`.env` file not found**
-- ✅ Make sure you copied `.env.example` to `.env`
-- ✅ Check you're in the correct directory (`backend/` or `frontend/`)
-- ✅ Verify file is named exactly `.env` (not `.env.local` or similar)
+## Security
 
----
+1. `.env` files are gitignored. Do not commit them.
+2. Use different `SECRET_KEY` and OpenRouter keys for local and production.
+3. Keep `backend/.env.example` and `frontend/.env.example` aligned when a variable is added.
+4. Restrict the OpenRouter key in the OpenRouter dashboard (spend limit). The app's own caps are the `OPENROUTER_*_SPEND_CAP_USD` variables.
 
-## 🔐 Security Best Practices
+## Related
 
-1. **Never commit `.env` files** - They're in `.gitignore` ✅
-2. **Use different keys for dev/staging/production**
-3. **Rotate keys periodically** (especially `SECRET_KEY`)
-4. **Use strong, randomly generated `SECRET_KEY`**
-5. **Restrict `OPENROUTER_API_KEY` usage** (rate limits, IP restrictions)
-6. **Keep `.env.example` files updated** when adding new variables
-7. **Don't share `.env` files** - use secrets management in production
-
----
-
-## 📚 Additional Resources
-
-- [OpenRouter API Keys](https://openrouter.ai/keys)
+- [Quick Start Guide](QUICKSTART.md)
+- [Development Workflow](WORKFLOW.md)
+- [Cloudflare Pages PR previews](../deployment/CLOUDFLARE_PAGES_PREVIEWS.md)
+- [OpenRouter API keys](https://openrouter.ai/keys)
 - [ZeptoMail SMTP](https://www.zoho.com/zeptomail/help/smtp-home.html)
-- [Python secrets module](https://docs.python.org/3/library/secrets.html)
-- [Vite Environment Variables](https://vitejs.dev/guide/env-and-mode.html)
-- [FastAPI Configuration](https://fastapi.tiangolo.com/advanced/settings/)
+- [Python secrets](https://docs.python.org/3/library/secrets.html)
+- [Vite env variables](https://vitejs.dev/guide/env-and-mode.html)
 
----
-
-## 📝 Notes
-
-- Environment variables are loaded using `python-dotenv` (backend) and Vite (frontend)
-- Backend loads from `backend/.env` (relative to backend directory)
-- Frontend loads from `frontend/.env` (Vite automatically loads it)
-- All Vite variables must be prefixed with `VITE_` to be exposed to client code
-- Changes to `.env` require restarting the respective servers
-
----
-
-**Last Updated:** January 2025  
-**Related:** [Quick Start Guide](QUICKSTART.md) | [Development Workflow](WORKFLOW.md) | [Cloudflare Pages PR previews](../deployment/CLOUDFLARE_PAGES_PREVIEWS.md)
-
+**Checked:** December 2026, against `backend/app/config/settings.py`, `backend/.env.example`, `frontend/.env.example`, `frontend/src/config/deployEnv.ts`, and `nginx/nginx.ssl.conf`.

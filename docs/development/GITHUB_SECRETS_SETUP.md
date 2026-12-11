@@ -1,13 +1,12 @@
 # GitHub Secrets Configuration Guide
 
-This guide explains how to configure the required secrets in your GitHub repository settings to eliminate linter warnings and enable CI/CD workflows.
+This guide explains how to configure the repository Actions secrets that the Playwright end-to-end jobs read. Static analysis still warns that it cannot see those secrets. That warning is expected. Configuring the secrets lets the jobs run. It does not remove the warning.
 
 ## Overview
 
-The GitHub Actions workflows require several secrets to be configured in your repository settings. These secrets are used for:
-- E2E testing with Playwright
-- Visual regression testing
-- API authentication for test environments
+`.github/workflows/ci.yml` passes five secrets into `.github/actions/configure-e2e-env` for Playwright end-to-end jobs. Those jobs exercise the app in a browser and upload Playwright reports and screenshots. There is no separate pixel-diff visual regression suite.
+
+The production operations workflow (`.github/workflows/ops.yml`) uses a different set: `PROD_SSH_KEY`, `PROD_HOST`, `PROD_USER`, `PROD_APP_DIR`, and the optional AWS keys. Those are documented in [PRODUCTION_OPERATIONS_WORKFLOW.md](../ops/PRODUCTION_OPERATIONS_WORKFLOW.md). This page covers only the five E2E secrets.
 
 ## Required Secrets
 
