@@ -169,6 +169,36 @@ describe('user-facing pages', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('says the source is public under AGPL', () => {
+    const { unmount } = renderPage(<FAQ />)
+    expect(screen.getByText('Is CompareIntel open source?')).toBeInTheDocument()
+    expect(screen.getByText(/Yes\. CompareIntel's code is public on/)).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        /under the GNU Affero General Public License v3\.0 or later \(AGPL-3\.0-or-later\), so anyone can read how it handles prompts, accounts, and stored data\./
+      )
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/does not make your data secure/i)).not.toBeInTheDocument()
+    expect(
+      screen.queryByText(/does not prove what the live site at compareintel.com is running/i)
+    ).not.toBeInTheDocument()
+    expect(screen.queryByText(/through OpenRouter/i)).not.toBeInTheDocument()
+    const source = screen.getByRole('link', { name: 'GitHub' })
+    expect(source).toHaveAttribute('href', 'https://github.com/jaydeelew/CompareIntel')
+    expect(screen.queryByText(/\bMIT\b/)).not.toBeInTheDocument()
+    unmount()
+
+    renderPage(<About />)
+    expect(
+      screen.getByText(/CompareIntel is open source \(AGPL-3.0-or-later\)/)
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'GitHub' })).toHaveAttribute(
+      'href',
+      'https://github.com/jaydeelew/CompareIntel'
+    )
+    expect(screen.queryByText(/\bMIT\b/)).not.toBeInTheDocument()
+  })
+
   it('points the work-use FAQ answer at terms section 2', () => {
     renderPage(<FAQ />)
     expect(screen.getByRole('link', { name: 'section 2 of the Terms of Service' })).toHaveAttribute(

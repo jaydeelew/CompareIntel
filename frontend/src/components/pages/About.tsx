@@ -86,6 +86,13 @@ export const About: React.FC = () => {
               results, and decide what fits. We add models as they become available and document how
               the product works in plain language.
             </p>
+            <p>
+              CompareIntel is open source (AGPL-3.0-or-later). The code is public on{' '}
+              <a href="https://github.com/jaydeelew/CompareIntel" rel="noopener noreferrer">
+                GitHub
+              </a>
+              .
+            </p>
           </section>
 
           <section className="seo-section">
