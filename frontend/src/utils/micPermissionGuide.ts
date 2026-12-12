@@ -446,7 +446,7 @@ export function selectMicGuide(kind: MicIssueKind, signals: MicClientSignals): M
         [
           'Look at the address. It needs to start with https://.',
           'If the address starts with http://, change it to https:// and load the page again.',
-          'Tap Try again after the page loads over https.',
+          'Tap the microphone button again after the page loads over https.',
         ],
         false
       )

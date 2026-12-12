@@ -6,7 +6,11 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import { selectMicGuide, type MicClientSignals } from '../../../utils/micPermissionGuide'
+import {
+  selectMicGuide,
+  type MicClientSignals,
+  type MicIssueKind,
+} from '../../../utils/micPermissionGuide'
 import { MicPermissionPanel } from '../MicPermissionPanel'
 
 function signals(overrides: Partial<MicClientSignals> = {}): MicClientSignals {
@@ -69,12 +73,15 @@ describe('MicPermissionPanel', () => {
     ).toBeInTheDocument()
   })
 
-  it('shows the https message without the other-device list', () => {
+  it('shows the https warning with Close and no in-place retry', () => {
+    const onRetry = vi.fn()
+    const onDismiss = vi.fn()
     render(
       <MicPermissionPanel
         guide={selectMicGuide('insecure', signals({ isSecureContext: false }))}
-        onRetry={vi.fn()}
-        onDismiss={vi.fn()}
+        busy
+        onRetry={onRetry}
+        onDismiss={onDismiss}
       />
     )
 
@@ -83,6 +90,39 @@ describe('MicPermissionPanel', () => {
     expect(
       screen.queryByRole('button', { name: 'Show steps for another device' })
     ).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Checking…' })).not.toBeInTheDocument()
+
+    const steps = screen.getByRole('list')
+    expect(steps).toHaveTextContent(
+      'Tap the microphone button again after the page loads over https.'
+    )
+    expect(steps).not.toHaveTextContent(/try again/i)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(onDismiss).toHaveBeenCalledOnce()
+    expect(onRetry).not.toHaveBeenCalled()
+  })
+
+  it.each<MicIssueKind>([
+    'denied',
+    'not-found',
+    'in-use',
+    'os-blocked',
+    'unsupported',
+    'no-speech',
+    'other',
+  ])('keeps Try again on the %s microphone error', kind => {
+    render(
+      <MicPermissionPanel
+        guide={selectMicGuide(kind, signals())}
+        onRetry={vi.fn()}
+        onDismiss={vi.fn()}
+      />
+    )
+
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument()
   })
 
   it('disables Try again while a new request is in progress', () => {
