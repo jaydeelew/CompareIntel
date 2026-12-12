@@ -3,8 +3,10 @@
  * Includes "Do not show again" checkbox. Reuses DisabledButtonInfoModal styling.
  *
  * Composer sheets keep the "Got it" label and only remember dismissal on confirm.
- * Web search and the model-header sheets pass confirmLabel="Proceed", persist a
- * checked dismissal on cancel, and trap the phone Back button.
+ * Web search, the model-header sheets, and the response-card header sheets pass
+ * confirmLabel="Proceed", persist a checked dismissal on cancel, and trap the
+ * phone Back button. Breakout passes showDontShowAgain={false} so that confirm
+ * cannot be skipped.
  *
  * A press that dismisses or confirms the sheet stays on the sheet until the
  * finger lifts. The rest of that gesture (pointerup, touchend, and the
@@ -68,6 +70,11 @@ interface ActionButtonTooltipModalProps {
   persistSuppressionOnDismiss?: boolean
   /** When true, the phone Back button dismisses the sheet the same way as X. */
   cancelOnBack?: boolean
+  /**
+   * When false, the sheet has no "Do not show again" checkbox and never stores
+   * a dismissal. Breakout uses this so an accidental tap still asks every time.
+   */
+  showDontShowAgain?: boolean
 }
 
 export const ActionButtonTooltipModal: React.FC<ActionButtonTooltipModalProps> = ({
@@ -80,6 +87,7 @@ export const ActionButtonTooltipModal: React.FC<ActionButtonTooltipModalProps> =
   confirmLabel = 'Got it',
   persistSuppressionOnDismiss = false,
   cancelOnBack = false,
+  showDontShowAgain = true,
 }) => {
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const overlayRef = useRef<HTMLDivElement>(null)
@@ -93,7 +101,7 @@ export const ActionButtonTooltipModal: React.FC<ActionButtonTooltipModalProps> =
   const confirmFromPointerRef = useRef(false)
 
   const rememberSuppression = () => {
-    if (dontShowAgain) {
+    if (showDontShowAgain && dontShowAgain) {
       setTooltipModalSuppressed(buttonId, true)
     }
   }
@@ -328,14 +336,16 @@ export const ActionButtonTooltipModal: React.FC<ActionButtonTooltipModalProps> =
         </div>
         <div className="disabled-button-info-content">
           <p id="action-tooltip-modal-message">{message}</p>
-          <label className="action-tooltip-dont-show-again">
-            <input
-              type="checkbox"
-              checked={dontShowAgain}
-              onChange={e => setDontShowAgain(e.target.checked)}
-            />
-            <span>Do not show again</span>
-          </label>
+          {showDontShowAgain && (
+            <label className="action-tooltip-dont-show-again">
+              <input
+                type="checkbox"
+                checked={dontShowAgain}
+                onChange={e => setDontShowAgain(e.target.checked)}
+              />
+              <span>Do not show again</span>
+            </label>
+          )}
         </div>
         <div className="disabled-button-info-footer">
           <button
