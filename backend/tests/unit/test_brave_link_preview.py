@@ -320,6 +320,112 @@ async def test_search_caches_thumbnail_metadata_from_the_brave_payload() -> None
     assert found["title"] == "DEWALT 20V Drill"
 
 
+SHOPPING_THUMB = "https://encrypted-tbn0.gstatic.com/shopping?q=tbn:ANd9GcQpriority"
+_RETAIL = "https://www.homedepot.com/p/DEWALT-Drill/312548910"
+
+
+def _enable_serper(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
+    from app.services import shopping_link_preview as shopping
+
+    monkeypatch.setattr(shopping.settings, "serper_api_key", "test-serper-key")
+    shopping._guard.reset()
+    response = MagicMock()
+    response.raise_for_status.return_value = None
+    response.json.return_value = {
+        "shopping": [
+            {
+                "title": "Serper Drill",
+                "source": "The Home Depot",
+                "link": _RETAIL,
+                "imageUrl": SHOPPING_THUMB,
+                "price": "$99.00",
+            }
+        ]
+    }
+    client = AsyncMock()
+    client.post = AsyncMock(return_value=response)
+    client.__aenter__ = AsyncMock(return_value=client)
+    client.__aexit__ = AsyncMock(return_value=None)
+    monkeypatch.setattr(shopping.httpx, "AsyncClient", MagicMock(return_value=client))
+    return client
+
+
+@pytest.mark.asyncio
+async def test_brave_thumbnail_beats_serper_when_the_fetch_is_blocked(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    page = _RETAIL + "?ci=brave-before-serper"
+    remember_brave_web_results([_brave_item(page, thumbnail=_thumb(), title="Brave Drill")])
+    client = _enable_serper(monkeypatch)
+    with (
+        patch("app.routers.api.link_preview.check_rate_limit"),
+        patch("app.routers.api.link_preview._validate_target_url", return_value=page),
+        patch(
+            "app.routers.api.link_preview.fetch_html_for_preview",
+            side_effect=LinkPreviewFetchError("HTTP 403"),
+        ),
+    ):
+        result = await link_preview(request=_request(), url=page, user=None)
+    assert result["image"] == BRAVE_THUMB
+    assert result["image_kind"] == "product"
+    assert result["title"] == "Brave Drill"
+    client.post.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_serper_photo_is_used_when_brave_has_no_thumbnail(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    page = _RETAIL + "?ci=serper-after-brave"
+    remember_brave_web_results(
+        [_brave_item(page, title="Brave Drill", description="From Brave.", thumbnail=None)]
+    )
+    client = _enable_serper(monkeypatch)
+    with (
+        patch("app.routers.api.link_preview.check_rate_limit"),
+        patch("app.routers.api.link_preview._validate_target_url", return_value=page),
+        patch(
+            "app.routers.api.link_preview.fetch_html_for_preview",
+            side_effect=LinkPreviewFetchError("HTTP 403"),
+        ),
+    ):
+        result = await link_preview(request=_request(), url=page, user=None)
+    assert result["image"] == SHOPPING_THUMB
+    assert result["image_kind"] == "product"
+    assert result["title"] == "Brave Drill"
+    assert result["description"] == "From Brave."
+    assert client.post.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_scraped_product_photo_beats_brave_and_serper(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    page = _RETAIL + "?ci=scrape-wins"
+    remember_brave_web_results([_brave_item(page, thumbnail=_thumb(), title="Brave Drill")])
+    client = _enable_serper(monkeypatch)
+    html = """
+    <html><head>
+    <meta property="og:title" content="Scraped Drill" />
+    <meta property="og:image" content="https://cdn.example.com/scraped-drill.jpg" />
+    <meta property="og:description" content="On-page description" />
+    </head></html>
+    """
+    with (
+        patch("app.routers.api.link_preview.check_rate_limit"),
+        patch("app.routers.api.link_preview._validate_target_url", return_value=page),
+        patch(
+            "app.routers.api.link_preview.fetch_html_for_preview",
+            new=AsyncMock(return_value=(html, page)),
+        ),
+    ):
+        result = await link_preview(request=_request(), url=page, user=None)
+    assert result["image"] == "https://cdn.example.com/scraped-drill.jpg"
+    assert result["title"] == "Scraped Drill"
+    assert result["image_kind"] == "product"
+    client.post.assert_not_called()
+
+
 def test_brave_thumbnail_host_passes_the_image_proxy_checks() -> None:
     """CSP img-src stays 'self' because the card loads this URL via the proxy."""
     url = "https://imgs.search.brave.com/abc/rs:fit:200:200:1/g:ce/aGVsbG8.jpg"

@@ -64,6 +64,20 @@ class Settings(BaseSettings):
     # Search Provider API Keys (Optional)
     brave_search_api_key: str | None = None
     tavily_api_key: str | None = None
+    # Optional Google Shopping fallback for link previews (Serper.dev).
+    # Unset or blank: the fallback is a no-op (no outbound calls, no errors).
+    serper_api_key: str | None = None
+
+    @field_validator("serper_api_key", mode="before")
+    @classmethod
+    def parse_serper_api_key(cls, v: object) -> object:
+        """Treat empty env strings as unset so the shopping fallback stays off."""
+        if v is None:
+            return None
+        if isinstance(v, str):
+            stripped = v.strip()
+            return stripped or None
+        return v
 
     # reCAPTCHA v3 (Optional - for registration protection)
     recaptcha_secret_key: str | None = None

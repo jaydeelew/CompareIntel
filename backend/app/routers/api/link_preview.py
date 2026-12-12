@@ -31,6 +31,7 @@ from ...services.link_preview_metadata import (
     preview_from_html,
     truncate_html_head,
 )
+from ...services.shopping_link_preview import maybe_apply_shopping_fallback
 from ...utils.request import get_client_ip
 from ...utils.ssrf import SSRFError, validate_http_url_scheme, validate_outbound_url
 
@@ -78,47 +79,44 @@ async def link_preview(
 
     cached = get_cached_preview(target)
     if cached is not None:
+        # Brave metadata is already on hand. Shopping ran before this entry was
+        # stored, so a hit does not call Serper again.
         return apply_brave_preview(
             cached,
             target,
             fetch_blocked=cached_payload_was_blocked_fetch(cached, target),
         )
 
+    blocked = False
     try:
         html, final_url = await fetch_html_for_preview(target)
         html = truncate_html_head(html)
         blocked = is_error_page_html(html)
         payload = preview_from_html(html, final_url, requested_url=target)
-        # Product and logo hits are stable. Favicon fallbacks (bot walls, soft
-        # 404s, pages with no photo) stay on the short TTL so a later fetch can
-        # pick up a real image. Judge that from the direct fetch, before a
-        # Brave thumbnail upgrades the card.
-        stable = (not blocked) and payload.get("image_kind") != "fallback"
-        payload = apply_brave_preview(payload, target, fetch_blocked=blocked)
-        set_cached_preview(target, payload, success=stable)
-        return payload
     except SSRFError as exc:
-        payload = negative_preview_payload(target, str(exc))
-        set_cached_preview(target, payload, success=False)
+        denied = negative_preview_payload(target, str(exc))
+        set_cached_preview(target, denied, success=False)
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except LinkPreviewFetchError:
-        payload = _blocked_preview(target)
-        set_cached_preview(target, payload, success=False)
-        return payload
+        blocked = True
+        payload = fallback_preview_payload(target)
     except Exception as exc:
         logger.warning("link_preview unexpected error: %s", exc)
-        payload = _blocked_preview(target)
-        set_cached_preview(target, payload, success=False)
-        return payload
+        blocked = True
+        payload = fallback_preview_payload(target)
 
-
-def _blocked_preview(target: str) -> dict[str, Any]:
-    """Slug fallback, upgraded with Brave title and thumbnail when we have them."""
-    return apply_brave_preview(
-        fallback_preview_payload(target),
+    # Scraped product photo, then a cached Brave thumbnail, then one Serper
+    # Shopping lookup when SERPER_API_KEY is set, then the site icon already
+    # on the payload. A budget skip uses the short TTL so a later request can
+    # try Shopping again; favicon fallbacks stay short either way.
+    payload = apply_brave_preview(payload, target, fetch_blocked=blocked)
+    enriched = await maybe_apply_shopping_fallback(target, payload)
+    set_cached_preview(
         target,
-        fetch_blocked=True,
+        enriched.payload,
+        success=not enriched.retry_soon and enriched.payload.get("image_kind") != "fallback",
     )
+    return enriched.payload
 
 
 @router.get("/link-preview/image")

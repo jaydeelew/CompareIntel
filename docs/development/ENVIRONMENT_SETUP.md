@@ -110,6 +110,7 @@ See [STRIPE_WEBHOOK_RUNBOOK.md](../ops/STRIPE_WEBHOOK_RUNBOOK.md).
 | `RECAPTCHA_SECRET_KEY` | unset | Registration check. Unset skips verification |
 | `BRAVE_SEARCH_API_KEY` | unset | Optional search provider |
 | `TAVILY_API_KEY` | unset | Optional search provider |
+| `SERPER_API_KEY` | unset | Optional. Google Shopping product photos when a link preview scrape is blocked or logo-only. Empty disables it (no outbound calls) |
 | `SEARCH_RATE_LIMIT_PER_MINUTE` | `20` | Per worker, or global when Redis is on. Stays under Brave's free-plan ~1 request/second |
 | `SEARCH_MAX_CONCURRENT` | `4` | One in-flight search per model for a 4-model compare |
 | `SEARCH_DELAY_BETWEEN_REQUESTS` | `1.0` | Seconds, held on the lease so a slot is not recycled faster than this |
