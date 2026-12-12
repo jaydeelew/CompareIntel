@@ -61,7 +61,7 @@ export function preferSynchronousDomCopy(): boolean {
 }
 
 export function canDeferRichHtmlWrite(): boolean {
-  return Boolean(navigator.clipboard?.write && clipboardItemSupports('text/html'))
+  return typeof navigator.clipboard?.write === 'function' && clipboardItemSupports('text/html')
 }
 
 function describeClipboardError(error: unknown): string {
@@ -80,7 +80,7 @@ function startClipboardWrite(
 ): { promise: Promise<void>; rich: boolean } | null {
   const ctor = clipboardItemConstructor()
   const write = navigator.clipboard?.write
-  if (!ctor || !write) return null
+  if (!ctor || typeof write !== 'function') return null
 
   const includeHtml = clipboardItemSupports('text/html')
   const includePlain = clipboardItemSupports('text/plain') || !includeHtml
@@ -116,7 +116,7 @@ function startDeferredClipboardWrite(
 ): { promise: Promise<boolean> } | null {
   const ctor = clipboardItemConstructor()
   const write = navigator.clipboard?.write
-  if (!ctor || !write || !clipboardItemSupports('text/html')) return null
+  if (!ctor || typeof write !== 'function' || !clipboardItemSupports('text/html')) return null
 
   let rich = false
   const data: Record<string, Promise<Blob>> = {
@@ -222,7 +222,7 @@ function copyPlainWithTextarea(plain: string): boolean {
 
 async function writePlainText(plain: string): Promise<boolean> {
   const writeText = navigator.clipboard?.writeText
-  if (writeText) {
+  if (typeof writeText === 'function') {
     try {
       await writeText.call(navigator.clipboard, plain)
       return true
