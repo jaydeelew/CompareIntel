@@ -43,6 +43,12 @@ import { SelectedModelIcons } from './SelectedModelIcons'
 import { TokenUsageDisplay, type TokenUsageInfo } from './TokenUsageDisplay'
 import { getTooltipModalSuppressed } from './tooltipModalStorage'
 
+/** Touch sheet for turning web search on. Same shape as the clear/collapse hints. */
+export const WEB_SEARCH_ENABLE_SHEET_MESSAGE = 'Enables web search for this comparison.'
+
+/** Used if the sheet is open while web search is already on. */
+export const WEB_SEARCH_DISABLE_SHEET_MESSAGE = 'Disables web search for this comparison.'
+
 function submitIncompleteComposerTooltip(hasPrompt: boolean, hasModels: boolean): string {
   if (!hasPrompt && !hasModels) return 'Enter your input, and select models below'
   if (hasPrompt && !hasModels) return 'Before submitting, select models below'
@@ -387,7 +393,9 @@ export const ComparisonForm = memo<ComparisonFormProps>(
                 ? webSearchFollowUpTooltip
                 : !canEnableWebSearch
                   ? 'Select a web-enabled model'
-                  : 'Web search enabled',
+                  : webSearchEnabled
+                    ? WEB_SEARCH_DISABLE_SHEET_MESSAGE
+                    : WEB_SEARCH_ENABLE_SHEET_MESSAGE,
             }
           case 'submit':
             return {
@@ -416,6 +424,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
         useModalForTooltips,
         isSpeechListening,
         canEnableWebSearch,
+        webSearchEnabled,
         webSearchLocked,
         webSearchFollowUpTooltip,
         creditsRemaining,
@@ -1193,6 +1202,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
                     if (webSearchControlDisabled && isTouchDevice) {
                       handleDisabledButtonTap('websearch')
                     } else if (!webSearchControlDisabled) {
+                      // Turning web search off is immediate. The sheet only gates turning it on.
                       if (webSearchEnabled) {
                         setWebSearchEnabled(false)
                       } else if (getTooltipModalSuppressed('web-search')) {
@@ -1555,6 +1565,9 @@ export const ComparisonForm = memo<ComparisonFormProps>(
             buttonId={tooltipModalButton}
             title={getTooltipModalConfig(tooltipModalButton).title}
             message={getTooltipModalConfig(tooltipModalButton).message}
+            confirmLabel={tooltipModalButton === 'web-search' ? 'Proceed' : 'Got it'}
+            persistSuppressionOnDismiss={tooltipModalButton === 'web-search'}
+            cancelOnBack={tooltipModalButton === 'web-search'}
           />
         )}
       </>

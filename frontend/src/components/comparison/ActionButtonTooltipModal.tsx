@@ -3,14 +3,24 @@
  * Includes "Do not show again" checkbox. Reuses DisabledButtonInfoModal styling.
  *
  * Composer sheets keep the "Got it" label and only remember dismissal on confirm.
- * Model-header sheets pass confirmLabel="Proceed", persist a checked dismissal on
- * cancel, and trap the phone Back button.
+ * Web search and the model-header sheets pass confirmLabel="Proceed", persist a
+ * checked dismissal on cancel, and trap the phone Back button.
+ *
+ * A press that dismisses or confirms the sheet stays on the sheet until the
+ * finger lifts. The rest of that gesture (pointerup, touchend, and the
+ * synthesized click) is swallowed so it cannot focus or activate whatever sits
+ * underneath — the composer Submit button, or the models header.
  */
 
 import React, { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import './DisabledButtonInfoModal.css'
+import {
+  holdPointerOnSheet,
+  releaseSheetFocus,
+  swallowFollowThroughTap,
+} from './actionTooltipGestureGuard'
 import { setTooltipModalSuppressed } from './tooltipModalStorage'
 
 export type ComposerTooltipButtonId = 'add-file' | 'voice' | 'web-search' | 'submit'
@@ -72,11 +82,15 @@ export const ActionButtonTooltipModal: React.FC<ActionButtonTooltipModalProps> =
   cancelOnBack = false,
 }) => {
   const closeButtonRef = useRef<HTMLButtonElement>(null)
+  const overlayRef = useRef<HTMLDivElement>(null)
   const [dontShowAgain, setDontShowAgain] = useState(false)
   const dismissRef = useRef<() => void>(() => {})
   const historyTokenRef = useRef<string | null>(null)
   const sheetMountedRef = useRef(false)
   const pointerDismissedRef = useRef(false)
+  /** Finger is down on X or the backdrop. The sheet stays up until it lifts. */
+  const pendingDismissRef = useRef(false)
+  const confirmFromPointerRef = useRef(false)
 
   const rememberSuppression = () => {
     if (dontShowAgain) {
@@ -85,6 +99,13 @@ export const ActionButtonTooltipModal: React.FC<ActionButtonTooltipModalProps> =
   }
 
   const handleDismiss = () => {
+    const pressInProgress = pendingDismissRef.current
+    pendingDismissRef.current = false
+    pointerDismissedRef.current = false
+    if (pressInProgress) {
+      releaseSheetFocus(overlayRef.current)
+      swallowFollowThroughTap()
+    }
     if (persistSuppressionOnDismiss) {
       rememberSuppression()
     }
@@ -93,24 +114,42 @@ export const ActionButtonTooltipModal: React.FC<ActionButtonTooltipModalProps> =
 
   dismissRef.current = handleDismiss
 
-  // Closing on pointerdown and canceling that event keeps the synthetic click
-  // from landing on whatever sits under the sheet (the models header toggles
-  // closed when that happens). Keyboard activation still arrives as a click.
-  const dismissFromPointer = (event: React.PointerEvent) => {
-    event.preventDefault()
+  // Keep the sheet mounted for the whole press. Unmounting on pointerdown lets
+  // the later pointerup/click land on Submit (or collapse the models header).
+  const beginPointerDismiss = (event: React.PointerEvent) => {
+    if (event.cancelable) event.preventDefault()
     event.stopPropagation()
     pointerDismissedRef.current = true
-    handleDismiss()
+    pendingDismissRef.current = true
+    releaseSheetFocus(overlayRef.current)
+    holdPointerOnSheet(event.currentTarget, event.pointerId)
   }
 
   const dismissFromClick = (event: React.MouseEvent) => {
     event.preventDefault()
     event.stopPropagation()
+    if (pendingDismissRef.current) {
+      dismissRef.current()
+      return
+    }
     if (pointerDismissedRef.current) {
       pointerDismissedRef.current = false
       return
     }
+    releaseSheetFocus(overlayRef.current)
     handleDismiss()
+  }
+
+  const noteConfirmPointer = (event: React.PointerEvent) => {
+    confirmFromPointerRef.current = true
+    holdPointerOnSheet(event.currentTarget, event.pointerId)
+  }
+
+  // mousedown's default focuses the control under the finger. Cancelling it
+  // keeps a lingering press from moving focus onto Submit. Click still fires.
+  const keepPressOffUnderlyingControls = (event: React.MouseEvent) => {
+    event.preventDefault()
+    event.stopPropagation()
   }
 
   useEffect(() => {
@@ -124,6 +163,30 @@ export const ActionButtonTooltipModal: React.FC<ActionButtonTooltipModalProps> =
     closeButtonRef.current?.focus()
 
     return () => document.removeEventListener('keydown', handleEscape)
+  }, [isOpen])
+
+  useEffect(() => {
+    if (!isOpen) return
+
+    const finishPointerDismiss = (event: Event) => {
+      if (!pendingDismissRef.current) return
+      if (event.cancelable) event.preventDefault()
+      event.stopPropagation()
+      releaseSheetFocus(overlayRef.current)
+      dismissRef.current()
+    }
+
+    window.addEventListener('pointerup', finishPointerDismiss, true)
+    window.addEventListener('pointercancel', finishPointerDismiss, true)
+    window.addEventListener('touchend', finishPointerDismiss, { capture: true, passive: false })
+    window.addEventListener('touchcancel', finishPointerDismiss, { capture: true, passive: false })
+
+    return () => {
+      window.removeEventListener('pointerup', finishPointerDismiss, true)
+      window.removeEventListener('pointercancel', finishPointerDismiss, true)
+      window.removeEventListener('touchend', finishPointerDismiss, true)
+      window.removeEventListener('touchcancel', finishPointerDismiss, true)
+    }
   }, [isOpen])
 
   useEffect(() => {
@@ -194,6 +257,11 @@ export const ActionButtonTooltipModal: React.FC<ActionButtonTooltipModalProps> =
   }, [isOpen])
 
   const handleConfirm = () => {
+    const fromPointer = confirmFromPointerRef.current
+    confirmFromPointerRef.current = false
+    pendingDismissRef.current = false
+    releaseSheetFocus(overlayRef.current)
+    if (fromPointer) swallowFollowThroughTap()
     rememberSuppression()
     onConfirm()
     onClose()
@@ -205,10 +273,15 @@ export const ActionButtonTooltipModal: React.FC<ActionButtonTooltipModalProps> =
   // to that subtree so bottom-sheet CSS would align to the hero, not the viewport.
   return createPortal(
     <div
+      ref={overlayRef}
       className="disabled-button-info-overlay"
       onPointerDown={event => {
         if (event.target !== event.currentTarget) return
-        dismissFromPointer(event)
+        beginPointerDismiss(event)
+      }}
+      onMouseDown={event => {
+        if (event.target !== event.currentTarget) return
+        keepPressOffUnderlyingControls(event)
       }}
       onClick={event => {
         if (event.target !== event.currentTarget) return
@@ -232,7 +305,8 @@ export const ActionButtonTooltipModal: React.FC<ActionButtonTooltipModalProps> =
           <button
             ref={closeButtonRef}
             className="disabled-button-info-close"
-            onPointerDown={dismissFromPointer}
+            onPointerDown={beginPointerDismiss}
+            onMouseDown={keepPressOffUnderlyingControls}
             onClick={dismissFromClick}
             aria-label="Close"
             type="button"
@@ -267,6 +341,8 @@ export const ActionButtonTooltipModal: React.FC<ActionButtonTooltipModalProps> =
           <button
             className="disabled-button-info-button"
             data-testid="action-tooltip-modal-confirm"
+            onPointerDown={noteConfirmPointer}
+            onMouseDown={keepPressOffUnderlyingControls}
             onClick={handleConfirm}
             type="button"
             autoFocus
