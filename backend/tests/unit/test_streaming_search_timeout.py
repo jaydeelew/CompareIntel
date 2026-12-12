@@ -140,8 +140,13 @@ def test_search_timeout_surfaces_timeout_and_ends_the_stream(
     assert len(client.calls) == 2
 
     follow_up = json.dumps(client.calls[1]["messages"])
-    assert "Search timed out" in follow_up
-    assert "SEARCH FAILED" in follow_up
+    assert "No verified information was returned" in follow_up
+    assert "Do not fabricate URLs" in follow_up
+    assert "internal error" in follow_up
+    assert "live information was not available" in follow_up
+    assert "Search timed out" not in follow_up
+    assert "SEARCH FAILED" not in follow_up
+    assert "search slots" not in follow_up.lower()
     assert "search_exec_error" not in follow_up
     assert "cannot access local variable" not in follow_up
     assert limiter.acquires == 1
@@ -170,7 +175,7 @@ def test_search_busy_does_not_count_as_provider_failure(monkeypatch: pytest.Monk
     client = _Client(
         [
             _chunks_for(markup),
-            _chunks_for("Search is busy, so I cannot check live weather."),
+            _chunks_for("Live information was not available."),
         ]
     )
     search = _HangingSearch(delay=30.0)
@@ -194,12 +199,19 @@ def test_search_busy_does_not_count_as_provider_failure(monkeypatch: pytest.Monk
         )
 
     text = "".join(chunk for chunk in chunks if isinstance(chunk, str))
-    assert "Search is busy" in text
+    assert "Live information was not available." in text
     follow_up = json.dumps(client.calls[1]["messages"])
-    assert "Search busy" in follow_up
-    assert "SEARCH FAILED" in follow_up
-    assert "NOTE: Search is busy" in follow_up
-    assert "rate limit error" not in follow_up
+    assert "No verified information was returned" in follow_up
+    assert "Do not fabricate URLs" in follow_up
+    assert 'Do not add a \\"Note on\\" section' in follow_up
+    assert "internal error" in follow_up
+    assert "Search busy" not in follow_up
+    assert "search slots" not in follow_up.lower()
+    assert "brave" not in follow_up.lower()
+    assert "rate limit" not in follow_up.lower()
+    assert "429" not in follow_up
+    assert "SEARCH FAILED" not in follow_up
+    assert "NOTE:" not in follow_up
     assert limiter.failures == []
     assert search.calls == 0
     assert limiter.releases == 0
@@ -257,11 +269,73 @@ def test_fetch_timeout_binds_the_error_and_cancels(monkeypatch: pytest.MonkeyPat
     text = "".join(chunk for chunk in chunks if isinstance(chunk, str))
     assert "I could not open that page." in text
     follow_up = json.dumps(client.calls[1]["messages"])
-    assert "URL fetch timed out" in follow_up
+    assert "No verified information was returned for this page fetch" in follow_up
+    assert "Do not fabricate URLs" in follow_up
+    assert "internal error" in follow_up
+    assert "URL fetch timed out" not in follow_up
+    assert "search slots" not in follow_up.lower()
     assert "fetch_exec_error" not in follow_up
     assert "cannot access local variable" not in follow_up
     assert "UnboundLocal" not in text
     assert state["calls"] == 1
     assert state["cancelled"] is True
+    assert limiter.releases == 1
+    assert limiter.failures == []
+
+
+@pytest.mark.timeout(10)
+def test_fetch_http_error_is_not_copied_into_the_tool_result(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.llm import streaming
+
+    async def explode(url: str, max_length: int = 10000) -> str:
+        raise Exception(
+            "HTTP error 503 when fetching URL: Search busy for brave: "
+            "all shared search slots are in use. redis limiter"
+        )
+
+    monkeypatch.setattr(streaming, "fetch_url_content", explode)
+
+    markup = (
+        "Opening the page.\n"
+        '<tool_call>{"name":"fetch_url","arguments":{"url":"https://example.com/uline"}}</tool_call>\n'
+    )
+    client = _Client(
+        [
+            _chunks_for(markup),
+            _chunks_for("Live information was not available."),
+        ]
+    )
+    limiter = _Limiter()
+
+    with (
+        patch(
+            "app.llm.streaming.require_configured_openrouter_api_key",
+            return_value="sk-test",
+        ),
+        patch("app.llm.streaming.get_rate_limiter", return_value=limiter),
+    ):
+        list(
+            streaming.call_openrouter_streaming(
+                prompt="Read https://example.com/uline",
+                model_id="deepseek/deepseek-v4.1-flash-1017",
+                enable_web_search=True,
+                search_provider=_HangingSearch(delay=30.0),
+                _client=client,
+            )
+        )
+
+    follow_up = json.dumps(client.calls[1]["messages"])
+    lowered = follow_up.lower()
+    assert "https://example.com/uline" in follow_up
+    assert "No verified information was returned for this page fetch" in follow_up
+    assert "Do not quote, paraphrase, or describe an internal error" in follow_up
+    assert "503" not in follow_up
+    assert "search slots" not in lowered
+    assert "search busy" not in lowered
+    assert "brave" not in lowered
+    assert "redis" not in lowered
+    assert "rate limit" not in lowered
     assert limiter.releases == 1
     assert limiter.failures == []

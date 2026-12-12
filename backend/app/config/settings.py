@@ -143,17 +143,38 @@ class Settings(BaseSettings):
     # These settings control rate limiting for search API requests across all providers
     # Can be overridden via environment variables for provider-specific tuning
 
-    # Default rate limits (applied to all providers unless provider-specific limits are set)
-    # With Redis disabled, each Gunicorn worker has its own rate limiter instance.
-    # With 2 workers, total capacity = 2 * search_rate_limit_per_minute
-    # Set conservatively to account for multiple workers (default: 3 req/min per worker = 6 total with 2 workers)
-    # With Redis enabled, these limits apply globally across all workers
-    search_rate_limit_per_minute: int = 3  # Per-worker limit (or global if Redis enabled)
-    search_max_concurrent: int = 2  # Reduced to prevent bursts
-    search_delay_between_requests: float = 3.0  # Increased delay to space out requests more
+    # Default rate limits (applied to all providers unless provider-specific limits are set).
+    #
+    # A comparison runs one thread per model, and each model may call search_web
+    # more than once. The previous budget rejected that pattern. The distributed
+    # limiter's token bucket bursts only max(2, per_minute // 30) and refills at
+    # per_minute / 60. At 3/min the burst is 2 and the third search waits 20s,
+    # but REDIS_ACQUIRE_MAX_SECONDS was 10s, so the waiter raised SearchBusyError
+    # (the message always says "search slots", including when the bucket or the
+    # minute window is what filled). The minute cap of 3 would also reject a
+    # fourth search for the rest of the minute. That error string was copied
+    # into the tool result.
+    #
+    # Brave Search's free plan allows about 1 request/second (60/min). These
+    # defaults stay under that without disabling the limiter:
+    # - 20/min is the global cap when Redis is on, and the per-worker cap when
+    #   it is not. Two workers therefore stay at or under 40/min.
+    # - 4 concurrent is one in-flight search per model for a 2- to 4-model
+    #   compare. A short burst above 1/s is absorbed by the provider retry in
+    #   app.search.retry. The cap still refuses to run the provider unthrottled.
+    # - The 1s delay is held on the lease (see DistributedSearchRateLimiter)
+    #   so a slot cannot be recycled faster than about once a second. Callers
+    #   that acquire in the same instant are not staggered by this delay.
+    #
+    # With Redis disabled, each Gunicorn worker has its own limiter, so total
+    # capacity is workers * search_rate_limit_per_minute. With Redis enabled,
+    # the same numbers apply once, globally.
+    search_rate_limit_per_minute: int = 20  # Per-worker, or global when Redis is on
+    search_max_concurrent: int = 4  # One in-flight search per model for a 4-model compare
+    search_delay_between_requests: float = 1.0  # Held on the lease; about 1/s recycle
 
     # Provider-specific rate limits (optional, falls back to defaults above)
-    # Format: JSON string like '{"brave": {"max_requests_per_minute": 15, "max_concurrent": 2}}'
+    # Format: JSON string like '{"brave": {"max_requests_per_minute": 20, "max_concurrent": 4}}'
     search_provider_rate_limits: str | None = None
 
     # Search result cache configuration

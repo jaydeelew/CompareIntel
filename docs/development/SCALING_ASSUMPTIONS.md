@@ -34,7 +34,7 @@ Load, concurrency, and retention expectations for CompareIntel infrastructure an
 ### Bottlenecks
 
 1. **OpenRouter API** — parallel model calls; rate limits and latency are external.
-2. **Search API** — 3 req/min per worker (or global if Redis); Brave/Tavily limits.
+2. **Search API** — 20 req/min per worker (or global if Redis), 4 concurrent. Brave's free plan is about 1 request/second; see [RATE_LIMITING.md](../features/RATE_LIMITING.md).
 3. **Database** — PostgreSQL pool from `DB_POOL_SIZE` and `DB_MAX_OVERFLOW` (defaults 5 and 10 per worker). See below.
 4. **Anonymous rate limit storage** — Redis-backed when enabled; falls back to in-memory per-worker when Redis unavailable.
 

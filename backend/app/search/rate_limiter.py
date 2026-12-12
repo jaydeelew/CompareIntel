@@ -229,7 +229,11 @@ class SearchRateLimiter:
             await asyncio.sleep(wait_time)
 
         try:
-            # Add delay between requests to prevent rapid-fire requests
+            # Held while the slot is taken, same as the distributed limiter, so
+            # a worker cannot recycle a slot faster than delay_between_requests.
+            # This in-memory limiter waits out a full minute bucket instead of
+            # raising SearchBusyError; only the Redis limiter fails closed at
+            # REDIS_ACQUIRE_MAX_SECONDS.
             if config.delay_between_requests > 0:
                 await asyncio.sleep(config.delay_between_requests)
         except BaseException:
