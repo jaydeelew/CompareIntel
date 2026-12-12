@@ -243,6 +243,37 @@ describe('ResultCard', () => {
       expect(copyButton).toBeInTheDocument()
     })
 
+    it('passes user for the You message and assistant for the model response', async () => {
+      const user = userEvent.setup()
+      const onCopyMessage = vi.fn()
+      render(
+        <ResultCard
+          modelId={mockModel.id}
+          model={mockModel}
+          messages={mockMessages}
+          onCopyMessage={onCopyMessage}
+        />
+      )
+
+      await user.click(screen.getByRole('button', { name: 'Copy raw prompt text' }))
+      await user.click(screen.getByRole('button', { name: 'Copy formatted message' }))
+
+      expect(onCopyMessage).toHaveBeenNthCalledWith(
+        1,
+        mockModel.id,
+        expect.any(String),
+        'Hello',
+        'user'
+      )
+      expect(onCopyMessage).toHaveBeenNthCalledWith(
+        2,
+        mockModel.id,
+        expect.any(String),
+        'Hi there!',
+        'assistant'
+      )
+    })
+
     it('should call onCopyResponse when copy button is clicked', async () => {
       const user = userEvent.setup()
       const handleCopy = vi.fn()

@@ -24,6 +24,11 @@ interface ResultCardHeaderButtonProps {
   disabled?: boolean
   onAction: () => void
   testId?: string
+  /**
+   * DOM id for the desktop hint. Defaults to hint.tooltipId.
+   * Message rows pass a per-bubble id so follow-ups do not share one id.
+   */
+  tooltipId?: string
   children: ReactNode
 }
 
@@ -34,6 +39,7 @@ export function ResultCardHeaderButton({
   disabled = false,
   onAction,
   testId,
+  tooltipId,
   children,
 }: ResultCardHeaderButtonProps) {
   const { useModalForTooltips } = useResponsive()
@@ -104,7 +110,7 @@ export function ResultCardHeaderButton({
     <DismissibleHoverTooltip
       storageKey={hint.key}
       message={hint.message}
-      tooltipId={hint.tooltipId}
+      tooltipId={tooltipId ?? hint.tooltipId}
     >
       {button}
     </DismissibleHoverTooltip>

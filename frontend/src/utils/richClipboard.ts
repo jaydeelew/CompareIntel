@@ -220,7 +220,8 @@ function copyPlainWithTextarea(plain: string): boolean {
   return ok
 }
 
-async function writePlainText(plain: string): Promise<boolean> {
+/** Plain text only. Uses writeText, then a textarea when that API is missing or rejected. */
+export async function copyPlainText(plain: string): Promise<boolean> {
   const writeText = navigator.clipboard?.writeText
   if (typeof writeText === 'function') {
     try {
@@ -255,7 +256,7 @@ export async function copyRichText(options: CopyRichTextOptions): Promise<RichCo
         if (!preferSynchronousDomCopy() && copyHtmlWithExecCommand(immediateHtml, plain)) {
           return { ok: true, method: 'exec-command', rich: wantsRich }
         }
-        if (await writePlainText(plain)) {
+        if (await copyPlainText(plain)) {
           return { ok: true, method: 'write-text', rich: false }
         }
         return { ok: false, reason: describeClipboardError(error) }
@@ -265,7 +266,7 @@ export async function copyRichText(options: CopyRichTextOptions): Promise<RichCo
     if (!preferSynchronousDomCopy() && copyHtmlWithExecCommand(immediateHtml, plain)) {
       return { ok: true, method: 'exec-command', rich: wantsRich }
     }
-    if (await writePlainText(plain)) {
+    if (await copyPlainText(plain)) {
       return { ok: true, method: 'write-text', rich: false }
     }
     return { ok: false, reason: 'Clipboard unavailable' }
@@ -281,7 +282,7 @@ export async function copyRichText(options: CopyRichTextOptions): Promise<RichCo
         if (copyHtmlWithExecCommand(plainChatToSimpleHtml(plain), plain)) {
           return { ok: true, method: 'exec-command', rich: false }
         }
-        if (await writePlainText(plain)) {
+        if (await copyPlainText(plain)) {
           return { ok: true, method: 'write-text', rich: false }
         }
         return { ok: false, reason: describeClipboardError(error) }
@@ -289,7 +290,7 @@ export async function copyRichText(options: CopyRichTextOptions): Promise<RichCo
     }
   }
 
-  if (await writePlainText(plain)) {
+  if (await copyPlainText(plain)) {
     return { ok: true, method: 'write-text', rich: false }
   }
   if (copyHtmlWithExecCommand(plainChatToSimpleHtml(plain), plain)) {

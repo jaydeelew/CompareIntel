@@ -14,7 +14,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { isVerdictPanelEnabled } from '../../config/featureFlags'
 import type { ExportFormat } from '../../hooks/useExport'
 import { useVerdictPersistence } from '../../hooks/useVerdictPersistence'
-import type { Model, ActiveResultTabs, ResultTab } from '../../types'
+import type { Model, ActiveResultTabs, MessageType, ResultTab } from '../../types'
 import type { ModelConversation } from '../../types/conversation'
 import { modelDisplayLabel } from '../../utils/retiredConversationModels'
 import {
@@ -67,7 +67,12 @@ export interface ResultsAreaProps {
   onSwitchTab: (modelId: string, tab: ResultTab) => void
   onBreakout: (modelId: string) => void
   onHideOthers: (modelId: string) => void
-  onCopyMessage: (modelId: string, messageId: string, content: string) => void
+  onCopyMessage: (
+    modelId: string,
+    messageId: string,
+    content: string,
+    messageType?: MessageType
+  ) => void
   streamingReasoningByModel?: Record<string, string>
   streamAnswerStartedByModel?: Record<string, boolean>
   /** Mobile capability demo: draw attention to model switcher tabs */

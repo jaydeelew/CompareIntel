@@ -1421,6 +1421,12 @@
   border-bottom-color: var(--bg-elevated);
 }
 
+/* These hints open downward. Bridge the gap above the bubble so the checkbox stays reachable. */
+.conversation-message .message-header .models-action-hint-bubble::before {
+  top: auto;
+  bottom: 100%;
+}
+
 .message-type {
   display: flex;
   align-items: center;

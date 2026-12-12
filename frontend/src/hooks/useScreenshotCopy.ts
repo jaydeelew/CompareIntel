@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 
-import type { ModelConversation, ResultTab, ActiveResultTabs } from '../types'
+import type { ModelConversation, ResultTab, ActiveResultTabs, MessageType } from '../types'
 import { RESULT_TAB } from '../types'
 import { showNotification, getSafeId } from '../utils'
 import {
@@ -9,7 +9,12 @@ import {
   plainChatToSimpleHtml,
 } from '../utils/formattedChatClipboard'
 import logger from '../utils/logger'
-import { canDeferRichHtmlWrite, copyRichText, type RichCopyResult } from '../utils/richClipboard'
+import {
+  canDeferRichHtmlWrite,
+  copyPlainText,
+  copyRichText,
+  type RichCopyResult,
+} from '../utils/richClipboard'
 
 function nextFrame(): Promise<void> {
   return new Promise(resolve => {
@@ -53,8 +58,16 @@ export interface UseScreenshotCopyReturn {
   handleScreenshot: (modelId: string) => Promise<void>
   /** Copy entire conversation history as raw text */
   handleCopyResponse: (modelId: string) => Promise<void>
-  /** Copy a single message (screenshot if formatted, text if raw) */
-  handleCopyMessage: (modelId: string, messageId: string, messageContent: string) => Promise<void>
+  /**
+   * Copy one message. A You message copies its raw prompt as plain text.
+   * A model response still screenshots the formatted tab and copies text on the raw tab.
+   */
+  handleCopyMessage: (
+    modelId: string,
+    messageId: string,
+    messageContent: string,
+    messageType?: MessageType
+  ) => Promise<void>
 }
 
 /**
@@ -62,7 +75,8 @@ export interface UseScreenshotCopyReturn {
  * Handles:
  * - Copying formatted conversation content as rich HTML and plain text
  * - Copying raw conversation history as text
- * - Copying individual messages (as screenshots when in formatted mode, as text in raw mode)
+ * - Copying a You message as raw prompt text
+ * - Copying a model response (screenshot when formatted, text when raw)
  */
 export function useScreenshotCopy({
   conversations,
@@ -166,10 +180,34 @@ export function useScreenshotCopy({
   )
 
   /**
-   * Copy a single message (screenshot if in formatted mode, text if in raw mode)
+   * Copy one message.
+   * You messages copy the raw prompt as plain text, including when writeText
+   * is missing (non-HTTPS LAN). Model responses keep the formatted screenshot
+   * and the raw-tab text copy.
    */
   const handleCopyMessage = useCallback(
-    async (modelId: string, messageId: string, messageContent: string) => {
+    async (
+      modelId: string,
+      messageId: string,
+      messageContent: string,
+      messageType?: MessageType
+    ) => {
+      if (messageType === 'user') {
+        try {
+          const copied = await copyPlainText(messageContent)
+          if (copied) {
+            showNotification('Prompt copied to clipboard!', 'success')
+          } else {
+            showNotification('Failed to copy prompt.', 'error')
+            logger.error('Prompt copy failed: clipboard unavailable')
+          }
+        } catch (err) {
+          showNotification('Failed to copy prompt.', 'error')
+          logger.error('Prompt copy failed:', err)
+        }
+        return
+      }
+
       const safeId = getSafeId(modelId)
       const messageSafeId = getSafeId(messageId)
       const messageContentId = `message-content-${safeId}-${messageSafeId}`
