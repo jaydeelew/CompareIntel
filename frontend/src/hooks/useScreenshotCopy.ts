@@ -3,29 +3,40 @@ import { useCallback } from 'react'
 import type { ModelConversation, ResultTab, ActiveResultTabs } from '../types'
 import { RESULT_TAB } from '../types'
 import { showNotification, getSafeId } from '../utils'
+import {
+  extractFormattedChatHtml,
+  formatChatPlainText,
+  plainChatToSimpleHtml,
+} from '../utils/formattedChatClipboard'
 import logger from '../utils/logger'
+import { canDeferRichHtmlWrite, copyRichText, type RichCopyResult } from '../utils/richClipboard'
 
-/** Omit ephemeral reasoning panels from html-to-image captures (return false = exclude node). */
-function includeNodeInChatScreenshot(node: HTMLElement): boolean {
-  return !node.classList?.contains('reasoning-collapsible')
+function nextFrame(): Promise<void> {
+  return new Promise(resolve => {
+    let settled = false
+    const finish = () => {
+      if (settled) return
+      settled = true
+      resolve()
+    }
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => finish())
+    }
+    setTimeout(finish, 0)
+  })
 }
 
-/**
- * Height for html-to-image: scrollHeight/clientHeight can include empty flex space inside the
- * container; sum children bottoms + bottom padding to match the visible stack only.
- */
-function getTightConversationContentHeightPx(el: HTMLElement): number {
-  const elRect = el.getBoundingClientRect()
-  const padBottom = parseFloat(getComputedStyle(el).paddingBottom) || 0
-  if (el.children.length === 0) {
-    return Math.ceil(elRect.height)
+function reportFormattedCopy(result: RichCopyResult): void {
+  if (result.ok && result.rich) {
+    showNotification('Formatted chat copied to clipboard!', 'success')
+    return
   }
-  let maxChildBottom = 0
-  for (let i = 0; i < el.children.length; i++) {
-    const cr = el.children[i].getBoundingClientRect()
-    maxChildBottom = Math.max(maxChildBottom, cr.bottom)
+  if (result.ok) {
+    showNotification('Chat copied as plain text.', 'success')
+    return
   }
-  return Math.ceil(maxChildBottom - elRect.top + padBottom)
+  showNotification(`Couldn't copy the formatted chat. ${result.reason}`, 'error')
+  logger.warn('Formatted chat copy failed:', result.reason)
 }
 
 export interface UseScreenshotCopyOptions {
@@ -38,7 +49,7 @@ export interface UseScreenshotCopyOptions {
 }
 
 export interface UseScreenshotCopyReturn {
-  /** Take a screenshot of a model's conversation content and copy to clipboard */
+  /** Copy the formatted chat as rich HTML and plain text */
   handleScreenshot: (modelId: string) => Promise<void>
   /** Copy entire conversation history as raw text */
   handleCopyResponse: (modelId: string) => Promise<void>
@@ -47,9 +58,9 @@ export interface UseScreenshotCopyReturn {
 }
 
 /**
- * Hook for screenshot and copy functionality on model response cards
+ * Hook for copy functionality on model response cards
  * Handles:
- * - Taking screenshots of formatted conversation content and copying to clipboard
+ * - Copying formatted conversation content as rich HTML and plain text
  * - Copying raw conversation history as text
  * - Copying individual messages (as screenshots when in formatted mode, as text in raw mode)
  */
@@ -59,212 +70,69 @@ export function useScreenshotCopy({
   switchResultTab,
 }: UseScreenshotCopyOptions): UseScreenshotCopyReturn {
   /**
-   * Take a screenshot of the message area for a specific model and copy to clipboard
+   * Copy the formatted chat as rich HTML plus plain text.
+   * The clipboard call happens inside the Proceed (or desktop click) turn.
+   * A PNG screenshot lost that gesture after html-to-image, and mobile browsers
+   * reject image/png ClipboardItem.
    */
   const handleScreenshot = useCallback(
     async (modelId: string) => {
-      const safeId = getSafeId(modelId)
-      const content = document.querySelector(
-        `#conversation-content-${safeId}`
-      ) as HTMLElement | null
-      if (!content) {
-        showNotification('Screenshot target not found.', 'error')
+      const conversation = conversations.find(conv => conv.modelId === modelId)
+      if (!conversation || conversation.messages.length === 0) {
+        showNotification('No messages to copy.', 'error')
         return
       }
 
-      // Check if formatted tab is active, if not temporarily switch to it for copying
-      // Use type assertion to handle string indexing into ActiveResultTabs
-      const currentTab =
-        (activeResultTabs as unknown as Record<string, ResultTab>)[modelId] || RESULT_TAB.FORMATTED
-      const needsTabSwitch = currentTab !== RESULT_TAB.FORMATTED
-
-      if (needsTabSwitch) {
-        // Temporarily switch to formatted tab to render formatted content
-        switchResultTab(modelId, RESULT_TAB.FORMATTED)
-        // Wait for DOM to update and formatted content to render
-        await new Promise<void>(resolve => {
-          requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-              // Additional delay to ensure LatexRenderer has rendered
-              setTimeout(resolve, 100)
-            })
-          })
-        })
+      const safeId = getSafeId(modelId)
+      const plain = formatChatPlainText(conversation.messages)
+      if (!plain) {
+        showNotification('No messages to copy.', 'error')
+        return
       }
 
-      // Show immediate feedback and store notification controller to update it when done
-      const copyingNotification = showNotification('Copying screenshot...', 'success')
-      // Clear auto-remove timeout so notification stays until we update it
-      copyingNotification.clearAutoRemove()
-      // Set timer icon for the copying notification
-      copyingNotification.setIcon(
-        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>'
-      )
-
-      // Store original styles that we'll modify
-      const prevOverflow = content.style.overflow
-      const prevMaxHeight = content.style.maxHeight
-      const screenshotClass = 'screenshot-mode'
-      const hadScreenshotClass = content.classList.contains(screenshotClass)
-
-      // Apply screenshot-only styles and expand to show all content
-      if (!hadScreenshotClass) {
-        content.classList.add(screenshotClass)
+      const content = document.querySelector(`#conversation-content-${safeId}`)
+      if (!(content instanceof HTMLElement)) {
+        showNotification("Couldn't find this chat to copy.", 'error')
+        return
       }
-      content.style.overflow = 'visible'
-      content.style.maxHeight = 'none'
 
-      try {
-        // Start importing the library and waiting for repaint in parallel for faster processing
-        const [htmlToImage] = await Promise.all([
-          import('html-to-image'),
-          // Use requestAnimationFrame for better timing - ensures browser has painted
-          new Promise<void>(resolve => {
-            requestAnimationFrame(() => {
-              requestAnimationFrame(() => resolve())
-            })
-          }),
-        ])
+      const htmlNow = extractFormattedChatHtml(content)
+      if (htmlNow) {
+        reportFormattedCopy(await copyRichText({ plain, html: htmlNow }))
+        return
+      }
 
-        const toBlob = htmlToImage.toBlob
-
-        // Tight size after .screenshot-mode flex overrides — do not use scrollHeight (often inflated)
-        void content.offsetHeight
-        const captureRect = content.getBoundingClientRect()
-        const captureWidth = Math.ceil(captureRect.width)
-        const captureHeight = getTightConversationContentHeightPx(content)
-
-        // Use the actual computed background color to preserve the dark theme
-        const computedBg = getComputedStyle(content).backgroundColor
-        const backgroundColor =
-          computedBg && computedBg !== 'transparent' && computedBg !== 'rgba(0, 0, 0, 0)'
-            ? computedBg
-            : getComputedStyle(document.documentElement).getPropertyValue('--bg-card').trim() ||
-              '#12121c'
-
-        // Use html-to-image which typically preserves colors better
-        const blob = await toBlob(content, {
-          pixelRatio: 2, // High quality
-          backgroundColor,
-          width: captureWidth,
-          height: captureHeight,
-          filter: includeNodeInChatScreenshot,
-          // Google Fonts loaded with crossorigin in index.html, so html-to-image can
-          // read and embed them. Other cross-origin stylesheets (KaTeX, Prism) are
-          // gracefully skipped by the library's internal try-catch.
-          style: {
-            // Ensure the element is fully visible
-            overflow: 'visible',
-            maxHeight: 'none',
-          },
-        })
-
-        if (blob && navigator.clipboard && window.ClipboardItem) {
+      // Raw tab: the formatted DOM is not mounted. Hand ClipboardItem a promise
+      // so write() is still invoked during this gesture, then paint formatted.
+      if (canDeferRichHtmlWrite()) {
+        const currentTab =
+          (activeResultTabs as unknown as Record<string, ResultTab>)[modelId] ||
+          RESULT_TAB.FORMATTED
+        const htmlPromise = (async () => {
+          const needsSwitch = currentTab !== RESULT_TAB.FORMATTED
           try {
-            // Try to write to clipboard with retry logic
-            let copySuccess = false
-            let lastError: Error | null = null
-
-            // Attempt clipboard write with up to 2 retries
-            for (let attempt = 0; attempt < 3; attempt++) {
-              try {
-                await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })])
-                copySuccess = true
-                break
-              } catch (err) {
-                lastError = err instanceof Error ? err : new Error(String(err))
-                // Use logger.warn for expected errors (document not focused, permission denied)
-                // to avoid flooding console with errors during normal operation
-                logger.warn(`Clipboard copy attempt ${attempt + 1} failed:`, lastError.message)
-
-                // If it's a permission error or security error, don't retry
-                if (
-                  lastError.name === 'NotAllowedError' ||
-                  lastError.name === 'SecurityError' ||
-                  lastError.message.includes('permission') ||
-                  lastError.message.includes('denied')
-                ) {
-                  break
-                }
-
-                // Wait a bit before retrying (only if not the last attempt)
-                if (attempt < 2) {
-                  await new Promise(resolve => setTimeout(resolve, 200))
-                }
-              }
-            }
-
-            if (copySuccess) {
-              // Update notification in place for seamless transition
-              copyingNotification.update('Screenshot copied to clipboard!', 'success')
-            } else {
-              // Show specific error message
-              const errorMsg = lastError
-                ? `Clipboard copy failed: ${lastError.message || lastError.name || 'Unknown error'}. Image downloaded instead.`
-                : 'Clipboard copy failed. Image downloaded instead.'
-              copyingNotification.update(errorMsg, 'error')
-              // Use logger.warn since clipboard failures are expected when document isn't focused
-              logger.warn('Clipboard copy failed after retries:', lastError?.message)
-
-              // Fallback: download the image
-              const link = document.createElement('a')
-              link.download = `model_${safeId}_messages.png`
-              link.href = URL.createObjectURL(blob)
-              link.click()
-              URL.revokeObjectURL(link.href)
-            }
-          } catch (err) {
-            // Catch any unexpected errors during the retry logic
-            const error = err instanceof Error ? err : new Error(String(err))
-            const errorMsg = `Clipboard copy failed: ${error.message || error.name || 'Unknown error'}. Image downloaded instead.`
-            copyingNotification.update(errorMsg, 'error')
-            logger.error('Unexpected error during clipboard copy:', error)
-
-            // Fallback: download the image
-            const link = document.createElement('a')
-            link.download = `model_${safeId}_messages.png`
-            link.href = URL.createObjectURL(blob)
-            link.click()
-            URL.revokeObjectURL(link.href)
+            if (needsSwitch) switchResultTab(modelId, RESULT_TAB.FORMATTED)
+            await nextFrame()
+            await nextFrame()
+            await new Promise<void>(resolve => {
+              setTimeout(resolve, 50)
+            })
+            const painted = document.querySelector(`#conversation-content-${safeId}`)
+            if (!(painted instanceof HTMLElement)) return ''
+            return extractFormattedChatHtml(painted) ?? ''
+          } finally {
+            if (needsSwitch) switchResultTab(modelId, currentTab)
           }
-        } else if (blob) {
-          // Clipboard API not available
-          const reason = !navigator.clipboard
-            ? 'Clipboard API not available'
-            : !window.ClipboardItem
-              ? 'ClipboardItem not supported'
-              : 'Unknown reason'
-          copyingNotification.update(`${reason}. Image downloaded.`, 'error')
-          logger.warn('Clipboard not supported:', {
-            clipboard: !!navigator.clipboard,
-            ClipboardItem: !!window.ClipboardItem,
-          })
-          const link = document.createElement('a')
-          link.download = `model_${safeId}_messages.png`
-          link.href = URL.createObjectURL(blob)
-          link.click()
-          URL.revokeObjectURL(link.href)
-        } else {
-          copyingNotification.update('Could not create image blob.', 'error')
-          logger.error('Failed to create image blob from content element')
-        }
-      } catch (err) {
-        copyingNotification.update('Screenshot failed: ' + (err as Error).message, 'error')
-      } finally {
-        // Restore original styles
-        content.style.overflow = prevOverflow
-        content.style.maxHeight = prevMaxHeight
-        if (!hadScreenshotClass) {
-          content.classList.remove(screenshotClass)
-        }
-
-        // Restore original tab if we switched it
-        if (needsTabSwitch) {
-          switchResultTab(modelId, currentTab)
-        }
+        })()
+        reportFormattedCopy(await copyRichText({ plain, htmlPromise }))
+        return
       }
+
+      reportFormattedCopy(
+        await copyRichText({ plain, html: plainChatToSimpleHtml(plain), rich: false })
+      )
     },
-    [activeResultTabs, switchResultTab]
+    [activeResultTabs, conversations, switchResultTab]
   )
 
   /**
