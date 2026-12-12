@@ -228,6 +228,28 @@ describe('ComparisonForm web search touch sheet', () => {
     expect(onSubmitClick).toHaveBeenCalledTimes(1)
   })
 
+  it('lets a later programmatic click reach submit after the sheet closes', async () => {
+    useMobileLayout()
+    const onSubmitClick = renderForm()
+    const user = userEvent.setup()
+
+    await user.click(screen.getByTestId('web-search-button'))
+    const close = screen.getByRole('button', { name: 'Close' })
+    const submit = screen.getByTestId('comparison-submit-button')
+
+    fireEvent.pointerDown(close, { pointerId: 1, button: 0, bubbles: true, cancelable: true })
+    fireEvent.pointerUp(document.body, { pointerId: 1, button: 0, bubbles: true, cancelable: true })
+    fireEvent.click(submit)
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(onSubmitClick).not.toHaveBeenCalled()
+
+    await new Promise(resolve => setTimeout(resolve, 0))
+    submit.click()
+
+    expect(onSubmitClick).toHaveBeenCalledTimes(1)
+  })
+
   it('does not enable web search when the backdrop press is released over submit', async () => {
     useMobileLayout()
     const onSubmitClick = renderForm()
@@ -302,15 +324,18 @@ describe('ComparisonForm web search touch sheet', () => {
     const webSearch = screen.getByTestId('web-search-button')
     await user.click(webSearch)
     await user.click(screen.getByRole('checkbox', { name: 'Do not show again' }))
-    await user.click(screen.getByRole('button', { name: 'Proceed' }))
+    const proceed = screen.getByRole('button', { name: 'Proceed' })
+    fireEvent.pointerDown(proceed, { pointerId: 1, button: 0, bubbles: true, cancelable: true })
+    fireEvent.click(proceed)
 
     expect(getTooltipModalSuppressed('web-search')).toBe(true)
     expect(webSearch).toHaveClass('active')
     expect(onSubmitClick).not.toHaveBeenCalled()
 
-    fireEvent.click(screen.getByTestId('comparison-submit-button'))
+    const submit = screen.getByTestId('comparison-submit-button')
+    fireEvent.click(submit)
     expect(onSubmitClick).not.toHaveBeenCalled()
-    expect(screen.getByTestId('comparison-submit-button')).not.toHaveFocus()
+    expect(submit).not.toHaveFocus()
 
     await user.click(webSearch)
     expect(webSearch).not.toHaveClass('active')
