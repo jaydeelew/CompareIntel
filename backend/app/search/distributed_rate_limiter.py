@@ -50,7 +50,17 @@ logger = logging.getLogger(__name__)
 
 # Total time one acquire may wait (Redis and in-memory paths together) before it
 # raises SearchBusyError. This is the only cap on the acquire loop.
-REDIS_ACQUIRE_MAX_SECONDS = 10.0
+#
+# 10s was shorter than both a full minute-bucket wait and a peer search that
+# was inside the provider timeout or a retry. Two models in one comparison
+# then collided: the 4th search gave up and the model quoted the busy error.
+# 25s covers the 1s spacing delay plus a slow-but-live provider call and one
+# short retry, and stays under the 55s model inactivity timeout. The stream
+# yields keepalives while the worker waits. A holder that sits for the whole
+# 30s HTTP timeout still fails this waiter closed — the limiter does not bypass.
+# Lease TTL is a different knob and stays at DEFAULT_LEASE_TTL_SECONDS so a
+# slot cannot expire while a search is still inside WEB_SEARCH_TIMEOUT_SECONDS.
+REDIS_ACQUIRE_MAX_SECONDS = 25.0
 # How often a waiter re-checks a full concurrency limit.
 REDIS_ACQUIRE_POLL_SECONDS = 0.05
 # Pause after a slow or failed Redis call before trying again.
@@ -74,8 +84,11 @@ RELEASE_RETRY_MAX_SECONDS = 2.5
 # 90s was requested, but a search may hold its lease until
 # WEB_SEARCH_TIMEOUT_SECONDS (120s) and a URL fetch until
 # WEB_FETCH_TIMEOUT_SECONDS (20s). The default is that sum plus a margin so the
-# slot cannot expire while either call is still allowed to run. It also covers
-# the 3s inter-request delay and the 5s worker join on a single search (~128s).
+# slot cannot expire while either call is still allowed to run. The margin also
+# covers the 1s inter-request delay and the 5s worker join. Do not shorten this
+# to free slots faster: a live search would lose its lease and a second caller
+# could run the provider beside it. Idle occupancy is tuned with the delay and
+# the acquire wait, not with this TTL.
 LEASE_TTL_MARGIN_SECONDS = 15.0
 DEFAULT_LEASE_TTL_SECONDS = 155.0
 
@@ -159,6 +172,10 @@ class SearchBusyError(Exception):
 
     This is backpressure, not a Brave/provider failure. Callers must not record
     it against the provider circuit breaker, and must not run the search anyway.
+
+    The message is for logs. Do not copy it into a tool result: it names the
+    provider and the limiter. Model-facing copy lives in
+    app.llm.tool_errors.format_unverified_lookup_for_model.
     """
 
     def __init__(self, provider_name: str) -> None:
@@ -242,10 +259,16 @@ class ProviderRateLimitConfig:
     def __post_init__(self) -> None:
         """Set defaults for token bucket if not provided."""
         if self.bucket_capacity is None:
-            # Allow burst of up to 2x the per-minute limit
+            # Burst floor is 2. per_minute // 30 stays 0 until 30/min, so the
+            # default 20/min still bursts 2. That keeps a 4-model compare from
+            # opening four provider calls in the same second (Brave's free plan
+            # is about 1/s). Queued calls wait on refill_rate, which is
+            # per_minute / 60. At the old 3/min that wait was 20s and the 10s
+            # acquire budget gave up on the third search. At 20/min the wait is
+            # about 3s and fits in REDIS_ACQUIRE_MAX_SECONDS.
             self.bucket_capacity = max(2, self.max_requests_per_minute // 30)
         if self.refill_rate is None:
-            # Refill at rate to allow max_requests_per_minute
+            # Steady rate matching max_requests_per_minute.
             self.refill_rate = self.max_requests_per_minute / 60.0
         if self.lease_ttl_seconds <= 0:
             self.lease_ttl_seconds = DEFAULT_LEASE_TTL_SECONDS
@@ -1067,6 +1090,11 @@ class DistributedSearchRateLimiter:
     async def _delay_after_acquire(
         self, provider_name: str, config: ProviderRateLimitConfig, token: str
     ) -> None:
+        # The sleep holds the lease so concurrency includes spacing and a slot
+        # cannot be recycled faster than delay_between_requests. The default is
+        # 1s (Brave's free plan is about 1 request/second). Parallel acquires
+        # still start their provider calls together after this sleep; the
+        # concurrent cap is what bounds that burst.
         if config.delay_between_requests <= 0:
             return
         try:

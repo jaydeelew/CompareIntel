@@ -70,16 +70,20 @@ CompareIntel uses distributed rate limiting for search API calls across Gunicorn
 REDIS_ENABLED=true
 REDIS_URL=redis://localhost:6379/0
 
-SEARCH_RATE_LIMIT_PER_MINUTE=3
-SEARCH_MAX_CONCURRENT=2
-SEARCH_DELAY_BETWEEN_REQUESTS=3.0
+SEARCH_RATE_LIMIT_PER_MINUTE=20
+SEARCH_MAX_CONCURRENT=4
+SEARCH_DELAY_BETWEEN_REQUESTS=1.0
 SEARCH_CIRCUIT_BREAKER_ENABLED=true
 SEARCH_CACHE_ENABLED=true
 SEARCH_CACHE_TTL_SECONDS=300
 
 # Optional override. Omitted in the default settings (the field is None).
-# SEARCH_PROVIDER_RATE_LIMITS='{"brave":{"max_requests_per_minute":2,"max_concurrent":1}}'
+# SEARCH_PROVIDER_RATE_LIMITS='{"brave":{"max_requests_per_minute":20,"max_concurrent":4}}'
 ```
+
+A comparison runs models in parallel, and each model may call `search_web` more than once. Brave Search's free plan allows about 1 request/second. The defaults above stay under that: 20 requests/minute (global when Redis is on, per worker when it is not), 4 in-flight calls, and a 1 second delay held on the lease so a slot is not recycled faster than that. The Redis acquire wait is `REDIS_ACQUIRE_MAX_SECONDS` (25s) in `distributed_rate_limiter.py`. That is long enough for one peer search to finish and still fails closed instead of running the provider with no limit. The lease TTL stays at 155 seconds so a slot cannot expire while a search is inside the 120 second search timeout.
+
+The previous budget (3/minute, 2 concurrent, a 3 second delay, and a 10 second acquire wait) raised `SearchBusyError` on a 2-model comparison. The token bucket bursts `max(2, per_minute // 30)` calls and refills at `per_minute / 60`, so 3/minute meant a burst of 2 and a 20 second wait for the third search. The 10 second acquire budget gave up first. The error text always says "search slots", including when the bucket or the minute window is what filled. That exception is for logs only. Tool results use `format_unverified_lookup_for_model` and do not include the limiter message.
 
 ## Key Files
 
