@@ -135,7 +135,8 @@ function titleFromPageUrl(url: string): string {
 }
 
 /**
- * A real product/page photo fills a visual card.
+ * A real product photo fills a visual card. That includes a Brave Search
+ * thumbnail the preview marked as a product, even when its URL contains "icon".
  * Logo-only Open Graph images, site icons, and favicon fallbacks do not.
  */
 function isRealProductPhoto(

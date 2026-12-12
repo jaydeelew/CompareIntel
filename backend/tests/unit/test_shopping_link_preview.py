@@ -512,7 +512,7 @@ class TestApplyAndLinkPreviewRoute:
         ):
             result = await link_preview(request=request, url=url, user=None)
 
-        assert result["title"] == "steel workbench casters"
+        assert result["title"] == "Steel Workbench Casters"
         assert result["image"] == THUMB
         assert result["image_kind"] == "product"
         assert result["price"] == "48.50"
@@ -615,7 +615,7 @@ class TestApplyAndLinkPreviewRoute:
 
         assert result["image_kind"] == "fallback"
         assert result["image"] == "https://www.google.com/s2/favicons?domain=www.zoro.com&sz=128"
-        assert result["title"] == "caster set"
+        assert result["title"] == "Caster Set"
         client.assert_not_called()
 
     @pytest.mark.asyncio

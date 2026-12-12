@@ -11,11 +11,13 @@ vi.mock('../../../services/linkPreviewService', () => ({
       throw new Error('network')
     }
     const noImage = url.includes('no-image')
+    const braveIcon = url.includes('brave-icon')
     const faviconFallback = url.includes('favicon-fallback')
     const siteIcon = url.includes('site-icon')
     const logoPage = url.includes('logo-page')
     let image = 'https://cdn.example/img.jpg'
     if (noImage) image = ''
+    if (braveIcon) image = 'https://imgs.search.brave.com/abc/icon-photo.jpg'
     if (faviconFallback) {
       image = 'https://www.google.com/s2/favicons?domain=globalindustrial.com&sz=128'
     }
@@ -167,6 +169,20 @@ describe('InlineLinkPreview', () => {
     const pill = await screen.findByTestId('link-preview-pill')
     expect(pill).toHaveAttribute('href', 'https://shop.example/product/42')
     expect(screen.queryByTestId('link-preview-card-inline')).not.toBeInTheDocument()
+  })
+
+  it('renders a Brave product thumbnail as a full visual card', async () => {
+    render(<InlineLinkPreview url="https://shop.example/brave-icon-product" />)
+    await loadProductPhoto()
+    const card = await screen.findByTestId('link-preview-card-inline')
+    expect(card).toHaveAttribute('data-image-kind', 'product')
+    expect(card).toHaveAttribute('data-image-frame', 'product')
+    expect(screen.queryByTestId('link-preview-pill')).not.toBeInTheDocument()
+    const photo = document.querySelector('.link-preview-card__image') as HTMLImageElement
+    expect(photo).toBeInTheDocument()
+    expect(photo).not.toHaveClass('link-preview-card__image--icon')
+    expect(photo).not.toHaveClass('link-preview-card__image--contain')
+    expect(photo.getAttribute('src')).toContain('imgs.search.brave.com')
   })
 
   it('replaces a failed pill favicon with a small monogram', async () => {
