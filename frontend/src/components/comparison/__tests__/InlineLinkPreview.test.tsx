@@ -6,17 +6,24 @@ import { describe, expect, it, vi } from 'vitest'
 import { InlineLinkPreview } from '../InlineLinkPreview'
 
 vi.mock('../../../services/linkPreviewService', () => ({
-  fetchLinkPreview: vi.fn(async (url: string) => ({
-    title: 'Mock Product',
-    site_name: 'example.com',
-    image: url.includes('no-image') ? null : 'https://cdn.example/img.jpg',
-    description: null,
-    price: '9.99',
-    currency: 'USD',
-    fetched_at: '2026-01-01T00:00:00Z',
-    url,
-    error: url.includes('no-image') ? 'preview_unavailable' : undefined,
-  })),
+  fetchLinkPreview: vi.fn(async (url: string) => {
+    if (url.includes('throws')) {
+      throw new Error('network')
+    }
+    const noImage = url.includes('no-image')
+    return {
+      title: 'Mock Product',
+      site_name: 'example.com',
+      image: noImage ? null : 'https://cdn.example/img.jpg',
+      image_kind: url.includes('logo-page') ? 'logo' : noImage ? 'fallback' : 'product',
+      description: null,
+      price: '9.99',
+      currency: 'USD',
+      fetched_at: '2026-01-01T00:00:00Z',
+      url,
+      error: undefined,
+    }
+  }),
   linkPreviewImageSrc: (u: string) => `/api/link-preview/image?url=${encodeURIComponent(u)}`,
 }))
 
@@ -37,10 +44,40 @@ describe('InlineLinkPreview', () => {
     expect(screen.getByText('Mock Product')).toBeInTheDocument()
   })
 
-  it('renders nothing when preview has no image', async () => {
-    const { container } = render(<InlineLinkPreview url="https://no-image.example/x" />)
+  it('shows a clickable card when the page has no product photo', async () => {
+    render(<InlineLinkPreview url="https://no-image.example/x" />)
+    const card = await screen.findByTestId('link-preview-card-inline')
+    expect(card).toHaveAttribute('href', 'https://no-image.example/x')
+    expect(screen.getByTestId('link-preview-monogram')).toBeInTheDocument()
+    expect(screen.getByText('Mock Product')).toBeInTheDocument()
+  })
+
+  it('shows a clickable card when preview metadata fails', async () => {
+    render(<InlineLinkPreview url="https://throws.example/item" />)
+    const card = await screen.findByTestId('link-preview-card-inline')
+    expect(card).toHaveAttribute('href', 'https://throws.example/item')
+    expect(document.querySelector('.link-preview-card__title')).toHaveTextContent('throws.example')
+  })
+
+  it('still shows a clickable card when the thumbnail fails to load', async () => {
+    render(<InlineLinkPreview url="https://shop.example/product/42" />)
     await waitFor(() => {
-      expect(container).toBeEmptyDOMElement()
+      expect(document.querySelector('.link-preview-preload')).toBeInTheDocument()
+    })
+    fireEvent.error(document.querySelector('.link-preview-preload') as HTMLImageElement)
+    const card = await screen.findByTestId('link-preview-card-inline')
+    expect(card).toHaveAttribute('href', 'https://shop.example/product/42')
+    expect(screen.getByTestId('link-preview-monogram')).toBeInTheDocument()
+  })
+
+  it('contains logo images instead of cropping them', async () => {
+    render(<InlineLinkPreview url="https://logo-page.example/home" />)
+    await waitFor(() => {
+      expect(document.querySelector('.link-preview-preload')).toBeInTheDocument()
+    })
+    fireEvent.load(document.querySelector('.link-preview-preload') as HTMLImageElement)
+    await waitFor(() => {
+      expect(document.querySelector('.link-preview-card__image--contain')).toBeInTheDocument()
     })
   })
 

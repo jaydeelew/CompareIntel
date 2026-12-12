@@ -14,13 +14,16 @@ from ..cache import cache
 POSITIVE_TTL_SECONDS = 86_400  # ~24h
 NEGATIVE_TTL_SECONDS = 300
 RATE_LIMIT_WINDOW_SECONDS = 60
-RATE_LIMIT_MAX_REQUESTS = 40
+# Metadata and the image proxy share this budget. Two comparison columns can each
+# preview up to a dozen links (page fetch + thumbnail), plus a refresh in the same minute.
+RATE_LIMIT_MAX_REQUESTS = 120
 
 
 def _cache_key(url: str) -> str:
     normalized = url.strip().lower()
     digest = hashlib.sha256(normalized.encode()).hexdigest()[:32]
-    return f"link_preview:{digest}"
+    # v2 drops cached misses that stored image=null for a full day (bot walls, logo-only parses).
+    return f"link_preview:v2:{digest}"
 
 
 def get_cached_preview(url: str) -> dict[str, Any] | None:

@@ -33,10 +33,40 @@ function faviconForUrl(pageUrl: string): string {
   }
 }
 
-/** Prefer contain + light pad for likely logos / small OG assets. */
-function shouldContainImage(imageUrl: string, title: string): boolean {
+/** Prefer contain + light pad for logos, favicons, and site-icon fallbacks. */
+function shouldContainImage(
+  imageUrl: string,
+  title: string,
+  imageKind?: LinkPreviewData['image_kind']
+): boolean {
+  if (imageKind === 'logo' || imageKind === 'fallback') return true
   const hay = `${imageUrl} ${title}`.toLowerCase()
   return /logo|icon|favicon|opengraph-icon|sprite|badge/.test(hay)
+}
+
+function siteInitial(label: string): string {
+  const letter = label.trim().charAt(0).toUpperCase()
+  return /[A-Z0-9]/.test(letter) ? letter : '•'
+}
+
+function fallbackFromUrl(url: string): LinkPreviewData {
+  let site = url
+  try {
+    site = new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    site = url
+  }
+  return {
+    title: site,
+    site_name: site,
+    image: null,
+    image_kind: 'fallback',
+    description: null,
+    price: null,
+    currency: null,
+    fetched_at: '',
+    url,
+  }
 }
 
 export interface InlineLinkPreviewProps {
@@ -45,36 +75,40 @@ export interface InlineLinkPreviewProps {
 }
 
 /**
- * Inline rich card after a link’s block. No DOM until the proxied image loads; then fades in.
+ * Inline rich card after a link’s block.
+ * A product photo fades in after the proxied image loads. Logo-only and unreadable
+ * pages still get a clickable card (contained logo, or a site initial if the image fails).
  */
 export const InlineLinkPreview: React.FC<InlineLinkPreviewProps> = ({ url, defer = false }) => {
   const [meta, setMeta] = useState<LinkPreviewData | null>(null)
-  const [discarded, setDiscarded] = useState(false)
   const [imageReady, setImageReady] = useState(false)
+  const [imageFailed, setImageFailed] = useState(false)
 
   useEffect(() => {
     if (defer) {
       setMeta(null)
-      setDiscarded(false)
       setImageReady(false)
+      setImageFailed(false)
       return undefined
     }
     let cancelled = false
     setMeta(null)
-    setDiscarded(false)
     setImageReady(false)
+    setImageFailed(false)
 
     void (async () => {
       try {
         const data = await fetchLinkPreview(url)
         if (cancelled) return
-        if (data.error || !data.image?.trim()) {
-          setDiscarded(true)
+        const title = data.title?.trim()
+        const titleIsUrl = !title || /^https?:\/\//i.test(title)
+        if (data.error && titleIsUrl) {
+          setMeta({ ...fallbackFromUrl(url), image: data.image?.trim() ? data.image : null })
           return
         }
         setMeta(data)
       } catch {
-        if (!cancelled) setDiscarded(true)
+        if (!cancelled) setMeta(fallbackFromUrl(url))
       }
     })()
 
@@ -83,13 +117,17 @@ export const InlineLinkPreview: React.FC<InlineLinkPreviewProps> = ({ url, defer
     }
   }, [url, defer])
 
-  if (defer || discarded || !meta?.image?.trim()) {
+  if (defer || !meta) {
     return null
   }
 
-  const imageSrc = linkPreviewImageSrc(meta.image)
+  const title = meta.title?.trim() || siteLabel(meta, url)
+  const site = siteLabel(meta, url)
+  const imageUrl = meta.image?.trim() || ''
+  const showPhoto = Boolean(imageUrl) && !imageFailed
+  const imageSrc = showPhoto ? linkPreviewImageSrc(imageUrl) : ''
 
-  if (!imageReady) {
+  if (showPhoto && !imageReady) {
     return (
       <img
         className="link-preview-preload"
@@ -98,16 +136,14 @@ export const InlineLinkPreview: React.FC<InlineLinkPreviewProps> = ({ url, defer
         decoding="async"
         referrerPolicy="no-referrer"
         onLoad={() => setImageReady(true)}
-        onError={() => setDiscarded(true)}
+        onError={() => setImageFailed(true)}
       />
     )
   }
 
-  const title = meta.title?.trim() || siteLabel(meta, url)
-  const site = siteLabel(meta, url)
   const price = priceLine(meta)
   const favicon = faviconForUrl(url)
-  const containImage = shouldContainImage(meta.image ?? '', title)
+  const containImage = shouldContainImage(imageUrl, title, meta.image_kind)
 
   return (
     <a
@@ -116,16 +152,27 @@ export const InlineLinkPreview: React.FC<InlineLinkPreviewProps> = ({ url, defer
       target="_blank"
       rel="noopener noreferrer nofollow"
       data-testid="link-preview-card-inline"
+      data-image-kind={showPhoto ? (meta.image_kind ?? 'product') : 'fallback'}
     >
       <div className="link-preview-card__image-wrap">
-        <img
-          className={`link-preview-card__image${containImage ? ' link-preview-card__image--contain' : ''}`}
-          src={imageSrc}
-          alt=""
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          decoding="async"
-        />
+        {showPhoto ? (
+          <img
+            className={`link-preview-card__image${containImage ? ' link-preview-card__image--contain' : ''}`}
+            src={imageSrc}
+            alt=""
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            decoding="async"
+          />
+        ) : (
+          <span
+            className="link-preview-card__monogram"
+            data-testid="link-preview-monogram"
+            aria-hidden="true"
+          >
+            {siteInitial(site)}
+          </span>
+        )}
       </div>
       <div className="link-preview-card__body">
         <span className="link-preview-card__title">{title}</span>

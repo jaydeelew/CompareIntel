@@ -21,7 +21,11 @@ from ...services.link_preview_fetch import (
     fetch_html_for_preview,
     fetch_image_bytes,
 )
-from ...services.link_preview_metadata import parse_link_preview_metadata, truncate_html_head
+from ...services.link_preview_metadata import (
+    fallback_preview_payload,
+    preview_from_html,
+    truncate_html_head,
+)
 from ...utils.request import get_client_ip
 from ...utils.ssrf import SSRFError, validate_http_url_scheme, validate_outbound_url
 
@@ -74,20 +78,23 @@ async def link_preview(
     try:
         html, final_url = await fetch_html_for_preview(target)
         html = truncate_html_head(html)
-        payload = parse_link_preview_metadata(html, final_url)
-        set_cached_preview(target, payload, success=True)
+        payload = preview_from_html(html, final_url, requested_url=target)
+        # Product and logo hits are stable. Favicon fallbacks (bot walls, soft
+        # 404s, pages with no photo) stay on the short TTL so a later fetch can
+        # pick up a real image.
+        set_cached_preview(target, payload, success=payload.get("image_kind") != "fallback")
         return payload
     except SSRFError as exc:
         payload = negative_preview_payload(target, str(exc))
         set_cached_preview(target, payload, success=False)
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except LinkPreviewFetchError as exc:
-        payload = negative_preview_payload(target, str(exc))
+    except LinkPreviewFetchError:
+        payload = fallback_preview_payload(target)
         set_cached_preview(target, payload, success=False)
         return payload
     except Exception as exc:
         logger.warning("link_preview unexpected error: %s", exc)
-        payload = negative_preview_payload(target, "preview_unavailable")
+        payload = fallback_preview_payload(target)
         set_cached_preview(target, payload, success=False)
         return payload
 
