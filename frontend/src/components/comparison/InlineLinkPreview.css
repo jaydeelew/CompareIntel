@@ -77,6 +77,20 @@
   object-fit: contain;
   padding: 0.65rem;
   box-sizing: border-box;
+  background: var(--bg-muted, #eef1f5);
+}
+
+.link-preview-card--inline .link-preview-card__monogram {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--accent, #3b82f6);
+  background: var(--bg-muted, #eef1f5);
 }
 
 .link-preview-card--inline .link-preview-card__body {

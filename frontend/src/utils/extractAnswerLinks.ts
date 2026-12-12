@@ -2,15 +2,29 @@
  * Extract external http(s) URLs from assistant answer text (markdown links + bare URLs).
  */
 
-const MARKDOWN_LINK = /\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/gi
-const BARE_URL = /https?:\/\/[^\s<>\]"')]+/gi
+// Image embeds (`![alt](url)`) are not page links. Lookbehind keeps them out of the card list.
+const MARKDOWN_LINK = /(?<!!)\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/gi
+// `|` closes a markdown table cell. Leaving it on the URL makes the preview fetch miss.
+const BARE_URL = /https?:\/\/[^\s<>\]"'|)]+/gi
 
-const MAX_LINK_PREVIEW_CARDS = 6
+/** Enough for a product table or bullet list from one reply, without a card wall. */
+const MAX_LINK_PREVIEW_CARDS = 12
 
 const LIST_ITEM_LINE = /^\s*([-*]|\d+\.)\s+/
+const FENCED_CODE = /```[\s\S]*?```/g
+const MARKDOWN_IMAGE = /!\[[^\]]*\]\([^)]*\)/g
+
+function stripNonLinkSpans(text: string): string {
+  return text.replace(FENCED_CODE, ' ').replace(MARKDOWN_IMAGE, ' ')
+}
 
 function normalizeUrl(raw: string): string | null {
-  const url = raw.trim().replace(/[),.]+$/g, '')
+  let url = raw.trim()
+  url = url.replace(/^(?:<|&lt;)+/, '')
+  // Table pipes, autolink closers, and emphasis markers stick to bare URLs.
+  url = url.replace(/(?:[|`>]|\*+)+$/g, '')
+  url = url.replace(/[),.]+$/g, '')
+  url = url.replace(/[|`>]+$/g, '')
   try {
     const parsed = new URL(url)
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
@@ -26,30 +40,37 @@ function normalizeUrl(raw: string): string | null {
   }
 }
 
-/** URLs in a single block, markdown links first then bare URLs. */
-export function extractUrlsFromBlock(text: string): string[] {
-  const ordered: string[] = []
-  const seen = new Set<string>()
-
-  const add = (candidate: string) => {
-    const url = normalizeUrl(candidate)
-    if (!url || seen.has(url)) return
-    seen.add(url)
-    ordered.push(url)
-  }
+/** Markdown links and bare URLs in the order they appear. */
+function collectUrls(text: string, max?: number): string[] {
+  const source = stripNonLinkSpans(text)
+  const hits: { index: number; raw: string }[] = []
 
   let match: RegExpExecArray | null
   MARKDOWN_LINK.lastIndex = 0
-  while ((match = MARKDOWN_LINK.exec(text)) !== null) {
-    add(match[2])
+  while ((match = MARKDOWN_LINK.exec(source)) !== null) {
+    hits.push({ index: match.index, raw: match[1] })
   }
-
   BARE_URL.lastIndex = 0
-  while ((match = BARE_URL.exec(text)) !== null) {
-    add(match[0])
+  while ((match = BARE_URL.exec(source)) !== null) {
+    hits.push({ index: match.index, raw: match[0] })
   }
+  hits.sort((a, b) => a.index - b.index)
 
+  const ordered: string[] = []
+  const seen = new Set<string>()
+  for (const hit of hits) {
+    const url = normalizeUrl(hit.raw)
+    if (!url || seen.has(url)) continue
+    seen.add(url)
+    ordered.push(url)
+    if (max !== undefined && ordered.length >= max) break
+  }
   return ordered
+}
+
+/** URLs in a single block, in the order they appear. */
+export function extractUrlsFromBlock(text: string): string[] {
+  return collectUrls(text)
 }
 
 export function extractExternalUrlsFromAnswer(
@@ -57,30 +78,7 @@ export function extractExternalUrlsFromAnswer(
   max = MAX_LINK_PREVIEW_CARDS
 ): string[] {
   if (!text?.trim()) return []
-  const seen = new Set<string>()
-  const ordered: string[] = []
-
-  const add = (candidate: string) => {
-    const url = normalizeUrl(candidate)
-    if (!url || seen.has(url)) return
-    seen.add(url)
-    ordered.push(url)
-  }
-
-  let match: RegExpExecArray | null
-  MARKDOWN_LINK.lastIndex = 0
-  while ((match = MARKDOWN_LINK.exec(text)) !== null) {
-    add(match[2])
-    if (ordered.length >= max) return ordered
-  }
-
-  BARE_URL.lastIndex = 0
-  while ((match = BARE_URL.exec(text)) !== null) {
-    add(match[0])
-    if (ordered.length >= max) return ordered
-  }
-
-  return ordered
+  return collectUrls(text, max)
 }
 
 export interface AnswerContentBlock {
