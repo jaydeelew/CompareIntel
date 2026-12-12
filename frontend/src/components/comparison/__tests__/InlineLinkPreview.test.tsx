@@ -13,21 +13,24 @@ vi.mock('../../../services/linkPreviewService', () => ({
     const noImage = url.includes('no-image')
     const faviconFallback = url.includes('favicon-fallback')
     const siteIcon = url.includes('site-icon')
+    const logoPage = url.includes('logo-page')
     let image = 'https://cdn.example/img.jpg'
     if (noImage) image = ''
     if (faviconFallback) {
       image = 'https://www.google.com/s2/favicons?domain=globalindustrial.com&sz=128'
     }
     if (siteIcon) image = 'https://www.uline.com/Uline_favicon_325x325.jpg'
+    if (logoPage) image = 'https://cdn.example/mcmlogo_1200x630.png'
     const imageKind = faviconFallback
       ? 'fallback'
-      : siteIcon || url.includes('logo-page')
+      : siteIcon || logoPage
         ? 'logo'
         : noImage
           ? 'fallback'
           : 'product'
+    const title = url.includes('slug-title') ? 'Standard Duty Workbenches' : 'Mock Product'
     return {
-      title: 'Mock Product',
+      title,
       site_name: 'example.com',
       image: image || null,
       image_kind: imageKind,
@@ -42,113 +45,194 @@ vi.mock('../../../services/linkPreviewService', () => ({
   linkPreviewImageSrc: (u: string) => `/api/link-preview/image?url=${encodeURIComponent(u)}`,
 }))
 
+async function loadProductPhoto(): Promise<void> {
+  await waitFor(() => {
+    expect(document.querySelector('.link-preview-preload')).toBeInTheDocument()
+  })
+  fireEvent.load(document.querySelector('.link-preview-preload') as HTMLImageElement)
+}
+
 describe('InlineLinkPreview', () => {
-  it('shows card only after the image loads', async () => {
+  it('shows a full visual card only after a real product photo loads', async () => {
     render(<InlineLinkPreview url="https://shop.example/product/42" />)
 
-    await waitFor(() => {
-      expect(document.querySelector('.link-preview-preload')).toBeInTheDocument()
-    })
+    await loadProductPhoto()
 
-    const preload = document.querySelector('.link-preview-preload') as HTMLImageElement
-    fireEvent.load(preload)
-
-    await waitFor(() => {
-      expect(screen.getByTestId('link-preview-card-inline')).toBeInTheDocument()
-    })
+    const card = await screen.findByTestId('link-preview-card-inline')
+    expect(card).toHaveAttribute('href', 'https://shop.example/product/42')
+    expect(card).toHaveAttribute('target', '_blank')
+    expect(card).toHaveAttribute('rel', 'noopener noreferrer nofollow')
+    expect(card).toHaveAttribute('data-image-kind', 'product')
+    expect(card).toHaveAttribute('data-image-frame', 'product')
     expect(screen.getByText('Mock Product')).toBeInTheDocument()
+    expect(screen.getByText(/USD 9\.99/)).toBeInTheDocument()
     const photo = document.querySelector('.link-preview-card__image')
+    expect(photo).toBeInTheDocument()
     expect(photo).not.toHaveClass('link-preview-card__image--icon')
     expect(photo).not.toHaveClass('link-preview-card__image--contain')
-    expect(screen.getByTestId('link-preview-card-inline')).toHaveAttribute(
-      'data-image-frame',
-      'product'
-    )
+    expect(document.querySelector('.link-preview-card__image-wrap')).toBeInTheDocument()
+    expect(screen.queryByTestId('link-preview-pill')).not.toBeInTheDocument()
   })
 
-  it('shows a clickable card when the page has no product photo', async () => {
+  it('renders a no-image link as a compact pill, not a thumbnail card', async () => {
     render(<InlineLinkPreview url="https://no-image.example/x" />)
-    const card = await screen.findByTestId('link-preview-card-inline')
-    expect(card).toHaveAttribute('href', 'https://no-image.example/x')
-    expect(screen.getByTestId('link-preview-monogram')).toBeInTheDocument()
+    const pill = await screen.findByTestId('link-preview-pill')
+    expect(pill).toHaveAttribute('href', 'https://no-image.example/x')
+    expect(pill).toHaveAttribute('target', '_blank')
+    expect(pill).toHaveAttribute('rel', 'noopener noreferrer nofollow')
+    expect(pill).toHaveAttribute('data-image-kind', 'fallback')
+    expect(pill).toHaveAttribute('data-image-frame', 'pill')
+    expect(screen.queryByTestId('link-preview-card-inline')).not.toBeInTheDocument()
+    expect(document.querySelector('.link-preview-card__image-wrap')).not.toBeInTheDocument()
+    expect(document.querySelector('.link-preview-preload')).not.toBeInTheDocument()
+    const favicon = document.querySelector('.link-preview-pill__favicon') as HTMLImageElement
+    expect(favicon).toBeInTheDocument()
+    expect(favicon).toHaveAttribute('width', '16')
+    expect(favicon).toHaveAttribute('height', '16')
+    expect(favicon.src).toContain('sz=32')
+    expect(favicon.src).toContain('no-image.example')
     expect(screen.getByText('Mock Product')).toBeInTheDocument()
+    expect(screen.getByText('example.com')).toBeInTheDocument()
+    expect(screen.queryByText(/USD 9\.99/)).not.toBeInTheDocument()
+    const style = window.getComputedStyle(favicon)
+    expect(style.width).toBe('16px')
+    expect(style.height).toBe('16px')
   })
 
-  it('shows a clickable card when preview metadata fails', async () => {
-    render(<InlineLinkPreview url="https://throws.example/item" />)
-    const card = await screen.findByTestId('link-preview-card-inline')
-    expect(card).toHaveAttribute('href', 'https://throws.example/item')
-    expect(document.querySelector('.link-preview-card__title')).toHaveTextContent('throws.example')
+  it('renders favicon, site-icon, and logo-only previews as pills', async () => {
+    const { unmount } = render(
+      <InlineLinkPreview url="https://favicon-fallback.example/p/standard-duty" />
+    )
+    const faviconPill = await screen.findByTestId('link-preview-pill')
+    expect(faviconPill).toHaveAttribute('data-image-kind', 'fallback')
+    expect(document.querySelector('.link-preview-card__image')).not.toBeInTheDocument()
+    expect(document.querySelector('.link-preview-card__image-wrap')).not.toBeInTheDocument()
+    unmount()
+
+    const siteIcon = render(<InlineLinkPreview url="https://site-icon.example/home" />)
+    const sitePill = await screen.findByTestId('link-preview-pill')
+    expect(sitePill).toHaveAttribute('data-image-kind', 'logo')
+    expect(sitePill).toHaveAttribute('data-image-frame', 'pill')
+    expect(screen.queryByTestId('link-preview-card-inline')).not.toBeInTheDocument()
+    siteIcon.unmount()
+
+    render(<InlineLinkPreview url="https://logo-page.example/home" />)
+    const logoPill = await screen.findByTestId('link-preview-pill')
+    expect(logoPill).toHaveAttribute('href', 'https://logo-page.example/home')
+    expect(logoPill).toHaveAttribute('data-image-kind', 'logo')
+    expect(document.querySelector('.link-preview-card__image--contain')).not.toBeInTheDocument()
+    expect(document.querySelector('.link-preview-preload')).not.toBeInTheDocument()
   })
 
-  it('still shows a clickable card when the thumbnail fails to load', async () => {
+  it('uses the page title on a photo-less pill', async () => {
+    render(<InlineLinkPreview url="https://no-image.example/slug-title" />)
+    const pill = await screen.findByTestId('link-preview-pill')
+    expect(pill.querySelector('.link-preview-pill__title')).toHaveTextContent(
+      'Standard Duty Workbenches'
+    )
+    expect(pill.querySelector('.link-preview-pill__host')).toHaveTextContent('example.com')
+  })
+
+  it('title-cases the URL slug when preview metadata fails', async () => {
+    render(<InlineLinkPreview url="https://throws.example/workbenches-with-casters" />)
+    const pill = await screen.findByTestId('link-preview-pill')
+    expect(pill).toHaveAttribute('href', 'https://throws.example/workbenches-with-casters')
+    expect(pill.querySelector('.link-preview-pill__title')).toHaveTextContent(
+      'Workbenches with Casters'
+    )
+    expect(pill.querySelector('.link-preview-pill__host')).toHaveTextContent('throws.example')
+    expect(screen.queryByTestId('link-preview-card-inline')).not.toBeInTheDocument()
+  })
+
+  it('degrades a product photo to a compact pill when the image fails to load', async () => {
+    render(<InlineLinkPreview url="https://shop.example/product/42" />)
+    await loadProductPhoto()
+    const photo = await screen.findByTestId('link-preview-card-inline')
+    fireEvent.error(photo.querySelector('.link-preview-card__image') as HTMLImageElement)
+
+    const pill = await screen.findByTestId('link-preview-pill')
+    expect(pill).toHaveAttribute('href', 'https://shop.example/product/42')
+    expect(pill).toHaveAttribute('target', '_blank')
+    expect(screen.queryByTestId('link-preview-card-inline')).not.toBeInTheDocument()
+    expect(document.querySelector('.link-preview-card__image-wrap')).not.toBeInTheDocument()
+    expect(document.querySelector('.link-preview-pill__favicon')).toBeInTheDocument()
+  })
+
+  it('degrades to a pill when the photo never finishes loading', async () => {
     render(<InlineLinkPreview url="https://shop.example/product/42" />)
     await waitFor(() => {
       expect(document.querySelector('.link-preview-preload')).toBeInTheDocument()
     })
     fireEvent.error(document.querySelector('.link-preview-preload') as HTMLImageElement)
-    const card = await screen.findByTestId('link-preview-card-inline')
-    expect(card).toHaveAttribute('href', 'https://shop.example/product/42')
-    expect(screen.getByTestId('link-preview-monogram')).toBeInTheDocument()
+    const pill = await screen.findByTestId('link-preview-pill')
+    expect(pill).toHaveAttribute('href', 'https://shop.example/product/42')
+    expect(screen.queryByTestId('link-preview-card-inline')).not.toBeInTheDocument()
   })
 
-  it('contains logo images instead of cropping them', async () => {
-    render(<InlineLinkPreview url="https://logo-page.example/home" />)
-    await waitFor(() => {
-      expect(document.querySelector('.link-preview-preload')).toBeInTheDocument()
-    })
-    fireEvent.load(document.querySelector('.link-preview-preload') as HTMLImageElement)
-    await waitFor(() => {
-      expect(document.querySelector('.link-preview-card__image--contain')).toBeInTheDocument()
-    })
-    const logo = document.querySelector('.link-preview-card__image')
-    expect(logo).not.toHaveClass('link-preview-card__image--icon')
-    expect(screen.getByTestId('link-preview-card-inline')).toHaveAttribute(
-      'data-image-frame',
-      'logo'
-    )
-    const logoStyle = window.getComputedStyle(logo as HTMLElement)
-    expect(logoStyle.objectFit).toBe('contain')
-    expect(logoStyle.maxWidth).not.toBe('48px')
+  it('replaces a failed pill favicon with a small monogram', async () => {
+    render(<InlineLinkPreview url="https://no-image.example/x" />)
+    await screen.findByTestId('link-preview-pill')
+    const favicon = document.querySelector('.link-preview-pill__favicon') as HTMLImageElement
+    expect(favicon).toBeTruthy()
+    fireEvent.error(favicon)
+    const pill = await screen.findByTestId('link-preview-pill')
+    const monogram = screen.getByTestId('link-preview-monogram')
+    expect(pill).toContainElement(monogram)
+    expect(monogram).toHaveTextContent('E')
+    expect(document.querySelector('.link-preview-pill__favicon')).not.toBeInTheDocument()
+    const style = window.getComputedStyle(monogram)
+    expect(style.width).toBe('16px')
+    expect(style.height).toBe('16px')
   })
 
-  it('renders fallback favicons as a small centered icon', async () => {
-    render(<InlineLinkPreview url="https://favicon-fallback.example/p/standard-duty" />)
-    await waitFor(() => {
-      expect(document.querySelector('.link-preview-preload')).toBeInTheDocument()
-    })
-    fireEvent.load(document.querySelector('.link-preview-preload') as HTMLImageElement)
-    const card = await screen.findByTestId('link-preview-card-inline')
-    const icon = document.querySelector('.link-preview-card__image')
-    expect(icon).toHaveClass('link-preview-card__image--icon')
-    expect(icon).not.toHaveClass('link-preview-card__image--contain')
-    expect(document.querySelector('.link-preview-card__image-wrap')).toHaveClass(
-      'link-preview-card__image-wrap--icon'
+  it('groups photo cards ahead of compact pills in a mixed row', async () => {
+    render(
+      <div className="formatted-answer-block__previews" data-testid="link-preview-block-row">
+        <InlineLinkPreview url="https://shop.example/product/42" />
+        <InlineLinkPreview url="https://no-image.example/a" />
+        <InlineLinkPreview url="https://logo-page.example/home" />
+        <InlineLinkPreview url="https://shop.example/product/99" />
+        <InlineLinkPreview url="https://favicon-fallback.example/p/standard-duty" />
+      </div>
     )
-    expect(card).toHaveAttribute('data-image-frame', 'icon')
-    expect(card).toHaveAttribute('data-image-kind', 'fallback')
-    const style = window.getComputedStyle(icon as HTMLElement)
-    const iconMax = window.getComputedStyle(card).getPropertyValue('--link-preview-icon-max').trim()
-    expect(iconMax).toBe('48px')
-    expect(style.width).toBe('var(--link-preview-icon-max)')
-    expect(style.height).toBe('var(--link-preview-icon-max)')
-    expect(style.maxWidth).toBe('var(--link-preview-icon-max)')
-    expect(style.maxHeight).toBe('var(--link-preview-icon-max)')
-    expect(style.objectFit).toBe('contain')
+
+    await waitFor(() => {
+      expect(document.querySelectorAll('.link-preview-preload')).toHaveLength(2)
+    })
+    document.querySelectorAll('.link-preview-preload').forEach(node => {
+      fireEvent.load(node as HTMLImageElement)
+    })
+
+    const row = await screen.findByTestId('link-preview-block-row')
+    await waitFor(() => {
+      expect(row.querySelectorAll('[data-testid="link-preview-card-inline"]')).toHaveLength(2)
+    })
+    const cards = row.querySelectorAll('[data-testid="link-preview-card-inline"]')
+    const pills = row.querySelectorAll('[data-testid="link-preview-pill"]')
+    expect(pills).toHaveLength(3)
+    cards.forEach(card => {
+      expect(window.getComputedStyle(card).order).toBe('0')
+    })
+    pills.forEach(pill => {
+      expect(window.getComputedStyle(pill).order).toBe('2')
+      expect(pill.querySelector('.link-preview-card__image-wrap')).not.toBeInTheDocument()
+    })
   })
 
-  it('keeps a site-icon logo from filling the thumbnail', async () => {
-    render(<InlineLinkPreview url="https://site-icon.example/home" />)
-    await waitFor(() => {
-      expect(document.querySelector('.link-preview-preload')).toBeInTheDocument()
-    })
-    fireEvent.load(document.querySelector('.link-preview-preload') as HTMLImageElement)
-    const card = await screen.findByTestId('link-preview-card-inline')
-    expect(document.querySelector('.link-preview-card__image')).toHaveClass(
-      'link-preview-card__image--icon'
+  it('renders a photo-less set as pills only', async () => {
+    const urls = Array.from({ length: 12 }, (_, index) => `https://no-image.example/item-${index}`)
+    render(
+      <div className="formatted-answer-block__previews">
+        {urls.map(url => (
+          <InlineLinkPreview key={url} url={url} />
+        ))}
+      </div>
     )
-    expect(card).toHaveAttribute('data-image-kind', 'logo')
-    expect(card).toHaveAttribute('data-image-frame', 'icon')
+    await waitFor(() => {
+      expect(screen.getAllByTestId('link-preview-pill')).toHaveLength(12)
+    })
+    expect(screen.queryByTestId('link-preview-card-inline')).not.toBeInTheDocument()
+    expect(document.querySelector('.link-preview-card__image-wrap')).not.toBeInTheDocument()
   })
 
   it('renders nothing while deferred', () => {
