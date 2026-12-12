@@ -26,6 +26,8 @@
 
 /* Compact Gemini-style inline card (fixed width, image on top). */
 .link-preview-card--inline {
+  /* Shared by the mobile clamp width and the desktop fixed width below. */
+  --link-preview-icon-max: 48px;
   --link-preview-card-width: clamp(200px, 42vw, 248px);
   display: flex;
   flex-direction: column;
@@ -78,6 +80,27 @@
   padding: 0.65rem;
   box-sizing: border-box;
   background: var(--bg-muted, #eef1f5);
+}
+
+/* Site icons stay a modest mark. The cap is shared by the mobile and desktop card widths. */
+.link-preview-card--inline .link-preview-card__image-wrap--icon {
+  display: grid;
+  place-items: center;
+  padding: 0.85rem;
+  box-sizing: border-box;
+}
+
+.link-preview-card--inline .link-preview-card__image.link-preview-card__image--icon {
+  width: var(--link-preview-icon-max);
+  height: var(--link-preview-icon-max);
+  max-width: var(--link-preview-icon-max);
+  max-height: var(--link-preview-icon-max);
+  min-width: 0;
+  min-height: 0;
+  object-fit: contain;
+  padding: 0;
+  justify-self: center;
+  align-self: center;
 }
 
 .link-preview-card--inline .link-preview-card__monogram {

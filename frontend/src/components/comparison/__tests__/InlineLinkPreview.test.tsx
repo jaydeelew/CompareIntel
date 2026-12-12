@@ -11,11 +11,26 @@ vi.mock('../../../services/linkPreviewService', () => ({
       throw new Error('network')
     }
     const noImage = url.includes('no-image')
+    const faviconFallback = url.includes('favicon-fallback')
+    const siteIcon = url.includes('site-icon')
+    let image = 'https://cdn.example/img.jpg'
+    if (noImage) image = ''
+    if (faviconFallback) {
+      image = 'https://www.google.com/s2/favicons?domain=globalindustrial.com&sz=128'
+    }
+    if (siteIcon) image = 'https://www.uline.com/Uline_favicon_325x325.jpg'
+    const imageKind = faviconFallback
+      ? 'fallback'
+      : siteIcon || url.includes('logo-page')
+        ? 'logo'
+        : noImage
+          ? 'fallback'
+          : 'product'
     return {
       title: 'Mock Product',
       site_name: 'example.com',
-      image: noImage ? null : 'https://cdn.example/img.jpg',
-      image_kind: url.includes('logo-page') ? 'logo' : noImage ? 'fallback' : 'product',
+      image: image || null,
+      image_kind: imageKind,
       description: null,
       price: '9.99',
       currency: 'USD',
@@ -42,6 +57,13 @@ describe('InlineLinkPreview', () => {
       expect(screen.getByTestId('link-preview-card-inline')).toBeInTheDocument()
     })
     expect(screen.getByText('Mock Product')).toBeInTheDocument()
+    const photo = document.querySelector('.link-preview-card__image')
+    expect(photo).not.toHaveClass('link-preview-card__image--icon')
+    expect(photo).not.toHaveClass('link-preview-card__image--contain')
+    expect(screen.getByTestId('link-preview-card-inline')).toHaveAttribute(
+      'data-image-frame',
+      'product'
+    )
   })
 
   it('shows a clickable card when the page has no product photo', async () => {
@@ -79,6 +101,54 @@ describe('InlineLinkPreview', () => {
     await waitFor(() => {
       expect(document.querySelector('.link-preview-card__image--contain')).toBeInTheDocument()
     })
+    const logo = document.querySelector('.link-preview-card__image')
+    expect(logo).not.toHaveClass('link-preview-card__image--icon')
+    expect(screen.getByTestId('link-preview-card-inline')).toHaveAttribute(
+      'data-image-frame',
+      'logo'
+    )
+    const logoStyle = window.getComputedStyle(logo as HTMLElement)
+    expect(logoStyle.objectFit).toBe('contain')
+    expect(logoStyle.maxWidth).not.toBe('48px')
+  })
+
+  it('renders fallback favicons as a small centered icon', async () => {
+    render(<InlineLinkPreview url="https://favicon-fallback.example/p/standard-duty" />)
+    await waitFor(() => {
+      expect(document.querySelector('.link-preview-preload')).toBeInTheDocument()
+    })
+    fireEvent.load(document.querySelector('.link-preview-preload') as HTMLImageElement)
+    const card = await screen.findByTestId('link-preview-card-inline')
+    const icon = document.querySelector('.link-preview-card__image')
+    expect(icon).toHaveClass('link-preview-card__image--icon')
+    expect(icon).not.toHaveClass('link-preview-card__image--contain')
+    expect(document.querySelector('.link-preview-card__image-wrap')).toHaveClass(
+      'link-preview-card__image-wrap--icon'
+    )
+    expect(card).toHaveAttribute('data-image-frame', 'icon')
+    expect(card).toHaveAttribute('data-image-kind', 'fallback')
+    const style = window.getComputedStyle(icon as HTMLElement)
+    const iconMax = window.getComputedStyle(card).getPropertyValue('--link-preview-icon-max').trim()
+    expect(iconMax).toBe('48px')
+    expect(style.width).toBe('var(--link-preview-icon-max)')
+    expect(style.height).toBe('var(--link-preview-icon-max)')
+    expect(style.maxWidth).toBe('var(--link-preview-icon-max)')
+    expect(style.maxHeight).toBe('var(--link-preview-icon-max)')
+    expect(style.objectFit).toBe('contain')
+  })
+
+  it('keeps a site-icon logo from filling the thumbnail', async () => {
+    render(<InlineLinkPreview url="https://site-icon.example/home" />)
+    await waitFor(() => {
+      expect(document.querySelector('.link-preview-preload')).toBeInTheDocument()
+    })
+    fireEvent.load(document.querySelector('.link-preview-preload') as HTMLImageElement)
+    const card = await screen.findByTestId('link-preview-card-inline')
+    expect(document.querySelector('.link-preview-card__image')).toHaveClass(
+      'link-preview-card__image--icon'
+    )
+    expect(card).toHaveAttribute('data-image-kind', 'logo')
+    expect(card).toHaveAttribute('data-image-frame', 'icon')
   })
 
   it('renders nothing while deferred', () => {
