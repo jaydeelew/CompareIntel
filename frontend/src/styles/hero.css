@@ -3819,9 +3819,18 @@ video.capability-tile-image-lightbox-img {
   }
 }
 
+/* Number so a style query can tell the full phone card (1, or unset) from the
+   shrunk card. JS removes the property when the stack fits, which resolves to 1. */
+@property --hero-gap-scale {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
 @media (max-width: 480px) {
   .hero-section {
     box-sizing: border-box;
+    container-name: hero-phone;
     /* The pin is the visible height. In a browser tab that is the toolbar-shown
        height (min of svh, innerHeight, and visualViewport); a toolbar show/hide
        leaves it alone. An installed app has no toolbar, so the pin follows the
@@ -3954,14 +3963,8 @@ video.capability-tile-image-lightbox-img {
     max-height: 2rem;
   }
 
-  /* Phone square only. The copy stays at the top; auto margins split whatever
-     height is left so the gap under the text equals the gap above the inner
-     face's bottom edge, even when the body wraps to a different line count.
-     The content-sized card above 480px keeps its fixed margin-top. */
-  .hero-section .capability-tile.flipped .capability-tile-demo-btn {
-    margin-top: auto;
-    margin-bottom: auto;
-    flex-shrink: 0;
+  .hero-section .capability-tile-demo-btn {
+    margin-top: 0.5rem;
     padding: 0.75rem 1.75rem;
     font-size: 0.95rem;
     min-height: 44px;
@@ -4005,12 +4008,8 @@ video.capability-tile-image-lightbox-img {
     width: 100%;
     height: 100%;
     min-height: 0;
-    /* Text at the top of the face. Drop the flex gap and bottom padding so the
-       button's auto margins are the only space between the copy and the edge. */
-    justify-content: flex-start;
+    justify-content: center;
     align-items: center;
-    gap: 0;
-    padding-bottom: 0;
     border-radius: calc(1.25rem - 5px);
     background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
     backdrop-filter: none;
@@ -4019,6 +4018,40 @@ video.capability-tile-image-lightbox-img {
 
   [data-theme='light'] .hero-section .capability-tile.flipped .capability-tile-back {
     background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  }
+
+  /* Shrunk phone card only (gap scale below 1). The full-height card, including
+     a 390×844 browser tab where the scale stays 1, keeps the centered group above.
+     Copy stays at the top. The two flexible rows are the same height, so the gap
+     under the text equals the gap above the inner face's bottom edge. When the
+     copy is taller than the face, it clips and those rows hold a 0.75rem floor. */
+  @container hero-phone style(--hero-gap-scale < 1) {
+    .hero-section .capability-tile.flipped .capability-tile-back {
+      display: grid;
+      grid-template-rows: minmax(0, max-content) minmax(0.75rem, 1fr) auto minmax(0.75rem, 1fr);
+      justify-content: start;
+      justify-items: center;
+      align-items: stretch;
+      gap: 0;
+      padding-bottom: 0;
+    }
+
+    .hero-section .capability-tile.flipped .capability-tile-back-text-stack {
+      grid-row: 1;
+      align-self: stretch;
+      width: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .hero-section .capability-tile.flipped .capability-tile-demo-btn {
+      grid-row: 3;
+      align-self: center;
+      margin-top: 0;
+      margin-bottom: 0;
+      max-width: 100%;
+      white-space: nowrap;
+    }
   }
 
   .hero-capabilities > .capability-tile-wrapper {
