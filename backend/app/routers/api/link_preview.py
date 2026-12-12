@@ -26,6 +26,7 @@ from ...services.link_preview_metadata import (
     preview_from_html,
     truncate_html_head,
 )
+from ...services.shopping_link_preview import maybe_apply_shopping_fallback
 from ...utils.request import get_client_ip
 from ...utils.ssrf import SSRFError, validate_http_url_scheme, validate_outbound_url
 
@@ -79,24 +80,27 @@ async def link_preview(
         html, final_url = await fetch_html_for_preview(target)
         html = truncate_html_head(html)
         payload = preview_from_html(html, final_url, requested_url=target)
-        # Product and logo hits are stable. Favicon fallbacks (bot walls, soft
-        # 404s, pages with no photo) stay on the short TTL so a later fetch can
-        # pick up a real image.
-        set_cached_preview(target, payload, success=payload.get("image_kind") != "fallback")
-        return payload
     except SSRFError as exc:
-        payload = negative_preview_payload(target, str(exc))
-        set_cached_preview(target, payload, success=False)
+        denied = negative_preview_payload(target, str(exc))
+        set_cached_preview(target, denied, success=False)
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except LinkPreviewFetchError:
         payload = fallback_preview_payload(target)
-        set_cached_preview(target, payload, success=False)
-        return payload
     except Exception as exc:
         logger.warning("link_preview unexpected error: %s", exc)
         payload = fallback_preview_payload(target)
-        set_cached_preview(target, payload, success=False)
-        return payload
+
+    # Page product photo, then a cached Shopping thumbnail, then one Serper
+    # lookup, then the site icon already on the payload. Unset SERPER_API_KEY
+    # skips the lookup. A budget skip uses the short TTL so a later request
+    # can try again; favicon fallbacks stay short either way.
+    enriched = await maybe_apply_shopping_fallback(target, payload)
+    set_cached_preview(
+        target,
+        enriched.payload,
+        success=not enriched.retry_soon and enriched.payload.get("image_kind") != "fallback",
+    )
+    return enriched.payload
 
 
 @router.get("/link-preview/image")

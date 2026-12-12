@@ -225,7 +225,7 @@ All of these require a signed-in user (401 otherwise). There is no `page` query 
 | GET | `/api/verdicts/conversations/{id}/category` | User | Same flag |
 | PATCH | `/api/verdicts/conversations/{id}/category` | User | Same flag |
 | GET | `/api/geo/photon/reverse` | Public | Reverse geocode proxy |
-| GET | `/api/link-preview` | Optional | Rate limited |
+| GET | `/api/link-preview` | Optional | Rate limited. Real product photo, else an optional Serper Shopping thumbnail when `SERPER_API_KEY` is set, else the site icon |
 | GET | `/api/link-preview/image` | Optional | |
 
 ## Admin
