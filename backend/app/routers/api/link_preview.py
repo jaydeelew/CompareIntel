@@ -10,6 +10,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import Response
 
 from ...dependencies import get_current_user
+from ...services.brave_link_preview import (
+    apply_brave_preview,
+    cached_payload_was_blocked_fetch,
+)
 from ...services.link_preview_cache import (
     check_rate_limit,
     get_cached_preview,
@@ -20,6 +24,7 @@ from ...services.link_preview_fetch import (
     LinkPreviewFetchError,
     fetch_html_for_preview,
     fetch_image_bytes,
+    is_error_page_html,
 )
 from ...services.link_preview_metadata import (
     fallback_preview_payload,
@@ -73,30 +78,47 @@ async def link_preview(
 
     cached = get_cached_preview(target)
     if cached is not None:
-        return cached
+        return apply_brave_preview(
+            cached,
+            target,
+            fetch_blocked=cached_payload_was_blocked_fetch(cached, target),
+        )
 
     try:
         html, final_url = await fetch_html_for_preview(target)
         html = truncate_html_head(html)
+        blocked = is_error_page_html(html)
         payload = preview_from_html(html, final_url, requested_url=target)
         # Product and logo hits are stable. Favicon fallbacks (bot walls, soft
         # 404s, pages with no photo) stay on the short TTL so a later fetch can
-        # pick up a real image.
-        set_cached_preview(target, payload, success=payload.get("image_kind") != "fallback")
+        # pick up a real image. Judge that from the direct fetch, before a
+        # Brave thumbnail upgrades the card.
+        stable = (not blocked) and payload.get("image_kind") != "fallback"
+        payload = apply_brave_preview(payload, target, fetch_blocked=blocked)
+        set_cached_preview(target, payload, success=stable)
         return payload
     except SSRFError as exc:
         payload = negative_preview_payload(target, str(exc))
         set_cached_preview(target, payload, success=False)
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except LinkPreviewFetchError:
-        payload = fallback_preview_payload(target)
+        payload = _blocked_preview(target)
         set_cached_preview(target, payload, success=False)
         return payload
     except Exception as exc:
         logger.warning("link_preview unexpected error: %s", exc)
-        payload = fallback_preview_payload(target)
+        payload = _blocked_preview(target)
         set_cached_preview(target, payload, success=False)
         return payload
+
+
+def _blocked_preview(target: str) -> dict[str, Any]:
+    """Slug fallback, upgraded with Brave title and thumbnail when we have them."""
+    return apply_brave_preview(
+        fallback_preview_payload(target),
+        target,
+        fetch_blocked=True,
+    )
 
 
 @router.get("/link-preview/image")

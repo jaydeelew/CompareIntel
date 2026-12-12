@@ -33,12 +33,15 @@ function faviconForUrl(pageUrl: string): string {
   }
 }
 
-/** Prefer contain + light pad for logos, favicons, and site-icon fallbacks. */
+/** Prefer contain + light pad for logos, favicons, and site-icon fallbacks.
+ * A classified product photo, including a Brave Search thumbnail, uses cover.
+ */
 function shouldContainImage(
   imageUrl: string,
   title: string,
   imageKind?: LinkPreviewData['image_kind']
 ): boolean {
+  if (imageKind === 'product') return false
   if (imageKind === 'logo' || imageKind === 'fallback') return true
   const hay = `${imageUrl} ${title}`.toLowerCase()
   return /logo|icon|favicon|opengraph-icon|sprite|badge/.test(hay)

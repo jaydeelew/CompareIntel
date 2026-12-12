@@ -11,10 +11,15 @@ vi.mock('../../../services/linkPreviewService', () => ({
       throw new Error('network')
     }
     const noImage = url.includes('no-image')
+    const braveIcon = url.includes('brave-icon')
     return {
       title: 'Mock Product',
       site_name: 'example.com',
-      image: noImage ? null : 'https://cdn.example/img.jpg',
+      image: noImage
+        ? null
+        : braveIcon
+          ? 'https://imgs.search.brave.com/abc/icon-photo.jpg'
+          : 'https://cdn.example/img.jpg',
       image_kind: url.includes('logo-page') ? 'logo' : noImage ? 'fallback' : 'product',
       description: null,
       price: '9.99',
@@ -68,6 +73,18 @@ describe('InlineLinkPreview', () => {
     const card = await screen.findByTestId('link-preview-card-inline')
     expect(card).toHaveAttribute('href', 'https://shop.example/product/42')
     expect(screen.getByTestId('link-preview-monogram')).toBeInTheDocument()
+  })
+
+  it('uses photo framing for a product image even when the url contains icon', async () => {
+    render(<InlineLinkPreview url="https://shop.example/brave-icon-product" />)
+    await waitFor(() => {
+      expect(document.querySelector('.link-preview-preload')).toBeInTheDocument()
+    })
+    fireEvent.load(document.querySelector('.link-preview-preload') as HTMLImageElement)
+    const card = await screen.findByTestId('link-preview-card-inline')
+    expect(card).toHaveAttribute('data-image-kind', 'product')
+    expect(document.querySelector('.link-preview-card__image--contain')).not.toBeInTheDocument()
+    expect(document.querySelector('.link-preview-card__image')).toBeInTheDocument()
   })
 
   it('contains logo images instead of cropping them', async () => {
