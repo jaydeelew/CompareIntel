@@ -8,6 +8,17 @@ export const HERO_STABLE_VIEWPORT_VAR = '--hero-stable-viewport'
 export const HERO_GAP_SCALE_VAR = '--hero-gap-scale'
 
 /**
+ * Set when the phone card is the shorter browser size (gap scale below 1).
+ * A plain attribute, so the compact layout does not depend on CSS style queries.
+ */
+export function applyHeroGapScale(root: HTMLElement, scale: number | null): void {
+  if (scale == null || scale >= 1) delete root.dataset.heroCompact
+  else root.dataset.heroCompact = 'true'
+  if (scale == null) root.style.removeProperty(HERO_GAP_SCALE_VAR)
+  else root.style.setProperty(HERO_GAP_SCALE_VAR, scale.toFixed(4))
+}
+
+/**
  * Frames after mount when a browser tab may still correct a short viewport upward.
  * A shorter height in that window is the toolbar, which must not move the pin.
  */

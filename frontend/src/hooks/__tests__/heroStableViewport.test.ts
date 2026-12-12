@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  applyHeroGapScale,
   browserVisibleHeightPx,
   installedVisibleHeightPx,
   isHeroTextEntryFocused,
@@ -182,6 +183,31 @@ describe('shouldRefreshHeroPin', () => {
         })
       )
     ).toBe(false)
+  })
+})
+
+describe('applyHeroGapScale', () => {
+  const root = document.documentElement
+
+  afterEach(() => {
+    applyHeroGapScale(root, null)
+  })
+
+  it('marks the shorter phone card when the scale is below 1', () => {
+    applyHeroGapScale(root, 0.8532)
+    expect(root.style.getPropertyValue('--hero-gap-scale')).toBe('0.8532')
+    expect(root.dataset.heroCompact).toBe('true')
+  })
+
+  it('clears the mark at full scale and when the scale is removed', () => {
+    applyHeroGapScale(root, 0.5)
+    applyHeroGapScale(root, 1)
+    expect(root.dataset.heroCompact).toBeUndefined()
+    expect(root.style.getPropertyValue('--hero-gap-scale')).toBe('1.0000')
+
+    applyHeroGapScale(root, null)
+    expect(root.style.getPropertyValue('--hero-gap-scale')).toBe('')
+    expect(root.dataset.heroCompact).toBeUndefined()
   })
 })
 
