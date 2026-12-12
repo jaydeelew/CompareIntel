@@ -388,14 +388,22 @@ describe('mic permission message selection', () => {
     expect(missing.title).toBe('No microphone found')
     expect(missing.showOtherDevices).toBe(false)
     expect(missing.steps.join(' ')).not.toContain('address')
+    expect(missing.steps.join(' ')).toContain('Tap Try again.')
 
     const busy = selectMicGuide('in-use', signals())
     expect(busy.title).toBe('Microphone is in use')
     expect(busy.steps.join(' ')).toContain('Close other apps')
+    expect(busy.steps.join(' ')).toContain('Tap Try again.')
 
     const insecure = selectMicGuide('insecure', signals({ isSecureContext: false }))
+    expect(insecure.title).toBe('Open this page over https')
     expect(insecure.summary).toContain('https')
-    expect(insecure.steps.join(' ')).toContain('https://')
+    expect(insecure.steps).toEqual([
+      'Look at the address. It needs to start with https://.',
+      'If the address starts with http://, change it to https:// and load the page again.',
+      'Tap the microphone button again after the page loads over https.',
+    ])
+    expect(insecure.steps.join(' ')).not.toMatch(/try again/i)
 
     const unsupported = selectMicGuide(
       'unsupported',
