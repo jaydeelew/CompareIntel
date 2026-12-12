@@ -7,6 +7,7 @@ import '@testing-library/jest-dom'
 import { cleanup } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, vi } from 'vitest'
 
+import { releaseActionTooltipGestureGuard } from '../components/comparison/actionTooltipGestureGuard'
 import { setLoadedLatexRenderer } from '../components/conversation/latexRendererCache'
 import LatexRenderer from '../components/LatexRenderer'
 import { apiClient } from '../services/api/client'
@@ -26,6 +27,7 @@ beforeAll(() => {
 })
 
 afterEach(() => {
+  releaseActionTooltipGestureGuard()
   server.resetHandlers()
   apiClient.clearCache()
   cleanup()
