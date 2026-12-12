@@ -22,6 +22,7 @@ from app.services.link_preview_fetch import (
 from app.services.link_preview_metadata import (
     parse_link_preview_metadata,
     preview_from_html,
+    title_from_url,
     truncate_html_head,
 )
 from app.utils.ssrf import (
@@ -245,10 +246,58 @@ class TestMetadataParsing:
             html,
             "https://www.grainger.com/search?searchQuery=steel+workbench+casters",
         )
-        assert data["title"] == "steel workbench casters"
+        assert data["title"] == "Steel Workbench Casters"
         assert data["image_kind"] == "fallback"
         assert data["site_name"] == "grainger.com"
         assert "error" not in data
+
+
+class TestFallbackTitles:
+    def test_path_slug_is_title_case(self) -> None:
+        title, site = title_from_url(
+            "https://www.globalindustrial.com/p/standard-duty-mobile-workbenches"
+        )
+        assert title == "Standard Duty Mobile Workbenches"
+        assert site == "globalindustrial.com"
+
+    def test_model_codes_acronyms_and_minor_words_stay_readable(self) -> None:
+        assert (
+            title_from_url(
+                "https://www.globalindustrial.com/p/H-4995-standard-duty-mobile-workbenches"
+            )[0]
+            == "H-4995 Standard Duty Mobile Workbenches"
+        )
+        assert title_from_url("https://www.grainger.com/product/49Y093")[0] == "49Y093"
+        assert title_from_url("https://www.grainger.com/product/49y093")[0] == "49Y093"
+        assert (
+            title_from_url("https://www.tractorsupply.com/tsc/product/cnc-led-work-light-304")[0]
+            == "CNC LED Work Light 304"
+        )
+        assert (
+            title_from_url("https://shop.example.com/workbenches-with-casters")[0]
+            == "Workbenches with Casters"
+        )
+        assert title_from_url("https://shop.example.com/BL_3843")[0] == "BL_3843"
+        assert title_from_url("https://shop.example.com/search?q=cnc+led+lamp")[0] == "CNC LED Lamp"
+        assert title_from_url("https://shop.example.com/search?q=iPhone+15+case")[0] == (
+            "iPhone 15 Case"
+        )
+
+    def test_opaque_hex_segment_falls_back_to_the_host(self) -> None:
+        assert title_from_url("https://shop.example.com/abcdef0123456789")[0] == (
+            "shop.example.com"
+        )
+
+    def test_page_title_is_not_rewritten(self) -> None:
+        html = """
+        <html><head>
+        <meta property="og:title" content="Heavy Duty Export Pallets in Stock - ULINE" />
+        </head></html>
+        """
+        data = parse_link_preview_metadata(
+            html, "https://www.uline.com/BL_3843/Steel-Workbenches-with-Casters"
+        )
+        assert data["title"] == "Heavy Duty Export Pallets in Stock - ULINE"
 
 
 class TestLinkPreviewCache:
@@ -308,7 +357,7 @@ async def test_link_preview_route_falls_back_when_the_retailer_blocks_the_fetch(
         ),
     ):
         result = await link_preview(request=request, url=url, user=None)
-    assert result["title"] == "steel workbench casters"
+    assert result["title"] == "Steel Workbench Casters"
     assert result["image_kind"] == "fallback"
     assert result["site_name"] == "globalindustrial.com"
     assert result["image"] == (

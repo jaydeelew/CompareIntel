@@ -33,15 +33,29 @@ function faviconForUrl(pageUrl: string): string {
   }
 }
 
-/** Prefer contain + light pad for logos, favicons, and site-icon fallbacks. */
-function shouldContainImage(
+type PreviewImageFrame = 'product' | 'logo' | 'icon'
+
+const SITE_ICON_RE = /favicon|apple-touch-icon|opengraph-icon|\/s2\/favicons|\.ico(?:$|[?#])/i
+
+/**
+ * Product photos fill the tile. Wide brand logos stay contained.
+ * Favicons and other site-icon fallbacks stay a small centered mark.
+ */
+function previewImageFrame(
   imageUrl: string,
   title: string,
   imageKind?: LinkPreviewData['image_kind']
-): boolean {
-  if (imageKind === 'logo' || imageKind === 'fallback') return true
-  const hay = `${imageUrl} ${title}`.toLowerCase()
-  return /logo|icon|favicon|opengraph-icon|sprite|badge/.test(hay)
+): PreviewImageFrame {
+  const hay = `${imageUrl} ${title}`
+  if (imageKind === 'fallback' || SITE_ICON_RE.test(hay)) return 'icon'
+  if (imageKind === 'logo' || /logo|icon|sprite|badge/i.test(hay)) return 'logo'
+  return 'product'
+}
+
+function thumbnailClassName(frame: PreviewImageFrame): string {
+  if (frame === 'icon') return 'link-preview-card__image link-preview-card__image--icon'
+  if (frame === 'logo') return 'link-preview-card__image link-preview-card__image--contain'
+  return 'link-preview-card__image'
 }
 
 function siteInitial(label: string): string {
@@ -76,8 +90,9 @@ export interface InlineLinkPreviewProps {
 
 /**
  * Inline rich card after a link’s block.
- * A product photo fades in after the proxied image loads. Logo-only and unreadable
- * pages still get a clickable card (contained logo, or a site initial if the image fails).
+ * A product photo fades in after the proxied image loads. Wide logos stay contained.
+ * Unreadable pages still get a clickable card (a small site icon, or a site initial
+ * if that image fails).
  */
 export const InlineLinkPreview: React.FC<InlineLinkPreviewProps> = ({ url, defer = false }) => {
   const [meta, setMeta] = useState<LinkPreviewData | null>(null)
@@ -143,7 +158,7 @@ export const InlineLinkPreview: React.FC<InlineLinkPreviewProps> = ({ url, defer
 
   const price = priceLine(meta)
   const favicon = faviconForUrl(url)
-  const containImage = shouldContainImage(imageUrl, title, meta.image_kind)
+  const frame = previewImageFrame(imageUrl, title, meta.image_kind)
 
   return (
     <a
@@ -153,11 +168,16 @@ export const InlineLinkPreview: React.FC<InlineLinkPreviewProps> = ({ url, defer
       rel="noopener noreferrer nofollow"
       data-testid="link-preview-card-inline"
       data-image-kind={showPhoto ? (meta.image_kind ?? 'product') : 'fallback'}
+      data-image-frame={showPhoto ? frame : 'fallback'}
     >
-      <div className="link-preview-card__image-wrap">
+      <div
+        className={`link-preview-card__image-wrap${
+          showPhoto && frame === 'icon' ? ' link-preview-card__image-wrap--icon' : ''
+        }`}
+      >
         {showPhoto ? (
           <img
-            className={`link-preview-card__image${containImage ? ' link-preview-card__image--contain' : ''}`}
+            className={thumbnailClassName(frame)}
             src={imageSrc}
             alt=""
             loading="lazy"

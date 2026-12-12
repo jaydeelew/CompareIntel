@@ -217,6 +217,71 @@ _GENERIC_PATH_SEGMENTS = frozenset(
         "index.php",
     }
 )
+# Lowercase words that stay lowercase in the middle of a fallback title.
+_TITLE_MINOR_WORDS = frozenset(
+    {
+        "a",
+        "an",
+        "and",
+        "as",
+        "at",
+        "but",
+        "by",
+        "for",
+        "from",
+        "in",
+        "nor",
+        "of",
+        "on",
+        "or",
+        "per",
+        "the",
+        "to",
+        "vs",
+        "via",
+        "with",
+    }
+)
+# Product acronyms that URL slugs store in lowercase (cnc, led) and should stay uppercase.
+_TITLE_ACRONYMS = frozenset(
+    {
+        "ac",
+        "ansi",
+        "awg",
+        "btu",
+        "cfm",
+        "cnc",
+        "dc",
+        "diy",
+        "gfci",
+        "gps",
+        "hdd",
+        "hdmi",
+        "hp",
+        "hvac",
+        "iso",
+        "lcd",
+        "led",
+        "nema",
+        "oem",
+        "osha",
+        "pdf",
+        "poe",
+        "psi",
+        "pvc",
+        "ram",
+        "sae",
+        "sku",
+        "ssd",
+        "tv",
+        "ul",
+        "usb",
+        "uv",
+        "vga",
+    }
+)
+# A model/SKU token contains a digit. Hyphens stay inside codes such as H-4995.
+_MODEL_CODE_RE = re.compile(r"^(?=.*\d)[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*$")
 
 
 def looks_like_brand_asset(url: str) -> bool:
@@ -529,6 +594,103 @@ def _tidy_title(text: str) -> str:
     return collapsed[:140]
 
 
+def _has_mixed_case(text: str) -> bool:
+    letters = [char for char in text if char.isalpha()]
+    return any(char.isupper() for char in letters) and any(char.islower() for char in letters)
+
+
+def _keep_code_separator(left: str, right: str) -> bool:
+    """Keep a hyphen or underscore inside a model code, not between words."""
+    if left.lower() in _TITLE_ACRONYMS or right.lower() in _TITLE_ACRONYMS:
+        return False
+    if left.lower() in _TITLE_MINOR_WORDS or right.lower() in _TITLE_MINOR_WORDS:
+        return False
+    left_digit = any(char.isdigit() for char in left)
+    right_digit = any(char.isdigit() for char in right)
+    if left_digit and right_digit:
+        return True
+    if left_digit and _is_short_code_prefix(right):
+        return True
+    return bool(right_digit and _is_short_code_prefix(left))
+
+
+def _is_short_code_prefix(part: str) -> bool:
+    return part.isalpha() and len(part) <= 2
+
+
+def _humanize_slug(slug: str) -> str:
+    """Turn a path slug into words, leaving model codes such as H-4995 intact."""
+    slug = slug.replace("+", " ")
+    parts = re.split(r"[-_]", slug)
+    separators = re.findall(r"[-_]", slug)
+    words: list[str] = []
+    index = 0
+    while index < len(parts):
+        part = parts[index]
+        if not part:
+            index += 1
+            continue
+        chunk = part
+        while (
+            index + 1 < len(parts)
+            and parts[index + 1]
+            and _keep_code_separator(parts[index], parts[index + 1])
+        ):
+            separator = separators[index] if index < len(separators) else "-"
+            chunk = f"{chunk}{separator}{parts[index + 1]}"
+            index += 1
+        words.append(chunk)
+        index += 1
+    return " ".join(words)
+
+
+def _format_model_code(word: str) -> str:
+    def repl(match: re.Match[str]) -> str:
+        part = match.group(0)
+        if part.isdigit() or _has_mixed_case(part):
+            return part
+        if part.isalpha() and part.isupper():
+            return part
+        if any(char.isdigit() for char in part):
+            return "".join(char.upper() if char.isalpha() else char for char in part)
+        if part.isalpha() and len(part) <= 2:
+            return part.upper()
+        return part[:1].upper() + part[1:].lower()
+
+    return re.sub(r"[A-Za-z0-9]+", repl, word)
+
+
+def _format_title_word(word: str, *, is_edge: bool) -> str:
+    if _MODEL_CODE_RE.fullmatch(word):
+        return _format_model_code(word)
+    if _has_mixed_case(word):
+        return word
+    lower = word.lower()
+    if lower in _TITLE_ACRONYMS or (word.isalpha() and word.isupper() and 2 <= len(word) <= 3):
+        return lower.upper()
+    if not is_edge and lower in _TITLE_MINOR_WORDS:
+        return lower
+    if not lower:
+        return word
+    return lower[:1].upper() + lower[1:]
+
+
+def _smart_title_case(text: str) -> str:
+    words = text.split()
+    if not words:
+        return ""
+    last = len(words) - 1
+    return " ".join(
+        _format_title_word(word, is_edge=index == 0 or index == last)
+        for index, word in enumerate(words)
+    )
+
+
+def _present_title(text: str) -> str:
+    """Readable title case for a search query or URL slug used as a card title."""
+    return _tidy_title(_smart_title_case(_humanize_slug(text)))
+
+
 def title_from_url(page_url: str) -> tuple[str, str | None]:
     """Human title from a search query or the last meaningful path segment."""
     parsed = urlparse(page_url)
@@ -538,7 +700,7 @@ def title_from_url(page_url: str) -> tuple[str, str | None]:
         for name, values in params.items():
             if name.lower() != key or not values:
                 continue
-            text = _tidy_title(values[0])
+            text = _present_title(values[0])
             if text:
                 return text, site
     segments = [unquote(part) for part in parsed.path.split("/") if part]
@@ -546,10 +708,10 @@ def title_from_url(page_url: str) -> tuple[str, str | None]:
         segments.pop()
     if segments:
         last = re.sub(r"\.(html?|php|aspx)$", "", segments[-1], flags=re.I)
-        last = last.replace("-", " ").replace("_", " ")
-        text = _tidy_title(last)
-        if text and not re.fullmatch(r"[a-f0-9]{8,}", text, flags=re.I):
-            return text, site
+        if last and not re.fullmatch(r"[a-f0-9]{8,}", last, flags=re.I):
+            text = _present_title(last)
+            if text:
+                return text, site
     return site or page_url, site
 
 
