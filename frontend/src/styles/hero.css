@@ -3954,8 +3954,14 @@ video.capability-tile-image-lightbox-img {
     max-height: 2rem;
   }
 
-  .hero-section .capability-tile-demo-btn {
-    margin-top: 0.5rem;
+  /* Phone square only. The copy stays at the top; auto margins split whatever
+     height is left so the gap under the text equals the gap above the inner
+     face's bottom edge, even when the body wraps to a different line count.
+     The content-sized card above 480px keeps its fixed margin-top. */
+  .hero-section .capability-tile.flipped .capability-tile-demo-btn {
+    margin-top: auto;
+    margin-bottom: auto;
+    flex-shrink: 0;
     padding: 0.75rem 1.75rem;
     font-size: 0.95rem;
     min-height: 44px;
@@ -3999,8 +4005,12 @@ video.capability-tile-image-lightbox-img {
     width: 100%;
     height: 100%;
     min-height: 0;
-    justify-content: center;
+    /* Text at the top of the face. Drop the flex gap and bottom padding so the
+       button's auto margins are the only space between the copy and the edge. */
+    justify-content: flex-start;
     align-items: center;
+    gap: 0;
+    padding-bottom: 0;
     border-radius: calc(1.25rem - 5px);
     background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
     backdrop-filter: none;
