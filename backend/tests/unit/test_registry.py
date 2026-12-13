@@ -95,7 +95,7 @@ class TestCatalogLineup:
 
     def test_lineup_refresh_swaps_superseded_models(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 101
+        assert len(ids) == 99
         for model_id in (
             "deepseek/deepseek-v4.1-flash-1017",
             "tencent/hy4",
@@ -120,7 +120,7 @@ class TestCatalogLineup:
 
     def test_november_16_lineup_lands_at_100(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 101
+        assert len(ids) == 99
         assert "mistralai/mistral-medium-3.1" not in ids
         assert "google/gemini-4-argon" in ids
         for model_id in (
@@ -166,7 +166,7 @@ class TestCatalogLineup:
 
     def test_november_23_lineup_lands_at_100(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 101
+        assert len(ids) == 99
         for model_id in (
             "openai/gpt-6.2-astra",
             "openai/gpt-6.2-sol",
@@ -215,7 +215,7 @@ class TestCatalogLineup:
 
     def test_xiaomi_v26_replaces_delisted_v25(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 101
+        assert len(ids) == 99
         assert "xiaomi/mimo-v2.6-flash" in ids
         assert "xiaomi/mimo-v2.6-pro" in ids
         assert "xiaomi/mimo-v2.5" not in ids
@@ -241,7 +241,7 @@ class TestCatalogLineup:
 
     def test_december_1_removes_delisted_models_and_adds_ranked_image_models(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 101
+        assert len(ids) == 99
         for model_id in (
             "google/gemini-2.5-flash",
             "google/gemini-2.5-pro",
@@ -369,7 +369,7 @@ class TestCatalogLineup:
 
     def test_december_7_lineup_swaps_and_adds_amazon(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 101
+        assert len(ids) == 99
         added = {
             "deepseek/deepseek-v4.1-flash",
             "z-ai/glm-5.4",
@@ -439,7 +439,7 @@ class TestCatalogLineup:
 
     def test_december_10_adds_nano_banana_3(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 101
+        assert len(ids) == 99
         added = "google/gemini-nano-banana-3"
         kept = "google/gemini-2.5-flash-image"
         assert added in ids
@@ -475,6 +475,24 @@ class TestCatalogLineup:
         assert registry.is_model_available_for_tier(added, "unregistered") is False
         assert registry.is_model_available_for_tier(added, "free") is False
         assert registry.is_model_available_for_tier(added, "pro") is True
+
+    def test_december_13_removes_unavailable_openrouter_models(self):
+        ids = registry.get_registry_model_ids()
+        assert len(ids) == 99
+        removed = ("openai/o3", "openai/gpt-5-image")
+        for model_id in removed:
+            assert model_id not in ids
+        data = registry.load_registry()
+        openai = {model["id"] for model in data["models_by_provider"]["OpenAI"]}
+        for model_id in removed:
+            assert model_id not in openai
+            for key in (
+                "unregistered_tier_models",
+                "free_tier_additional_models",
+                "image_free_tier_additional_models",
+                "image_unregistered_tier_models",
+            ):
+                assert model_id not in data[key]
 
     def test_verified_knowledge_cutoffs_fill_only_published_dates(self):
         """Published Month YYYY cutoffs replace null. Unpublished dates stay null."""

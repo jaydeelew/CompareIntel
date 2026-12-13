@@ -328,13 +328,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-12-07',
       },
       {
-        modelId: 'openai/o3',
-        evidence: 'LMSpeed (lmspeed.net): 136 t/s. Fetched 2026-12-07.',
-        source_type: 'rating_site',
-        source_name: 'LMSpeed (lmspeed.net)',
-        as_of: '2026-12-07',
-      },
-      {
         modelId: 'stepfun/step-5',
         evidence: 'LMSpeed (lmspeed.net): 134 t/s. Fetched 2026-12-07.',
         source_type: 'rating_site',
@@ -3577,14 +3570,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-12-07',
       },
       {
-        modelId: 'openai/o3',
-        evidence:
-          'Percentile 67.3% within this board. LegalBench (vals.ai): 83.76%. Fetched 2026-12-07.',
-        source_type: 'rating_site',
-        source_name: 'LegalBench (vals.ai)',
-        as_of: '2026-12-07',
-      },
-      {
         modelId: 'tencent/hy4',
         evidence:
           'Percentile 67.3% within this board. LegalBench (vals.ai): 83.76%. Fetched 2026-12-07.',
@@ -4714,14 +4699,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         modelId: 'anthropic/claude-sonnet-4.6',
         evidence:
           'Search Arena (LMArena search, style control, arena.ai): Arena Score 1201 (published 2026-11-19, 166671 votes). Fetched 2026-12-07.',
-        source_type: 'rating_site',
-        source_name: 'Search Arena (LMArena search, style control, arena.ai)',
-        as_of: '2026-11-19',
-      },
-      {
-        modelId: 'openai/o3',
-        evidence:
-          'Search Arena (LMArena search, style control, arena.ai): Arena Score 1198 (published 2026-11-19, 20616 votes). Fetched 2026-12-07.',
         source_type: 'rating_site',
         source_name: 'Search Arena (LMArena search, style control, arena.ai)',
         as_of: '2026-11-19',
