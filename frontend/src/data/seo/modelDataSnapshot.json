@@ -7,7 +7,7 @@
     "rankings": "https://openrouter.ai/rankings (fetched 2026-10-25)",
     "compareintel_api": "UNREACHABLE (no response)"
   },
-  "model_count": 98,
+  "model_count": 96,
   "models": [
 {
       "id": "anthropic/claude-haiku-4.5",
@@ -1364,39 +1364,6 @@
       "in_openrouter": true
     },
 {
-      "id": "openai/o3",
-      "slug": "o3",
-      "name": "o3",
-      "provider": "OpenAI",
-      "category": "Reasoning",
-      "description_registry": "OpenAI's advanced reasoning model with state-of-the-art performance across math, science, and coding benchmarks.",
-      "description_openrouter": "o3 is a well-rounded and powerful model across domains. It sets a new standard for math, science, coding, and visual reasoning tasks. It also excels at technical writing and instruction-following....",
-      "knowledge_cutoff": "October 2023",
-      "supports_web_search": true,
-      "supports_vision": true,
-      "supports_image_generation": null,
-      "is_thinking_model": true,
-      "available": null,
-      "context_length": 200000,
-      "max_completion_tokens": 100000,
-      "input_modalities": [
-        "image",
-        "text",
-        "file"
-      ],
-      "output_modalities": [
-        "text"
-      ],
-      "price_input_usd_per_mtok": 2.0,
-      "price_output_usd_per_mtok": 8.0,
-      "price_per_image_usd": null,
-      "openrouter_created": "2025-04-16",
-      "openrouter_url": "https://openrouter.ai/openai/o3",
-      "has_renderer_config": true,
-      "openrouter_rankings_position": null,
-      "in_openrouter": true
-    },
-{
       "id": "openai/gpt-4o-mini",
       "slug": "gpt-4o-mini",
       "name": "Gpt 4o Mini",
@@ -1459,40 +1426,6 @@
       "openrouter_created": "2025-08-07",
       "openrouter_url": "https://openrouter.ai/openai/gpt-5",
       "has_renderer_config": true,
-      "openrouter_rankings_position": null,
-      "in_openrouter": true
-    },
-{
-      "id": "openai/gpt-5-image",
-      "slug": "gpt-5-image",
-      "name": "GPT-5 Image",
-      "provider": "OpenAI",
-      "category": "Image",
-      "description_registry": "OpenAI's GPT-5 combined with state-of-the-art image generation capabilities.",
-      "description_openrouter": "[GPT-5](https://openrouter.ai/openai/gpt-5) Image combines OpenAI's GPT-5 model with state-of-the-art image generation capabilities. It offers major improvements in reasoning, code quality, and user experience while incorporating GPT Image 1's superior instruction following,...",
-      "knowledge_cutoff": "N/A",
-      "supports_web_search": false,
-      "supports_vision": null,
-      "supports_image_generation": true,
-      "is_thinking_model": null,
-      "available": null,
-      "context_length": 400000,
-      "max_completion_tokens": 128000,
-      "input_modalities": [
-        "image",
-        "text",
-        "file"
-      ],
-      "output_modalities": [
-        "image",
-        "text"
-      ],
-      "price_input_usd_per_mtok": 10.0,
-      "price_output_usd_per_mtok": 10.0,
-      "price_per_image_usd": null,
-      "openrouter_created": "2025-10-14",
-      "openrouter_url": "https://openrouter.ai/openai/gpt-5-image",
-      "has_renderer_config": false,
       "openrouter_rankings_position": null,
       "in_openrouter": true
     },

@@ -554,7 +554,6 @@ def get_model_id_to_name_map() -> dict[str, str]:
 # llmdb slug -> registry model_id. Only same-generation aliases — never map
 # Gemini 2.0 → 2.5 or o1 → o3 (that produced fake 2.0% MATH scores).
 MATH_SLUG_TO_MODEL_ID: dict[str, str] = {
-    "o3": "openai/o3",
     "gpt-oss-120b": "openai/gpt-oss-120b",
 }
 

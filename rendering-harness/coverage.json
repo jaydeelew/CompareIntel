@@ -37,7 +37,6 @@
     "google/gemini-nano-banana-3",
     "microsoft/mai-image-2.7",
     "minimax/minimax-h3-image",
-    "openai/gpt-5-image",
     "openai/gpt-image-2.6-flare",
     "openai/gpt-image-2.6-sunburst",
     "qwen/qwen-image-2.1-pro",
@@ -2061,40 +2060,6 @@
         "replyPath": "runs/2026-12-05-drift-dec/openai_gpt-oss-120b_08-casual-prose.json"
       }
     },
-    "openai/o3": {
-      "01-math-basics": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-15/openai_o3_01-math-basics.json"
-      },
-      "02-markdown-formatting": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-15/openai_o3_02-markdown-formatting.json"
-      },
-      "03-code-blocks": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-15/openai_o3_03-code-blocks.json"
-      },
-      "04-mixed-markdown-latex": {
-        "status": "pass",
-        "replyPath": "runs/2026-11-08-15/openai_o3_04-mixed-markdown-latex.json"
-      },
-      "05-complex-scenarios": {
-        "status": "pass",
-        "replyPath": "runs/2026-11-08-15/openai_o3_05-complex-scenarios.json"
-      },
-      "06-edge-cases-boundaries": {
-        "status": "not-covered",
-        "replyPath": "runs/2026-11-08-15/openai_o3_06-edge-cases-boundaries.json"
-      },
-      "07-rare-formats": {
-        "status": "not-covered",
-        "replyPath": null
-      },
-      "08-casual-prose": {
-        "status": "not-covered",
-        "replyPath": null
-      }
-    },
     "qwen/qwen3-coder": {
       "01-math-basics": {
         "status": "pass",
@@ -2845,16 +2810,16 @@
     }
   },
   "totals": {
-    "registryModels": 101,
-    "textModels": 80,
-    "imageModels": 21,
+    "registryModels": 99,
+    "textModels": 79,
+    "imageModels": 20,
     "allowlisted": 19,
-    "cells": 640,
-    "pass": 296,
-    "notCovered": 307,
+    "cells": 632,
+    "pass": 294,
+    "notCovered": 301,
     "fail": 20,
     "incomplete": 17,
     "sourceIssue": 0,
-    "missing": 133
+    "missing": 131
   }
 }

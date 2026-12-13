@@ -134,23 +134,6 @@ describe('imageConfigValidation', () => {
       expect(supported).toContain('1:1')
     })
 
-    it('returns only 1:1 for OpenAI GPT-5 image models (1:1 @ 1K only per test results)', () => {
-      const supported = getSupportedAspectRatiosForModels(
-        ['openai/gpt-5-image'],
-        {} as ModelsByProvider
-      )
-      expect(supported).toEqual(['1:1'])
-      expect(supported).not.toContain('16:9')
-    })
-
-    it('returns only 1K for OpenAI GPT-5 image models', () => {
-      const supported = getSupportedImageSizesForModels(
-        ['openai/gpt-5-image'],
-        {} as ModelsByProvider
-      )
-      expect(supported).toEqual(['1K'])
-    })
-
     it('caps Gemini 3.1 Flash Lite Image at 1K for signed-out users', () => {
       const supported = getSupportedImageSizes(
         'google/gemini-3.1-flash-lite-image',

@@ -47,8 +47,6 @@ const KNOWN_MODEL_IMAGE_CAPABILITIES: Record<
   // ByteDance Seed - Seedream 5.0 Flash
   'bytedance-seed/seedream-5-0-flash': { image_sizes: ['1K', '2K'] },
 
-  // OpenAI - 1:1 @ 1K only
-  'openai/gpt-5-image': { image_aspect_ratios: ['1:1'], image_sizes: ['1K'] },
   'openai/gpt-image-2.6-sunburst': { image_sizes: ['1K', '2K'] },
   // Copied from GPT Image 2.6 Sunburst (1K and 2K). Not probe-validated.
   'openai/gpt-image-2.6-flare': { image_sizes: ['1K', '2K'] },
