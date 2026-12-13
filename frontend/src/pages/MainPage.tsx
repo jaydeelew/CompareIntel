@@ -3385,6 +3385,7 @@ export function MainPage() {
               dismissMobileCapabilityDemoModelTabsHighlight,
             tutorialSwipeHintNonce,
             capabilitySwipeHintNonce,
+            showSignedOutSwipeHint: !isAuthenticated,
             onOpenHelpMeChoose: openHelpMeChoose,
             webSearchEnabled,
             verdictAuthenticated: isAuthenticated,

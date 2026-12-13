@@ -913,7 +913,7 @@ export function scrollFollowUpHighlightIntoView(options: FollowUpScrollOptions):
   const composer = readPortaledFollowUpComposerRect()
   if (!composer) return
   const footerBox = pageFooterElement()?.getBoundingClientRect()
-  const delta = followUpScrollDelta({
+  let delta = followUpScrollDelta({
     composerTop: composer.top,
     composerBottom: composer.bottom,
     viewportHeight: visibleViewportHeight(),
@@ -922,10 +922,51 @@ export function scrollFollowUpHighlightIntoView(options: FollowUpScrollOptions):
     preferred: options.preferred,
     footerTop: footerBox && footerBox.height > 2 ? footerBox.top : null,
   })
+  const hintTop = readMobileSwipeHintTop()
+  if (hintTop != null) {
+    // The seat scrolls content up until the tooltip fits under the composer.
+    // The orange pill is an in-flow row above the You bar, so that scroll
+    // pushes it above the viewport on a phone. Cap the delta (and pull back
+    // when the pill is already off the top) so the hint stays on screen.
+    delta = clampFollowUpDeltaForSwipeHint(delta, hintTop, reviewContentTop())
+  }
   if (Math.abs(delta) < 1) return
   const root = getTutorialScrollRoot()
   const maxScroll = getTutorialScrollMax()
   root.scrollToTop(Math.max(0, Math.min(root.getScrollTop() + delta, maxScroll)), 'auto')
+}
+
+/**
+ * Top of the mobile "Swipe to switch models" pill, or null when it is not showing.
+ * Height under 2px is the collapsed row, which must not steer the follow-up seat.
+ */
+export function readMobileSwipeHintTop(): number | null {
+  if (typeof document === 'undefined') return null
+  const hint = document.querySelector('.results-tab-swipe-hint')
+  if (!(hint instanceof HTMLElement)) return null
+  const box = hint.getBoundingClientRect()
+  if (box.height < 2 || box.width < 2) return null
+  return box.top
+}
+
+/**
+ * Largest follow-up scroll that keeps the swipe pill at or below `minTop`.
+ * Positive delta scrolls content up (the pill moves toward the top).
+ * A negative result scrolls back down to bring a pill that is already off-screen back in.
+ */
+export function clampFollowUpDeltaForSwipeHint(
+  delta: number,
+  hintTop: number,
+  minTop: number
+): number {
+  return Math.min(delta, hintTop - minTop)
+}
+
+/** True when the swipe pill is above the content area under the sticky header. */
+export function mobileSwipeHintIsClipped(): boolean {
+  const top = readMobileSwipeHintTop()
+  if (top == null) return false
+  return top < reviewContentTop() - 1
 }
 
 function reviewContentTop(): number {

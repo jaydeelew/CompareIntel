@@ -101,6 +101,25 @@ function pointerOnModelPager(target: EventTarget | null): boolean {
   return target instanceof Element && Boolean(target.closest('.results-model-pager'))
 }
 
+/** Set after the first real model swipe so a signed-out user is not prompted again. */
+export const MOBILE_SWIPE_HINT_DISMISSED_KEY = 'compareintel_mobile_model_swipe_hint_dismissed'
+
+function readMobileSwipeHintDismissed(): boolean {
+  try {
+    return localStorage.getItem(MOBILE_SWIPE_HINT_DISMISSED_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
+
+function rememberMobileSwipeHintDismissed(): void {
+  try {
+    localStorage.setItem(MOBILE_SWIPE_HINT_DISMISSED_KEY, 'true')
+  } catch {
+    // Private mode can reject the write. The in-memory flag still hides the pill.
+  }
+}
+
 /** Pill in its own row under the card header, above the You prompt. */
 function MobileModelSwipeHint() {
   return (
@@ -160,6 +179,11 @@ export interface ResultsDisplayProps {
   tutorialSwipeHintNonce?: number
   /** Bumps when a capability “Try a comparison” run finishes with tabbed multi-model results. */
   capabilitySwipeHintNonce?: number
+  /**
+   * Signed-out mobile results. Shows the swipe pill on a plain comparison until
+   * the first real swipe. The guided tutorial and capability demo keep their own hints.
+   */
+  showSignedOutSwipeHint?: boolean
   /** True while a comparison is in flight (drives model-tab auto-focus). */
   isComparisonLoading?: boolean
   /** Web search was enabled for the active comparison session. */
@@ -198,6 +222,7 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
   onDismissMobileCapabilityDemoModelTabsHighlight,
   tutorialSwipeHintNonce = 0,
   capabilitySwipeHintNonce = 0,
+  showSignedOutSwipeHint = false,
   isComparisonLoading = false,
   webSearchEnabled = false,
   favoriteModelIds,
@@ -279,6 +304,9 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
   const [slideEnter, setSlideEnter] = useState<'none' | 'from-right' | 'from-left'>('none')
   const [tutorialFingerSwipeDismissed, setTutorialFingerSwipeDismissed] = useState(false)
   const [capabilityFingerSwipeDismissed, setCapabilityFingerSwipeDismissed] = useState(false)
+  const [signedOutSwipeHintDismissed, setSignedOutSwipeHintDismissed] = useState(
+    readMobileSwipeHintDismissed
+  )
   const mobileTabsAttentionScrollRef = useRef<HTMLDivElement>(null)
   const modelTabsHeaderRef = useRef<HTMLDivElement>(null)
   const modelTabButtonRefs = useRef<(HTMLButtonElement | null)[]>([])
@@ -485,6 +513,10 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
         setTutorialFingerSwipeDismissed(true)
       } else if (capabilitySwipeHintNonce > 0) {
         setCapabilityFingerSwipeDismissed(true)
+      }
+      if (showSignedOutSwipeHint && !signedOutSwipeHintDismissed) {
+        setSignedOutSwipeHintDismissed(true)
+        rememberMobileSwipeHintDismissed()
       }
     }
   }
@@ -762,9 +794,19 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
     capabilitySwipeHintNonce > 0 &&
     !capabilityFingerSwipeDismissed
 
+  const showFingerSwipeSignedOutOverlay =
+    activeTabIndex >= 0 &&
+    !showAwaitingFirstPanel &&
+    !isTutorialActive &&
+    capabilitySwipeHintNonce === 0 &&
+    showSignedOutSwipeHint &&
+    !signedOutSwipeHintDismissed
+
   const showFingerSwipeOverlay =
     visibleConversations.length >= 2 &&
-    (showFingerSwipeTutorialOverlay || showFingerSwipeCapabilityDemoOverlay)
+    (showFingerSwipeTutorialOverlay ||
+      showFingerSwipeCapabilityDemoOverlay ||
+      showFingerSwipeSignedOutOverlay)
 
   const modelCount = visibleConversations.length
   const modelPager =
