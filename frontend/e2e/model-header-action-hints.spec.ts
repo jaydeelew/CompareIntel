@@ -8,6 +8,26 @@ import { dismissMobileBlockers, isMobileE2eProject } from './helpers/modelCheckb
 /** Shorter than the desktop hover delay, so a pass-over must not open the bubble. */
 const BRIEF_HOVER_MS = 200
 
+/**
+ * The sticky navbar folds itself about 5s after load. That height animation
+ * pulls buttons out from under a stationary pointer and cancels the hover
+ * delay. Desktop checks wait until the bar is fully folded.
+ */
+async function settleNavbar(page: Page) {
+  await page.waitForFunction(
+    () => {
+      const shell = document.querySelector('.app-header-shell')
+      if (!shell) return true
+      return (
+        shell.classList.contains('app-header-shell--folded') &&
+        shell.getBoundingClientRect().height < 1
+      )
+    },
+    undefined,
+    { timeout: 8000 }
+  )
+}
+
 /** Scroll first, then move the pointer, so a layout shift cannot cancel the hover. */
 async function restPointer(page: Page, target: Locator) {
   await target.evaluate((element: HTMLElement) => {
@@ -65,6 +85,7 @@ test.describe('Model header action hints', () => {
     const header = await expandFirstProvider(page)
 
     if (!mobile) {
+      await settleNavbar(page)
       await expect(collapse).toBeEnabled()
       const available = page.getByRole('button', { name: 'Show only available models' })
       const availableTip = available.locator('xpath=ancestor::span[contains(@class,"tooltip")][1]')
@@ -204,6 +225,7 @@ test.describe('Model header action hints', () => {
     await dismissMobileBlockers(page)
     const headerAfterReload = await expandFirstProvider(page)
     if (!mobile) {
+      await settleNavbar(page)
       const bubble = page.getByTestId('collapse-all-hint-tooltip-bubble')
       await page.getByRole('button', { name: COLLAPSE_NAME }).hover()
       await expect(bubble).toBeVisible({ timeout: 2000 })
@@ -254,6 +276,7 @@ test.describe('Response card header action hints', () => {
     await expect(hide).toBeVisible({ timeout: 30000 })
 
     if (!mobile) {
+      await settleNavbar(page)
       for (const id of [
         'copy-formatted-chat-hint-dont-show-again',
         'copy-raw-chat-hint-dont-show-again',
