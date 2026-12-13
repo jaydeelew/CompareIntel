@@ -1,11 +1,11 @@
 import { useLayoutEffect } from 'react'
 
 import {
-  HERO_GAP_SCALE_VAR,
   HERO_STABLE_PHONE_WIDTH_PX,
   HERO_STABLE_VIEWPORT_VAR,
   HERO_VIEWPORT_SETTLE_FRAMES,
   INSTALLED_DISPLAY_MODE_QUERIES,
+  applyHeroGapScale,
   browserVisibleHeightPx,
   installedVisibleHeightPx,
   isHeroTextEntryFocused,
@@ -44,32 +44,27 @@ function stackPastPrice(hero: HTMLElement): number | null {
  * the stack paint through it. Scale 1 is the normal stack.
  */
 function fitHeroGapScale(root: HTMLElement, hero: HTMLElement): void {
-  const applyScale = (scale: number | null) => {
-    if (scale == null) root.style.removeProperty(HERO_GAP_SCALE_VAR)
-    else root.style.setProperty(HERO_GAP_SCALE_VAR, scale.toFixed(4))
-  }
-
-  applyScale(1)
+  applyHeroGapScale(root, 1)
   const atFull = stackPastPrice(hero)
   if (atFull == null || atFull <= GAP_OVERLAP_PX) {
-    applyScale(null)
+    applyHeroGapScale(root, null)
     return
   }
 
-  applyScale(0)
+  applyHeroGapScale(root, 0)
   const atCollapsed = stackPastPrice(hero)
   if (atCollapsed == null || atCollapsed >= atFull - GAP_OVERLAP_PX) {
-    applyScale(null)
+    applyHeroGapScale(root, null)
     return
   }
 
   if (atCollapsed > GAP_OVERLAP_PX) {
-    applyScale(0)
+    applyHeroGapScale(root, 0)
     return
   }
 
   const raw = (0 - atCollapsed) / (atFull - atCollapsed)
-  applyScale(Math.min(1, Math.max(0, raw)))
+  applyHeroGapScale(root, Math.min(1, Math.max(0, raw)))
 }
 
 function heroPromptExtraPx(hero: Element | null): number {
@@ -117,7 +112,7 @@ export function useHeroStableViewport(): void {
     const clearPhone = () => {
       lockGeneration += 1
       root.style.removeProperty(HERO_STABLE_VIEWPORT_VAR)
-      root.style.removeProperty(HERO_GAP_SCALE_VAR)
+      applyHeroGapScale(root, null)
       snapshot = null
       pinnedHeight = 0
     }

@@ -4011,6 +4011,31 @@ video.capability-tile-image-lightbox-img {
     background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
   }
 
+  /* Shorter phone card only (data-hero-compact, gap scale below 1). The
+     full-height card keeps the centered group above. Copy stays at the top.
+     The button's auto margins split the space under the text, so that gap
+     matches the gap above the inner face's bottom edge. The stack keeps its
+     own gap between the title and the body. */
+  html[data-hero-compact='true'] .hero-section .capability-tile.flipped .capability-tile-back {
+    justify-content: flex-start;
+    gap: 0;
+    padding-bottom: 0;
+  }
+
+  html[data-hero-compact='true']
+    .hero-section
+    .capability-tile.flipped
+    .capability-tile-back-text-stack {
+    gap: 0.3em;
+  }
+
+  html[data-hero-compact='true'] .hero-section .capability-tile.flipped .capability-tile-demo-btn {
+    margin-top: auto;
+    margin-bottom: auto;
+    flex-shrink: 0;
+    max-width: 100%;
+  }
+
   .hero-capabilities > .capability-tile-wrapper {
     transform: translateY(0.875rem);
   }
