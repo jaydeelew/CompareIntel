@@ -529,17 +529,6 @@ export default defineConfig({
           if (id.includes('/src/data/helpMeChooseRecommendations.ts')) {
             return 'help-me-choose-data';
           }
-          // Formatted-chat copy serializes rendered HTML. It is only used after
-          // a header action, but ResultCard imports it eagerly, which pushed
-          // app-main over the 200KB gzip cap. Keep it in its own initial chunk
-          // (still a static import) so the clipboard write stays in the tap.
-          if (
-            id.includes('/src/utils/richClipboard.ts') ||
-            id.includes('/src/utils/formattedChatClipboard.ts') ||
-            id.includes('/src/utils/renderedClipboard.ts')
-          ) {
-            return 'formatted-chat-copy';
-          }
           // LatexRenderer: do NOT put in manualChunks - it's lazy-loaded and must share
           // the same React instance as the main app to avoid "Invalid hook call" errors.
           // Split page components into separate chunk. CSS imported by the

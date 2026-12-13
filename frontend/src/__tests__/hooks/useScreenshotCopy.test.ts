@@ -1,8 +1,8 @@
 import { renderHook } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 
 import { useScreenshotCopy } from '../../hooks/useScreenshotCopy'
-import { RESULT_TAB, createModelId, type ActiveResultTabs } from '../../types'
+import { RESULT_TAB, createModelId, type ActiveResultTabs, type ResultTab } from '../../types'
 import { getSafeId } from '../../utils'
 import { createMockConversationMessage, createMockModelConversation } from '../utils/test-factories'
 
@@ -35,59 +35,65 @@ class MockClipboardItem {
   }
 }
 
-function blobText(value: Blob | Promise<Blob>): Promise<string> {
-  return Promise.resolve(value).then(
-    blob =>
-      new Promise((resolve, reject) => {
-        const reader = new FileReader()
-        reader.onload = () => resolve(String(reader.result))
-        reader.onerror = () => reject(reader.error)
-        reader.readAsText(blob)
-      })
-  )
+function stubPngDownload() {
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+  const createObjectURL = vi.fn(() => 'blob:screenshot')
+  const revokeObjectURL = vi.fn()
+  vi.spyOn(URL, 'createObjectURL').mockImplementation(createObjectURL)
+  vi.spyOn(URL, 'revokeObjectURL').mockImplementation(revokeObjectURL)
+  return { click, createObjectURL, revokeObjectURL }
 }
 
-describe('useScreenshotCopy formatted chat', () => {
+describe('useScreenshotCopy conversation screenshot', () => {
   const write = vi.fn()
   const writeText = vi.fn()
+  const notification = {
+    clearAutoRemove: vi.fn(),
+    setIcon: vi.fn(),
+    update: vi.fn(),
+  }
 
   beforeEach(() => {
     showNotification.mockReset()
+    showNotification.mockImplementation(() => notification)
+    notification.clearAutoRemove.mockClear()
+    notification.setIcon.mockClear()
+    notification.update.mockClear()
     write.mockReset()
     writeText.mockReset()
+    toBlob.mockReset()
     write.mockImplementation(async (items: MockClipboardItem[]) => {
       await Promise.all(Object.values(items[0].items))
     })
     writeText.mockResolvedValue(undefined)
+    toBlob.mockResolvedValue(new Blob(['png-bytes'], { type: 'image/png' }))
     vi.stubGlobal('ClipboardItem', MockClipboardItem)
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
       value: { write, writeText },
     })
-    Object.defineProperty(navigator, 'maxTouchPoints', {
-      configurable: true,
-      value: 0,
-    })
-    document.execCommand = vi.fn(() => false) as typeof document.execCommand
     document.body.innerHTML = ''
   })
 
   afterEach(() => {
     vi.unstubAllGlobals()
+    vi.restoreAllMocks()
     document.body.innerHTML = ''
   })
 
-  function mountCard(modelId: string, html: string) {
+  function mountCard(safeId: string, html = '<p>Hello <strong>there</strong></p>') {
     const root = document.createElement('div')
-    root.id = `conversation-content-${modelId}`
+    root.id = `conversation-content-${safeId}`
     root.innerHTML = html
     document.body.appendChild(root)
     return root
   }
 
-  it('copies rendered HTML and plain text without an error toast', async () => {
-    const modelId = createModelId('gpt-4')
-    mountCard(modelId, '<div class="latex-content"><p>Hello <strong>there</strong></p></div>')
+  function renderScreenshot(
+    modelId = createModelId('gpt-4'),
+    tab: (typeof RESULT_TAB)[keyof typeof RESULT_TAB] = RESULT_TAB.FORMATTED,
+    switchResultTab: Mock<(modelId: string, tab: ResultTab) => void> = vi.fn()
+  ) {
     const conversation = createMockModelConversation({
       modelId,
       messages: [
@@ -95,70 +101,173 @@ describe('useScreenshotCopy formatted chat', () => {
         createMockConversationMessage({ type: 'assistant', content: 'Hello **there**' }),
       ],
     })
-
-    const { result } = renderHook(() =>
+    const view = renderHook(() =>
       useScreenshotCopy({
         conversations: [conversation],
-        activeResultTabs: { [modelId]: RESULT_TAB.FORMATTED } as ActiveResultTabs,
-        switchResultTab: vi.fn(),
+        activeResultTabs: { [modelId]: tab } as ActiveResultTabs,
+        switchResultTab,
       })
     )
+    return { ...view, modelId, switchResultTab, conversation }
+  }
 
-    await result.current.handleScreenshot(modelId)
-
-    expect(write).toHaveBeenCalledTimes(1)
-    const item = write.mock.calls[0][0][0] as MockClipboardItem
-    expect(await blobText(item.items['text/html'])).toContain('<strong>there</strong>')
-    expect(await blobText(item.items['text/plain'])).toContain('Hello **there**')
-    expect(showNotification).toHaveBeenCalledWith('Formatted chat copied to clipboard!', 'success')
-    expect(showNotification).not.toHaveBeenCalledWith(expect.stringMatching(/fail|error/i), 'error')
-  })
-
-  it('succeeds through execCommand when ClipboardItem write is rejected', async () => {
+  it('copies a PNG of the entire conversation', async () => {
     const modelId = createModelId('gpt-4')
-    mountCard(modelId, '<div class="latex-content"><p>Answer</p></div>')
-    write.mockRejectedValue(new DOMException('NotAllowedError', 'NotAllowedError'))
-    document.execCommand = vi.fn(() => true) as typeof document.execCommand
-    const conversation = createMockModelConversation({
-      modelId,
-      messages: [createMockConversationMessage({ type: 'assistant', content: 'Answer' })],
+    const root = mountCard('gpt-4')
+    root.style.overflow = 'auto'
+    root.style.maxHeight = '600px'
+    root.style.paddingBottom = '916px'
+    root.dataset.promptAlignPad = '896'
+    const { result, switchResultTab } = renderScreenshot(modelId)
+    toBlob.mockImplementation(async (node: HTMLElement) => {
+      expect(node).toBe(root)
+      expect(node.style.overflow).toBe('visible')
+      expect(node.style.maxHeight).toBe('none')
+      expect(node.style.paddingBottom).toBe('20px')
+      expect(node.classList.contains('screenshot-mode')).toBe(true)
+      return new Blob(['png-bytes'], { type: 'image/png' })
     })
 
-    const { result } = renderHook(() =>
-      useScreenshotCopy({
-        conversations: [conversation],
-        activeResultTabs: { [modelId]: RESULT_TAB.FORMATTED } as ActiveResultTabs,
-        switchResultTab: vi.fn(),
-      })
-    )
+    await result.current.handleScreenshot(modelId)
+
+    expect(toBlob).toHaveBeenCalledTimes(1)
+    const options = toBlob.mock.calls[0][1] as {
+      pixelRatio: number
+      style: { overflow: string; maxHeight: string }
+      filter: (node: HTMLElement) => boolean
+    }
+    expect(options.pixelRatio).toBe(2)
+    expect(options.style).toMatchObject({
+      overflow: 'visible',
+      maxHeight: 'none',
+      paddingBottom: '20px',
+    })
+    const reasoning = document.createElement('div')
+    reasoning.className = 'reasoning-collapsible'
+    const message = document.createElement('div')
+    message.className = 'conversation-message'
+    expect(options.filter(reasoning)).toBe(false)
+    expect(options.filter(message)).toBe(true)
+    expect(write).toHaveBeenCalledTimes(1)
+    const item = write.mock.calls[0][0][0] as MockClipboardItem
+    expect(item.items['image/png']).toBeInstanceOf(Blob)
+    expect(item.items['text/plain']).toBeUndefined()
+    expect(item.items['text/html']).toBeUndefined()
+    expect(showNotification).toHaveBeenCalledWith('Copying screenshot...', 'success')
+    expect(notification.update).toHaveBeenCalledWith('Screenshot copied to clipboard!', 'success')
+    expect(notification.update.mock.calls.some(call => call[1] === 'error')).toBe(false)
+    expect(switchResultTab).not.toHaveBeenCalled()
+    expect(root.style.overflow).toBe('auto')
+    expect(root.style.maxHeight).toBe('600px')
+    expect(root.style.paddingBottom).toBe('916px')
+    expect(root.classList.contains('screenshot-mode')).toBe(false)
+  })
+
+  it('uses an info toast and downloads conversation_<id>.png when clipboard.write fails', async () => {
+    write.mockRejectedValue(new DOMException('Not allowed', 'NotAllowedError'))
+    const { click } = stubPngDownload()
+    const modelId = createModelId('openai/gpt-4')
+    mountCard('openai-gpt-4')
+    const { result } = renderScreenshot(modelId)
 
     await result.current.handleScreenshot(modelId)
 
-    expect(showNotification).toHaveBeenCalledWith('Formatted chat copied to clipboard!', 'success')
-    expect(showNotification.mock.calls.some(call => call[1] === 'error')).toBe(false)
+    expect(notification.update).toHaveBeenCalledWith(
+      'Image downloaded — clipboard copy failed.',
+      'info'
+    )
+    expect(notification.update.mock.calls.some(call => call[1] === 'error')).toBe(false)
+    expect(click).toHaveBeenCalledTimes(1)
+    const link = click.mock.instances[0] as HTMLAnchorElement
+    expect(link.download).toBe('conversation_openai-gpt-4.png')
   })
 
-  it('copies from the formatted tab after Proceed-style invocation while the raw tab is showing', async () => {
+  it('uses an info toast when the clipboard is unavailable and the PNG downloads', async () => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: undefined,
+    })
+    const { click } = stubPngDownload()
+    const modelId = createModelId('gpt-4')
+    mountCard('gpt-4')
+    const { result } = renderScreenshot(modelId)
+
+    await result.current.handleScreenshot(modelId)
+
+    expect(write).not.toHaveBeenCalled()
+    expect(notification.update).toHaveBeenCalledWith(
+      'Image downloaded — clipboard unavailable.',
+      'info'
+    )
+    expect(click).toHaveBeenCalledTimes(1)
+    const link = click.mock.instances[0] as HTMLAnchorElement
+    expect(link.download).toBe('conversation_gpt-4.png')
+  })
+
+  it('switches to Formatted for the capture and restores Raw afterwards', async () => {
     const modelId = createModelId('openai/gpt-4')
-    const safeId = 'openai-gpt-4'
-    mountCard(safeId, '<pre class="raw-output">raw source</pre>')
+    const root = mountCard('openai-gpt-4', '<pre class="raw-output">raw source</pre>')
+    root.style.overflow = 'hidden'
+    root.style.maxHeight = '320px'
+    let formattedDuringCapture = false
     const switchResultTab = vi.fn((id: string, tab: string) => {
+      formattedDuringCapture = tab === RESULT_TAB.FORMATTED
       if (tab === RESULT_TAB.FORMATTED) {
-        const root = document.getElementById(`conversation-content-${safeId}`)
-        if (root) {
-          root.innerHTML = '<div class="latex-content"><p><em>Rendered</em></p></div>'
-        }
+        root.innerHTML = '<div class="latex-content"><p><em>Rendered</em> thread</p></div>'
       }
       void id
     })
-    const conversation = createMockModelConversation({
-      modelId,
-      messages: [createMockConversationMessage({ type: 'assistant', content: 'Rendered source' })],
+    toBlob.mockImplementation(async (node: HTMLElement) => {
+      expect(formattedDuringCapture).toBe(true)
+      expect(node.style.overflow).toBe('visible')
+      expect(node.style.maxHeight).toBe('none')
+      expect(node.innerHTML).toContain('Rendered')
+      return new Blob(['png-bytes'], { type: 'image/png' })
     })
+    const { result } = renderScreenshot(modelId, RESULT_TAB.RAW, switchResultTab)
 
+    await result.current.handleScreenshot(modelId)
+
+    expect(switchResultTab.mock.calls).toEqual([
+      [modelId, RESULT_TAB.FORMATTED],
+      [modelId, RESULT_TAB.RAW],
+    ])
+    expect(notification.update).toHaveBeenCalledWith('Screenshot copied to clipboard!', 'success')
+    expect(root.style.overflow).toBe('hidden')
+    expect(root.style.maxHeight).toBe('320px')
+    expect(root.classList.contains('screenshot-mode')).toBe(false)
+    expect(formattedDuringCapture).toBe(false)
+  })
+
+  it('restores the Raw tab when screenshot rendering throws', async () => {
+    toBlob.mockRejectedValue(new Error('canvas tainted'))
+    const modelId = createModelId('gpt-4')
+    const root = mountCard('gpt-4')
+    root.style.overflow = 'auto'
+    root.style.maxHeight = '600px'
+    const switchResultTab = vi.fn()
+    const { result } = renderScreenshot(modelId, RESULT_TAB.RAW, switchResultTab)
+
+    await result.current.handleScreenshot(modelId)
+
+    expect(switchResultTab.mock.calls).toEqual([
+      [modelId, RESULT_TAB.FORMATTED],
+      [modelId, RESULT_TAB.RAW],
+    ])
+    expect(notification.update).toHaveBeenCalledWith('Screenshot failed: canvas tainted', 'error')
+    expect(notification.update).not.toHaveBeenCalledWith(expect.any(String), 'info')
+    expect(root.style.overflow).toBe('auto')
+    expect(root.style.maxHeight).toBe('600px')
+    expect(root.classList.contains('screenshot-mode')).toBe(false)
+  })
+
+  it('keeps an error toast when there are no messages', async () => {
+    const modelId = createModelId('gpt-4')
+    mountCard('gpt-4')
+    const switchResultTab = vi.fn()
     const { result } = renderHook(() =>
       useScreenshotCopy({
-        conversations: [conversation],
+        conversations: [createMockModelConversation({ modelId, messages: [] })],
         activeResultTabs: { [modelId]: RESULT_TAB.RAW } as ActiveResultTabs,
         switchResultTab,
       })
@@ -166,66 +275,48 @@ describe('useScreenshotCopy formatted chat', () => {
 
     await result.current.handleScreenshot(modelId)
 
-    expect(switchResultTab).toHaveBeenCalledWith(modelId, RESULT_TAB.FORMATTED)
-    expect(switchResultTab).toHaveBeenCalledWith(modelId, RESULT_TAB.RAW)
-    const item = write.mock.calls[0][0][0] as MockClipboardItem
-    expect(await blobText(item.items['text/html'])).toContain('<em>Rendered</em>')
-    expect(showNotification).toHaveBeenCalledWith('Formatted chat copied to clipboard!', 'success')
+    expect(showNotification).toHaveBeenCalledWith('No messages to copy.', 'error')
+    expect(toBlob).not.toHaveBeenCalled()
+    expect(switchResultTab).not.toHaveBeenCalled()
+    expect(notification.update).not.toHaveBeenCalled()
   })
 
-  it('shows an error only when rich and plain clipboard writes both fail', async () => {
-    const modelId = createModelId('gpt-4')
-    mountCard(modelId, '<div class="latex-content"><p>Answer</p></div>')
-    write.mockRejectedValue(new DOMException('denied', 'NotAllowedError'))
-    writeText.mockRejectedValue(new DOMException('denied', 'NotAllowedError'))
-    document.execCommand = vi.fn(() => false) as typeof document.execCommand
-    const conversation = createMockModelConversation({
-      modelId,
-      messages: [createMockConversationMessage({ type: 'assistant', content: 'Answer' })],
-    })
+  it('keeps an error toast when the conversation element is missing', async () => {
+    const { result, switchResultTab } = renderScreenshot()
 
-    const { result } = renderHook(() =>
-      useScreenshotCopy({
-        conversations: [conversation],
-        activeResultTabs: { [modelId]: RESULT_TAB.FORMATTED } as ActiveResultTabs,
-        switchResultTab: vi.fn(),
-      })
-    )
+    await result.current.handleScreenshot(createModelId('gpt-4'))
+
+    expect(showNotification).toHaveBeenCalledWith('Screenshot target not found.', 'error')
+    expect(toBlob).not.toHaveBeenCalled()
+    expect(switchResultTab).not.toHaveBeenCalled()
+    expect(notification.update).not.toHaveBeenCalled()
+  })
+
+  it('keeps an error toast when the screenshot blob cannot be created', async () => {
+    toBlob.mockResolvedValue(null)
+    const { click } = stubPngDownload()
+    const modelId = createModelId('gpt-4')
+    mountCard('gpt-4')
+    const { result } = renderScreenshot(modelId)
 
     await result.current.handleScreenshot(modelId)
 
-    expect(showNotification).toHaveBeenCalledWith(
-      expect.stringMatching(/Couldn't copy the formatted chat/),
-      'error'
-    )
-    expect(showNotification).not.toHaveBeenCalledWith(
-      'Formatted chat copied to clipboard!',
-      'success'
-    )
+    expect(notification.update).toHaveBeenCalledWith('Could not create image blob.', 'error')
+    expect(notification.update).not.toHaveBeenCalledWith(expect.any(String), 'info')
+    expect(click).not.toHaveBeenCalled()
   })
 
-  it('uses the DOM copy path on touch and still reports success', async () => {
-    Object.defineProperty(navigator, 'maxTouchPoints', { configurable: true, value: 5 })
-    document.execCommand = vi.fn(() => true) as typeof document.execCommand
+  it('keeps an error toast when screenshot rendering throws on the formatted tab', async () => {
+    toBlob.mockRejectedValue(new Error('canvas tainted'))
+    const { click } = stubPngDownload()
     const modelId = createModelId('gpt-4')
-    mountCard(modelId, '<div class="latex-content"><p>Mobile</p></div>')
-    const conversation = createMockModelConversation({
-      modelId,
-      messages: [createMockConversationMessage({ type: 'assistant', content: 'Mobile' })],
-    })
-
-    const { result } = renderHook(() =>
-      useScreenshotCopy({
-        conversations: [conversation],
-        activeResultTabs: { [modelId]: RESULT_TAB.FORMATTED } as ActiveResultTabs,
-        switchResultTab: vi.fn(),
-      })
-    )
+    mountCard('gpt-4')
+    const { result } = renderScreenshot(modelId)
 
     await result.current.handleScreenshot(modelId)
 
-    expect(write).not.toHaveBeenCalled()
-    expect(showNotification).toHaveBeenCalledWith('Formatted chat copied to clipboard!', 'success')
+    expect(notification.update).toHaveBeenCalledWith('Screenshot failed: canvas tainted', 'error')
+    expect(click).not.toHaveBeenCalled()
   })
 })
 
@@ -425,15 +516,6 @@ describe('useScreenshotCopy per-message copy', () => {
     expect(showNotification).not.toHaveBeenCalledWith('Failed to copy prompt.', 'error')
     expect(toBlob).not.toHaveBeenCalled()
   })
-
-  function stubPngDownload() {
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
-    const createObjectURL = vi.fn(() => 'blob:screenshot')
-    const revokeObjectURL = vi.fn()
-    vi.spyOn(URL, 'createObjectURL').mockImplementation(createObjectURL)
-    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(revokeObjectURL)
-    return { click, createObjectURL, revokeObjectURL }
-  }
 
   it('uses an info toast when clipboard.write fails and the PNG downloads', async () => {
     write.mockRejectedValue(new DOMException('Not allowed', 'NotAllowedError'))

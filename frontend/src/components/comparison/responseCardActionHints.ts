@@ -16,9 +16,8 @@ export const HIDE_OTHERS_HINT_TOOLTIP_ID = 'hide-other-results-hint-tooltip'
 export const HIDE_RESULT_HINT_TOOLTIP_ID = 'hide-result-hint-tooltip'
 export const BREAKOUT_HINT_TOOLTIP_ID = 'breakout-chat-hint-tooltip'
 
-export const COPY_FORMATTED_HINT_TITLE = 'Copy formatted chat history'
-export const COPY_FORMATTED_HINT_MESSAGE =
-  'Copies this chat as rendered text you can paste into a document.'
+export const COPY_FORMATTED_HINT_TITLE = 'Screenshot entire conversation'
+export const COPY_FORMATTED_HINT_MESSAGE = 'Copies a screenshot of this entire conversation.'
 
 export const COPY_RAW_HINT_TITLE = 'Copy raw chat history'
 export const COPY_RAW_HINT_MESSAGE = 'Copies this chat as plain text.'
