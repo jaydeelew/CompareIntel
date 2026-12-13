@@ -4,7 +4,6 @@ import {
   chooseReviewTooltipSide,
   clampTooltipTop,
   deferScroll,
-  clampFollowUpDeltaForSwipeHint,
   followUpScrollDelta,
   historyPairScrollDelta,
   placeReviewTooltip,
@@ -133,16 +132,6 @@ describe('placeTooltipBoxAgainstFrame', () => {
         preferred: 'below',
       })
     ).toBe(0)
-  })
-
-  it('keeps the swipe pill on screen when the follow-up seat would scroll it off', () => {
-    const headerBottom = 64
-    // Pill already above the header: pull the page back down instead of scrolling further.
-    expect(clampFollowUpDeltaForSwipeHint(174, -22, headerBottom)).toBe(-22 - headerBottom)
-    // Pill is on screen with room to scroll, but not enough for the full tooltip pull.
-    expect(clampFollowUpDeltaForSwipeHint(200, 100, headerBottom)).toBe(100 - headerBottom)
-    // Pill has room for the whole pull.
-    expect(clampFollowUpDeltaForSwipeHint(40, 200, headerBottom)).toBe(40)
   })
 
   it('parks the desktop follow-up composer just under the tooltip', () => {

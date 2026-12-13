@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { createMockModelConversation } from '../../../__tests__/utils'
 import { RESULT_TAB, createModelId } from '../../../types'
+import { mobileSwipeHintPinTop } from '../../../utils/tutorialPositioning'
 import { MOBILE_SWIPE_HINT_DISMISSED_KEY, ResultsDisplay } from '../ResultsDisplay'
 
 vi.mock('../ResultCard', () => ({
@@ -253,6 +254,13 @@ describe('ResultsDisplay mobile tab swipe', () => {
 
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
     expect(tabs[1]).toHaveAttribute('aria-selected', 'false')
+  })
+
+  it('pins the swipe pill only after its row scrolls above the header', () => {
+    expect(mobileSwipeHintPinTop(120, 64)).toBeNull()
+    expect(mobileSwipeHintPinTop(63, 64)).toBeNull()
+    expect(mobileSwipeHintPinTop(62, 64)).toBe(72)
+    expect(mobileSwipeHintPinTop(-40, 64)).toBe(72)
   })
 
   it('shows the swipe pill for a signed-out multi-model result and hides it after a swipe', () => {

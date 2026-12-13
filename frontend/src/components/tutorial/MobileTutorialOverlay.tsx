@@ -47,7 +47,6 @@ import {
   readHistoryComposerFrame,
   readHistoryComposerLift,
   scrollFollowUpHighlightIntoView,
-  mobileSwipeHintIsClipped,
   scrollReviewTooltipBesideResults,
   tutorialTooltipPrefersBelow,
   scrollHistoryComposerPair,
@@ -2315,21 +2314,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       // another correction is a visible jump: the reply growth moves the card
       // one way and this interval scrolls it back. Reveal waits until the
       // results height and the composer have already been still.
-      if (spotlightSettledRef.current && !mobileSwipeHintIsClipped()) {
-        followUpScrollSeatedRef.current = true
-        window.clearInterval(intervalId)
-        return
-      }
-      // #438 made the hint row full height before this seat measures it, so the
-      // composer pull scrolls the pill above the phone viewport. Bring it back
-      // once. Another pull would hide it again to fit the tooltip.
-      if (mobileSwipeHintIsClipped()) {
-        scrollFollowUpHighlightIntoView({
-          tooltipHeight:
-            overlayRef.current?.getBoundingClientRect().height || tooltipEstimatedHeight,
-          arrowSize: MOBILE_TUTORIAL_ARROW_PX,
-          preferred: 'below',
-        })
+      if (spotlightSettledRef.current) {
         followUpScrollSeatedRef.current = true
         window.clearInterval(intervalId)
         return
