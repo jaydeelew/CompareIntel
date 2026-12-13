@@ -3,23 +3,28 @@
  */
 /// <reference types="@testing-library/jest-dom" />
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createMockConversationMessage } from '../../../__tests__/utils/test-factories'
+import { DESKTOP_ACTION_HINT_HOVER_DELAY_MS } from '../../../hooks/useDelayedHover'
 import { createModelId } from '../../../types'
 import {
   BREAKOUT_HINT_KEY,
+  BREAKOUT_HINT_MESSAGE,
   BREAKOUT_HINT_TITLE,
   COPY_FORMATTED_HINT_KEY,
   COPY_FORMATTED_HINT_MESSAGE,
   COPY_FORMATTED_HINT_TITLE,
   COPY_RAW_HINT_KEY,
+  COPY_RAW_HINT_MESSAGE,
   COPY_RAW_HINT_TITLE,
   HIDE_OTHERS_HINT_KEY,
+  HIDE_OTHERS_HINT_MESSAGE,
   HIDE_OTHERS_HINT_TITLE,
   HIDE_RESULT_HINT_KEY,
+  HIDE_RESULT_HINT_MESSAGE,
   HIDE_RESULT_HINT_TITLE,
 } from '../responseCardActionHints'
 import { ResultCard } from '../ResultCard'
@@ -118,35 +123,166 @@ describe('Result card header actions', () => {
   }
 
   describe('desktop', () => {
-    it('runs every action on click and keeps Do not show again off the breakout hint', async () => {
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    const HINT_MESSAGES = [
+      COPY_FORMATTED_HINT_MESSAGE,
+      COPY_RAW_HINT_MESSAGE,
+      HIDE_OTHERS_HINT_MESSAGE,
+      HIDE_RESULT_HINT_MESSAGE,
+    ]
+
+    function hintRoot(name: RegExp) {
+      const root = screen.getByRole('button', { name }).closest('.models-action-hint')
+      if (!root) throw new Error(`missing hint for ${name}`)
+      return root
+    }
+
+    it('runs every action on click and shows text-only hints', async () => {
       const user = userEvent.setup()
       const props = renderCard()
 
-      expect(screen.getByTestId(`${COPY_FORMATTED_HINT_KEY}-dont-show-again`)).toBeInTheDocument()
-      expect(screen.getByTestId(`${COPY_RAW_HINT_KEY}-dont-show-again`)).toBeInTheDocument()
-      expect(screen.getByTestId(`${HIDE_OTHERS_HINT_KEY}-dont-show-again`)).toBeInTheDocument()
-      expect(screen.getByTestId(`${HIDE_RESULT_HINT_KEY}-dont-show-again`)).toBeInTheDocument()
-      expect(screen.queryByTestId(`${BREAKOUT_HINT_KEY}-dont-show-again`)).not.toBeInTheDocument()
+      for (const action of ACTIONS) {
+        expect(screen.queryByTestId(`${action.key}-dont-show-again`)).not.toBeInTheDocument()
+      }
+      expect(screen.queryByRole('checkbox', { name: 'Do not show again' })).not.toBeInTheDocument()
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-      expect(screen.getByRole('tooltip', { name: COPY_FORMATTED_HINT_MESSAGE })).toHaveTextContent(
-        'Copies a screenshot of this entire conversation.'
-      )
+      for (const message of HINT_MESSAGES) {
+        expect(screen.getByText(message)).toBeInTheDocument()
+      }
+      expect(screen.queryByText(BREAKOUT_HINT_MESSAGE)).not.toBeInTheDocument()
+      expect(
+        screen.getByRole('tooltip', { name: COPY_FORMATTED_HINT_MESSAGE, hidden: true })
+      ).toHaveTextContent('Copies a screenshot of this entire conversation.')
 
       for (const action of ACTIONS) {
         await user.click(screen.getByRole('button', { name: action.name }))
         expect(props[action.prop]).toHaveBeenCalledTimes(1)
+        expect(getTooltipModalSuppressed(action.key)).toBe(false)
       }
     })
 
-    it('saves Do not show again from the hover hint without running the action', async () => {
-      const user = userEvent.setup()
+    it('keeps hints hidden during a brief hover and opens them after the delay', () => {
+      vi.useFakeTimers()
+      renderCard()
+      expect(DESKTOP_ACTION_HINT_HOVER_DELAY_MS).toBeGreaterThanOrEqual(650)
+      expect(DESKTOP_ACTION_HINT_HOVER_DELAY_MS).toBeLessThanOrEqual(700)
+
+      const hideOthers = hintRoot(/hide all other results except/i)
+      expect(hideOthers).not.toHaveClass('models-action-hint--open')
+
+      fireEvent.pointerEnter(hideOthers)
+      act(() => {
+        vi.advanceTimersByTime(DESKTOP_ACTION_HINT_HOVER_DELAY_MS - 1)
+      })
+      expect(hideOthers).not.toHaveClass('models-action-hint--open')
+
+      act(() => {
+        vi.advanceTimersByTime(1)
+      })
+      expect(hideOthers).toHaveClass('models-action-hint--open')
+      expect(screen.getByRole('tooltip', { name: HIDE_OTHERS_HINT_MESSAGE })).toBeInTheDocument()
+      expect(screen.queryByRole('checkbox', { name: 'Do not show again' })).not.toBeInTheDocument()
+
+      vi.useRealTimers()
+    })
+
+    it('cancels a pending hint when the pointer leaves or the button is pressed', () => {
+      vi.useFakeTimers()
       const props = renderCard()
+      const copyRaw = hintRoot(/copy raw chat history from/i)
 
-      await user.click(screen.getByTestId(`${COPY_FORMATTED_HINT_KEY}-dont-show-again`))
+      fireEvent.pointerEnter(copyRaw)
+      act(() => {
+        vi.advanceTimersByTime(200)
+      })
+      fireEvent.pointerLeave(copyRaw)
+      act(() => {
+        vi.advanceTimersByTime(DESKTOP_ACTION_HINT_HOVER_DELAY_MS)
+      })
+      expect(copyRaw).not.toHaveClass('models-action-hint--open')
+      expect(props.onCopyResponse).not.toHaveBeenCalled()
 
-      expect(getTooltipModalSuppressed(COPY_FORMATTED_HINT_KEY)).toBe(true)
-      expect(props.onScreenshot).not.toHaveBeenCalled()
-      expect(screen.queryByText(COPY_FORMATTED_HINT_MESSAGE)).not.toBeInTheDocument()
+      fireEvent.pointerEnter(copyRaw)
+      act(() => {
+        vi.advanceTimersByTime(200)
+      })
+      fireEvent.pointerDown(screen.getByRole('button', { name: /copy raw chat history from/i }))
+      fireEvent.click(screen.getByRole('button', { name: /copy raw chat history from/i }))
+      act(() => {
+        vi.advanceTimersByTime(DESKTOP_ACTION_HINT_HOVER_DELAY_MS)
+      })
+      expect(copyRaw).not.toHaveClass('models-action-hint--open')
+      expect(props.onCopyResponse).toHaveBeenCalledTimes(1)
+      expect(getTooltipModalSuppressed(COPY_RAW_HINT_KEY)).toBe(false)
+
+      vi.useRealTimers()
+    })
+
+    it('still shows a hint on desktop when tooltip suppression is already stored', () => {
+      vi.useFakeTimers()
+      localStorage.setItem(`composer-tooltip-modal-suppressed-${HIDE_OTHERS_HINT_KEY}`, 'true')
+      localStorage.setItem(`composer-tooltip-modal-suppressed-${COPY_FORMATTED_HINT_KEY}`, 'true')
+      renderCard()
+
+      const hideOthers = hintRoot(/hide all other results except/i)
+      expect(screen.getByText(HIDE_OTHERS_HINT_MESSAGE)).toBeInTheDocument()
+      expect(screen.getByText(COPY_FORMATTED_HINT_MESSAGE)).toBeInTheDocument()
+      expect(screen.queryByRole('checkbox', { name: 'Do not show again' })).not.toBeInTheDocument()
+
+      fireEvent.pointerEnter(hideOthers)
+      act(() => {
+        vi.advanceTimersByTime(DESKTOP_ACTION_HINT_HOVER_DELAY_MS)
+      })
+      expect(hideOthers).toHaveClass('models-action-hint--open')
+      expect(getTooltipModalSuppressed(HIDE_OTHERS_HINT_KEY)).toBe(true)
+
+      vi.useRealTimers()
+    })
+
+    it('clears the hover timer on unmount', () => {
+      vi.useFakeTimers()
+      const clearSpy = vi.spyOn(window, 'clearTimeout')
+      const { unmount } = render(
+        <ResultCard modelId={model.id} model={model} messages={messages} onHideOthers={vi.fn()} />
+      )
+      fireEvent.pointerEnter(hintRoot(/hide all other results except/i))
+      unmount()
+      expect(clearSpy).toHaveBeenCalled()
+      act(() => {
+        vi.advanceTimersByTime(DESKTOP_ACTION_HINT_HOVER_DELAY_MS)
+      })
+      clearSpy.mockRestore()
+      vi.useRealTimers()
+    })
+
+    it('opens the breakout hint only after the same hover delay', () => {
+      vi.useFakeTimers()
+      renderCard()
+      const button = screen.getByTestId('breakout-button')
+      const anchor = button.parentElement
+      if (!anchor) throw new Error('missing breakout tooltip anchor')
+
+      expect(screen.queryByRole('tooltip', { name: BREAKOUT_HINT_TITLE })).not.toBeInTheDocument()
+      fireEvent.pointerEnter(anchor)
+      act(() => {
+        vi.advanceTimersByTime(DESKTOP_ACTION_HINT_HOVER_DELAY_MS - 1)
+      })
+      expect(screen.queryByRole('tooltip', { name: BREAKOUT_HINT_TITLE })).not.toBeInTheDocument()
+
+      act(() => {
+        vi.advanceTimersByTime(1)
+      })
+      expect(screen.getByRole('tooltip', { name: BREAKOUT_HINT_TITLE })).toBeInTheDocument()
+      expect(screen.queryByText(BREAKOUT_HINT_MESSAGE)).not.toBeInTheDocument()
+      expect(screen.queryByRole('checkbox', { name: 'Do not show again' })).not.toBeInTheDocument()
+
+      fireEvent.pointerLeave(anchor)
+      expect(screen.queryByRole('tooltip', { name: BREAKOUT_HINT_TITLE })).not.toBeInTheDocument()
+
+      vi.useRealTimers()
     })
   })
 
