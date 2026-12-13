@@ -326,10 +326,11 @@ export function useScreenshotCopy({
                 if (copySuccess) {
                   copyingNotification.update('Screenshot copied to clipboard!', 'success')
                 } else {
-                  const errorMsg = lastError
-                    ? `Clipboard copy failed: ${lastError.message || lastError.name || 'Unknown error'}. Image downloaded instead.`
-                    : 'Clipboard copy failed. Image downloaded instead.'
-                  copyingNotification.update(errorMsg, 'error')
+                  logger.warn(
+                    'Screenshot clipboard copy failed; downloaded image instead:',
+                    lastError
+                  )
+                  copyingNotification.update('Image downloaded — clipboard copy failed.', 'info')
 
                   // Fallback: download the image
                   const link = document.createElement('a')
@@ -340,10 +341,8 @@ export function useScreenshotCopy({
                 }
               } catch (err) {
                 const error = err instanceof Error ? err : new Error(String(err))
-                copyingNotification.update(
-                  `Clipboard copy failed: ${error.message || error.name || 'Unknown error'}. Image downloaded instead.`,
-                  'error'
-                )
+                logger.warn('Screenshot clipboard copy failed; downloaded image instead:', error)
+                copyingNotification.update('Image downloaded — clipboard copy failed.', 'info')
 
                 // Fallback: download the image
                 const link = document.createElement('a')
@@ -353,12 +352,8 @@ export function useScreenshotCopy({
                 URL.revokeObjectURL(link.href)
               }
             } else if (blob) {
-              const reason = !navigator.clipboard
-                ? 'Clipboard API not available'
-                : !window.ClipboardItem
-                  ? 'ClipboardItem not supported'
-                  : 'Unknown reason'
-              copyingNotification.update(`${reason}. Image downloaded.`, 'error')
+              logger.warn('Screenshot clipboard unavailable; downloaded image instead.')
+              copyingNotification.update('Image downloaded — clipboard unavailable.', 'info')
               const link = document.createElement('a')
               link.download = `message_${safeId}_${messageSafeId}.png`
               link.href = URL.createObjectURL(blob)
