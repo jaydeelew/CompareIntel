@@ -212,9 +212,9 @@ export const HowItWorks: React.FC = () => {
                       </svg>
                     </span>
                     <div className="result-icon-content">
-                      <strong>Copy formatted</strong> — Copies the chat history as rendered (with
-                      Markdown, LaTeX, and code highlighting) to your clipboard. Ideal for pasting
-                      into documents or sharing.
+                      <strong>Screenshot conversation</strong> — Copies a PNG screenshot of this
+                      model's entire formatted conversation. If the clipboard cannot take the image,
+                      the PNG downloads instead.
                     </div>
                   </div>
                   <div className="result-icon-item">

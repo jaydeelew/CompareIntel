@@ -208,7 +208,7 @@ describe('ResultCard', () => {
           onScreenshot={vi.fn()}
         />
       )
-      const screenshotButton = screen.getByLabelText(/copy formatted chat history/i)
+      const screenshotButton = screen.getByLabelText(/screenshot entire conversation/i)
       expect(screenshotButton).toBeInTheDocument()
     })
 
@@ -224,7 +224,7 @@ describe('ResultCard', () => {
         />
       )
 
-      const screenshotButton = screen.getByLabelText(/copy formatted chat history/i)
+      const screenshotButton = screen.getByLabelText(/screenshot entire conversation/i)
       await user.click(screenshotButton)
 
       expect(handleScreenshot).toHaveBeenCalledWith(mockModel.id)

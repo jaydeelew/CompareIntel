@@ -1415,9 +1415,11 @@ export const faqData: FAQItemData[] = [
       <p>
         Yes! You can select and copy text from any response just like you would on any website. For
         code blocks, there's a convenient copy button that copies the entire code snippet with one
-        click. If you want to save or share entire comparisons, use the Export feature to download
-        responses as PDF, Markdown, HTML, or JSON files. The exported files preserve all formatting
-        including code blocks, equations, and Markdown styling.
+        click. Each model card can also copy a PNG screenshot of that model's entire formatted
+        conversation, or copy the raw chat as plain text. If you want to save or share entire
+        comparisons, use the Export feature to download responses as PDF, Markdown, HTML, or JSON
+        files. The exported files preserve all formatting including code blocks, equations, and
+        Markdown styling.
       </p>
     ),
   },

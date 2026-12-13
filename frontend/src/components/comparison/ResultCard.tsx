@@ -336,7 +336,7 @@ export const ResultCard: React.FC<ResultCardProps> = ({
                 className="screenshot-card-btn"
                 disabled={isTutorialActive}
                 onAction={() => onScreenshot(modelId)}
-                ariaLabel={`Copy formatted chat history for ${visibleName}`}
+                ariaLabel={`Screenshot entire conversation for ${visibleName}`}
               >
                 <svg
                   width="16"

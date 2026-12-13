@@ -53,7 +53,7 @@ vi.mock('../../../services/linkPreviewService', () => ({
 
 const ACTIONS = [
   {
-    name: /copy formatted chat history for/i,
+    name: /screenshot entire conversation for/i,
     title: COPY_FORMATTED_HINT_TITLE,
     key: COPY_FORMATTED_HINT_KEY,
     prop: 'onScreenshot',
@@ -153,6 +153,9 @@ describe('Result card header actions', () => {
         expect(screen.getByText(message)).toBeInTheDocument()
       }
       expect(screen.queryByText(BREAKOUT_HINT_MESSAGE)).not.toBeInTheDocument()
+      expect(
+        screen.getByRole('tooltip', { name: COPY_FORMATTED_HINT_MESSAGE, hidden: true })
+      ).toHaveTextContent('Copies a screenshot of this entire conversation.')
 
       for (const action of ACTIONS) {
         await user.click(screen.getByRole('button', { name: action.name }))
@@ -303,6 +306,9 @@ describe('Result card header actions', () => {
       expect(props[action.prop]).not.toHaveBeenCalled()
       const dialog = screen.getByRole('dialog', { name: action.title })
       expect(dialog).toBeInTheDocument()
+      if (action.key === COPY_FORMATTED_HINT_KEY) {
+        expect(dialog).toHaveTextContent(COPY_FORMATTED_HINT_MESSAGE)
+      }
       expect(screen.getByRole('button', { name: 'Proceed' })).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Got it' })).not.toBeInTheDocument()
       if (action.allowDontShowAgain) {
@@ -354,13 +360,13 @@ describe('Result card header actions', () => {
       const user = userEvent.setup()
       const props = renderCard()
 
-      await user.click(screen.getByRole('button', { name: /copy formatted chat history for/i }))
+      await user.click(screen.getByRole('button', { name: /screenshot entire conversation for/i }))
       await user.click(screen.getByRole('checkbox', { name: 'Do not show again' }))
       await user.click(screen.getByRole('button', { name: 'Proceed' }))
       expect(getTooltipModalSuppressed(COPY_FORMATTED_HINT_KEY)).toBe(true)
       expect(props.onScreenshot).toHaveBeenCalledTimes(1)
 
-      await user.click(screen.getByRole('button', { name: /copy formatted chat history for/i }))
+      await user.click(screen.getByRole('button', { name: /screenshot entire conversation for/i }))
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
       expect(props.onScreenshot).toHaveBeenCalledTimes(2)
 
@@ -397,7 +403,7 @@ describe('Result card header actions', () => {
 
     it('does not run the action when the press that closes the sheet lands on the button', async () => {
       const props = renderCard()
-      const button = screen.getByRole('button', { name: /copy formatted chat history for/i })
+      const button = screen.getByRole('button', { name: /screenshot entire conversation for/i })
       fireEvent.click(button)
 
       const close = screen.getByRole('button', { name: 'Close' })
@@ -451,7 +457,7 @@ describe('Result card header actions', () => {
         />
       )
 
-      const button = screen.getByRole('button', { name: /copy formatted chat history for/i })
+      const button = screen.getByRole('button', { name: /screenshot entire conversation for/i })
       fireEvent.click(button)
       fireEvent.touchEnd(button)
 
