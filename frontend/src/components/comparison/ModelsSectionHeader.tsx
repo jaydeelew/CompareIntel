@@ -1,6 +1,7 @@
 import { useState, type ReactElement } from 'react'
 
 import { useResponsive } from '../../hooks'
+import { DESKTOP_ACTION_HINT_HOVER_DELAY_MS } from '../../hooks/useDelayedHover'
 import type { User, ModelConversation } from '../../types'
 import { StyledTooltip } from '../shared'
 
@@ -208,10 +209,20 @@ export function ModelsSectionHeader({
   ) => {
     if (useModalForTooltips) return button
     if (!enabled) {
-      return <StyledTooltip text={disabledTooltip}>{button}</StyledTooltip>
+      return (
+        <StyledTooltip text={disabledTooltip} openDelayMs={DESKTOP_ACTION_HINT_HOVER_DELAY_MS}>
+          {button}
+        </StyledTooltip>
+      )
     }
     return (
-      <DismissibleHoverTooltip storageKey={storageKey} message={message} tooltipId={tooltipId}>
+      <DismissibleHoverTooltip
+        storageKey={storageKey}
+        message={message}
+        tooltipId={tooltipId}
+        showDontShowAgain={false}
+        openDelayMs={DESKTOP_ACTION_HINT_HOVER_DELAY_MS}
+      >
         {button}
       </DismissibleHoverTooltip>
     )
@@ -442,6 +453,7 @@ export function ModelsSectionHeader({
               ) : (
                 <StyledTooltip
                   text={hidePremiumModels ? 'Show all models' : 'Show only available models'}
+                  openDelayMs={DESKTOP_ACTION_HINT_HOVER_DELAY_MS}
                 >
                   <button
                     className={`hide-premium-button ${hidePremiumModels ? 'active' : ''}`}

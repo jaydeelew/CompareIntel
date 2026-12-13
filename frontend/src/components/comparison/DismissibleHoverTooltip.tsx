@@ -1,7 +1,9 @@
 /**
- * Desktop hover/focus tooltip with a "Do not show again" checkbox.
+ * Desktop hover/focus tooltip.
+ * Callers that still offer "Do not show again" store dismissal with the same
+ * helper as the touch tooltip modals. Card-header and model-pane hints pass
+ * showDontShowAgain={false} and a hover delay so the bubble is text only.
  * Clicking the trigger still runs its own handler — the bubble does not intercept it.
- * Dismissal is stored with the same helper as the touch tooltip modals.
  */
 
 import {
@@ -10,9 +12,12 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type FocusEvent,
   type MouseEvent,
   type ReactElement,
 } from 'react'
+
+import { useDelayedHover } from '../../hooks/useDelayedHover'
 
 import { setTooltipModalSuppressed, getTooltipModalSuppressed } from './tooltipModalStorage'
 
@@ -24,6 +29,16 @@ interface DismissibleHoverTooltipProps {
   /** DOM id for the tooltip text. */
   tooltipId: string
   children: ReactElement<{ 'aria-describedby'?: string }>
+  /**
+   * When false, the bubble has no checkbox and never reads or writes
+   * tooltipModalStorage. Defaults to the original dismissible hint.
+   */
+  showDontShowAgain?: boolean
+  /**
+   * When greater than 0, the bubble waits for a sustained pointer hover
+   * instead of appearing on CSS :hover. Leave and pointer-down cancel it.
+   */
+  openDelayMs?: number
 }
 
 export function DismissibleHoverTooltip({
@@ -31,10 +46,17 @@ export function DismissibleHoverTooltip({
   message,
   tooltipId,
   children,
+  showDontShowAgain = true,
+  openDelayMs = 0,
 }: DismissibleHoverTooltipProps) {
-  const [dismissed, setDismissed] = useState(() => getTooltipModalSuppressed(storageKey))
+  const [dismissed, setDismissed] = useState(() =>
+    showDontShowAgain ? getTooltipModalSuppressed(storageKey) : false
+  )
   const anchorRef = useRef<HTMLSpanElement>(null)
   const initiallyDismissed = useRef(dismissed)
+  const delayed = openDelayMs > 0 && !dismissed
+  const { open, onPointerEnter, onPointerLeave, cancelPending, showNow, hide, isPointerInside } =
+    useDelayedHover(delayed ? openDelayMs : 0)
 
   useEffect(() => {
     if (dismissed && !initiallyDismissed.current) {
@@ -57,8 +79,39 @@ export function DismissibleHoverTooltip({
     setDismissed(true)
   }
 
+  const onFocus = (event: FocusEvent<HTMLSpanElement>) => {
+    if (!delayed) return
+    const target = event.target
+    if (target instanceof Element && target.matches(':focus-visible')) showNow()
+  }
+
+  const onBlur = (event: FocusEvent<HTMLSpanElement>) => {
+    if (!delayed) return
+    const next = event.relatedTarget
+    if (next instanceof Node && anchorRef.current?.contains(next)) return
+    if (isPointerInside()) return
+    hide()
+  }
+
+  const className = [
+    'tooltip',
+    'models-action-hint',
+    delayed ? 'models-action-hint--delayed' : '',
+    delayed && open ? 'models-action-hint--open' : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
   return (
-    <span ref={anchorRef} className="tooltip models-action-hint">
+    <span
+      ref={anchorRef}
+      className={className}
+      onPointerEnter={delayed ? onPointerEnter : undefined}
+      onPointerLeave={delayed ? onPointerLeave : undefined}
+      onPointerDown={delayed ? cancelPending : undefined}
+      onFocus={delayed ? onFocus : undefined}
+      onBlur={delayed ? onBlur : undefined}
+    >
       {cloneElement(children, {
         'aria-describedby': describedBy || undefined,
       })}
@@ -72,20 +125,22 @@ export function DismissibleHoverTooltip({
           <span id={tooltipId} role="tooltip">
             {message}
           </span>
-          <label
-            className="action-tooltip-dont-show-again"
-            onClick={stopBubble}
-            onMouseDown={stopBubble}
-          >
-            <input
-              type="checkbox"
-              data-testid={`${storageKey}-dont-show-again`}
+          {showDontShowAgain && (
+            <label
+              className="action-tooltip-dont-show-again"
               onClick={stopBubble}
               onMouseDown={stopBubble}
-              onChange={dismiss}
-            />
-            <span>Do not show again</span>
-          </label>
+            >
+              <input
+                type="checkbox"
+                data-testid={`${storageKey}-dont-show-again`}
+                onClick={stopBubble}
+                onMouseDown={stopBubble}
+                onChange={dismiss}
+              />
+              <span>Do not show again</span>
+            </label>
+          )}
         </span>
       )}
     </span>

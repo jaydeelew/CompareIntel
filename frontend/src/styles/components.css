@@ -560,6 +560,21 @@
   transform: translateX(-50%) translateY(0);
 }
 
+/* Sustained-hover tooltips stay hidden until JS adds .tooltip--open. */
+.tooltip.tooltip--delayed:hover .tooltip-content,
+.tooltip.tooltip--delayed:focus-within .tooltip-content {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(-4px);
+}
+
+.tooltip.tooltip--delayed.tooltip--open .tooltip-content {
+  visibility: visible;
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
 /* Portaled tooltips (see StyledTooltip usePortal) — escape overflow:hidden on composer, etc. */
 .tooltip--portal-anchor {
   position: relative;

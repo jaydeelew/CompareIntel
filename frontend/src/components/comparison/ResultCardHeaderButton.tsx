@@ -1,19 +1,38 @@
 /**
  * One response-card header action.
  * Touch opens the same Proceed sheet as Clear all selections and runs the
- * action only from Proceed. Desktop keeps an immediate click, with a hover
- * hint and "Do not show again" except on breakout.
+ * action only from Proceed. Desktop keeps an immediate click. The five
+ * response-card header hints wait for a sustained hover and show text only.
+ * Per-message copy hints still use an immediate hover bubble with
+ * "Do not show again".
  */
 
 import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from 'react'
 
 import { useResponsive } from '../../hooks'
+import { DESKTOP_ACTION_HINT_HOVER_DELAY_MS } from '../../hooks/useDelayedHover'
 import { StyledTooltip } from '../shared'
 
 import { ActionButtonTooltipModal } from './ActionButtonTooltipModal'
 import { DismissibleHoverTooltip } from './DismissibleHoverTooltip'
-import type { ResponseCardActionHint } from './responseCardActionHints'
+import {
+  BREAKOUT_HINT_KEY,
+  COPY_FORMATTED_HINT_KEY,
+  COPY_RAW_HINT_KEY,
+  HIDE_OTHERS_HINT_KEY,
+  HIDE_RESULT_HINT_KEY,
+  type ResponseCardActionHint,
+} from './responseCardActionHints'
 import { getTooltipModalSuppressed } from './tooltipModalStorage'
+
+/** Desktop hover for these hints is delayed and never reads or writes suppression. */
+const PLAIN_DESKTOP_HINT_KEYS = new Set([
+  COPY_FORMATTED_HINT_KEY,
+  COPY_RAW_HINT_KEY,
+  HIDE_OTHERS_HINT_KEY,
+  HIDE_RESULT_HINT_KEY,
+  BREAKOUT_HINT_KEY,
+])
 
 const SYNTHESIZED_CLICK_MS = 500
 
@@ -55,7 +74,10 @@ export function ResultCardHeaderButton({
 
   const activate = () => {
     if (disabled) return
-    const suppressed = hint.allowDontShowAgain && getTooltipModalSuppressed(hint.key)
+    // Desktop hover never consults suppression. Touch still skips the sheet
+    // after "Do not show again" was saved from the Proceed sheet.
+    const suppressed =
+      useModalForTooltips && hint.allowDontShowAgain && getTooltipModalSuppressed(hint.key)
     if (useModalForTooltips && !suppressed) {
       setOpen(true)
       return
@@ -104,8 +126,20 @@ export function ResultCardHeaderButton({
     </button>
   )
 
+  const plainDesktopHover = !useModalForTooltips && PLAIN_DESKTOP_HINT_KEYS.has(hint.key)
+
   const trigger = useModalForTooltips ? (
     button
+  ) : plainDesktopHover && hint.allowDontShowAgain ? (
+    <DismissibleHoverTooltip
+      storageKey={hint.key}
+      message={hint.message}
+      tooltipId={tooltipId ?? hint.tooltipId}
+      showDontShowAgain={false}
+      openDelayMs={DESKTOP_ACTION_HINT_HOVER_DELAY_MS}
+    >
+      {button}
+    </DismissibleHoverTooltip>
   ) : hint.allowDontShowAgain ? (
     <DismissibleHoverTooltip
       storageKey={hint.key}
@@ -115,7 +149,11 @@ export function ResultCardHeaderButton({
       {button}
     </DismissibleHoverTooltip>
   ) : (
-    <StyledTooltip usePortal text={hint.title}>
+    <StyledTooltip
+      usePortal
+      text={hint.title}
+      openDelayMs={plainDesktopHover ? DESKTOP_ACTION_HINT_HOVER_DELAY_MS : 0}
+    >
       {button}
     </StyledTooltip>
   )

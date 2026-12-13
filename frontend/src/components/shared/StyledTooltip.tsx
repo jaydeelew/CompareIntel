@@ -11,6 +11,7 @@ import {
 import { createPortal } from 'react-dom'
 
 import { useResponsive } from '../../hooks'
+import { useDelayedHover } from '../../hooks/useDelayedHover'
 
 import '../comparison/DisabledButtonInfoModal.css'
 
@@ -49,6 +50,12 @@ interface StyledTooltipProps {
    * Set when the desktop popover should use the same heading as the sheet.
    */
   tooltipHeading?: string
+  /**
+   * When greater than 0, the desktop bubble waits for a sustained hover.
+   * Pointer leave and pointer down cancel a bubble that has not opened yet.
+   * Touch sheets ignore this and stay immediate.
+   */
+  openDelayMs?: number
 }
 
 function TooltipMessage({ text }: { text: string }) {
@@ -173,11 +180,12 @@ export function StyledTooltip({
   usePortal = false,
   modalTitle,
   tooltipHeading,
+  openDelayMs = 0,
 }: StyledTooltipProps) {
   const { useModalForTooltips } = useResponsive()
   const anchorRef = useRef<HTMLSpanElement>(null)
   const tooltipRef = useRef<HTMLSpanElement>(null)
-  const [open, setOpen] = useState(false)
+  const [instantOpen, setInstantOpen] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
   const [pos, setPos] = useState<{ x: number; y: number; arrowLeftPx?: number }>({ x: 0, y: 0 })
 
@@ -201,13 +209,25 @@ export function StyledTooltip({
     setPos({ x: centerX, y: rect.top, arrowLeftPx })
   }, [])
 
+  const delayed = openDelayMs > 0
+  const {
+    open: delayedOpen,
+    onPointerEnter,
+    onPointerLeave,
+    cancelPending,
+    showNow,
+    hide: hideDelayed,
+    isPointerInside,
+  } = useDelayedHover(openDelayMs, syncPosition)
+  const open = delayed ? delayedOpen : instantOpen
+
   const show = useCallback(() => {
     syncPosition()
-    setOpen(true)
+    setInstantOpen(true)
   }, [syncPosition])
 
   const hide = useCallback(() => {
-    setOpen(false)
+    setInstantOpen(false)
   }, [])
 
   useLayoutEffect(() => {
@@ -234,13 +254,25 @@ export function StyledTooltip({
     if (!root) return
 
     const onFocusIn = () => {
-      setOpen(true)
+      if (delayed) {
+        // A click focuses the control without :focus-visible. Only a keyboard
+        // focus should open the bubble immediately.
+        if (!root.querySelector(':focus-visible')) return
+        showNow()
+        return
+      }
+      setInstantOpen(true)
     }
 
     const onFocusOut = (e: FocusEvent) => {
       const next = e.relatedTarget as Node | null
       if (next && root.contains(next)) return
-      setOpen(false)
+      if (delayed) {
+        if (isPointerInside()) return
+        hideDelayed()
+        return
+      }
+      setInstantOpen(false)
     }
 
     root.addEventListener('focusin', onFocusIn)
@@ -249,7 +281,7 @@ export function StyledTooltip({
       root.removeEventListener('focusin', onFocusIn)
       root.removeEventListener('focusout', onFocusOut)
     }
-  }, [usePortal])
+  }, [usePortal, delayed, showNow, hideDelayed, isPointerInside])
 
   if (useModalForTooltips) {
     return (
@@ -273,7 +305,12 @@ export function StyledTooltip({
 
   if (!usePortal) {
     return (
-      <span className={`tooltip ${className}`.trim()}>
+      <span
+        className={`tooltip${delayed ? ' tooltip--delayed' : ''}${delayed && open ? ' tooltip--open' : ''} ${className}`.trim()}
+        onPointerEnter={delayed ? onPointerEnter : undefined}
+        onPointerLeave={delayed ? onPointerLeave : undefined}
+        onPointerDown={delayed ? cancelPending : undefined}
+      >
         {children}
         <span className="tooltip-content" role="tooltip">
           <TooltipText heading={tooltipHeading} text={text} />
@@ -287,8 +324,11 @@ export function StyledTooltip({
       <span
         ref={anchorRef}
         className={`tooltip tooltip--portal-anchor ${className}`.trim()}
-        onMouseEnter={show}
-        onMouseLeave={hide}
+        onMouseEnter={delayed ? undefined : show}
+        onMouseLeave={delayed ? undefined : hide}
+        onPointerEnter={delayed ? onPointerEnter : undefined}
+        onPointerLeave={delayed ? onPointerLeave : undefined}
+        onPointerDown={delayed ? cancelPending : undefined}
       >
         {children}
       </span>
@@ -308,7 +348,7 @@ export function StyledTooltip({
                   : {}),
               } as CSSProperties
             }
-            onMouseLeave={hide}
+            onMouseLeave={delayed ? hideDelayed : hide}
           >
             <TooltipText heading={tooltipHeading} text={text} />
           </span>,

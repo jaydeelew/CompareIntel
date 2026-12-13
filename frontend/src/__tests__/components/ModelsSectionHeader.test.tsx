@@ -5,7 +5,7 @@
  */
 
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   CLEAR_ALL_HINT_KEY,
@@ -19,8 +19,9 @@ import {
 } from '../../components/comparison/modelActionHints'
 import { ModelsSectionHeader } from '../../components/comparison/ModelsSectionHeader'
 import { getTooltipModalSuppressed } from '../../components/comparison/tooltipModalStorage'
+import { DESKTOP_ACTION_HINT_HOVER_DELAY_MS } from '../../hooks/useDelayedHover'
 import type { ModelConversation, User } from '../../types'
-import { fireEvent, renderWithProviders, screen, waitFor } from '../utils/test-utils'
+import { act, fireEvent, renderWithProviders, screen, waitFor } from '../utils/test-utils'
 
 // Create a mocked version that we can control
 const mockUseResponsive = vi.fn()
@@ -247,6 +248,10 @@ describe('ModelsSectionHeader', () => {
   })
 
   describe('Active collapse and clear hints', () => {
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
     const desktop = {
       useModalForTooltips: false,
       isMobileLayout: false,
@@ -300,34 +305,40 @@ describe('ModelsSectionHeader', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
 
-    it('reaches the collapse checkbox from the keyboard and remembers dismissal', async () => {
-      const user = userEvent.setup()
-      const onCollapseAllDropdowns = vi.fn()
+    it('shows the collapse hint only after a sustained hover and never offers dismissal', () => {
+      vi.useFakeTimers()
       mockUseResponsive.mockReturnValue(desktop)
 
       renderWithProviders(
-        <ModelsSectionHeader
-          {...defaultProps}
-          openDropdowns={new Set(['OpenAI'])}
-          onCollapseAllDropdowns={onCollapseAllDropdowns}
-        />
+        <ModelsSectionHeader {...defaultProps} openDropdowns={new Set(['OpenAI'])} />
       )
 
       const button = screen.getByRole('button', { name: 'Collapse all model providers' })
-      button.focus()
-      await user.tab()
+      const hint = button.closest('.models-action-hint')
+      expect(hint).not.toBeNull()
+      expect(screen.queryByRole('checkbox', { name: 'Do not show again' })).not.toBeInTheDocument()
+      expect(
+        screen.queryByTestId(`${COLLAPSE_ALL_HINT_KEY}-dont-show-again`)
+      ).not.toBeInTheDocument()
+      expect(button).toHaveAttribute('aria-describedby', COLLAPSE_ALL_HINT_TOOLTIP_ID)
 
-      const checkbox = screen.getByTestId(`${COLLAPSE_ALL_HINT_KEY}-dont-show-again`)
-      expect(checkbox).toHaveFocus()
-      await user.keyboard(' ')
+      fireEvent.pointerEnter(hint!)
+      act(() => {
+        vi.advanceTimersByTime(DESKTOP_ACTION_HINT_HOVER_DELAY_MS - 1)
+      })
+      expect(hint).not.toHaveClass('models-action-hint--open')
 
-      expect(onCollapseAllDropdowns).not.toHaveBeenCalled()
-      expect(getTooltipModalSuppressed(COLLAPSE_ALL_HINT_KEY)).toBe(true)
-      expect(screen.queryByText(COLLAPSE_ALL_HINT_MESSAGE)).not.toBeInTheDocument()
-      expect(button).not.toHaveAttribute('aria-describedby')
+      act(() => {
+        vi.advanceTimersByTime(1)
+      })
+      expect(hint).toHaveClass('models-action-hint--open')
+      expect(screen.getByRole('tooltip', { name: COLLAPSE_ALL_HINT_MESSAGE })).toBeInTheDocument()
+      expect(getTooltipModalSuppressed(COLLAPSE_ALL_HINT_KEY)).toBe(false)
 
-      await user.click(button)
-      expect(onCollapseAllDropdowns).toHaveBeenCalledTimes(1)
+      fireEvent.pointerLeave(hint!)
+      expect(hint).not.toHaveClass('models-action-hint--open')
+
+      vi.useRealTimers()
     })
 
     it('does not show the collapse hint while the button is disabled', () => {
@@ -371,8 +382,11 @@ describe('ModelsSectionHeader', () => {
       expect(screen.getByText(CLEAR_ALL_HINT_MESSAGE)).toBeInTheDocument()
     })
 
-    it('stores a separate dismissal for clear all', async () => {
-      const user = userEvent.setup()
+    it('cancels the clear hint on press and ignores stored desktop suppression', () => {
+      vi.useFakeTimers()
+      localStorage.setItem(`composer-tooltip-modal-suppressed-${CLEAR_ALL_HINT_KEY}`, 'true')
+      localStorage.setItem(`composer-tooltip-modal-suppressed-${COLLAPSE_ALL_HINT_KEY}`, 'true')
+      const onClearAllModels = vi.fn()
       mockUseResponsive.mockReturnValue(desktop)
 
       renderWithProviders(
@@ -380,27 +394,63 @@ describe('ModelsSectionHeader', () => {
           {...defaultProps}
           openDropdowns={new Set(['OpenAI'])}
           selectedModels={['model-1']}
+          onClearAllModels={onClearAllModels}
         />
       )
 
-      await user.click(screen.getByTestId(`${CLEAR_ALL_HINT_KEY}-dont-show-again`))
-
-      expect(getTooltipModalSuppressed(CLEAR_ALL_HINT_KEY)).toBe(true)
-      expect(getTooltipModalSuppressed(COLLAPSE_ALL_HINT_KEY)).toBe(false)
-      expect(screen.queryByText(CLEAR_ALL_HINT_MESSAGE)).not.toBeInTheDocument()
+      const button = screen.getByRole('button', { name: 'Clear all selections' })
+      const hint = button.closest('.models-action-hint')
+      expect(screen.getByText(CLEAR_ALL_HINT_MESSAGE)).toBeInTheDocument()
       expect(screen.getByText(COLLAPSE_ALL_HINT_MESSAGE)).toBeInTheDocument()
+      expect(screen.queryByRole('checkbox', { name: 'Do not show again' })).not.toBeInTheDocument()
+      expect(button).toHaveAttribute('aria-describedby', CLEAR_ALL_HINT_TOOLTIP_ID)
+
+      fireEvent.pointerEnter(hint!)
+      act(() => {
+        vi.advanceTimersByTime(200)
+      })
+      fireEvent.pointerDown(button)
+      fireEvent.click(button)
+      act(() => {
+        vi.advanceTimersByTime(DESKTOP_ACTION_HINT_HOVER_DELAY_MS)
+      })
+
+      expect(hint).not.toHaveClass('models-action-hint--open')
+      expect(onClearAllModels).toHaveBeenCalledTimes(1)
+      expect(getTooltipModalSuppressed(CLEAR_ALL_HINT_KEY)).toBe(true)
+
+      vi.useRealTimers()
     })
 
-    it('hides a hint that was already dismissed in localStorage', () => {
-      localStorage.setItem(`composer-tooltip-modal-suppressed-${CLEAR_ALL_HINT_KEY}`, 'true')
+    it('waits to show the available-models hint and does not suppress it', () => {
+      vi.useFakeTimers()
       mockUseResponsive.mockReturnValue(desktop)
+      renderWithProviders(<ModelsSectionHeader {...defaultProps} />)
 
-      renderWithProviders(<ModelsSectionHeader {...defaultProps} selectedModels={['model-1']} />)
+      const button = screen.getByRole('button', { name: 'Show only available models' })
+      const hint = button.closest('.tooltip')
+      expect(hint).toHaveClass('tooltip--delayed')
+      expect(hint).not.toHaveClass('tooltip--open')
+      expect(screen.queryByRole('checkbox', { name: 'Do not show again' })).not.toBeInTheDocument()
 
-      const button = screen.getByRole('button', { name: 'Clear all selections' })
-      expect(button).toBeEnabled()
-      expect(button).not.toHaveAttribute('aria-describedby')
-      expect(screen.queryByText(CLEAR_ALL_HINT_MESSAGE)).not.toBeInTheDocument()
+      fireEvent.pointerEnter(hint!)
+      act(() => {
+        vi.advanceTimersByTime(DESKTOP_ACTION_HINT_HOVER_DELAY_MS - 1)
+      })
+      expect(hint).not.toHaveClass('tooltip--open')
+
+      act(() => {
+        vi.advanceTimersByTime(1)
+      })
+      expect(hint).toHaveClass('tooltip--open')
+      expect(
+        screen.getByRole('tooltip', { name: 'Show only available models' })
+      ).toBeInTheDocument()
+
+      fireEvent.pointerLeave(hint!)
+      expect(hint).not.toHaveClass('tooltip--open')
+
+      vi.useRealTimers()
     })
 
     it('does not show the clear hint in follow-up mode', () => {

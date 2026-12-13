@@ -2208,6 +2208,24 @@
   pointer-events: auto;
 }
 
+/* Card-header and model-pane hints wait for a sustained hover. :hover and
+   :focus-within must not flash the bubble before that timer finishes. */
+.tooltip.models-action-hint.models-action-hint--delayed:hover .models-action-hint-bubble,
+.tooltip.models-action-hint.models-action-hint--delayed:focus-within .models-action-hint-bubble {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(-4px);
+}
+
+.tooltip.models-action-hint.models-action-hint--delayed.models-action-hint--open
+  .models-action-hint-bubble {
+  visibility: visible;
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+  pointer-events: auto;
+}
+
 .models-action-hint-bubble .action-tooltip-dont-show-again {
   margin-top: 0;
   font-size: 0.75rem;
