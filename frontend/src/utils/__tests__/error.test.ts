@@ -47,6 +47,31 @@ describe('error utilities', () => {
       expect(notification?.textContent).toContain('✕')
     })
 
+    it('should display a neutral info notification instead of an error style', () => {
+      showNotification('Image downloaded — clipboard unavailable.', 'info')
+      const notification = document.querySelector('[data-notification="true"]') as HTMLElement
+      const icon = notification.firstElementChild?.firstElementChild
+
+      expect(notification.textContent).toContain('Image downloaded — clipboard unavailable.')
+      expect(icon?.innerHTML).toBe('ℹ')
+      expect(notification.style.background).toContain('#334155')
+      expect(notification.style.background).not.toContain('#ef4444')
+      expect(notification.style.background).not.toContain('#d97706')
+      expect(notification.style.background).not.toContain('#2563eb')
+    })
+
+    it('should restyle an in-place update to the neutral info toast', () => {
+      const controller = showNotification('Copying screenshot...', 'success')
+      controller.update('Image downloaded — clipboard copy failed.', 'info')
+      const notification = document.querySelector('[data-notification="true"]') as HTMLElement
+      const icon = notification.firstElementChild?.firstElementChild
+
+      expect(notification.textContent).toContain('Image downloaded — clipboard copy failed.')
+      expect(icon?.innerHTML).toBe('ℹ')
+      expect(notification.style.background).toContain('#475569')
+      expect(notification.style.background).not.toContain('#ef4444')
+    })
+
     it('should remove notification after timeout', () => {
       showNotification('Test message')
       expect(document.body.children.length).toBeGreaterThan(0)

@@ -268,6 +268,7 @@ describe('useScreenshotCopy per-message copy', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals()
+    vi.restoreAllMocks()
     document.body.innerHTML = ''
   })
 
@@ -423,5 +424,160 @@ describe('useScreenshotCopy per-message copy', () => {
     expect(showNotification).toHaveBeenCalledWith('Failed to copy message.', 'error')
     expect(showNotification).not.toHaveBeenCalledWith('Failed to copy prompt.', 'error')
     expect(toBlob).not.toHaveBeenCalled()
+  })
+
+  function stubPngDownload() {
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const createObjectURL = vi.fn(() => 'blob:screenshot')
+    const revokeObjectURL = vi.fn()
+    vi.spyOn(URL, 'createObjectURL').mockImplementation(createObjectURL)
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(revokeObjectURL)
+    return { click, createObjectURL, revokeObjectURL }
+  }
+
+  it('uses an info toast when clipboard.write fails and the PNG downloads', async () => {
+    write.mockRejectedValue(new DOMException('Not allowed', 'NotAllowedError'))
+    const { click } = stubPngDownload()
+    const { result, modelId } = renderCopy(RESULT_TAB.FORMATTED)
+    mountMessage(modelId, 'assistant-1')
+
+    await result.current.handleCopyMessage(
+      modelId,
+      'assistant-1',
+      'Rendered **reply**',
+      'assistant'
+    )
+
+    expect(notification.update).toHaveBeenCalledWith(
+      'Image downloaded — clipboard copy failed.',
+      'info'
+    )
+    expect(notification.update.mock.calls.some(call => call[1] === 'error')).toBe(false)
+    expect(click).toHaveBeenCalledTimes(1)
+    const link = click.mock.instances[0] as HTMLAnchorElement
+    expect(link.download).toBe('message_gpt-4_assistant-1.png')
+  })
+
+  it('uses an info toast when an unexpected clipboard error still downloads the PNG', async () => {
+    const denied = new Error('denied')
+    Object.defineProperty(denied, 'message', {
+      get() {
+        throw new Error('message access failed')
+      },
+    })
+    write.mockRejectedValue(denied)
+    const { click } = stubPngDownload()
+    const { result, modelId } = renderCopy(RESULT_TAB.FORMATTED)
+    mountMessage(modelId, 'assistant-1')
+
+    await result.current.handleCopyMessage(
+      modelId,
+      'assistant-1',
+      'Rendered **reply**',
+      'assistant'
+    )
+
+    expect(notification.update).toHaveBeenCalledWith(
+      'Image downloaded — clipboard copy failed.',
+      'info'
+    )
+    expect(notification.update.mock.calls.some(call => call[1] === 'error')).toBe(false)
+    expect(click).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    [
+      'navigator.clipboard',
+      () => {
+        Object.defineProperty(navigator, 'clipboard', {
+          configurable: true,
+          value: undefined,
+        })
+      },
+    ],
+    [
+      'ClipboardItem',
+      () => {
+        vi.stubGlobal('ClipboardItem', undefined)
+      },
+    ],
+  ])(
+    'uses an info toast when %s is unavailable and the PNG downloads',
+    async (_label, hideClipboard) => {
+      hideClipboard()
+      const { click } = stubPngDownload()
+      const { result, modelId } = renderCopy(RESULT_TAB.FORMATTED)
+      mountMessage(modelId, 'assistant-1')
+
+      await result.current.handleCopyMessage(
+        modelId,
+        'assistant-1',
+        'Rendered **reply**',
+        'assistant'
+      )
+
+      expect(write).not.toHaveBeenCalled()
+      expect(notification.update).toHaveBeenCalledWith(
+        'Image downloaded — clipboard unavailable.',
+        'info'
+      )
+      expect(notification.update.mock.calls.some(call => call[1] === 'error')).toBe(false)
+      expect(click).toHaveBeenCalledTimes(1)
+      const link = click.mock.instances[0] as HTMLAnchorElement
+      expect(link.download).toBe('message_gpt-4_assistant-1.png')
+    }
+  )
+
+  it('keeps an error toast when the screenshot blob cannot be created', async () => {
+    toBlob.mockResolvedValue(null)
+    const { click } = stubPngDownload()
+    const { result, modelId } = renderCopy(RESULT_TAB.FORMATTED)
+    mountMessage(modelId, 'assistant-1')
+
+    await result.current.handleCopyMessage(
+      modelId,
+      'assistant-1',
+      'Rendered **reply**',
+      'assistant'
+    )
+
+    expect(notification.update).toHaveBeenCalledWith('Could not create image blob.', 'error')
+    expect(notification.update).not.toHaveBeenCalledWith(expect.any(String), 'info')
+    expect(click).not.toHaveBeenCalled()
+  })
+
+  it('keeps an error toast when screenshot rendering throws', async () => {
+    toBlob.mockRejectedValue(new Error('canvas tainted'))
+    const { click } = stubPngDownload()
+    const { result, modelId } = renderCopy(RESULT_TAB.FORMATTED)
+    mountMessage(modelId, 'assistant-1')
+
+    await result.current.handleCopyMessage(
+      modelId,
+      'assistant-1',
+      'Rendered **reply**',
+      'assistant'
+    )
+
+    expect(notification.update).toHaveBeenCalledWith('Screenshot failed: canvas tainted', 'error')
+    expect(notification.update).not.toHaveBeenCalledWith(expect.any(String), 'info')
+    expect(click).not.toHaveBeenCalled()
+  })
+
+  it('keeps an error toast when the formatted message element is missing', async () => {
+    const { click } = stubPngDownload()
+    const { result, modelId } = renderCopy(RESULT_TAB.FORMATTED)
+
+    await result.current.handleCopyMessage(
+      modelId,
+      'assistant-1',
+      'Rendered **reply**',
+      'assistant'
+    )
+
+    expect(showNotification).toHaveBeenCalledWith('Message element not found.', 'error')
+    expect(notification.update).not.toHaveBeenCalled()
+    expect(toBlob).not.toHaveBeenCalled()
+    expect(click).not.toHaveBeenCalled()
   })
 })
