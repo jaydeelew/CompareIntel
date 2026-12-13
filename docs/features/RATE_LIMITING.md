@@ -3,7 +3,7 @@
 CompareIntel limits two different kinds of traffic:
 
 1. **User compares** (OpenRouter spend) — credits, models-per-compare, IP/fingerprint identity, and the global spend cap.
-2. **Search API calls** (Brave today; the limiter is provider-aware) — a Redis token bucket when Redis is enabled, and a per-worker sliding window otherwise, so Gunicorn workers do not stampede the search provider.
+2. **Search API calls** (Brave today; the limiter is provider-aware) — with Redis, one shared per-minute budget and a concurrency limit. `bucket_capacity` and `refill_rate` apply only to the in-memory fallback. Without Redis, each worker has its own limiter so workers do not stampede the search provider.
 
 This page is the reviewed source of truth for anonymous/free-tier compare limits (issue #39, building on #21). Spend-cap operations live in [OPENROUTER_SPEND_CAP.md](../ops/OPENROUTER_SPEND_CAP.md).
 
@@ -53,15 +53,15 @@ CompareIntel uses distributed rate limiting for search API calls across Gunicorn
 
 ### Architecture
 
-**With Redis:** `DistributedSearchRateLimiter` shares one token bucket and a circuit breaker across Gunicorn workers.
-**Without Redis:** `SearchRateLimiter` uses a per-worker sliding window, with a lower limit so workers do not stampede the provider.
+**With Redis:** `DistributedSearchRateLimiter` shares a per-minute counter and a concurrency lease set across Gunicorn workers, plus a circuit breaker. The Redis limiter enforces only those per-minute and concurrency limits.
+**Without Redis:** `SearchRateLimiter` uses a per-worker sliding window, with a lower limit so workers do not stampede the provider. `bucket_capacity` and `refill_rate` apply only when that distributed limiter falls back to its in-memory token bucket because Redis is unavailable.
 
 ### Features
 
-- **Token bucket:** Used when Redis is enabled. The in-memory fallback is a sliding window.
+- **Per-minute and concurrency limits:** What the Redis limiter enforces. `bucket_capacity` and `refill_rate` apply only to the in-memory fallback, not to the Redis path.
 - **Circuit breaker:** states in code are `closed`, `open`, and `half_open` (reject, probe, normal).
 - **Provider-specific limits:** optional JSON. Unset by default (`search_provider_rate_limits` is `None`). Brave and any future provider otherwise use the defaults above.
-- **Request deduplication:** `SearchResultCache`, TTL 300 seconds.
+- **Request deduplication:** `SearchResultCache`, TTL 300 seconds, keyed on provider plus the lowercased, trimmed query. Redis shares one entry across workers; each instance keeps an in-memory copy when Redis is unavailable.
 - **Retry logic:** `backend/app/search/retry.py` reads `Retry-After` and backs off with jitter.
 
 ## Configuration
@@ -81,9 +81,11 @@ SEARCH_CACHE_TTL_SECONDS=300
 # SEARCH_PROVIDER_RATE_LIMITS='{"brave":{"max_requests_per_minute":20,"max_concurrent":4}}'
 ```
 
+The `SEARCH_*` environment variables override the code defaults in `backend/app/config/settings.py`. A process that still sets `SEARCH_RATE_LIMIT_PER_MINUTE`, `SEARCH_MAX_CONCURRENT`, `SEARCH_DELAY_BETWEEN_REQUESTS`, `SEARCH_CACHE_ENABLED`, `SEARCH_CACHE_TTL_SECONDS`, or `SEARCH_PROVIDER_RATE_LIMITS` keeps those values after the defaults in code change.
+
 A comparison runs models in parallel, and each model may call `search_web` more than once. Brave Search's free plan allows about 1 request/second. The defaults above stay under that: 20 requests/minute (global when Redis is on, per worker when it is not), 4 in-flight calls, and a 1 second delay held on the lease so a slot is not recycled faster than that. The Redis acquire wait is `REDIS_ACQUIRE_MAX_SECONDS` (25s) in `distributed_rate_limiter.py`. That is long enough for one peer search to finish and still fails closed instead of running the provider with no limit. The lease TTL stays at 155 seconds so a slot cannot expire while a search is inside the 120 second search timeout.
 
-The previous budget (3/minute, 2 concurrent, a 3 second delay, and a 10 second acquire wait) raised `SearchBusyError` on a 2-model comparison. The token bucket bursts `max(2, per_minute // 30)` calls and refills at `per_minute / 60`, so 3/minute meant a burst of 2 and a 20 second wait for the third search. The 10 second acquire budget gave up first. The error text always says "search slots", including when the bucket or the minute window is what filled. That exception is for logs only. Tool results use `format_unverified_lookup_for_model` and do not include the limiter message.
+The previous budget (3/minute, 2 concurrent, a 3 second delay, and a 10 second acquire wait) raised `SearchBusyError` on a 2-model comparison. On the in-memory fallback, the token bucket bursts `max(2, per_minute // 30)` calls and refills at `per_minute / 60`, so 3/minute meant a burst of 2 and a 20 second wait for the third search. The Redis limiter does not use that bucket: it counts the current clock minute and in-flight leases. The 10 second acquire budget gave up first. The error text always says "search slots", including when the bucket or the minute window is what filled. That exception is for logs only. Tool results use `format_unverified_lookup_for_model` and do not include the limiter message.
 
 ## Key Files
 

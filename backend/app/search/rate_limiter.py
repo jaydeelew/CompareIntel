@@ -22,6 +22,7 @@ from collections import deque
 from dataclasses import dataclass
 from typing import Any
 
+from ..cache import SimpleCache
 from ..config.settings import settings
 
 logger = logging.getLogger(__name__)
@@ -37,7 +38,12 @@ class ProviderRateLimitConfig:
 
 
 class SearchResultCache:
-    """Thread-safe cache for search results to enable request deduplication."""
+    """Thread-safe cache for search results to enable request deduplication.
+
+    Redis (via SimpleCache) shares one entry across workers. The key is the
+    provider plus the lowercased, trimmed query. When Redis is unavailable,
+    each instance keeps its own in-memory copy.
+    """
 
     def __init__(self, ttl_seconds: int = 300):
         """
@@ -49,11 +55,35 @@ class SearchResultCache:
         self.ttl_seconds = ttl_seconds
         self._lock = threading.Lock()
         self._cache: dict[str, tuple[float, Any]] = {}  # query_hash -> (expiry_time, results)
+        self._shared_keys: set[str] = set()
+        # Per-instance memory fallback. Redis itself is process-wide.
+        self._shared = SimpleCache()
 
     def _hash_query(self, provider_name: str, query: str) -> str:
-        """Generate hash for query deduplication."""
+        """Key on provider plus the lowercased, trimmed query."""
         combined = f"{provider_name}:{query.lower().strip()}"
-        return hashlib.sha256(combined.encode()).hexdigest()
+        digest = hashlib.sha256(combined.encode()).hexdigest()
+        return f"search_result:{digest}"
+
+    def _get_local(self, query_hash: str) -> Any | None:
+        now = time.time()
+        with self._lock:
+            if query_hash not in self._cache:
+                return None
+            expiry_time, results = self._cache[query_hash]
+            if now < expiry_time:
+                return results
+            del self._cache[query_hash]
+            return None
+
+    def _store_local(self, query_hash: str, results: Any) -> None:
+        expiry_time = time.time() + self.ttl_seconds
+        with self._lock:
+            self._cache[query_hash] = (expiry_time, results)
+            self._shared_keys.add(query_hash)
+            # Clean up expired entries periodically (every 100 additions)
+            if len(self._cache) % 100 == 0:
+                self._cleanup_expired()
 
     def get(self, provider_name: str, query: str) -> Any | None:
         """
@@ -66,46 +96,43 @@ class SearchResultCache:
             return None
 
         query_hash = self._hash_query(provider_name, query)
-        now = time.time()
+        local = self._get_local(query_hash)
+        if local is not None:
+            logger.debug(f"Cache hit for query: {query[:50]}... (provider: {provider_name})")
+            return local
 
-        with self._lock:
-            if query_hash in self._cache:
-                expiry_time, results = self._cache[query_hash]
-                if now < expiry_time:
-                    logger.debug(
-                        f"Cache hit for query: {query[:50]}... (provider: {provider_name})"
-                    )
-                    return results
-                # Expired, remove it
-                del self._cache[query_hash]
-
-        return None
+        shared = self._shared.get(query_hash)
+        if shared is None:
+            return None
+        self._store_local(query_hash, shared)
+        logger.debug(f"Cache hit (shared) for query: {query[:50]}... (provider: {provider_name})")
+        return shared
 
     def set(self, provider_name: str, query: str, results: Any) -> None:
-        """Cache search results."""
+        """Cache search results locally and in Redis when it is available."""
         if not settings.search_cache_enabled:
             return
 
         query_hash = self._hash_query(provider_name, query)
-        expiry_time = time.time() + self.ttl_seconds
-
-        with self._lock:
-            self._cache[query_hash] = (expiry_time, results)
-            # Clean up expired entries periodically (every 100 additions)
-            if len(self._cache) % 100 == 0:
-                self._cleanup_expired()
+        self._store_local(query_hash, results)
+        self._shared.set(query_hash, results, ttl_seconds=self.ttl_seconds)
 
     def _cleanup_expired(self) -> None:
-        """Remove expired cache entries."""
+        """Remove expired cache entries. Caller holds self._lock."""
         now = time.time()
         expired_keys = [key for key, (expiry_time, _) in self._cache.items() if now >= expiry_time]
         for key in expired_keys:
             del self._cache[key]
 
     def clear(self) -> None:
-        """Clear all cached entries."""
+        """Clear local entries and the Redis keys this instance wrote."""
         with self._lock:
+            keys = list(self._shared_keys)
+            self._shared_keys.clear()
             self._cache.clear()
+        for key in keys:
+            self._shared.delete(key)
+        self._shared.clear()
 
 
 class SearchRateLimiter:

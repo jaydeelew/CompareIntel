@@ -48,6 +48,8 @@ REASONING_STREAM_TYPE = "reasoning"
 # this cadence and abandon the wait after the timeout. Module-level so tests
 # can shorten them. The HTTP fetch client times out at 15s; the outer fetch
 # bound is longer so parsing can finish, and still finite so the lease is released.
+# WEB_FETCH_TIMEOUT_SECONDS starts after the limiter slot is acquired. Waiting
+# for that slot uses the limiter's own acquire budget.
 WEB_SEARCH_KEEPALIVE_SECONDS = 5.0
 WEB_SEARCH_TIMEOUT_SECONDS = 120.0
 WEB_FETCH_KEEPALIVE_SECONDS = 5.0
@@ -62,6 +64,11 @@ def _is_search_busy(exc: BaseException) -> bool:
     if isinstance(exc, SearchBusyError):
         return True
     return "search busy" in str(exc).lower()
+
+
+def _is_url_fetch_timeout(exc: BaseException) -> bool:
+    """The fetch wait gave up. Expected, and logged once as a warning."""
+    return "url fetch timed out" in str(exc).lower()
 
 
 def _release_rate_limit(rate_limiter: Any, provider_name: str, token: Any) -> None:
@@ -1538,11 +1545,16 @@ def call_openrouter_streaming(
                         except Exception as e:
                             # Full text stays in the log. The tool result must not
                             # repeat limiter, provider, or HTTP details.
-                            logger.error(
-                                "Error executing web search tool: %s",
-                                e,
-                                exc_info=True,
-                            )
+                            # Sentry records every logger.error. A full limiter is
+                            # expected backpressure, so it stays a warning.
+                            if _is_search_busy(e):
+                                logger.warning("Error executing web search tool: %s", e)
+                            else:
+                                logger.error(
+                                    "Error executing web search tool: %s",
+                                    e,
+                                    exc_info=True,
+                                )
                             error_content = format_unverified_lookup_for_model(
                                 "search_web",
                                 subject=search_query,
@@ -1577,6 +1589,7 @@ def call_openrouter_streaming(
                         # Initialize url before try block to ensure it's always defined
                         # even if an exception occurs during JSON parsing
                         url = ""
+                        fetch_timeout_logged = False
                         try:
                             import json
 
@@ -1648,15 +1661,29 @@ def call_openrouter_streaming(
                                     f"Fetching URL content: {url} (model: {model_id}, iteration: {tool_call_iteration})"
                                 )
 
-                                # Execute URL fetch with rate limiting
+                                # Execute URL fetch with rate limiting. Slot wait is not part of
+                                # WEB_FETCH_TIMEOUT_SECONDS; acquire() has its own budget.
+                                fetch_queue = queue.Queue()
+                                fetch_exception = None
+                                url_content = None
+                                fetch_loops: list[asyncio.AbstractEventLoop] = []
+
                                 async def execute_url_fetch():
                                     """Execute URL fetch with rate limiting."""
                                     lease_token = None
                                     acquired = False
+                                    slot_started = time.monotonic()
                                     try:
                                         # Acquire rate limiter permission (waits if necessary)
                                         lease_token = await rate_limiter.acquire()
                                         acquired = True
+                                        slot_wait = time.monotonic() - slot_started
+                                        logger.info(
+                                            "URL fetch limiter slot acquired after %.3fs (model: %s)",
+                                            slot_wait,
+                                            model_id,
+                                        )
+                                        fetch_queue.put(("slot", time.monotonic()))
                                         return await fetch_url_content(url)
                                     finally:
                                         if acquired:
@@ -1665,11 +1692,6 @@ def call_openrouter_streaming(
                                             )
 
                                 # Use threading to run fetch in background and yield keepalives periodically
-                                fetch_queue = queue.Queue()
-                                fetch_exception = None
-                                url_content = None
-                                fetch_loops: list[asyncio.AbstractEventLoop] = []
-
                                 def run_fetch():
                                     """Run URL fetch in thread and put result in queue."""
                                     nonlocal fetch_exception
@@ -1694,9 +1716,23 @@ def call_openrouter_streaming(
                                 fetch_thread.start()
 
                                 # Yield keepalives while waiting, and abandon a stuck fetch.
+                                # The clock starts when the worker reports the slot, so a
+                                # long acquire does not consume the fetch timeout.
                                 KEEPALIVE_INTERVAL = WEB_FETCH_KEEPALIVE_SECONDS
                                 FETCH_TIMEOUT = WEB_FETCH_TIMEOUT_SECONDS
-                                fetch_start_time = time.time()
+                                fetch_started_at: float | None = None
+
+                                def _abandon_slow_fetch(elapsed: float) -> None:
+                                    nonlocal fetch_timeout_logged
+                                    fetch_timeout_logged = True
+                                    logger.warning(
+                                        "URL fetch timed out after %.1fs for %s",
+                                        elapsed,
+                                        url,
+                                    )
+                                    if fetch_loops:
+                                        _cancel_loop_tasks(fetch_loops[0])
+                                    raise Exception(f"URL fetch timed out after {FETCH_TIMEOUT}s")
 
                                 try:
                                     while True:
@@ -1706,6 +1742,13 @@ def call_openrouter_streaming(
                                                 timeout=KEEPALIVE_INTERVAL
                                             )
 
+                                            if result_type == "slot":
+                                                fetch_started_at = float(result_data)
+                                                elapsed = time.monotonic() - fetch_started_at
+                                                if elapsed > FETCH_TIMEOUT:
+                                                    _abandon_slow_fetch(elapsed)
+                                                continue
+
                                             if result_type == "success":
                                                 url_content = result_data
                                                 logger.info(
@@ -1714,22 +1757,17 @@ def call_openrouter_streaming(
                                                 # Yield keepalive chunk after fetch to reset frontend timeout
                                                 yield " "
                                                 break
-                                            else:
-                                                # Error occurred in fetch thread
-                                                raise fetch_exception
+                                            # Error occurred in fetch thread
+                                            raise fetch_exception
                                         except queue.Empty:
-                                            elapsed = time.time() - fetch_start_time
+                                            if fetch_started_at is None:
+                                                # Still waiting on the limiter. acquire() fails
+                                                # itself when its budget is spent.
+                                                yield " "
+                                                continue
+                                            elapsed = time.monotonic() - fetch_started_at
                                             if elapsed > FETCH_TIMEOUT:
-                                                logger.warning(
-                                                    "URL fetch timed out after %.1fs for %s",
-                                                    elapsed,
-                                                    url,
-                                                )
-                                                if fetch_loops:
-                                                    _cancel_loop_tasks(fetch_loops[0])
-                                                raise Exception(
-                                                    f"URL fetch timed out after {FETCH_TIMEOUT}s"
-                                                )
+                                                _abandon_slow_fetch(elapsed)
                                             # Fetch still running - yield keepalive to reset frontend timeout
                                             yield " "
 
@@ -1748,11 +1786,22 @@ def call_openrouter_streaming(
                                         fetch_exec_error = fetch_exception
                                     else:
                                         fetch_exec_error = exc
-                                    error_msg = str(fetch_exec_error)
-                                    logger.error(
-                                        f"Error during URL fetch execution: {fetch_exec_error}",
-                                        exc_info=True,
-                                    )
+                                    if _is_url_fetch_timeout(fetch_exec_error):
+                                        # The wait loop already warned. Don't add an error,
+                                        # which Sentry would capture.
+                                        if not fetch_timeout_logged:
+                                            fetch_timeout_logged = True
+                                            logger.warning(
+                                                "URL fetch timed out after %.1fs for %s",
+                                                FETCH_TIMEOUT,
+                                                url,
+                                            )
+                                    else:
+                                        logger.error(
+                                            "Error during URL fetch execution: %s",
+                                            fetch_exec_error,
+                                            exc_info=True,
+                                        )
                                     raise
 
                                 # Format URL content for the model
@@ -1783,11 +1832,15 @@ def call_openrouter_streaming(
                                         f"Model {model_id} attempted to add duplicate tool call ID '{tool_call_id}' (fetch_url) to tool_call_messages, skipping."
                                     )
                         except Exception as e:
-                            logger.error(
-                                "Error executing fetch_url tool: %s",
-                                e,
-                                exc_info=True,
-                            )
+                            if _is_url_fetch_timeout(e):
+                                if not fetch_timeout_logged:
+                                    logger.warning("URL fetch timed out: %s", e)
+                            else:
+                                logger.error(
+                                    "Error executing fetch_url tool: %s",
+                                    e,
+                                    exc_info=True,
+                                )
                             # Add error result (tool call ID already validated above)
                             # Final check: ensure this ID isn't already in tool_call_messages
                             if not any(
