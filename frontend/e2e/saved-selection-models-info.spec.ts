@@ -137,19 +137,42 @@ async function installSeededHome(page: Page) {
   })
 }
 
+async function dismissPortaledTooltip(page: Page) {
+  await page.mouse.move(0, 0)
+  await page.evaluate(() => {
+    document.querySelectorAll('.tooltip--portal-anchor').forEach(anchor => {
+      anchor.dispatchEvent(
+        new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body })
+      )
+    })
+  })
+  await expect(page.locator('.tooltip-content--portaled')).toHaveCount(0)
+}
+
 async function hoverModelsInfo(page: Page, name: string) {
   const info = page
     .getByRole('button', { name: `Show models in ${name}` })
     .filter({ visible: true })
     .first()
   await info.scrollIntoViewIfNeeded()
-  const box = await info.boundingBox()
-  if (!box) throw new Error(`missing models info button for ${name}`)
-  // A straight move from the corner can cross the other row's info button and
-  // leave that selection's portaled tooltip under the pointer.
-  await page.mouse.move(Math.max(0, box.x - 16), box.y + box.height / 2)
-  await expect(page.locator('.tooltip-content--portaled')).toHaveCount(0)
-  await info.hover()
+  await dismissPortaledTooltip(page)
+  // Device projects keep a touch hit-test after the viewport is widened. A real
+  // pointer move can land on the next row and open that selection's tooltip.
+  // mouseover on this anchor is what StyledTooltip's onMouseEnter listens for.
+  await info.evaluate(button => {
+    const anchor = button.closest('.tooltip--portal-anchor')
+    if (!anchor) throw new Error('missing tooltip anchor')
+    const rect = button.getBoundingClientRect()
+    anchor.dispatchEvent(
+      new MouseEvent('mouseover', {
+        bubbles: true,
+        cancelable: true,
+        clientX: rect.left + rect.width / 2,
+        clientY: rect.top + rect.height / 2,
+        view: window,
+      })
+    )
+  })
   return info
 }
 
@@ -282,8 +305,7 @@ test.describe('Saved selection model info', () => {
     ])
     await expect(tooltip).not.toContainText('Info')
 
-    await page.mouse.move(0, 0)
-    await expect(page.locator('.tooltip-content--portaled')).toHaveCount(0)
+    await dismissPortaledTooltip(page)
     await hoverModelsInfo(page, LONG_NAME)
     const longTooltip = page.locator('.tooltip-content--portaled').filter({ visible: true })
     await expect(longTooltip.locator('.tooltip-content-title')).toHaveText(HEADING)
