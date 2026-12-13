@@ -398,7 +398,7 @@ class TestCatalogLineup:
         assert ergo["is_thinking_model"] is True
         assert ergo["supports_web_search"] is True
         assert ergo["supports_image_generation"] is False
-        assert ergo["knowledge_cutoff"] is None
+        assert ergo["knowledge_cutoff"] == "June 2026"
         assert "supports_vision_probed" not in ergo
         qwen4 = next(
             model
@@ -475,6 +475,78 @@ class TestCatalogLineup:
         assert registry.is_model_available_for_tier(added, "unregistered") is False
         assert registry.is_model_available_for_tier(added, "free") is False
         assert registry.is_model_available_for_tier(added, "pro") is True
+
+    def test_verified_knowledge_cutoffs_fill_only_published_dates(self):
+        """Published Month YYYY cutoffs replace null. Unpublished dates stay null."""
+        expected = {
+            "amazon/ergo-1.0": "June 2026",
+            "anthropic/claude-fable-5.2": "June 2026",
+            "anthropic/claude-haiku-5.5": "June 2026",
+            "anthropic/claude-opus-4.7": "January 2026",
+            "anthropic/claude-opus-4.8": "January 2026",
+            "anthropic/claude-opus-5": "May 2026",
+            "anthropic/claude-opus-5.5": "June 2026",
+            "anthropic/claude-sonnet-5.5": "June 2026",
+            "deepseek/deepseek-v3.2": "March 2025",
+            "google/gemini-3.6-flash": "March 2026",
+            "google/gemini-3.8-flash": "March 2026",
+            "google/gemini-4-argon": "March 2026",
+            "google/gemini-4-carbon": "March 2026",
+            "google/gemini-4-hydrogen": "March 2026",
+            "google/gemini-4-neon": "March 2026",
+            "google/gemma-4-26b-a4b-it": "January 2025",
+            "google/gemma-4-31b-it": "January 2025",
+            "nvidia/nemotron-3-ultra-550b-a55b:free": "September 2025",
+            "openai/gpt-5.5": "December 2025",
+            "openai/gpt-6-luna": "May 2026",
+            "openai/gpt-6.1-terra": "June 2026",
+            "openai/gpt-6.2-astra": "May 2026",
+            "openai/gpt-6.2-astra-pro": "May 2026",
+            "openai/gpt-6.2-sol": "June 2026",
+            "openai/gpt-6.2-sol-pro": "June 2026",
+            "x-ai/grok-4.20": "September 2025",
+            "x-ai/grok-4.3": "December 2025",
+            "x-ai/grok-4.7": "May 2026",
+        }
+        still_null = {
+            "deepseek/deepseek-v4-pro",
+            "deepseek/deepseek-v4.1-flash",
+            "deepseek/deepseek-v4.1-flash-1017",
+            "meta/muse-spark-1.3",
+            "minimax/minimax-m3.1-flash",
+            "minimax/minimax-m4",
+            "mistralai/mistral-large-4-0",
+            "moonshotai/kimi-k2.6",
+            "moonshotai/kimi-k3",
+            "moonshotai/kimi-k3.1-pro",
+            "qwen/qwen3.5-397b-a17b",
+            "qwen/qwen3.8-max-0902",
+            "qwen/qwen4-35b-a3b",
+            "qwen/qwen4-max",
+            "stepfun/step-5",
+            "tencent/hy4",
+            "tencent/hy4-flash",
+            "x-ai/grok-4.5",
+            "xiaomi/mimo-v2.6-flash",
+            "xiaomi/mimo-v2.6-pro",
+            "z-ai/glm-5-turbo",
+            "z-ai/glm-5.2",
+            "z-ai/glm-5.3",
+            "z-ai/glm-5.3-flash",
+            "z-ai/glm-5.4",
+        }
+        data = registry.load_registry()
+        found = {}
+        null_ids = set()
+        for models in data["models_by_provider"].values():
+            for model in models:
+                cutoff = model.get("knowledge_cutoff")
+                if model["id"] in expected:
+                    found[model["id"]] = cutoff
+                elif cutoff is None:
+                    null_ids.add(model["id"])
+        assert found == expected
+        assert null_ids == still_null
 
 
 class TestOpenRouterClientKey:
