@@ -3,9 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useScreenshotCopy } from '../../hooks/useScreenshotCopy'
 import { RESULT_TAB, createModelId, type ActiveResultTabs } from '../../types'
+import { getSafeId } from '../../utils'
 import { createMockConversationMessage, createMockModelConversation } from '../utils/test-factories'
 
 const showNotification = vi.hoisted(() => vi.fn())
+const toBlob = vi.hoisted(() => vi.fn())
 
 vi.mock('../../utils', async importOriginal => {
   const actual = await importOriginal<typeof import('../../utils')>()
@@ -17,6 +19,10 @@ vi.mock('../../utils', async importOriginal => {
 
 vi.mock('../../utils/logger', () => ({
   default: { warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() },
+}))
+
+vi.mock('html-to-image', () => ({
+  toBlob: (...args: unknown[]) => toBlob(...args),
 }))
 
 class MockClipboardItem {
@@ -220,5 +226,202 @@ describe('useScreenshotCopy formatted chat', () => {
 
     expect(write).not.toHaveBeenCalled()
     expect(showNotification).toHaveBeenCalledWith('Formatted chat copied to clipboard!', 'success')
+  })
+})
+
+describe('useScreenshotCopy per-message copy', () => {
+  const write = vi.fn()
+  const writeText = vi.fn()
+  const notification = {
+    clearAutoRemove: vi.fn(),
+    setIcon: vi.fn(),
+    update: vi.fn(),
+  }
+  const prompt = 'Compare **this** prompt'
+
+  beforeEach(() => {
+    showNotification.mockReset()
+    showNotification.mockImplementation(() => notification)
+    notification.clearAutoRemove.mockClear()
+    notification.setIcon.mockClear()
+    notification.update.mockClear()
+    write.mockReset()
+    writeText.mockReset()
+    toBlob.mockReset()
+    write.mockImplementation(async (items: MockClipboardItem[]) => {
+      await Promise.all(Object.values(items[0].items))
+    })
+    writeText.mockResolvedValue(undefined)
+    toBlob.mockResolvedValue(new Blob(['png-bytes'], { type: 'image/png' }))
+    vi.stubGlobal('ClipboardItem', MockClipboardItem)
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { write, writeText },
+    })
+    Object.defineProperty(navigator, 'maxTouchPoints', {
+      configurable: true,
+      value: 0,
+    })
+    document.execCommand = vi.fn(() => false) as typeof document.execCommand
+    document.body.innerHTML = ''
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    document.body.innerHTML = ''
+  })
+
+  function renderCopy(tab: (typeof RESULT_TAB)[keyof typeof RESULT_TAB] = RESULT_TAB.FORMATTED) {
+    const modelId = createModelId('gpt-4')
+    const switchResultTab = vi.fn()
+    const view = renderHook(() =>
+      useScreenshotCopy({
+        conversations: [],
+        activeResultTabs: { [modelId]: tab } as ActiveResultTabs,
+        switchResultTab,
+      })
+    )
+    return { ...view, modelId, switchResultTab }
+  }
+
+  function mountMessage(modelId: string, messageId: string) {
+    const el = document.createElement('div')
+    el.id = `message-content-${getSafeId(modelId)}-${getSafeId(messageId)}`
+    el.innerHTML = '<p><strong>Rendered</strong> reply</p>'
+    document.body.appendChild(el)
+    return el
+  }
+
+  it('copies only the raw prompt text on the formatted tab', async () => {
+    const { result, modelId, switchResultTab } = renderCopy(RESULT_TAB.FORMATTED)
+    mountMessage(modelId, 'user-1')
+
+    await result.current.handleCopyMessage(modelId, 'user-1', prompt, 'user')
+
+    expect(writeText).toHaveBeenCalledTimes(1)
+    expect(writeText).toHaveBeenCalledWith(prompt)
+    expect(write).not.toHaveBeenCalled()
+    expect(toBlob).not.toHaveBeenCalled()
+    expect(switchResultTab).not.toHaveBeenCalled()
+    expect(showNotification).toHaveBeenCalledWith('Prompt copied to clipboard!', 'success')
+    expect(showNotification).not.toHaveBeenCalledWith('Copying screenshot...', 'success')
+  })
+
+  it('copies the raw prompt on the raw tab without the assistant text toast', async () => {
+    const { result, modelId } = renderCopy(RESULT_TAB.RAW)
+
+    await result.current.handleCopyMessage(modelId, 'user-1', prompt, 'user')
+
+    expect(writeText).toHaveBeenCalledWith(prompt)
+    expect(toBlob).not.toHaveBeenCalled()
+    expect(showNotification).toHaveBeenCalledWith('Prompt copied to clipboard!', 'success')
+    expect(showNotification).not.toHaveBeenCalledWith('Message copied to clipboard!', 'success')
+  })
+
+  it('falls back to execCommand when writeText is missing', async () => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: undefined,
+    })
+    let copied = ''
+    document.execCommand = vi.fn(() => {
+      copied = document.querySelector('textarea')?.value ?? ''
+      return true
+    }) as typeof document.execCommand
+    const { result, modelId } = renderCopy()
+
+    await result.current.handleCopyMessage(modelId, 'user-1', prompt, 'user')
+
+    expect(copied).toBe(prompt)
+    expect(document.execCommand).toHaveBeenCalledWith('copy')
+    expect(writeText).not.toHaveBeenCalled()
+    expect(toBlob).not.toHaveBeenCalled()
+    expect(showNotification).toHaveBeenCalledWith('Prompt copied to clipboard!', 'success')
+  })
+
+  it('falls back to execCommand when clipboard exists without writeText', async () => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { write },
+    })
+    document.execCommand = vi.fn(() => true) as typeof document.execCommand
+    const { result, modelId } = renderCopy()
+
+    await result.current.handleCopyMessage(modelId, 'user-1', prompt, 'user')
+
+    expect(document.execCommand).toHaveBeenCalledWith('copy')
+    expect(write).not.toHaveBeenCalled()
+    expect(showNotification).toHaveBeenCalledWith('Prompt copied to clipboard!', 'success')
+  })
+
+  it('reports a failure when writeText and the textarea fallback both fail', async () => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: undefined,
+    })
+    const { result, modelId } = renderCopy()
+
+    await result.current.handleCopyMessage(modelId, 'user-1', prompt, 'user')
+
+    expect(showNotification).toHaveBeenCalledWith('Failed to copy prompt.', 'error')
+    expect(toBlob).not.toHaveBeenCalled()
+  })
+
+  it('still screenshots a formatted model response', async () => {
+    const { result, modelId } = renderCopy(RESULT_TAB.FORMATTED)
+    mountMessage(modelId, 'assistant-1')
+
+    await result.current.handleCopyMessage(
+      modelId,
+      'assistant-1',
+      'Rendered **reply**',
+      'assistant'
+    )
+
+    expect(toBlob).toHaveBeenCalledTimes(1)
+    expect(write).toHaveBeenCalledTimes(1)
+    const item = write.mock.calls[0][0][0] as MockClipboardItem
+    expect(item.items['image/png']).toBeInstanceOf(Blob)
+    expect(item.items['text/plain']).toBeUndefined()
+    expect(item.items['text/html']).toBeUndefined()
+    expect(writeText).not.toHaveBeenCalled()
+    expect(showNotification).toHaveBeenCalledWith('Copying screenshot...', 'success')
+    expect(notification.update).toHaveBeenCalledWith('Screenshot copied to clipboard!', 'success')
+    expect(showNotification).not.toHaveBeenCalledWith('Prompt copied to clipboard!', 'success')
+  })
+
+  it('still screenshots a formatted model response when the message type is omitted', async () => {
+    const { result, modelId } = renderCopy(RESULT_TAB.FORMATTED)
+    mountMessage(modelId, 'assistant-1')
+
+    await result.current.handleCopyMessage(modelId, 'assistant-1', 'Rendered **reply**')
+
+    expect(toBlob).toHaveBeenCalledTimes(1)
+    expect(writeText).not.toHaveBeenCalled()
+  })
+
+  it('still copies a raw model response with writeText and the existing toast', async () => {
+    const { result, modelId } = renderCopy(RESULT_TAB.RAW)
+    const reply = 'Rendered **reply**'
+
+    await result.current.handleCopyMessage(modelId, 'assistant-1', reply, 'assistant')
+
+    expect(writeText).toHaveBeenCalledTimes(1)
+    expect(writeText).toHaveBeenCalledWith(reply)
+    expect(toBlob).not.toHaveBeenCalled()
+    expect(write).not.toHaveBeenCalled()
+    expect(document.execCommand).not.toHaveBeenCalled()
+    expect(showNotification).toHaveBeenCalledWith('Message copied to clipboard!', 'success')
+  })
+
+  it('keeps the existing failure toast when a raw model response cannot be copied', async () => {
+    writeText.mockRejectedValue(new Error('denied'))
+    const { result, modelId } = renderCopy(RESULT_TAB.RAW)
+
+    await result.current.handleCopyMessage(modelId, 'assistant-1', 'reply', 'assistant')
+
+    expect(showNotification).toHaveBeenCalledWith('Failed to copy message.', 'error')
+    expect(showNotification).not.toHaveBeenCalledWith('Failed to copy prompt.', 'error')
+    expect(toBlob).not.toHaveBeenCalled()
   })
 })

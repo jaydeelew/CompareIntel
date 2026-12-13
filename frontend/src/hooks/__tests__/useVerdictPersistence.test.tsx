@@ -142,8 +142,10 @@ describe('useVerdictPersistence', () => {
     await waitFor(() => expect(result.current.favoriteModelId).toBe('openai/alpha'))
 
     rerender({ turns: 2, turnKey: 'turn-1' })
-    await waitFor(() => expect(result.current.favoriteModelId).toBeNull())
-    expect(getVerdict).toHaveBeenCalledWith(secondId)
+    // The highlight clears as soon as the turn changes. The next fetch waits
+    // on comparisonIdFor, so the assertion has to wait for that call.
+    await waitFor(() => expect(getVerdict).toHaveBeenCalledWith(secondId))
+    expect(result.current.favoriteModelId).toBeNull()
 
     act(() => result.current.toggleFavorite('openai/beta'))
     expect(result.current.favoriteModelId).toBe('openai/beta')

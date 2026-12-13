@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { useResponsive } from '../../hooks'
-import { RESULT_TAB, type ResultTab, type ConversationMessage } from '../../types'
+import { RESULT_TAB, type ResultTab, type ConversationMessage, type MessageType } from '../../types'
 import { getSafeId } from '../../utils'
 import {
   applyCardScrollSnapshot,
@@ -97,7 +97,12 @@ export interface ResultCardProps {
   onSwitchTab?: (modelId: string, tab: ResultTab) => void
   onBreakout?: (modelId: string) => void
   onHideOthers?: (modelId: string) => void
-  onCopyMessage?: (modelId: string, messageId: string, content: string) => void
+  onCopyMessage?: (
+    modelId: string,
+    messageId: string,
+    content: string,
+    messageType?: MessageType
+  ) => void
   showBreakoutButton?: boolean
   /** Extra class for breakout animations (fading-out, hidden, fading-in) */
   breakoutClassName?: string
@@ -524,7 +529,13 @@ export const ResultCard: React.FC<ResultCardProps> = ({
                   streaming={Boolean(isProcessing && isLatestAssistant)}
                   onCopyMessage={
                     onCopyMessage
-                      ? content => onCopyMessage(modelId, messageId, content)
+                      ? content =>
+                          onCopyMessage(
+                            modelId,
+                            messageId,
+                            content,
+                            message.type === 'user' ? 'user' : 'assistant'
+                          )
                       : undefined
                   }
                   copyButtonDisabled={isTutorialActive}

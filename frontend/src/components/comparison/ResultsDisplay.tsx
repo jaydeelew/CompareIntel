@@ -6,7 +6,7 @@ import {
 } from '../../config/constants'
 import { useResponsive } from '../../hooks'
 import { RESULT_TAB, createModelId } from '../../types'
-import type { ModelConversation, ActiveResultTabs, ResultTab } from '../../types'
+import type { ModelConversation, ActiveResultTabs, MessageType, ResultTab } from '../../types'
 import { isErrorMessage } from '../../utils/error'
 import { shouldSuppressMobileModelTabSwipe } from '../../utils/mobileModelTabSwipe'
 import {
@@ -143,7 +143,12 @@ export interface ResultsDisplayProps {
   onSwitchTab?: (modelId: string, tab: ResultTab) => void
   onBreakout?: (modelId: string) => void
   onHideOthers?: (modelId: string) => void
-  onCopyMessage?: (modelId: string, messageId: string, content: string) => void
+  onCopyMessage?: (
+    modelId: string,
+    messageId: string,
+    content: string,
+    messageType?: MessageType
+  ) => void
   className?: string
   /** When true, disables card action buttons (not model tabs or formatted/raw tabs) */
   isTutorialActive?: boolean
