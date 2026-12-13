@@ -34,7 +34,9 @@ describe('ModelPage', () => {
     expect(
       screen.getByRole('rowheader', { name: 'Context window' }).closest('tr')
     ).toHaveTextContent('1M tokens')
-    expect(screen.queryByText('Knowledge cutoff')).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('rowheader', { name: 'Knowledge cutoff' }).closest('tr')
+    ).toHaveTextContent('May 2026')
 
     expect(screen.getByRole('link', { name: 'Claude Sonnet 4.6 by Anthropic' })).toHaveAttribute(
       'href',

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10",
+  "generatedAt": "2026-12-13",
   "sources": {
     "registry": "backend/data/models_registry.json",
     "snapshot": "frontend/src/data/seo/modelDataSnapshot.json",
@@ -57,6 +57,11 @@
           "key": "priceOut",
           "label": "Price (output)",
           "value": "$25.00 / 1M tokens"
+        },
+        {
+          "key": "knowledgeCutoff",
+          "label": "Knowledge cutoff",
+          "value": "May 2026"
         },
         {
           "key": "webSearch",
@@ -159,6 +164,11 @@
           "value": "$30.00 / 1M tokens"
         },
         {
+          "key": "knowledgeCutoff",
+          "label": "Knowledge cutoff",
+          "value": "December 2025"
+        },
+        {
           "key": "webSearch",
           "label": "Web search",
           "value": "Yes"
@@ -257,6 +267,11 @@
           "key": "priceOut",
           "label": "Price (output)",
           "value": "$10.00 / 1M tokens"
+        },
+        {
+          "key": "knowledgeCutoff",
+          "label": "Knowledge cutoff",
+          "value": "March 2026"
         },
         {
           "key": "webSearch",
