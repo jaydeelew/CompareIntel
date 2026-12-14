@@ -45,6 +45,23 @@ describe('PUBLIC_PAGES shared route list', () => {
     expect(seoCatalog.comparePairs[0].path).toMatch(/^\/compare\/.+-vs-.+$/)
     expect(PUBLIC_PAGES.some(page => page.path.startsWith('/compare/'))).toBe(false)
   })
+
+  it('keeps the DeepSeek V4.1 Flash head-to-head pairs in the data layer only', () => {
+    const byPath = new Map(seoCatalog.comparePairs.map(pair => [pair.path, pair]))
+    const kimi = byPath.get('/compare/deepseek-v4-1-flash-vs-kimi-k3')
+    const nemotron = byPath.get('/compare/deepseek-v4-1-flash-vs-nemotron-3-ultra-550b-a55b')
+    expect(kimi).toMatchObject({
+      a: 'deepseek/deepseek-v4.1-flash',
+      b: 'moonshotai/kimi-k3',
+    })
+    expect(nemotron).toMatchObject({
+      a: 'deepseek/deepseek-v4.1-flash',
+      b: 'nvidia/nemotron-3-ultra-550b-a55b:free',
+    })
+    expect(kimi?.reason).toBeTruthy()
+    expect(nemotron?.reason).toBeTruthy()
+    expect(PUBLIC_PAGES.some(page => page.path.startsWith('/compare/'))).toBe(false)
+  })
 })
 
 describe('getPageMetadata', () => {
