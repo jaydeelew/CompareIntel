@@ -80,12 +80,20 @@ async def link_preview(
     cached = get_cached_preview(target)
     if cached is not None:
         # Brave metadata is already on hand. Shopping ran before this entry was
-        # stored, so a hit does not call Serper again.
-        return apply_brave_preview(
+        # stored, so a hit does not call Serper again. A cached Brave resize is
+        # upgraded to the full-size source and written back so later hits stay sharp.
+        upgraded = apply_brave_preview(
             cached,
             target,
             fetch_blocked=cached_payload_was_blocked_fetch(cached, target),
         )
+        if upgraded is not cached:
+            set_cached_preview(
+                target,
+                upgraded,
+                success=upgraded.get("image_kind") != "fallback",
+            )
+        return upgraded
 
     blocked = False
     try:
@@ -125,7 +133,7 @@ async def link_preview_image(
     url: str = Query(..., min_length=8, max_length=2048),
     user: User | None = Depends(get_current_user),
 ) -> Response:
-    """Proxy remote preview images (size-limited, SSRF-safe)."""
+    """Proxy remote preview images (size-limited, SSRF-safe, not resized)."""
     target = _validate_target_url(url)
     client_key = _client_rate_key(request, user)
     try:

@@ -15,6 +15,7 @@ vi.mock('../../../services/linkPreviewService', () => ({
     const faviconFallback = url.includes('favicon-fallback')
     const siteIcon = url.includes('site-icon')
     const logoPage = url.includes('logo-page')
+    const sharpFallback = url.includes('sharp-fallback')
     let image = 'https://cdn.example/img.jpg'
     if (noImage) image = ''
     if (braveIcon) image = 'https://imgs.search.brave.com/abc/icon-photo.jpg'
@@ -23,6 +24,7 @@ vi.mock('../../../services/linkPreviewService', () => ({
     }
     if (siteIcon) image = 'https://www.uline.com/Uline_favicon_325x325.jpg'
     if (logoPage) image = 'https://cdn.example/mcmlogo_1200x630.png'
+    if (sharpFallback) image = 'https://cdn.retail.example/products/ladder.jpg'
     const imageKind = faviconFallback
       ? 'fallback'
       : siteIcon || logoPage
@@ -35,6 +37,9 @@ vi.mock('../../../services/linkPreviewService', () => ({
       title,
       site_name: 'example.com',
       image: image || null,
+      image_fallback: sharpFallback
+        ? 'https://imgs.search.brave.com/abc/rs:fit:200:200:1/g:ce/ladder.jpg'
+        : null,
       image_kind: imageKind,
       description: null,
       price: '9.99',
@@ -168,6 +173,44 @@ describe('InlineLinkPreview', () => {
     fireEvent.error(document.querySelector('.link-preview-preload') as HTMLImageElement)
     const pill = await screen.findByTestId('link-preview-pill')
     expect(pill).toHaveAttribute('href', 'https://shop.example/product/42')
+    expect(screen.queryByTestId('link-preview-card-inline')).not.toBeInTheDocument()
+  })
+
+  it('uses the resized Brave thumbnail when the full-size source fails to load', async () => {
+    render(<InlineLinkPreview url="https://shop.example/sharp-fallback" />)
+    await waitFor(() => {
+      expect(document.querySelector('.link-preview-preload')).toBeInTheDocument()
+    })
+    const preload = document.querySelector('.link-preview-preload') as HTMLImageElement
+    expect(preload.getAttribute('src')).toContain('cdn.retail.example')
+    expect(preload.getAttribute('src')).not.toContain('imgs.search.brave.com')
+    fireEvent.error(preload)
+
+    await waitFor(() => {
+      const next = document.querySelector('.link-preview-preload') as HTMLImageElement
+      expect(next?.getAttribute('src')).toContain('imgs.search.brave.com')
+    })
+    fireEvent.load(document.querySelector('.link-preview-preload') as HTMLImageElement)
+
+    const photo = document.querySelector('.link-preview-card__image') as HTMLImageElement
+    expect(photo.getAttribute('src')).toContain('imgs.search.brave.com')
+    expect(screen.queryByTestId('link-preview-pill')).not.toBeInTheDocument()
+  })
+
+  it('drops to a pill when the full-size source and the resized thumbnail both fail', async () => {
+    render(<InlineLinkPreview url="https://shop.example/sharp-fallback" />)
+    await waitFor(() => {
+      expect(document.querySelector('.link-preview-preload')).toBeInTheDocument()
+    })
+    fireEvent.error(document.querySelector('.link-preview-preload') as HTMLImageElement)
+    await waitFor(() => {
+      expect(document.querySelector('.link-preview-preload')?.getAttribute('src')).toContain(
+        'imgs.search.brave.com'
+      )
+    })
+    fireEvent.error(document.querySelector('.link-preview-preload') as HTMLImageElement)
+    const pill = await screen.findByTestId('link-preview-pill')
+    expect(pill).toHaveAttribute('href', 'https://shop.example/sharp-fallback')
     expect(screen.queryByTestId('link-preview-card-inline')).not.toBeInTheDocument()
   })
 

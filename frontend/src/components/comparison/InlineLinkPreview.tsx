@@ -180,13 +180,15 @@ export interface InlineLinkPreviewProps {
  * Inline preview after a link’s block.
  * A real product photo becomes a visual card once the proxied image loads.
  * Favicon, logo-only, and unread pages render as a compact pill. A photo that
- * fails to load drops to that same pill instead of a broken thumbnail.
+ * fails to load tries image_fallback (the resized Brave thumbnail) and
+ * otherwise drops to that same pill instead of a broken thumbnail.
  */
 export const InlineLinkPreview: React.FC<InlineLinkPreviewProps> = ({ url, defer = false }) => {
   const [meta, setMeta] = useState<LinkPreviewData | null>(null)
   const [imageReady, setImageReady] = useState(false)
   const [imageFailed, setImageFailed] = useState(false)
   const [faviconFailed, setFaviconFailed] = useState(false)
+  const [usingImageFallback, setUsingImageFallback] = useState(false)
 
   useEffect(() => {
     if (defer) {
@@ -194,6 +196,7 @@ export const InlineLinkPreview: React.FC<InlineLinkPreviewProps> = ({ url, defer
       setImageReady(false)
       setImageFailed(false)
       setFaviconFailed(false)
+      setUsingImageFallback(false)
       return undefined
     }
     let cancelled = false
@@ -201,6 +204,7 @@ export const InlineLinkPreview: React.FC<InlineLinkPreviewProps> = ({ url, defer
     setImageReady(false)
     setImageFailed(false)
     setFaviconFailed(false)
+    setUsingImageFallback(false)
 
     void (async () => {
       try {
@@ -229,9 +233,24 @@ export const InlineLinkPreview: React.FC<InlineLinkPreviewProps> = ({ url, defer
 
   const title = meta.title?.trim() || siteLabel(meta, url)
   const site = siteLabel(meta, url)
-  const imageUrl = meta.image?.trim() || ''
+  const primaryImage = meta.image?.trim() || ''
+  const fallbackImage = meta.image_fallback?.trim() || ''
+  const canUseFallback =
+    Boolean(fallbackImage) &&
+    fallbackImage !== primaryImage &&
+    isRealProductPhoto(fallbackImage, 'product')
+  const imageUrl = usingImageFallback && canUseFallback ? fallbackImage : primaryImage
   const realPhoto = isRealProductPhoto(imageUrl, meta.image_kind) && !imageFailed
   const imageSrc = realPhoto ? linkPreviewImageSrc(imageUrl) : ''
+
+  const handleImageError = () => {
+    if (!usingImageFallback && canUseFallback) {
+      setUsingImageFallback(true)
+      setImageReady(false)
+      return
+    }
+    setImageFailed(true)
+  }
 
   if (realPhoto && !imageReady) {
     return (
@@ -242,7 +261,7 @@ export const InlineLinkPreview: React.FC<InlineLinkPreviewProps> = ({ url, defer
         decoding="async"
         referrerPolicy="no-referrer"
         onLoad={() => setImageReady(true)}
-        onError={() => setImageFailed(true)}
+        onError={handleImageError}
       />
     )
   }
@@ -268,7 +287,7 @@ export const InlineLinkPreview: React.FC<InlineLinkPreviewProps> = ({ url, defer
             loading="lazy"
             referrerPolicy="no-referrer"
             decoding="async"
-            onError={() => setImageFailed(true)}
+            onError={handleImageError}
           />
         </div>
         <div className="link-preview-card__body">
