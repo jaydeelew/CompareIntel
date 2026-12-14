@@ -92,24 +92,43 @@ def normalize_preview_url(url: str) -> str | None:
     return urlunparse((scheme, netloc, path, "", query, ""))
 
 
-def thumbnail_url_from_brave_result(item: dict[str, Any]) -> str | None:
-    """Prefer ``thumbnail.src``, then ``thumbnail.original``, when it is a real photo."""
+# Brave's image CDN. ``thumbnail.src`` on this host is a small resize (often
+# 200px). The link-preview image proxy returns those bytes unchanged, so a
+# card at mobile DPR needs a larger source than this URL.
+_BRAVE_THUMBNAIL_HOST = "imgs.search.brave.com"
+
+
+def thumbnail_candidates_from_brave_result(item: dict[str, Any]) -> list[str]:
+    """Https product photos, sharpest first: ``original``, then resized ``src``.
+
+    The preview image proxy does not resize. ``thumbnail.src`` is Brave's CDN
+    fit (often 200×200), which the card upscales. ``thumbnail.original`` is the
+    source photo and is preferred when it is an allowed https URL. ``src`` is
+    kept as the last resort when ``original`` is missing or not allowed.
+    A logo or favicon ``original`` drops both, because ``src`` is usually a
+    resize of that same asset.
+    """
     thumb = item.get("thumbnail")
     if not isinstance(thumb, dict):
-        return None
+        return []
     if thumb.get("logo") is True or _thumbnail_dimensions_are_tiny(thumb):
-        return None
+        return []
     original = _https_thumbnail(thumb.get("original"))
-    # ``src`` is often a Brave CDN resize of ``original``. Skip both when the
-    # origin asset is a favicon or logo.
     if original and _is_unusable_thumbnail(original):
-        return None
+        return []
     src = _https_thumbnail(thumb.get("src"))
-    if src and not _is_unusable_thumbnail(src):
-        return src
+    candidates: list[str] = []
     if original and not _is_unusable_thumbnail(original):
-        return original
-    return None
+        candidates.append(original)
+    if src and not _is_unusable_thumbnail(src) and src not in candidates:
+        candidates.append(src)
+    return candidates
+
+
+def thumbnail_url_from_brave_result(item: dict[str, Any]) -> str | None:
+    """First allowed thumbnail: full-size ``original``, else resized ``src``."""
+    candidates = thumbnail_candidates_from_brave_result(item)
+    return candidates[0] if candidates else None
 
 
 def remember_brave_web_results(results: list[Any]) -> None:
@@ -123,8 +142,10 @@ def remember_brave_web_results(results: list[Any]) -> None:
         normalized = normalize_preview_url(raw_url)
         if not normalized:
             continue
+        candidates = thumbnail_candidates_from_brave_result(item)
         record = {
-            "thumbnail_url": thumbnail_url_from_brave_result(item),
+            "thumbnail_url": candidates[0] if candidates else None,
+            "thumbnail_fallback_url": candidates[1] if len(candidates) > 1 else None,
             "title": _clean_text(item.get("title"), _TITLE_MAX),
             "description": _clean_text(item.get("description"), _DESCRIPTION_MAX),
         }
@@ -167,10 +188,14 @@ def apply_brave_preview(
 ) -> dict[str, Any]:
     """Fill a weak preview from cached Brave metadata.
 
-    A direct product photo always wins. A logo, favicon, or missing image is
-    replaced by a Brave thumbnail and marked ``product`` so the card uses photo
-    framing. Brave's title and description replace the URL-slug fallback only
-    when the direct fetch was blocked or returned an error page.
+    A direct product photo (page ``og:image`` or ``twitter:image``) always wins.
+    A logo, favicon, or missing image is replaced by a Brave thumbnail and
+    marked ``product`` so the card uses photo framing. A previously stored
+    Brave CDN resize is upgraded to ``thumbnail.original`` when that source is
+    allowed. ``image_fallback`` is the resized ``thumbnail.src`` so the card
+    can still load a photo when the full-size URL is not fetchable through the
+    image proxy. Brave's title and description replace the URL-slug fallback
+    only when the direct fetch was blocked or returned an error page.
     """
     brave = get_brave_preview(page_url)
     if not brave:
@@ -179,13 +204,14 @@ def apply_brave_preview(
     updated = dict(payload)
     changed = False
     thumb = brave.get("thumbnail_url")
-    if (
-        not _has_direct_product_photo(updated)
-        and isinstance(thumb, str)
-        and not _is_unusable_thumbnail(thumb)
-    ):
+    if isinstance(thumb, str) and _brave_thumbnail_should_replace(updated, thumb):
         updated["image"] = thumb
         updated["image_kind"] = "product"
+        fallback = _thumbnail_fallback_url(brave, thumb)
+        if fallback:
+            updated["image_fallback"] = fallback
+        else:
+            updated.pop("image_fallback", None)
         changed = True
         logger.debug("Link preview image from Brave thumbnail for %s", page_url)
 
@@ -255,6 +281,10 @@ def _is_unusable_thumbnail(url: str) -> bool:
     return looks_like_brand_asset(url) or _is_tiny_image(url)
 
 
+def _is_brave_resized_thumbnail(url: str) -> bool:
+    return (urlparse(url).hostname or "").lower() == _BRAVE_THUMBNAIL_HOST
+
+
 def _has_direct_product_photo(payload: dict[str, Any]) -> bool:
     image = payload.get("image")
     if not isinstance(image, str) or not image.strip():
@@ -262,3 +292,30 @@ def _has_direct_product_photo(payload: dict[str, Any]) -> bool:
     if payload.get("image_kind") in ("logo", "fallback"):
         return False
     return not _is_unusable_thumbnail(image)
+
+
+def _brave_thumbnail_should_replace(payload: dict[str, Any], thumb: str) -> bool:
+    """True when ``thumb`` is a sharper allowed replacement for the card image."""
+    if _is_unusable_thumbnail(thumb):
+        return False
+    if not _has_direct_product_photo(payload):
+        return True
+    image = payload.get("image")
+    if not isinstance(image, str):
+        return True
+    # The image proxy does not upscale. A cached 200px Brave resize should
+    # yield to the full-size source when we have one.
+    return (
+        _is_brave_resized_thumbnail(image)
+        and not _is_brave_resized_thumbnail(thumb)
+        and image != thumb
+    )
+
+
+def _thumbnail_fallback_url(brave: dict[str, Any], chosen: str) -> str | None:
+    fallback = brave.get("thumbnail_fallback_url")
+    if not isinstance(fallback, str) or fallback == chosen:
+        return None
+    if _is_unusable_thumbnail(fallback):
+        return None
+    return fallback

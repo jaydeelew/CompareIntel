@@ -8,6 +8,8 @@ export interface LinkPreviewData {
   title: string
   site_name: string | null
   image: string | null
+  /** Resized Brave thumbnail used only when image fails to load through the proxy. */
+  image_fallback?: string | null
   /** product: page photo. logo: brand asset only. fallback: site icon when the page could not be read. */
   image_kind?: 'product' | 'logo' | 'fallback' | null
   description: string | null

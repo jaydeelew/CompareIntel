@@ -14,8 +14,10 @@ from app.services.brave_link_preview import (
     get_brave_preview,
     normalize_preview_url,
     remember_brave_web_results,
+    thumbnail_candidates_from_brave_result,
     thumbnail_url_from_brave_result,
 )
+from app.services.link_preview_cache import get_cached_preview, set_cached_preview
 from app.services.link_preview_fetch import LinkPreviewFetchError
 from app.services.link_preview_metadata import fallback_preview_payload
 from app.utils.ssrf import validate_outbound_url
@@ -53,12 +55,31 @@ def _thumb(*, src: str = BRAVE_THUMB, original: str = ORIGIN_PHOTO, **extra: obj
 
 
 class TestThumbnailExtraction:
-    def test_prefers_src_then_keeps_title_fields(self) -> None:
+    def test_prefers_original_over_the_resized_src(self) -> None:
         item = _brave_item(
             "https://www.homedepot.com/p/DEWALT-Drill/123",
             thumbnail=_thumb(),
         )
-        assert thumbnail_url_from_brave_result(item) == BRAVE_THUMB
+        assert thumbnail_candidates_from_brave_result(item) == [ORIGIN_PHOTO, BRAVE_THUMB]
+        assert thumbnail_url_from_brave_result(item) == ORIGIN_PHOTO
+
+    def test_src_is_last_resort_when_original_is_not_allowed(self) -> None:
+        http_original = _brave_item(
+            "https://example.com/http-original",
+            thumbnail=_thumb(original="http://cdn.retail.example/drill.jpg"),
+        )
+        long_original = _brave_item(
+            "https://example.com/long-original",
+            thumbnail=_thumb(original="https://cdn.retail.example/" + ("a" * 2100)),
+        )
+        missing_original = _brave_item(
+            "https://example.com/src-only",
+            thumbnail={"src": BRAVE_THUMB},
+        )
+        assert thumbnail_candidates_from_brave_result(http_original) == [BRAVE_THUMB]
+        assert thumbnail_url_from_brave_result(http_original) == BRAVE_THUMB
+        assert thumbnail_candidates_from_brave_result(long_original) == [BRAVE_THUMB]
+        assert thumbnail_url_from_brave_result(missing_original) == BRAVE_THUMB
 
     def test_uses_original_when_src_is_missing_or_not_https(self) -> None:
         missing_src = _brave_item("https://example.com/a", thumbnail={"original": ORIGIN_PHOTO})
@@ -112,7 +133,8 @@ class TestThumbnailExtraction:
         )
         found = get_brave_preview("https://www.homedepot.com/p/DEWALT-Drill/")
         assert found is not None
-        assert found["thumbnail_url"] == BRAVE_THUMB
+        assert found["thumbnail_url"] == ORIGIN_PHOTO
+        assert found["thumbnail_fallback_url"] == BRAVE_THUMB
         assert found["title"] == "DEWALT 20V Drill"
         assert found["description"] == "Cordless drill."
 
@@ -138,7 +160,8 @@ class TestApplyBravePreview:
             page,
             fetch_blocked=True,
         )
-        assert payload["image"] == BRAVE_THUMB
+        assert payload["image"] == ORIGIN_PHOTO
+        assert payload["image_fallback"] == BRAVE_THUMB
         assert payload["image_kind"] == "product"
         assert payload["title"] == "DEWALT 20V Drill"
         assert payload["description"] == "Real description from Brave."
@@ -159,6 +182,7 @@ class TestApplyBravePreview:
         assert payload["title"] == "Scraped Drill"
         assert payload["description"] == "From the page."
         assert payload["image_kind"] == "product"
+        assert "image_fallback" not in payload
 
     def test_logo_only_page_upgrades_image_and_keeps_scraped_title(self) -> None:
         page = _page("logo")
@@ -172,10 +196,19 @@ class TestApplyBravePreview:
             "url": page,
         }
         payload = apply_brave_preview(scraped, page, fetch_blocked=False)
-        assert payload["image"] == BRAVE_THUMB
+        assert payload["image"] == ORIGIN_PHOTO
+        assert payload["image_fallback"] == BRAVE_THUMB
         assert payload["image_kind"] == "product"
         assert payload["title"] == "Steel Workbench"
         assert payload["description"] == "From the retailer."
+
+    def test_src_only_thumbnail_has_no_image_fallback(self) -> None:
+        page = _page("src-only")
+        remember_brave_web_results([_brave_item(page, thumbnail={"src": BRAVE_THUMB})])
+        payload = apply_brave_preview(fallback_preview_payload(page), page, fetch_blocked=True)
+        assert payload["image"] == BRAVE_THUMB
+        assert payload["image_kind"] == "product"
+        assert "image_fallback" not in payload
 
 
 def _request() -> Request:
@@ -207,7 +240,8 @@ async def test_route_uses_brave_metadata_when_the_retailer_blocks_the_fetch() ->
         result = await link_preview(request=_request(), url=page, user=None)
     assert result["title"] == "Global Industrial Caster"
     assert result["description"] == "Swivel caster, 4 inch."
-    assert result["image"] == BRAVE_THUMB
+    assert result["image"] == ORIGIN_PHOTO
+    assert result["image_fallback"] == BRAVE_THUMB
     assert result["image_kind"] == "product"
 
 
@@ -235,6 +269,7 @@ async def test_route_keeps_scraped_product_photo() -> None:
     assert result["description"] == "On-page description"
     assert result["image"] == "https://cdn.example.com/scraped-drill.jpg"
     assert result["image_kind"] == "product"
+    assert "image_fallback" not in result
 
 
 @pytest.mark.asyncio
@@ -259,7 +294,8 @@ async def test_route_upgrades_logo_only_page_to_brave_thumbnail() -> None:
         result = await link_preview(request=_request(), url=page, user=None)
     assert result["title"] == "Steel Workbench"
     assert result["description"] == "Retailer copy"
-    assert result["image"] == BRAVE_THUMB
+    assert result["image"] == ORIGIN_PHOTO
+    assert result["image_fallback"] == BRAVE_THUMB
     assert result["image_kind"] == "product"
 
 
@@ -288,7 +324,8 @@ async def test_route_error_page_prefers_brave_title_over_the_slug() -> None:
         result = await link_preview(request=_request(), url=page, user=None)
     assert result["title"] == "Steel Workbench Casters - Grainger"
     assert result["description"] == "Set of four casters."
-    assert result["image"] == BRAVE_THUMB
+    assert result["image"] == ORIGIN_PHOTO
+    assert result["image_fallback"] == BRAVE_THUMB
     assert result["image_kind"] == "product"
     assert result["title"] != "steel workbench casters"
 
@@ -316,7 +353,8 @@ async def test_search_caches_thumbnail_metadata_from_the_brave_payload() -> None
     assert results[0].snippet == "Indexed by Brave."
     found = get_brave_preview(page)
     assert found is not None
-    assert found["thumbnail_url"] == BRAVE_THUMB
+    assert found["thumbnail_url"] == ORIGIN_PHOTO
+    assert found["thumbnail_fallback_url"] == BRAVE_THUMB
     assert found["title"] == "DEWALT 20V Drill"
 
 
@@ -366,7 +404,8 @@ async def test_brave_thumbnail_beats_serper_when_the_fetch_is_blocked(
         ),
     ):
         result = await link_preview(request=_request(), url=page, user=None)
-    assert result["image"] == BRAVE_THUMB
+    assert result["image"] == ORIGIN_PHOTO
+    assert result["image_fallback"] == BRAVE_THUMB
     assert result["image_kind"] == "product"
     assert result["title"] == "Brave Drill"
     client.post.assert_not_called()
@@ -423,7 +462,56 @@ async def test_scraped_product_photo_beats_brave_and_serper(
     assert result["image"] == "https://cdn.example.com/scraped-drill.jpg"
     assert result["title"] == "Scraped Drill"
     assert result["image_kind"] == "product"
+    assert "image_fallback" not in result
     client.post.assert_not_called()
+
+
+def test_cached_brave_resize_upgrades_to_the_original_source() -> None:
+    page = _page("cached-resize")
+    remember_brave_web_results([_brave_item(page, thumbnail=_thumb(), title="Brave Drill")])
+    cached = {
+        "title": "DEWALT DXL3010",
+        "site_name": "lowes.com",
+        "image": BRAVE_THUMB,
+        "image_kind": "product",
+        "description": "12 ft fiberglass ladder.",
+        "url": page,
+    }
+    payload = apply_brave_preview(cached, page, fetch_blocked=False)
+    assert payload["image"] == ORIGIN_PHOTO
+    assert payload["image_fallback"] == BRAVE_THUMB
+    assert payload["title"] == "DEWALT DXL3010"
+    assert payload["image_kind"] == "product"
+
+
+@pytest.mark.asyncio
+async def test_route_persists_the_upgraded_original_on_a_cache_hit() -> None:
+    page = _page("cached-route")
+    remember_brave_web_results([_brave_item(page, thumbnail=_thumb())])
+    set_cached_preview(
+        page,
+        {
+            "title": "Cached ladder",
+            "site_name": "lowes.com",
+            "image": BRAVE_THUMB,
+            "image_kind": "product",
+            "description": "Stored before the sharper source was cached.",
+            "url": page,
+        },
+        success=True,
+    )
+    with (
+        patch("app.routers.api.link_preview.check_rate_limit"),
+        patch("app.routers.api.link_preview._validate_target_url", return_value=page),
+    ):
+        result = await link_preview(request=_request(), url=page, user=None)
+    assert result["image"] == ORIGIN_PHOTO
+    assert result["image_fallback"] == BRAVE_THUMB
+    assert result["title"] == "Cached ladder"
+    stored = get_cached_preview(page)
+    assert stored is not None
+    assert stored["image"] == ORIGIN_PHOTO
+    assert stored["image_fallback"] == BRAVE_THUMB
 
 
 def test_brave_thumbnail_host_passes_the_image_proxy_checks() -> None:
