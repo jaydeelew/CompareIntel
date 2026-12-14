@@ -19,7 +19,7 @@ This guide covers the SEO implementation for CompareIntel and the steps needed t
 - ✅ References sitemap location
 
 ### 3. sitemap.xml (`frontend/public/sitemap.xml`)
-- ✅ Lists all public pages (including `/image-generation` and `/models/<slug>` pages)
+- ✅ Lists all public pages (including `/image-generation`, `/models/<slug>`, `/compare`, and `/compare/<a>-vs-<b>` pages)
 - ✅ Generated at build time from `frontend/src/config/staticPublicPages.json` plus the SEO catalog
 - ✅ Includes priority and change frequency
 - ✅ Proper XML schema
@@ -28,6 +28,10 @@ This guide covers the SEO implementation for CompareIntel and the steps needed t
 - ✅ Featured models are generated at build time by `frontend/scripts/generate-seo-catalog.js` from `backend/data/models_registry.json` plus `frontend/src/data/seo/modelDataSnapshot.json` (and `frontend/src/data/seo/featuredModels.json`). Output is `frontend/src/data/generated/seoCatalog.json`
 - ✅ Routes are added to the shared public-page list so prerender, sitemap, and `frontend/src/config/pageMetadata.ts` stay in sync. Per-page tags at runtime also use `frontend/src/utils/pageMeta.ts`
 - ✅ Unknown `/models/<slug>` URLs return HTTP 404. `location /` in `nginx/nginx.ssl.conf` and `nginx/nginx.prod.conf` uses `try_files $uri $uri/index.html =404`, and `error_page 404 /404.html` is internal. A prerendered `/models/<slug>/index.html` is a 200. `/models` is a 200 when `models/index.html` was prerendered (`scripts/check-nginx-spa-status.sh`)
+
+### 3c. Model comparison pages (`/compare` and `/compare/<a>-vs-<b>`)
+- ✅ Pairs come from `compare_pairs` in `frontend/src/data/seo/modelDataSnapshot.json`. `frontend/scripts/generate-seo-catalog.js` publishes a page only when both models are still in `backend/data/models_registry.json` (a missing model is skipped with a warning). A model without a `/models/<slug>` page still gets a compare page; the link to `/models/<slug>` is omitted.
+- ✅ Those paths are part of the same public-page list as model pages, so prerender, sitemap, and metadata stay in sync. Unknown `/compare/<pair>` URLs are not in that list and return the same HTTP 404 as an unknown model slug.
 
 ### 4. Nginx Configuration
 - ✅ Explicit handling for `robots.txt` and `sitemap.xml`

@@ -18,7 +18,15 @@ import { dirname, join } from 'path'
 import { fileURLToPath } from 'url'
 
 import {
+  COMPARE_INDEX_PAGE,
+  buildComparePageMetadata,
+  buildFactRows,
+  compareIntelTier,
+  selectComparePairs,
+} from './lib/compareCatalog.js'
+import {
   buildCompareAppHref,
+  buildCompareAppHrefForIds,
   buildComparePathFromIds,
   buildModelPath,
   modelIdToSlug,
@@ -79,6 +87,38 @@ function formatPricePerMillion(value) {
   if (n >= 1) return `$${n.toFixed(2)} / 1M tokens`
   const fixed = n.toFixed(3).replace(/0+$/, '').replace(/\.$/, '')
   return `$${fixed} / 1M tokens`
+}
+
+function formatPricePerImage(value) {
+  if (value == null || Number.isNaN(Number(value)) || Number(value) <= 0) return null
+  const n = Number(value)
+  const fixed = n >= 1 ? n.toFixed(2) : n.toFixed(3).replace(/0+$/, '').replace(/\.$/, '')
+  // Sub-mill prices round to $0 and are not a price we can publish.
+  if (fixed === '0' || fixed === '0.00') return null
+  return `$${fixed} per image`
+}
+
+function publishesImageOutput(registryModel, snapshotModel) {
+  if (registryModel?.supports_image_generation === true) return true
+  if (snapshotModel?.supports_image_generation === true) return true
+  if ((registryModel?.category || snapshotModel?.category) === 'Image') return true
+  const modalities = snapshotModel?.output_modalities
+  return Array.isArray(modalities) && modalities.includes('image')
+}
+
+/** Image models often store 0 token prices when billing is per image and unknown. */
+function omitPlaceholderTokenPrices(specRows, merged) {
+  const modalities = merged.output_modalities
+  const imageOnly =
+    merged.category === 'Image' ||
+    (Array.isArray(modalities) &&
+      modalities.length > 0 &&
+      modalities.every(value => value === 'image'))
+  if (!imageOnly) return specRows
+  return specRows.filter(row => {
+    if (row.key !== 'priceIn' && row.key !== 'priceOut') return true
+    return !/^\$0(?:\.0+)? \/ 1M tokens$/.test(String(row.value))
+  })
 }
 
 function formatModalities(values) {
@@ -255,14 +295,23 @@ function generate() {
     return mergeModel(featured, snapshotById, registryById)
   })
 
-  const comparePairs = (snapshot.compare_pairs || [])
-    .filter(pair => !skipIds.has(pair.a) && !skipIds.has(pair.b))
-    .map(pair => ({
-      a: pair.a,
-      b: pair.b,
-      path: pair.path || buildComparePathFromIds(pair.a, pair.b),
-      reason: pair.reason || null,
-    }))
+  const registryKnownIds = registryById ? new Set(registryById.keys()) : null
+  const snapshotKnownIds = new Set(snapshotById.keys())
+  const comparePairSource = registryById
+    ? { knownIds: registryKnownIds, sourceLabel: 'model registry' }
+    : { knownIds: snapshotKnownIds, sourceLabel: 'OpenRouter snapshot' }
+  if (!registryById) {
+    console.warn(
+      '⚠️  Model registry not found; compare pairs are checked against the OpenRouter snapshot only'
+    )
+  }
+  const comparePairInputs = selectComparePairs(snapshot.compare_pairs || [], {
+    knownIds: comparePairSource.knownIds,
+    skipIds,
+    sourceLabel: comparePairSource.sourceLabel,
+    buildPath: buildComparePathFromIds,
+    warn: message => console.warn(`⚠️  ${message}`),
+  })
 
   const models = mergedModels.map(model => {
     const page = buildPageMetadata(model)
@@ -288,8 +337,87 @@ function generate() {
   })
 
   for (const model of models) {
-    model.related = relatedModels(mergedModels, mergedModels.find(m => m.id === model.id), comparePairs)
+    model.related = relatedModels(
+      mergedModels,
+      mergedModels.find(m => m.id === model.id),
+      comparePairInputs
+    )
   }
+
+  const featuredById = new Map(models.map(model => [model.id, model]))
+  const registryDocument = registryById ? readJson(registryPath) : null
+
+  function factsFor(id) {
+    const featured = featuredById.get(id)
+    const registryModel = registryById?.get(id) || null
+    const snapshotModel = snapshotById.get(id) || null
+    const merged = {
+      category: registryModel?.category || snapshotModel?.category || featured?.category || null,
+      context_length: snapshotModel?.context_length ?? null,
+      max_completion_tokens: snapshotModel?.max_completion_tokens ?? null,
+      input_modalities: snapshotModel?.input_modalities ?? null,
+      output_modalities: snapshotModel?.output_modalities ?? null,
+      price_input_usd_per_mtok: snapshotModel?.price_input_usd_per_mtok ?? null,
+      price_output_usd_per_mtok: snapshotModel?.price_output_usd_per_mtok ?? null,
+      knowledge_cutoff:
+        registryModel?.knowledge_cutoff ?? snapshotModel?.knowledge_cutoff ?? null,
+      supports_web_search:
+        registryModel?.supports_web_search ?? snapshotModel?.supports_web_search ?? null,
+      supports_vision: snapshotModel?.supports_vision ?? null,
+      is_thinking_model:
+        registryModel?.is_thinking_model ?? snapshotModel?.is_thinking_model ?? null,
+    }
+    const specRows = featured
+      ? featured.specRows
+      : omitPlaceholderTokenPrices(buildSpecRows(merged), merged)
+    const byKey = Object.fromEntries(specRows.map(row => [row.key, row.value]))
+    const tier = compareIntelTier(id, registryDocument)
+    const provider = featured?.provider || registryModel?.provider || snapshotModel?.provider || null
+    return {
+      provider,
+      context: byKey.context || null,
+      priceIn: byKey.priceIn || null,
+      priceOut: byKey.priceOut || null,
+      pricePerImage: publishesImageOutput(registryModel, snapshotModel)
+        ? formatPricePerImage(snapshotModel?.price_per_image_usd)
+        : null,
+      inputModalities: byKey.inputModalities || null,
+      outputModalities: byKey.outputModalities || null,
+      knowledgeCutoff: byKey.knowledgeCutoff || null,
+      compareIntelAccess: tier.tierLabel,
+    }
+  }
+
+  function subjectFor(id) {
+    const featured = featuredById.get(id)
+    const registryModel = registryById?.get(id) || null
+    const snapshotModel = snapshotById.get(id) || null
+    const name = featured?.name || registryModel?.name || snapshotModel?.name || id
+    const provider =
+      featured?.provider || registryModel?.provider || snapshotModel?.provider || ''
+    return {
+      id,
+      slug: featured?.slug || modelIdToSlug(id),
+      name,
+      provider,
+      modelPath: featured?.path || null,
+    }
+  }
+
+  const comparePairs = comparePairInputs.map(pair => {
+    const left = subjectFor(pair.a)
+    const right = subjectFor(pair.b)
+    return {
+      a: pair.a,
+      b: pair.b,
+      path: pair.path,
+      reason: pair.reason,
+      compareHref: buildCompareAppHrefForIds([pair.a, pair.b]),
+      page: buildComparePageMetadata(left.name, right.name, pair.path, pair.reason),
+      models: [left, right],
+      rows: buildFactRows(factsFor(pair.a), factsFor(pair.b)),
+    }
+  })
 
   const indexPage = {
     path: '/models',
@@ -310,6 +438,7 @@ function generate() {
     },
     skipIds: [...skipIds],
     index: indexPage,
+    compareIndex: COMPARE_INDEX_PAGE,
     models,
     comparePairs,
     modelsBySlug: Object.fromEntries(models.map(model => [model.slug, model.id])),
@@ -320,7 +449,10 @@ function generate() {
 
   console.log(`✅ SEO catalog written: ${OUTPUT_PATH}`)
   console.log(`   Featured models: ${models.length}`)
-  console.log(`   Compare pairs (data layer only): ${comparePairs.length}`)
+  console.log(`   Compare pages: ${comparePairs.length}`)
+  for (const pair of comparePairs) {
+    console.log(`   - ${pair.path}`)
+  }
   for (const model of models) {
     console.log(`   - /models/${model.slug} (${model.name})`)
   }

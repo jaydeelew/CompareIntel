@@ -27,4 +27,9 @@ describe('Footer', () => {
     expect(sourceLink).toHaveAttribute('href', 'https://github.com/jaydeelew/CompareIntel')
     expect(screen.getByText(/open source under AGPL-3.0/i)).toBeInTheDocument()
   })
+
+  it('links to the model comparison index', () => {
+    renderFooter('/about')
+    expect(screen.getByRole('link', { name: 'Comparisons' })).toHaveAttribute('href', '/compare')
+  })
 })

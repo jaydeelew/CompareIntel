@@ -157,6 +157,7 @@ assert_routes() {
   check "$base/terms" 200 HOMEPAGE_MARKER NOT_FOUND_MARKER "$@"
   check "$base/assets/app.js" 200 JS_MARKER NOT_FOUND_MARKER "$@"
   check "$base/models/does-not-exist" 404 NOT_FOUND_MARKER 'rel="canonical" href="https://compareintel.com/"' "$@"
+  check "$base/compare/not-a-real-pair" 404 NOT_FOUND_MARKER 'rel="canonical" href="https://compareintel.com/"' "$@"
   check "$base/random-page" 404 NOT_FOUND_MARKER HOMEPAGE_MARKER "$@"
   check "$base/about/extra" 404 NOT_FOUND_MARKER HOMEPAGE_MARKER "$@"
   check "$base/admin/extra" 404 NOT_FOUND_MARKER HOMEPAGE_MARKER "$@"
