@@ -8,14 +8,31 @@ export const HERO_STABLE_VIEWPORT_VAR = '--hero-stable-viewport'
 export const HERO_GAP_SCALE_VAR = '--hero-gap-scale'
 
 /**
- * Set when the phone card is the shorter browser size (gap scale below 1).
- * A plain attribute, so the compact layout does not depend on CSS style queries.
+ * Marks a phone stack whose gaps had to shrink (scale below 1).
+ * Cleared at scale 1 and when the scale is removed. Stack spacing comes from
+ * the custom property. This attribute still selects the shrunk-card button
+ * layout, including on an installed app.
  */
 export function applyHeroGapScale(root: HTMLElement, scale: number | null): void {
   if (scale == null || scale >= 1) delete root.dataset.heroCompact
   else root.dataset.heroCompact = 'true'
   if (scale == null) root.style.removeProperty(HERO_GAP_SCALE_VAR)
   else root.style.setProperty(HERO_GAP_SCALE_VAR, scale.toFixed(4))
+}
+
+/**
+ * Phone browser tab: the viewport is at most 480px wide and the page is not
+ * an installed app. The flipped card centers its demo button either way,
+ * including when the stack already fits at scale 1.
+ */
+export function shouldMarkHeroBrowserCard(phoneWidth: boolean, installed: boolean): boolean {
+  return phoneWidth && !installed
+}
+
+/** Sets or clears `data-hero-browser-card` without touching the gap scale. */
+export function applyHeroBrowserCard(root: HTMLElement, active: boolean): void {
+  if (active) root.dataset.heroBrowserCard = 'true'
+  else delete root.dataset.heroBrowserCard
 }
 
 /**
