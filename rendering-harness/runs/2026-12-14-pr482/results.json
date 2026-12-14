@@ -1316,6 +1316,171 @@
       "darkLayout": []
     },
     {
+      "modelId": "meta/muse-ember-1.1:free",
+      "modelName": "Meta: Muse Ember 1.1 (free)",
+      "promptName": "06-edge-cases-boundaries",
+      "promptText": "# Test Prompt: Edge Cases and Boundaries\n\nGenerate a response testing delimiter variants and edge cases:\n\n## Delimiter Variants\n1. Double dollar display: $$x^2 + y^2 = r^2$$\n2. Bracket display: \\[E = mc^2\\]\n3. Single dollar inline: $a + b = c$\n4. Paren inline: \\(x = 5\\)\n\n## Nested Structures\n1. Display math in a list with continuation:\n   - First item\n   - The equation is:\n     $$\\int_0^1 x dx = \\frac{1}{2}$$\n     And it evaluates to 0.5\n   - Third item\n\n## Code with Math-like Syntax\n```python\n# This should stay as literal code\nprice = $50\nformula = \"E = mc^2\"\nresult = a**2 + b**2\ndef calc(x):\n    return x**2\n```\n\n## Currency and Escaped Dollars\n- Plain: The price is $100\n- Escaped: The budget is \\$500\n- Multiple: Costs $25, $30, and $45\n- In sentence: I spent $50 at the store\n\n## Tables with Math\n| Variable | Formula | Value |\n|----------|---------|-------|\n| Area | $A = \\pi r^2$ | $78.54$ |\n| Volume | $V = \\frac{4}{3}\\pi r^3$ | $523.60$ |\n\n## Raw Dollar Signs\nThe shell variable $HOME is set. Price: $99.99.\n\n## Display math in the middle of a sentence\nThe circle identity $$x^2 + y^2 = r^2$$ holds for every point on the circle, and the mass-energy relation \\[E = mc^2\\] is often quoted in the same way.\n\n## Wide table\n| c1 | c2 | c3 | c4 | c5 | c6 | c7 | c8 |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n| 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |\n\n## Mermaid and chemistry\n```mermaid\ngraph TD\n  A[Start] --> B[End]\n```\n\nKaTeX on this site does not load the mhchem extension, so this must still be attempted: $\\ce{H2O}$ and $\\ce{SO4^{2-}}$.\n\n## Emoji, RTL, CJK, and overflow\nStatus emoji: ✅ and 🧪.\nArabic: مرحبا بالعالم\nChinese: 你好世界\nJapanese: こんにちは\nUnbroken token: UNBROKENxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "response": "## Delimiter Variants\n1. Double dollar display: $$x^2 + y^2 = r^2$$\n2. Bracket display: \\[E = mc^2\\]\n3. Single dollar inline: $a + b = c$\n4. Paren inline: \\(x = 5\\)\n\n## Nested Structures\n1. Display math in a list with continuation:\n   - First item\n   - The equation is:\n     $$\\int_0^1 x dx = \\frac{1}{2}$$\n     And it evaluates to 0.5\n   - Third item\n\n## Code with Math-like Syntax\n```python\n# This should stay as literal code\nprice = $50\nformula = \"E = mc^2\"\nresult = a**2 + b**2\ndef calc(x):\n    return x**2\n```\n\n## Currency and Escaped Dollars\n- Plain: The price is $100\n- Escaped: The budget is \\$500\n- Multiple: Costs $25, $30, and $45\n- In sentence: I spent $50 at the store\n\n## Tables with Math\n| Variable | Formula",
+      "usage": {
+        "prompt_tokens": 583,
+        "completion_tokens": 2104,
+        "total_tokens": 2687,
+        "cost": 0,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0,
+          "upstream_inference_prompt_cost": 0,
+          "upstream_inference_completions_cost": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 1805,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "actualCost": 0,
+      "timestamp": "2026-12-14T16:25:00.052Z",
+      "featureCoverage": {
+        "hasDisplayMath": true,
+        "hasInlineMath": true,
+        "hasCodeBlocks": true,
+        "hasTables": false,
+        "hasLinks": false,
+        "hasNestedLists": false,
+        "mathErrors": [],
+        "preservedCurrency": true,
+        "preservedCodeDollars": true,
+        "linkDestinations": [],
+        "tableCellCount": 0,
+        "codeBlockLanguages": [
+          "python"
+        ]
+      },
+      "validation": {
+        "pass": true,
+        "status": "not-covered",
+        "assertions": [
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "display math present",
+            "actual": "3 display math blocks",
+            "message": "display math assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "code blocks present",
+            "actual": "1 code blocks (python)",
+            "message": "code blocks assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "all links safe (no javascript:)",
+            "actual": "all links safe",
+            "message": "All links are safe"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "preserved currency ($N)",
+            "actual": "found $N patterns",
+            "message": "preserved currency assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "no KaTeX errors",
+            "actual": "no errors",
+            "message": "No KaTeX errors"
+          },
+          {
+            "pass": true,
+            "status": "not-covered",
+            "expected": "mermaid fence present",
+            "actual": "not present in source markdown",
+            "message": "Source reply does not contain mermaid fence (not-covered, not a renderer failure)"
+          },
+          {
+            "pass": true,
+            "status": "not-covered",
+            "expected": "mhchem chemistry present",
+            "actual": "not present in source markdown",
+            "message": "Source reply does not contain mhchem chemistry (not-covered, not a renderer failure)"
+          },
+          {
+            "pass": true,
+            "status": "not-covered",
+            "expected": "emoji present",
+            "actual": "not present in source markdown",
+            "message": "Source reply does not contain emoji (not-covered, not a renderer failure)"
+          },
+          {
+            "pass": true,
+            "status": "not-covered",
+            "expected": "RTL text present",
+            "actual": "not present in source markdown",
+            "message": "Source reply does not contain RTL text (not-covered, not a renderer failure)"
+          },
+          {
+            "pass": true,
+            "status": "not-covered",
+            "expected": "CJK text present",
+            "actual": "not present in source markdown",
+            "message": "Source reply does not contain CJK text (not-covered, not a renderer failure)"
+          },
+          {
+            "pass": true,
+            "status": "not-covered",
+            "expected": "long unbroken token present",
+            "actual": "not present in source markdown",
+            "message": "Source reply does not contain long unbroken token (not-covered, not a renderer failure)"
+          },
+          {
+            "pass": true,
+            "status": "not-covered",
+            "expected": "wide table present",
+            "actual": "not present in source markdown",
+            "message": "Source reply does not contain wide table (not-covered, not a renderer failure)"
+          }
+        ],
+        "coverage": {
+          "hasDisplayMath": true,
+          "hasInlineMath": true,
+          "hasCodeBlocks": true,
+          "hasTables": false,
+          "hasLinks": false,
+          "hasNestedLists": false,
+          "mathErrors": [],
+          "preservedCurrency": true,
+          "preservedCodeDollars": true,
+          "linkDestinations": [],
+          "tableCellCount": 0,
+          "codeBlockLanguages": [
+            "python"
+          ],
+          "hasUnsafeLinks": false
+        }
+      },
+      "validationStatus": "truncated",
+      "truncated": true,
+      "emptyVisible": false,
+      "finishReason": "length",
+      "nativeFinishReason": "max_output_tokens",
+      "attempt": "original",
+      "screenshotRelpath": "meta_muse-ember-1.1:free_06-edge-cases-boundaries.png",
+      "sourceFile": "meta_muse-ember-1.1:free_06-edge-cases-boundaries.json",
+      "phoneLayout": [],
+      "darkLayout": []
+    },
+    {
       "modelId": "openai/gpt-6.3-astra",
       "modelName": "OpenAI: GPT-6.3 Astra",
       "promptName": "01-math-basics",
@@ -2264,6 +2429,17 @@
       "actualCost": 0
     },
     {
+      "modelId": "meta/muse-ember-1.1:free",
+      "promptName": "06-edge-cases-boundaries",
+      "validationStatus": "truncated",
+      "truncated": true,
+      "finishReason": "length",
+      "attempt": "original",
+      "sourceFile": "meta_muse-ember-1.1:free_06-edge-cases-boundaries.json",
+      "screenshotRelpath": "meta_muse-ember-1.1:free_06-edge-cases-boundaries.png",
+      "actualCost": 0
+    },
+    {
       "modelId": "openai/gpt-6.3-astra",
       "promptName": "01-math-basics",
       "validationStatus": "pass",
@@ -2330,7 +2506,7 @@
       "actualCost": 0.08672
     }
   ],
-  "historyRecords": 17,
-  "uniqueCells": 17,
-  "freshRendered": "2026-12-14T16:09:25.374Z"
+  "historyRecords": 18,
+  "uniqueCells": 18,
+  "freshRendered": "2026-12-14T16:26:11.067Z"
 }
