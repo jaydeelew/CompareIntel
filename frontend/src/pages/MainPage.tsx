@@ -390,7 +390,6 @@ export function MainPage() {
     useState(false)
   const [capabilityDemoTabsAttentionEpoch, setCapabilityDemoTabsAttentionEpoch] = useState(0)
   const [capabilitySwipeHintNonce, setCapabilitySwipeHintNonce] = useState(0)
-  const [showPremiumModelsToggleModal, setShowPremiumModelsToggleModal] = useState(false)
   const [showCreditsInfoModal, setShowCreditsInfoModal] = useState(false)
   const [disabledButtonInfo, setDisabledButtonInfo] = useState<{
     button: 'collapse-all' | 'clear-all' | null
@@ -3069,18 +3068,6 @@ export function MainPage() {
           onVerificationComplete={handleVerified}
           onVerificationSuccessModalClose={() => setShowVerificationSuccessModal(false)}
           onPasswordResetClose={handlePasswordResetClose}
-          showPremiumModelsToggleModal={showPremiumModelsToggleModal}
-          onPremiumModelsModalClose={() => {
-            setShowPremiumModelsToggleModal(false)
-            setHidePremiumModels(!hidePremiumModels)
-          }}
-          onPremiumModelsDontShowAgain={checked => {
-            if (checked) {
-              localStorage.setItem('premium-models-toggle-info-dismissed', 'true')
-            } else {
-              localStorage.removeItem('premium-models-toggle-info-dismissed')
-            }
-          }}
           disabledButtonInfo={disabledButtonInfo}
           onDisabledButtonInfoClose={() => setDisabledButtonInfo({ button: null, message: '' })}
           showTrialWelcomeModal={showTrialWelcomeModal}
@@ -3297,7 +3284,6 @@ export function MainPage() {
             onToggleAllForProvider: toggleAllForProvider,
             onToggleModelsHidden: () => setIsModelsHidden(!isModelsHidden),
             onToggleHidePremiumModels: () => setHidePremiumModels(!hidePremiumModels),
-            onShowPremiumModelsModal: () => setShowPremiumModelsToggleModal(true),
             onCollapseAllDropdowns: collapseAllDropdowns,
             onShowDisabledButtonInfo: setDisabledButtonInfo,
             onClearAllModels: () => {

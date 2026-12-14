@@ -14,6 +14,11 @@ import {
   COLLAPSE_ALL_HINT_KEY,
   COLLAPSE_ALL_HINT_MESSAGE,
   COLLAPSE_ALL_HINT_TOOLTIP_ID,
+  HIDE_PREMIUM_HINT_KEY,
+  HIDE_PREMIUM_HINT_TITLE,
+  HIDE_PREMIUM_WHEN_HIDDEN_MESSAGE,
+  HIDE_PREMIUM_WHEN_SHOWN_MESSAGE,
+  isHidePremiumHintSuppressed,
   MODEL_ACTION_HINTS,
   type ModelActionHintKey,
 } from './modelActionHints'
@@ -53,8 +58,6 @@ export interface ModelsSectionHeaderProps {
   onToggleModelsHidden: () => void
   /** Toggle premium models visibility */
   onToggleHidePremiumModels: () => void
-  /** Show premium models toggle info modal */
-  onShowPremiumModelsModal: () => void
   /** Collapse all provider dropdowns */
   onCollapseAllDropdowns: () => void
   /** Show disabled button info */
@@ -99,7 +102,6 @@ export function ModelsSectionHeader({
   conversations,
   onToggleModelsHidden,
   onToggleHidePremiumModels,
-  onShowPremiumModelsModal,
   onCollapseAllDropdowns,
   onShowDisabledButtonInfo,
   onClearAllModels,
@@ -115,6 +117,7 @@ export function ModelsSectionHeader({
   const [tierLimitsModalOpen, setTierLimitsModalOpen] = useState(false)
   const [tierLimitsModalFromSelectionCount, setTierLimitsModalFromSelectionCount] = useState(false)
   const [activeHint, setActiveHint] = useState<ModelActionHintKey | null>(null)
+  const [premiumSheetOpen, setPremiumSheetOpen] = useState(false)
   const collapseEnabled = openDropdowns.size > 0
   const clearEnabled = selectedModels.length > 0 && !isFollowUpMode
 
@@ -130,15 +133,12 @@ export function ModelsSectionHeader({
     return ` (${formatted} Tier)`
   }
 
-  // Handle premium models toggle click
+  // Touch explains the toggle first. Hover tooltips do not gate the click.
   const handlePremiumToggleClick = (e: React.MouseEvent) => {
     e.stopPropagation()
-    if (useModalForTooltips) {
-      const dontShowAgain = localStorage.getItem('premium-models-toggle-info-dismissed')
-      if (!dontShowAgain) {
-        onShowPremiumModelsModal()
-        return
-      }
+    if (useModalForTooltips && !isHidePremiumHintSuppressed()) {
+      setPremiumSheetOpen(true)
+      return
     }
     onToggleHidePremiumModels()
   }
@@ -398,6 +398,7 @@ export function ModelsSectionHeader({
                   className={`hide-premium-button ${hidePremiumModels ? 'active' : ''}`}
                   onClick={handlePremiumToggleClick}
                   aria-label={hidePremiumModels ? 'Show all models' : 'Show only available models'}
+                  aria-describedby={premiumSheetOpen ? 'action-tooltip-modal-message' : undefined}
                 >
                   {hidePremiumModels ? (
                     /* Eye icon (hiding premium models - shows open eye to indicate "click to show") */
@@ -642,6 +643,21 @@ export function ModelsSectionHeader({
           buttonId={activeHint}
           title={MODEL_ACTION_HINTS[activeHint].title}
           message={MODEL_ACTION_HINTS[activeHint].message}
+          confirmLabel="Proceed"
+          persistSuppressionOnDismiss
+          cancelOnBack
+        />
+      )}
+      {premiumSheetOpen && (
+        <ActionButtonTooltipModal
+          isOpen
+          onClose={() => setPremiumSheetOpen(false)}
+          onConfirm={onToggleHidePremiumModels}
+          buttonId={HIDE_PREMIUM_HINT_KEY}
+          title={HIDE_PREMIUM_HINT_TITLE}
+          message={
+            hidePremiumModels ? HIDE_PREMIUM_WHEN_HIDDEN_MESSAGE : HIDE_PREMIUM_WHEN_SHOWN_MESSAGE
+          }
           confirmLabel="Proceed"
           persistSuppressionOnDismiss
           cancelOnBack

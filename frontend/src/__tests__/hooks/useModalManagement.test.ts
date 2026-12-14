@@ -43,7 +43,6 @@ describe('useModalManagement', () => {
       expect(result.current.showVerificationSuccessModal).toBe(false)
       expect(result.current.showPasswordReset).toBe(false)
       expect(result.current.showTrialWelcomeModal).toBe(false)
-      expect(result.current.showPremiumModelsToggleModal).toBe(false)
       expect(result.current.disabledButtonInfo.button).toBe(null)
     })
 
@@ -211,22 +210,6 @@ describe('useModalManagement', () => {
         result.current.closeTrialWelcomeModal()
       })
       expect(result.current.showTrialWelcomeModal).toBe(false)
-    })
-  })
-
-  describe('Premium Models Toggle Modal', () => {
-    it('should open and close premium models toggle modal', () => {
-      const { result } = renderHook(() => useModalManagement())
-
-      act(() => {
-        result.current.openPremiumModelsToggleModal()
-      })
-      expect(result.current.showPremiumModelsToggleModal).toBe(true)
-
-      act(() => {
-        result.current.closePremiumModelsToggleModal()
-      })
-      expect(result.current.showPremiumModelsToggleModal).toBe(false)
     })
   })
 

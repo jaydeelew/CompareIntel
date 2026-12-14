@@ -79,7 +79,6 @@ export interface ModelsAreaProps {
   onToggleAllForProvider: (provider: string) => void
   onToggleModelsHidden: () => void
   onToggleHidePremiumModels: () => void
-  onShowPremiumModelsModal: () => void
   onCollapseAllDropdowns: () => void
   onShowDisabledButtonInfo: (info: {
     button: 'collapse-all' | 'clear-all' | null
@@ -183,7 +182,6 @@ export function ModelsArea({
   onToggleAllForProvider,
   onToggleModelsHidden,
   onToggleHidePremiumModels,
-  onShowPremiumModelsModal,
   onCollapseAllDropdowns,
   onShowDisabledButtonInfo,
   onClearAllModels,
@@ -284,7 +282,6 @@ export function ModelsArea({
           conversations={conversations}
           onToggleModelsHidden={onToggleModelsHidden}
           onToggleHidePremiumModels={onToggleHidePremiumModels}
-          onShowPremiumModelsModal={onShowPremiumModelsModal}
           onCollapseAllDropdowns={onCollapseAllDropdowns}
           onShowDisabledButtonInfo={onShowDisabledButtonInfo}
           onClearAllModels={onClearAllModels}
