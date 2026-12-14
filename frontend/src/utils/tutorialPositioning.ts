@@ -928,6 +928,16 @@ export function scrollFollowUpHighlightIntoView(options: FollowUpScrollOptions):
   root.scrollToTop(Math.max(0, Math.min(root.getScrollTop() + delta, maxScroll)), 'auto')
 }
 
+/**
+ * Fixed `top` for the swipe pill once its row has scrolled above `minTop`.
+ * Null keeps the in-flow pill. The follow-up tutorial seat scrolls that row
+ * off a phone so the tooltip fits; the fixed copy stays on screen.
+ */
+export function mobileSwipeHintPinTop(slotTop: number, minTop: number): number | null {
+  if (slotTop >= minTop - 1) return null
+  return Math.round(minTop + 8)
+}
+
 function reviewContentTop(): number {
   const view = readVisualViewportBox()
   const header = document.querySelector('.app-header-shell')

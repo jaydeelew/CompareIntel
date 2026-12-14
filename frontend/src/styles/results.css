@@ -523,6 +523,19 @@
   line-height: 1.2;
 }
 
+/* The follow-up tutorial seat scrolls the in-flow row off the phone so the
+   tooltip fits. This copy stays under the header, above the page dimmer. */
+.results-tab-swipe-hint--pinned {
+  position: fixed;
+  left: 50%;
+  z-index: 9999;
+  transform: translateX(-50%);
+}
+
+.results-tab-swipe-hint--placeholder {
+  visibility: hidden;
+}
+
 /* The tutorial measures the results card once the hint is in the document.
    @starting-style would still grow the row for 250ms, and a remount restarts
    that growth under a tooltip that no longer follows the card. */

@@ -82,6 +82,8 @@ export interface ResultsAreaProps {
   tutorialSwipeHintNonce?: number
   /** Bumps when a capability-demo comparison finishes with tabbed multi-model results (Try a comparison). */
   capabilitySwipeHintNonce?: number
+  /** Signed-out user: show the mobile swipe pill until the first real swipe. */
+  showSignedOutSwipeHint?: boolean
   /** Open Help Me Choose, optionally scrolled to a category */
   onOpenHelpMeChoose?: (options?: { scrollToCategoryId?: string }) => void
   webSearchEnabled?: boolean
@@ -137,6 +139,7 @@ export function ResultsArea({
   onDismissMobileCapabilityDemoModelTabsHighlight,
   tutorialSwipeHintNonce = 0,
   capabilitySwipeHintNonce = 0,
+  showSignedOutSwipeHint = false,
   onOpenHelpMeChoose,
   webSearchEnabled = false,
   verdictAuthenticated = false,
@@ -263,6 +266,7 @@ export function ResultsArea({
               }
               tutorialSwipeHintNonce={tutorialSwipeHintNonce}
               capabilitySwipeHintNonce={capabilitySwipeHintNonce}
+              showSignedOutSwipeHint={showSignedOutSwipeHint}
               webSearchEnabled={webSearchEnabled}
               favoriteModelIds={favoriteModelIds}
               favoriteModelId={showVerdictControls ? favoriteModelId : null}

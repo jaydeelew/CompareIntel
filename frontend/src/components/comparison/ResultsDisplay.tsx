@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { createPortal } from 'react-dom'
 
 import {
   RESULT_GRID_LAYOUT_SLACK_PX,
@@ -14,6 +15,7 @@ import {
   partitionAgainstKnownModels,
   retiredFollowUpNotice,
 } from '../../utils/retiredConversationModels'
+import { mobileSwipeHintPinTop } from '../../utils/tutorialPositioning'
 
 import { clearMobilePagerGap, equalizeMobilePagerGap } from './mobilePagerGap'
 import { ResultCard, type Model } from './ResultCard'
@@ -101,10 +103,43 @@ function pointerOnModelPager(target: EventTarget | null): boolean {
   return target instanceof Element && Boolean(target.closest('.results-model-pager'))
 }
 
-/** Pill in its own row under the card header, above the You prompt. */
-function MobileModelSwipeHint() {
+/** Set after the first real model swipe so a signed-out user is not prompted again. */
+export const MOBILE_SWIPE_HINT_DISMISSED_KEY = 'compareintel_mobile_model_swipe_hint_dismissed'
+
+function readMobileSwipeHintDismissed(): boolean {
+  try {
+    return localStorage.getItem(MOBILE_SWIPE_HINT_DISMISSED_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
+
+function rememberMobileSwipeHintDismissed(): void {
+  try {
+    localStorage.setItem(MOBILE_SWIPE_HINT_DISMISSED_KEY, 'true')
+  } catch {
+    // Private mode can reject the write. The in-memory flag still hides the pill.
+  }
+}
+
+function SwipeHintPill({
+  pinned,
+  pinTop,
+  placeholder,
+}: {
+  pinned: boolean
+  pinTop: number | null
+  placeholder: boolean
+}) {
+  const visible = !placeholder
   return (
-    <div className="results-tab-swipe-hint" data-testid="results-tab-swipe-hint" role="note">
+    <div
+      className={`results-tab-swipe-hint${pinned ? ' results-tab-swipe-hint--pinned' : ''}${placeholder ? ' results-tab-swipe-hint--placeholder' : ''}`}
+      style={pinned ? { top: pinTop ?? 0 } : undefined}
+      data-testid={visible ? 'results-tab-swipe-hint' : undefined}
+      role={visible ? 'note' : undefined}
+      aria-hidden={placeholder ? true : undefined}
+    >
       <span className="results-tab-swipe-hint-finger" aria-hidden="true">
         <svg
           className="results-tab-swipe-hint-finger-icon"
@@ -118,6 +153,17 @@ function MobileModelSwipeHint() {
       </span>
       <span className="results-tab-swipe-hint-label">Swipe to switch models</span>
     </div>
+  )
+}
+
+/** Pill in its own row under the card header, above the You prompt. */
+function MobileModelSwipeHint({ pinTop }: { pinTop: number | null }) {
+  if (pinTop == null) return <SwipeHintPill pinned={false} pinTop={null} placeholder={false} />
+  return (
+    <>
+      <SwipeHintPill pinned={false} pinTop={null} placeholder />
+      {createPortal(<SwipeHintPill pinned pinTop={pinTop} placeholder={false} />, document.body)}
+    </>
   )
 }
 
@@ -160,6 +206,11 @@ export interface ResultsDisplayProps {
   tutorialSwipeHintNonce?: number
   /** Bumps when a capability “Try a comparison” run finishes with tabbed multi-model results. */
   capabilitySwipeHintNonce?: number
+  /**
+   * Signed-out mobile results. Shows the swipe pill on a plain comparison until
+   * the first real swipe. The guided tutorial and capability demo keep their own hints.
+   */
+  showSignedOutSwipeHint?: boolean
   /** True while a comparison is in flight (drives model-tab auto-focus). */
   isComparisonLoading?: boolean
   /** Web search was enabled for the active comparison session. */
@@ -198,6 +249,7 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
   onDismissMobileCapabilityDemoModelTabsHighlight,
   tutorialSwipeHintNonce = 0,
   capabilitySwipeHintNonce = 0,
+  showSignedOutSwipeHint = false,
   isComparisonLoading = false,
   webSearchEnabled = false,
   favoriteModelIds,
@@ -279,6 +331,10 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
   const [slideEnter, setSlideEnter] = useState<'none' | 'from-right' | 'from-left'>('none')
   const [tutorialFingerSwipeDismissed, setTutorialFingerSwipeDismissed] = useState(false)
   const [capabilityFingerSwipeDismissed, setCapabilityFingerSwipeDismissed] = useState(false)
+  const [swipeHintPinTop, setSwipeHintPinTop] = useState<number | null>(null)
+  const [signedOutSwipeHintDismissed, setSignedOutSwipeHintDismissed] = useState(
+    readMobileSwipeHintDismissed
+  )
   const mobileTabsAttentionScrollRef = useRef<HTMLDivElement>(null)
   const modelTabsHeaderRef = useRef<HTMLDivElement>(null)
   const modelTabButtonRefs = useRef<(HTMLButtonElement | null)[]>([])
@@ -485,6 +541,10 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
         setTutorialFingerSwipeDismissed(true)
       } else if (capabilitySwipeHintNonce > 0) {
         setCapabilityFingerSwipeDismissed(true)
+      }
+      if (showSignedOutSwipeHint && !signedOutSwipeHintDismissed) {
+        setSignedOutSwipeHintDismissed(true)
+        rememberMobileSwipeHintDismissed()
       }
     }
   }
@@ -696,6 +756,49 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
     }
   }, [isMobileLayout, useTabbedMultiModelResults, activeTabIndex])
 
+  const pinSwipeHint =
+    isTutorialActive &&
+    visibleConversations.length >= 2 &&
+    activeTabIndex >= 0 &&
+    !tutorialFingerSwipeDismissed
+
+  // The follow-up seat scrolls this row above the phone so the tooltip fits
+  // under the composer. A fixed copy keeps the pill readable above the dimmer.
+  useLayoutEffect(() => {
+    if (!pinSwipeHint) {
+      setSwipeHintPinTop(null)
+      return
+    }
+    const sync = () => {
+      const slot = document.querySelector('.results-tab-swipe-hint-slot')
+      if (!(slot instanceof HTMLElement)) {
+        setSwipeHintPinTop(current => (current == null ? current : null))
+        return
+      }
+      const header = document.querySelector('.app-header-shell')
+      const headerBottom = header instanceof HTMLElement ? header.getBoundingClientRect().bottom : 0
+      const viewTop = window.visualViewport?.offsetTop ?? 0
+      const next = mobileSwipeHintPinTop(
+        slot.getBoundingClientRect().top,
+        Math.max(viewTop, headerBottom)
+      )
+      setSwipeHintPinTop(current => (current === next ? current : next))
+    }
+    sync()
+    window.addEventListener('scroll', sync, true)
+    window.addEventListener('resize', sync)
+    window.visualViewport?.addEventListener('scroll', sync)
+    window.visualViewport?.addEventListener('resize', sync)
+    const id = window.setInterval(sync, 200)
+    return () => {
+      window.clearInterval(id)
+      window.removeEventListener('scroll', sync, true)
+      window.removeEventListener('resize', sync)
+      window.visualViewport?.removeEventListener('scroll', sync)
+      window.visualViewport?.removeEventListener('resize', sync)
+    }
+  }, [pinSwipeHint])
+
   if (visibleConversations.length === 0) return null
 
   // Compute breakout animation class from phase
@@ -762,9 +865,19 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
     capabilitySwipeHintNonce > 0 &&
     !capabilityFingerSwipeDismissed
 
+  const showFingerSwipeSignedOutOverlay =
+    activeTabIndex >= 0 &&
+    !showAwaitingFirstPanel &&
+    !isTutorialActive &&
+    capabilitySwipeHintNonce === 0 &&
+    showSignedOutSwipeHint &&
+    !signedOutSwipeHintDismissed
+
   const showFingerSwipeOverlay =
     visibleConversations.length >= 2 &&
-    (showFingerSwipeTutorialOverlay || showFingerSwipeCapabilityDemoOverlay)
+    (showFingerSwipeTutorialOverlay ||
+      showFingerSwipeCapabilityDemoOverlay ||
+      showFingerSwipeSignedOutOverlay)
 
   const modelCount = visibleConversations.length
   const modelPager =
@@ -943,7 +1056,11 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
                   onCopyMessage={onCopyMessage}
                   showBreakoutButton={visibleConversations.length > 1 && !isError}
                   isTutorialActive={isTutorialActive}
-                  swipeHint={showFingerSwipeOverlay ? <MobileModelSwipeHint /> : null}
+                  swipeHint={
+                    showFingerSwipeOverlay ? (
+                      <MobileModelSwipeHint pinTop={isTutorialActive ? swipeHintPinTop : null} />
+                    ) : null
+                  }
                   streamingReasoning={getStreamingReasoningForModel(
                     activeConversation.modelId,
                     streamingReasoningByModel

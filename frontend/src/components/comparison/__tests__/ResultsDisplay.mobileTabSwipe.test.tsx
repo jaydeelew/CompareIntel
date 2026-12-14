@@ -9,7 +9,8 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { createMockModelConversation } from '../../../__tests__/utils'
 import { RESULT_TAB, createModelId } from '../../../types'
-import { ResultsDisplay } from '../ResultsDisplay'
+import { mobileSwipeHintPinTop } from '../../../utils/tutorialPositioning'
+import { MOBILE_SWIPE_HINT_DISMISSED_KEY, ResultsDisplay } from '../ResultsDisplay'
 
 vi.mock('../ResultCard', () => ({
   ResultCard: ({ modelId, swipeHint }: { modelId: string; swipeHint?: React.ReactNode }) => (
@@ -253,6 +254,95 @@ describe('ResultsDisplay mobile tab swipe', () => {
 
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
     expect(tabs[1]).toHaveAttribute('aria-selected', 'false')
+  })
+
+  it('pins the swipe pill only after its row scrolls above the header', () => {
+    expect(mobileSwipeHintPinTop(120, 64)).toBeNull()
+    expect(mobileSwipeHintPinTop(63, 64)).toBeNull()
+    expect(mobileSwipeHintPinTop(62, 64)).toBe(72)
+    expect(mobileSwipeHintPinTop(-40, 64)).toBe(72)
+  })
+
+  it('shows the swipe pill for a signed-out multi-model result and hides it after a swipe', () => {
+    localStorage.removeItem(MOBILE_SWIPE_HINT_DISMISSED_KEY)
+    const gpt = createModelId('gpt-4')
+    const claude = createModelId('claude-3')
+    const props = {
+      conversations: [
+        createMockModelConversation({ modelId: gpt, modelName: 'GPT-4' }),
+        createMockModelConversation({ modelId: claude, modelName: 'Claude' }),
+      ],
+      closedCards: new Set<string>(),
+      allModels: [
+        { id: gpt, name: 'GPT-4' },
+        { id: claude, name: 'Claude' },
+      ],
+      activeResultTabs: {
+        [gpt]: RESULT_TAB.FORMATTED,
+        [claude]: RESULT_TAB.FORMATTED,
+      },
+      onCloseCard: vi.fn(),
+      onSwitchTab: vi.fn(),
+      onBreakout: vi.fn(),
+      onHideOthers: vi.fn(),
+      onCopyMessage: vi.fn(),
+    }
+
+    const { unmount } = render(<ResultsDisplay {...props} />)
+    expect(screen.queryByTestId('results-tab-swipe-hint')).not.toBeInTheDocument()
+    unmount()
+
+    render(<ResultsDisplay {...props} showSignedOutSwipeHint />)
+    expect(screen.getByTestId('results-tab-swipe-hint')).toHaveTextContent('Swipe to switch models')
+
+    const touchTarget = document.querySelector('.mobile-swipe-touch-target')
+    expect(touchTarget).toBeTruthy()
+    const start = { clientX: 280, clientY: 300 }
+    fireEvent.touchStart(touchTarget!, {
+      touches: [start],
+      targetTouches: [start],
+      changedTouches: [start],
+    })
+    const end = { clientX: 80, clientY: 304 }
+    fireEvent.touchEnd(touchTarget!, {
+      touches: [],
+      changedTouches: [end],
+    })
+
+    expect(screen.queryByTestId('results-tab-swipe-hint')).not.toBeInTheDocument()
+    expect(localStorage.getItem(MOBILE_SWIPE_HINT_DISMISSED_KEY)).toBe('true')
+    expect(screen.getAllByRole('tab')[1]).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('does not show the signed-out swipe pill again after it was dismissed', () => {
+    localStorage.setItem(MOBILE_SWIPE_HINT_DISMISSED_KEY, 'true')
+    const gpt = createModelId('gpt-4')
+    const claude = createModelId('claude-3')
+    render(
+      <ResultsDisplay
+        conversations={[
+          createMockModelConversation({ modelId: gpt, modelName: 'GPT-4' }),
+          createMockModelConversation({ modelId: claude, modelName: 'Claude' }),
+        ]}
+        closedCards={new Set()}
+        allModels={[
+          { id: gpt, name: 'GPT-4' },
+          { id: claude, name: 'Claude' },
+        ]}
+        activeResultTabs={{
+          [gpt]: RESULT_TAB.FORMATTED,
+          [claude]: RESULT_TAB.FORMATTED,
+        }}
+        showSignedOutSwipeHint
+        onCloseCard={vi.fn()}
+        onSwitchTab={vi.fn()}
+        onBreakout={vi.fn()}
+        onHideOthers={vi.fn()}
+        onCopyMessage={vi.fn()}
+      />
+    )
+    expect(screen.queryByTestId('results-tab-swipe-hint')).not.toBeInTheDocument()
+    localStorage.removeItem(MOBILE_SWIPE_HINT_DISMISSED_KEY)
   })
 
   it('pins the tutorial swipe hint under the header and outside the response', () => {
