@@ -68,7 +68,8 @@ export const ModelsIndex: React.FC = () => {
             <h1>AI Models on CompareIntel</h1>
             <p className="seo-page-intro">
               Specs and original summaries for high-interest models, grouped by provider. Open a
-              page to compare that model side by side in the live app.
+              page to compare that model side by side in the live app, or browse{' '}
+              <Link to="/compare">model vs model comparisons</Link>.
             </p>
           </header>
 

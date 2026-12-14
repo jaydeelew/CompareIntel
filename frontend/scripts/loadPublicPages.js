@@ -41,7 +41,17 @@ const VERDICT_METHODOLOGY_PATH = '/verdict-methodology'
 export function getPublicPages() {
   const staticPages = canonicalStaticPages(readJson(STATIC_PAGES_PATH))
   const catalog = loadSeoCatalog()
-  const pages = [...staticPages, catalog.index, ...catalog.models.map(model => model.page)]
+  const compareIndex = catalog.compareIndex ? [catalog.compareIndex] : []
+  const comparePages = (catalog.comparePairs || [])
+    .map(pair => pair.page)
+    .filter(page => page && page.path)
+  const pages = [
+    ...staticPages,
+    catalog.index,
+    ...catalog.models.map(model => model.page),
+    ...compareIndex,
+    ...comparePages,
+  ]
   return pages.filter(page => page.path !== VERDICT_METHODOLOGY_PATH)
 }
 

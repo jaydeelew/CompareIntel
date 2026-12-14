@@ -529,6 +529,13 @@ export default defineConfig({
           if (id.includes('/src/data/helpMeChooseRecommendations.ts')) {
             return 'help-me-choose-data';
           }
+          // The SEO catalog (model specs plus compare-pair facts) is imported by
+          // page metadata on the eager path. Left unsplit it lands in app-main
+          // and pushes that chunk over the 200KB gzip cap. Own initial chunk,
+          // still a static import, so titles resolve before first paint.
+          if (id.includes('/src/data/generated/seoCatalog.json')) {
+            return 'seo-catalog';
+          }
           // LatexRenderer: do NOT put in manualChunks - it's lazy-loaded and must share
           // the same React instance as the main app to avoid "Invalid hook call" errors.
           // Split page components into separate chunk. CSS imported by the

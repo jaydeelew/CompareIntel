@@ -244,6 +244,55 @@
   margin-top: 2rem;
 }
 
+.seo-compare-container {
+  max-width: 1040px;
+}
+
+.seo-compare-scroll {
+  overflow-x: auto;
+}
+
+.seo-compare-table {
+  min-width: 36rem;
+}
+
+.seo-compare-table th[scope='col'] {
+  vertical-align: bottom;
+}
+
+.seo-compare-table th[scope='row'] {
+  width: 28%;
+}
+
+.seo-compare-index-list {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+}
+
+.seo-compare-index-list li {
+  padding: 0.85rem 0;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.seo-compare-index-list a {
+  font-weight: 600;
+  color: #2563eb;
+  text-decoration: none;
+}
+
+.seo-compare-index-list a:hover {
+  text-decoration: underline;
+}
+
+.seo-compare-reason {
+  display: block;
+  margin-top: 0.25rem;
+  color: #64748b;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
 /* Features grid (About page) */
 .features-grid {
   display: grid;

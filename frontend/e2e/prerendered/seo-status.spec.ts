@@ -13,6 +13,8 @@ const KNOWN_ROUTES = [
   '/terms-of-service',
   '/models',
   '/models/claude-opus-5',
+  '/compare',
+  '/compare/claude-opus-5-vs-gpt-5-5',
   '/admin',
   '/reset-password',
   '/terms',
@@ -33,7 +35,7 @@ test.describe('Canonical URLs and HTTP status', () => {
   })
 
   test('unknown URLs return 404 without a homepage canonical', async ({ request }) => {
-    for (const path of ['/models/does-not-exist', '/random-page']) {
+    for (const path of ['/models/does-not-exist', '/compare/not-a-real-pair', '/random-page']) {
       const response = await request.get(path)
       expect(response.status(), path).toBe(404)
       const html = await response.text()
