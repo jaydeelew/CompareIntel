@@ -3228,8 +3228,18 @@
     }
   ],
   "compare_pairs": [
-    
-    
+    {
+      "a": "deepseek/deepseek-v4.1-flash",
+      "b": "moonshotai/kimi-k3",
+      "path": "/compare/deepseek-v4-1-flash-vs-kimi-k3",
+      "reason": "Open-weight models head to head; DeepSeek V4.1 Flash is #4 on the OpenRouter weekly token rankings"
+    },
+    {
+      "a": "deepseek/deepseek-v4.1-flash",
+      "b": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "path": "/compare/deepseek-v4-1-flash-vs-nemotron-3-ultra-550b-a55b",
+      "reason": "DeepSeek V4.1 Flash is #4 by weekly tokens on OpenRouter rankings; cheap or free open-weight options"
+    },
     {
       "a": "anthropic/claude-opus-5",
       "b": "openai/gpt-5.5",

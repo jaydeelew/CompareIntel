@@ -499,6 +499,13 @@
       },
       "related": [
         {
+          "id": "moonshotai/kimi-k3",
+          "slug": "kimi-k3",
+          "name": "Kimi K3",
+          "provider": "Moonshot AI",
+          "path": "/models/kimi-k3"
+        },
+        {
           "id": "anthropic/claude-opus-5",
           "slug": "claude-opus-5",
           "name": "Claude Opus 5",
@@ -518,13 +525,6 @@
           "name": "Gemini 4 Argon",
           "provider": "Google",
           "path": "/models/gemini-4-argon"
-        },
-        {
-          "id": "anthropic/claude-sonnet-4.6",
-          "slug": "claude-sonnet-4-6",
-          "name": "Claude Sonnet 4.6",
-          "provider": "Anthropic",
-          "path": "/models/claude-sonnet-4-6"
         }
       ],
       "source": {
@@ -599,6 +599,13 @@
       },
       "related": [
         {
+          "id": "deepseek/deepseek-v4.1-flash",
+          "slug": "deepseek-v4-1-flash",
+          "name": "DeepSeek V4.1 Flash",
+          "provider": "DeepSeek",
+          "path": "/models/deepseek-v4-1-flash"
+        },
+        {
           "id": "anthropic/claude-opus-5",
           "slug": "claude-opus-5",
           "name": "Claude Opus 5",
@@ -618,13 +625,6 @@
           "name": "Gemini 4 Argon",
           "provider": "Google",
           "path": "/models/gemini-4-argon"
-        },
-        {
-          "id": "anthropic/claude-sonnet-4.6",
-          "slug": "claude-sonnet-4-6",
-          "name": "Claude Sonnet 4.6",
-          "provider": "Anthropic",
-          "path": "/models/claude-sonnet-4-6"
         }
       ],
       "source": {
@@ -835,6 +835,18 @@
     }
   ],
   "comparePairs": [
+    {
+      "a": "deepseek/deepseek-v4.1-flash",
+      "b": "moonshotai/kimi-k3",
+      "path": "/compare/deepseek-v4-1-flash-vs-kimi-k3",
+      "reason": "Open-weight models head to head; DeepSeek V4.1 Flash is #4 on the OpenRouter weekly token rankings"
+    },
+    {
+      "a": "deepseek/deepseek-v4.1-flash",
+      "b": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "path": "/compare/deepseek-v4-1-flash-vs-nemotron-3-ultra-550b-a55b",
+      "reason": "DeepSeek V4.1 Flash is #4 by weekly tokens on OpenRouter rankings; cheap or free open-weight options"
+    },
     {
       "a": "anthropic/claude-opus-5",
       "b": "openai/gpt-5.5",
