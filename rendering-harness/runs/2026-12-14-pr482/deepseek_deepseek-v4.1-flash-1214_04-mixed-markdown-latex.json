@@ -1,0 +1,36 @@
+{
+  "modelId": "deepseek/deepseek-v4.1-flash-1214",
+  "modelName": "DeepSeek: DeepSeek V4.1 Flash 1214",
+  "promptName": "04-mixed-markdown-latex",
+  "promptText": "# Test Prompt: Mixed Markdown and LaTeX\n\nGenerate a response that mixes markdown formatting with mathematical expressions:\n\n## Problem Statement\n**Exercise 1**: Given the function $f(x) = x^2 + 2x + 1$, find:\n\n1. The *derivative* $f'(x)$\n2. The **integral** $\\int f(x) dx$\n\n### Solution\nThe derivative is:\n$$f'(x) = 2x + 2$$\n\nThe integral is:\n$$\\int f(x) dx = \\frac{x^3}{3} + x^2 + x + C$$\n\n## Linear Algebra with Lists\nProperties of the matrix $A = \\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}$:\n- Determinant: $\\det(A) = ad - bc$\n- Trace: $\\text{tr}(A) = a + d$\n- Inverse (if exists):\n  $$A^{-1} = \\frac{1}{ad - bc}\\begin{pmatrix} d & -b \\\\ -c & a \\end{pmatrix}$$\n\n## Real World Context\n> **Note**: In economics, the cost function $C(q) = 100 + 5q$ means fixed costs are $100 and variable costs are $5 per unit.\n\nMoney context: If you buy 10 units, that's $100 fixed plus $50 variable = $150 total.\n",
+  "response": "# Mixed Markdown + LaTeX Demo\n\nHere's a response that exercises **bold**, *italic*, `inline code`, lists, tables, blockquotes, and math — both inline like $e^{i\\pi} + 1 = 0$ and display-style.\n\n## Problem Statement\n\n**Exercise 1**: Let $f(x) = x^{3} e^{2x}$. Find:\n\n1. The *first derivative* $f'(x)$\n2. The *indefinite integral* $\\int x \\ln x \\, dx$\n\n### Solution\n\nApply the product rule with $u = x^{3}$ and $v = e^{2x}$:\n\n$$f'(x) = u'v + uv' = 3x^{2}e^{2x} + 2x^{3}e^{2x} = x^{2}e^{2x}\\left(3 + 2x\\right)$$\n\nFor the integral, integrate by parts with $u = \\ln x$, $dv = x\\,dx$:\n\n$$\\int x \\ln x \\, dx = \\frac{x^{2}}{2}\\ln x - \\int \\frac{x}{2}\\,dx = \\frac{x^{2}}{2}\\ln x - \\frac{x^{2}}{4} + C$$\n\n---\n\n## Linear Algebra with Lists\n\nConsider the matrix $A = \\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}$:\n\n- **Determinant**: $\\det(A) = ad - bc$\n- **Trace**: $\\operatorname{tr}(A) = a + d$\n- **Eigenvalues**: roots of $\\lambda^{2} - \\operatorname{tr}(A)\\,\\lambda + \\det(A) = 0$, so\n  $$\\lambda_{\\pm} = \\frac{(a+d) \\pm \\sqrt{(a-d)^{2} + 4bc}}{2}$$\n- **Inverse** (valid when $\\det(A) \\neq 0$):\n  $$A^{-1} = \\frac{1}{ad - bc}\\begin{pmatrix} d & -b \\\\ -c & a \\end{pmatrix}$$\n\n| Quantity | Formula | Condition |\n|:---------|:--------|:----------|\n| Determinant | $ad - bc$ | always defined |\n| Trace | $a + d$ | always defined |\n| Inverse | $\\dfrac{1}{ad-bc}\\begin{pmatrix} d & -b \\\\ -c & a \\end{pmatrix}$ | $\\det(A) \\neq 0$ |\n| Eigenvalues | $\\frac{1}{2}\\!\\left(\\operatorname{tr} A \\pm \\sqrt{\\operatorname{tr}^2 A - 4\\det A}\\right)$ | discriminant $\\geq 0$ for real |\n\n> **Note**: A matrix is invertible *if and only if* $\\det(A) \\neq 0$. Equivalently, $\\lambda = 0$ is **not** an eigenvalue of $A$.\n\n---\n\n## Real World Context\n\n> **Economics**: A cost function $C(q) = 100 + 5q$ has fixed costs of \\$100 and marginal cost\n> $$C'(q) = \\frac{dC}{dq} = 5$$\n> i.e. \\$5 per additional unit.\n\n**Money example**: buying $q = 10$ units costs\n\n$$C(10) = 100 + 5(10) = \\$150$$\n\n⚠️ Note the escaped currency symbols: `\\$100` renders as \\$100, whereas an unescaped `$100 ... $50` pair would be swallowed as a math expression.\n\n---\n\n## Source Snippet\n\n```markdown\nThe derivative is:\n$$f'(x) = 2x + 2$$\n\nCost: \\$100 fixed + \\$5 per unit, so $C(q) = 100 + 5q$.\n```\n\nInline math inside a sentence — such as $\\lim_{n\\to\\infty}\\left(1 + \\tfrac{1}{n}\\right)^{n} = e$ — flows with the text, while displayed equations get their own centered line:\n\n$$\\nabla \\cdot \\mathbf{E} = \\frac{\\rho}{\\varepsilon_0}, \\qquad \\nabla \\times \\mathbf{B} = \\mu_0\\mathbf{J} + \\mu_0\\varepsilon_0\\frac{\\partial \\mathbf{E}}{\\partial t}$$",
+  "usage": {
+    "prompt_tokens": 319,
+    "completion_tokens": 1369,
+    "total_tokens": 1688,
+    "cost": 0.00086925,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.00086925,
+      "upstream_inference_prompt_cost": 0.00004785,
+      "upstream_inference_completions_cost": 0.0008214
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 467,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "cost": 0.00086925,
+  "actualCost": 0.00086925,
+  "timestamp": "2026-12-14T16:04:21.822Z",
+  "finishReason": "stop",
+  "nativeFinishReason": "stop",
+  "error": null
+}

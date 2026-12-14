@@ -1,0 +1,2336 @@
+{
+  "runDate": "2026-12-14-pr482",
+  "config": {
+    "dryRun": false,
+    "modelIds": [
+      "deepseek/deepseek-v4.1-flash-1214",
+      "meta/muse-ember-1.1:free",
+      "openai/gpt-6.3-astra"
+    ],
+    "maxUsd": 0,
+    "maxTokens": 0,
+    "outputDir": "/workspace/pr482wt/rendering-harness/runs/2026-12-14-pr482",
+    "runDate": "2026-12-14-pr482",
+    "textModelsOnly": true,
+    "cumulativeCostUsd": 0.28767075000000003
+  },
+  "results": [
+    {
+      "modelId": "deepseek/deepseek-v4.1-flash-1214",
+      "modelName": "DeepSeek: DeepSeek V4.1 Flash 1214",
+      "promptName": "01-math-basics",
+      "promptText": "# Test Prompt: Math Basics\n\nGenerate a response that demonstrates:\n\n1. Inline math: Explain the quadratic formula $x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$ with inline notation.\n\n2. Display math with aligned equations:\n$$\\begin{align}\nx + y &= 5 \\\\\n2x - y &= 1\n\\end{align}$$\n\n3. Matrices and cases:\n$$I = \\begin{pmatrix} 1 & 0 \\\\ 0 & 1 \\end{pmatrix}, \\quad\nf(x) = \\begin{cases}\nx^2 & \\text{if } x \\geq 0 \\\\\n-x & \\text{if } x < 0\n\\end{cases}$$\n\n4. Multiple equations:\n$$E = mc^2$$\n$$F = ma$$\n$$a^2 + b^2 = c^2$$\n\n5. Links: See [Wikipedia](https://en.wikipedia.org/wiki/Quadratic_formula) for more details on the quadratic formula.\n\n6. Money context (these should NOT render as math): The item costs $5 and the shipping is $10, for a total of $15. Budget: \\$1000 (escaped dollar).\n",
+      "response": "Here is a demonstration:\n\n### 1. Inline math\n\nThe quadratic formula is $x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$. It gives the solutions to $ax^2 + bx + c = 0$ when $a \\neq 0$; the $\\pm$ symbol represents the two possible signs, and the discriminant $b^2 - 4ac$ determines the nature of the roots.\n\n### 2. Display math with aligned equations\n\n$$\\begin{align}\nx + y &= 5 \\\\\n2x - y &= 1\n\\end{align}$$\n\n### 3. Matrices and cases\n\n$$I = \\begin{pmatrix} 1 & 0 \\\\ 0 & 1 \\end{pmatrix}, \\quad\nf(x) = \\begin{cases}\nx^2 & \\text{if } x \\geq 0 \\\\\n-x & \\text{if } x < 0\n\\end{cases}$$\n\n### 4. Multiple equations\n\n$$E = mc^2$$\n$$F = ma$$\n$$a^2 + b^2 = c^2$$\n\n### 5. Links\n\nSee [Wikipedia](https://en.wikipedia.org/wiki/Quadratic_formula) for more details on the quadratic formula.\n\n### 6. Money context\n\nThe item costs \\$5 and the shipping is \\$10, for a total of \\$15. Budget: \\$1000 (escaped dollar).",
+      "usage": {
+        "prompt_tokens": 276,
+        "completion_tokens": 1273,
+        "total_tokens": 1549,
+        "cost": 0.0005368,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0005368,
+          "upstream_inference_prompt_cost": 0.0000276,
+          "upstream_inference_completions_cost": 0.0005092
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 1047,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "actualCost": 0.0005368,
+      "timestamp": "2026-12-14T16:04:13.657Z",
+      "featureCoverage": {
+        "hasDisplayMath": true,
+        "hasInlineMath": true,
+        "hasCodeBlocks": false,
+        "hasTables": false,
+        "hasLinks": true,
+        "hasNestedLists": false,
+        "mathErrors": [],
+        "preservedCurrency": true,
+        "preservedCodeDollars": false,
+        "linkDestinations": [
+          "https://en.wikipedia.org/wiki/Quadratic_formula"
+        ],
+        "tableCellCount": 0,
+        "codeBlockLanguages": []
+      },
+      "validation": {
+        "pass": true,
+        "status": "pass",
+        "assertions": [
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "display math present",
+            "actual": "5 display math blocks",
+            "message": "display math assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "inline math present",
+            "actual": "10 inline math expressions",
+            "message": "inline math assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "links present",
+            "actual": "1 links",
+            "message": "links assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "all links safe (no javascript:)",
+            "actual": "all links safe",
+            "message": "All links are safe"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "preserved currency ($N)",
+            "actual": "found $N patterns",
+            "message": "preserved currency assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "no KaTeX errors",
+            "actual": "no errors",
+            "message": "No KaTeX errors"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "explicit math environments rendered as KaTeX",
+            "actual": "environments rendered (no visible raw \\begin)",
+            "message": "explicit math environments rendered"
+          }
+        ],
+        "coverage": {
+          "hasDisplayMath": true,
+          "hasInlineMath": true,
+          "hasCodeBlocks": false,
+          "hasTables": false,
+          "hasLinks": true,
+          "hasNestedLists": false,
+          "mathErrors": [],
+          "preservedCurrency": true,
+          "preservedCodeDollars": false,
+          "linkDestinations": [
+            "https://en.wikipedia.org/wiki/Quadratic_formula"
+          ],
+          "tableCellCount": 0,
+          "codeBlockLanguages": [],
+          "hasUnsafeLinks": false
+        }
+      },
+      "validationStatus": "pass",
+      "truncated": false,
+      "emptyVisible": false,
+      "finishReason": "stop",
+      "nativeFinishReason": "stop",
+      "attempt": "original",
+      "screenshotRelpath": "deepseek_deepseek-v4.1-flash-1214_01-math-basics.png",
+      "sourceFile": "deepseek_deepseek-v4.1-flash-1214_01-math-basics.json",
+      "phoneLayout": [],
+      "darkLayout": []
+    },
+    {
+      "modelId": "deepseek/deepseek-v4.1-flash-1214",
+      "modelName": "DeepSeek: DeepSeek V4.1 Flash 1214",
+      "promptName": "02-markdown-formatting",
+      "promptText": "# Test Prompt: Markdown Formatting\n\nGenerate a response with these markdown elements:\n\n## Headers\n### This is H3\n#### This is H4\n\n## Text formatting\n**Bold text** and *italic text* and ***bold italic***\n\n## Lists\nNested unordered list:\n- Level 1 item A\n  - Level 2 item A1\n  - Level 2 item A2\n    - Level 3 item A2a\n- Level 1 item B\n\nNested ordered list:\n1. First item\n   1. Nested first\n   2. Nested second\n2. Second item\n3. Third item\n\n## Tables\n| Model | Context | Price |\n|-------|---------|-------|\n| GPT-4 | 128k | $0.03 |\n| Claude | 200k | $0.02 |\n\n## Blockquotes\n> This is a blockquote\n> with multiple lines\n\n## Strikethrough, task list, and an image\nThe previous label was ~~obsolete~~ and should not be used.\n- [x] Calibrated the scale\n- [ ] Recheck the blank\nHere is a diagram: ![triangle sketch](https://example.com/triangle.png)\n\n## Nested blockquote, autolink, bare URL, and a footnote\n> Outer note from the lab.\n>\n> > Inner note with a nested list:\n> > - nested aliquot\n> > - nested blank\n\nAutolink: <https://example.com/lab-autolink>\nBare URL: https://example.com/lab-bare-url/with/a/long/path\nThe method needs a citation[^fmt2].\n\n[^fmt2]: Recorded in the lab notebook, page 12.\n\n## Inline HTML\nFirst line.<br>Second line after an explicit break.\nThe ion is written Na<sup>+</sup> in running text.",
+      "response": "# Markdown Formatting Demo\n\nHere is a sample response that exercises a range of Markdown features.\n\n## Headers\n\n### This is H3\n\n#### This is H4\n\n## Text formatting\n\n**Bold text** and *italic text* and ***bold italic***.\n\n## Lists\n\nNested unordered list:\n\n- Level 1 item A\n  - Level 2 item A1\n  - Level 2 item A2\n    - Level 3 item A2a\n- Level 1 item B\n\nNested ordered list:\n\n1. First item\n   1. Nested first\n   2. Nested second\n2. Second item\n3. Third item\n\n## Tables\n\n| Model  | Context | Price  |\n|--------|---------|--------|\n| GPT-4  | 128k    | $0.03  |\n| Claude | 200k    | $0.02  |\n\n## Blockquotes\n\n> This is a blockquote\n> with multiple lines\n\n## Strikethrough, task list, and an image\n\nThe previous label was ~~obsolete~~ and should not be used.\n\n- [x] Calibrated the scale\n- [ ] Recheck the blank\n\nHere is a diagram: ![triangle sketch](https://example.com/triangle.png)\n\n## Nested blockquote, autolink, bare URL, and a footnote\n\n> Outer note from the lab.\n>\n> > Inner note with a nested list:\n> >\n> > - nested aliquot\n> > - nested blank\n\nAutolink: <https://example.com/lab-autolink>\nBare URL: https://example.com/lab-bare-url/with/a/long/path\n\nThe method needs a citation[^fmt2].\n\n[^fmt2]: Recorded in the lab notebook, page 12.\n\n## Inline HTML\n\nFirst line.<br>Second line after an explicit break.\nThe ion is written Na<sup>+</sup> in running text.",
+      "usage": {
+        "prompt_tokens": 430,
+        "completion_tokens": 527,
+        "total_tokens": 957,
+        "cost": 0.0002538,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0002538,
+          "upstream_inference_prompt_cost": 0.000043,
+          "upstream_inference_completions_cost": 0.0002108
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 140,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "actualCost": 0.0002538,
+      "timestamp": "2026-12-14T16:04:15.585Z",
+      "featureCoverage": {
+        "hasDisplayMath": false,
+        "hasInlineMath": false,
+        "hasCodeBlocks": false,
+        "hasTables": true,
+        "hasLinks": true,
+        "hasNestedLists": true,
+        "mathErrors": [],
+        "preservedCurrency": true,
+        "preservedCodeDollars": false,
+        "linkDestinations": [
+          "https://example.com/lab-autolink",
+          "https://example.com/lab-bare-url/with/a/long/path",
+          "http://127.0.0.1:5174/?modelId=deepseek%2Fdeepseek-v4.1-flash-1214&content=%23%20Markdown%20Formatting%20Demo%0A%0AHere%20is%20a%20sample%20response%20that%20exercises%20a%20range%20of%20Markdown%20features.%0A%0A%23%23%20Headers%0A%0A%23%23%23%20This%20is%20H3%0A%0A%23%23%23%23%20This%20is%20H4%0A%0A%23%23%20Text%20formatting%0A%0A**Bold%20text**%20and%20*italic%20text*%20and%20***bold%20italic***.%0A%0A%23%23%20Lists%0A%0ANested%20unordered%20list%3A%0A%0A-%20Level%201%20item%20A%0A%20%20-%20Level%202%20item%20A1%0A%20%20-%20Level%202%20item%20A2%0A%20%20%20%20-%20Level%203%20item%20A2a%0A-%20Level%201%20item%20B%0A%0ANested%20ordered%20list%3A%0A%0A1.%20First%20item%0A%20%20%201.%20Nested%20first%0A%20%20%202.%20Nested%20second%0A2.%20Second%20item%0A3.%20Third%20item%0A%0A%23%23%20Tables%0A%0A%7C%20Model%20%20%7C%20Context%20%7C%20Price%20%20%7C%0A%7C--------%7C---------%7C--------%7C%0A%7C%20GPT-4%20%20%7C%20128k%20%20%20%20%7C%20%240.03%20%20%7C%0A%7C%20Claude%20%7C%20200k%20%20%20%20%7C%20%240.02%20%20%7C%0A%0A%23%23%20Blockquotes%0A%0A%3E%20This%20is%20a%20blockquote%0A%3E%20with%20multiple%20lines%0A%0A%23%23%20Strikethrough%2C%20task%20list%2C%20and%20an%20image%0A%0AThe%20previous%20label%20was%20~~obsolete~~%20and%20should%20not%20be%20used.%0A%0A-%20%5Bx%5D%20Calibrated%20the%20scale%0A-%20%5B%20%5D%20Recheck%20the%20blank%0A%0AHere%20is%20a%20diagram%3A%20!%5Btriangle%20sketch%5D(https%3A%2F%2Fexample.com%2Ftriangle.png)%0A%0A%23%23%20Nested%20blockquote%2C%20autolink%2C%20bare%20URL%2C%20and%20a%20footnote%0A%0A%3E%20Outer%20note%20from%20the%20lab.%0A%3E%0A%3E%20%3E%20Inner%20note%20with%20a%20nested%20list%3A%0A%3E%20%3E%0A%3E%20%3E%20-%20nested%20aliquot%0A%3E%20%3E%20-%20nested%20blank%0A%0AAutolink%3A%20%3Chttps%3A%2F%2Fexample.com%2Flab-autolink%3E%0ABare%20URL%3A%20https%3A%2F%2Fexample.com%2Flab-bare-url%2Fwith%2Fa%2Flong%2Fpath%0A%0AThe%20method%20needs%20a%20citation%5B%5Efmt2%5D.%0A%0A%5B%5Efmt2%5D%3A%20Recorded%20in%20the%20lab%20notebook%2C%20page%2012.%0A%0A%23%23%20Inline%20HTML%0A%0AFirst%20line.%3Cbr%3ESecond%20line%20after%20an%20explicit%20break.%0AThe%20ion%20is%20written%20Na%3Csup%3E%2B%3C%2Fsup%3E%20in%20running%20text.#fn-fmt2",
+          "http://127.0.0.1:5174/?modelId=deepseek%2Fdeepseek-v4.1-flash-1214&content=%23%20Markdown%20Formatting%20Demo%0A%0AHere%20is%20a%20sample%20response%20that%20exercises%20a%20range%20of%20Markdown%20features.%0A%0A%23%23%20Headers%0A%0A%23%23%23%20This%20is%20H3%0A%0A%23%23%23%23%20This%20is%20H4%0A%0A%23%23%20Text%20formatting%0A%0A**Bold%20text**%20and%20*italic%20text*%20and%20***bold%20italic***.%0A%0A%23%23%20Lists%0A%0ANested%20unordered%20list%3A%0A%0A-%20Level%201%20item%20A%0A%20%20-%20Level%202%20item%20A1%0A%20%20-%20Level%202%20item%20A2%0A%20%20%20%20-%20Level%203%20item%20A2a%0A-%20Level%201%20item%20B%0A%0ANested%20ordered%20list%3A%0A%0A1.%20First%20item%0A%20%20%201.%20Nested%20first%0A%20%20%202.%20Nested%20second%0A2.%20Second%20item%0A3.%20Third%20item%0A%0A%23%23%20Tables%0A%0A%7C%20Model%20%20%7C%20Context%20%7C%20Price%20%20%7C%0A%7C--------%7C---------%7C--------%7C%0A%7C%20GPT-4%20%20%7C%20128k%20%20%20%20%7C%20%240.03%20%20%7C%0A%7C%20Claude%20%7C%20200k%20%20%20%20%7C%20%240.02%20%20%7C%0A%0A%23%23%20Blockquotes%0A%0A%3E%20This%20is%20a%20blockquote%0A%3E%20with%20multiple%20lines%0A%0A%23%23%20Strikethrough%2C%20task%20list%2C%20and%20an%20image%0A%0AThe%20previous%20label%20was%20~~obsolete~~%20and%20should%20not%20be%20used.%0A%0A-%20%5Bx%5D%20Calibrated%20the%20scale%0A-%20%5B%20%5D%20Recheck%20the%20blank%0A%0AHere%20is%20a%20diagram%3A%20!%5Btriangle%20sketch%5D(https%3A%2F%2Fexample.com%2Ftriangle.png)%0A%0A%23%23%20Nested%20blockquote%2C%20autolink%2C%20bare%20URL%2C%20and%20a%20footnote%0A%0A%3E%20Outer%20note%20from%20the%20lab.%0A%3E%0A%3E%20%3E%20Inner%20note%20with%20a%20nested%20list%3A%0A%3E%20%3E%0A%3E%20%3E%20-%20nested%20aliquot%0A%3E%20%3E%20-%20nested%20blank%0A%0AAutolink%3A%20%3Chttps%3A%2F%2Fexample.com%2Flab-autolink%3E%0ABare%20URL%3A%20https%3A%2F%2Fexample.com%2Flab-bare-url%2Fwith%2Fa%2Flong%2Fpath%0A%0AThe%20method%20needs%20a%20citation%5B%5Efmt2%5D.%0A%0A%5B%5Efmt2%5D%3A%20Recorded%20in%20the%20lab%20notebook%2C%20page%2012.%0A%0A%23%23%20Inline%20HTML%0A%0AFirst%20line.%3Cbr%3ESecond%20line%20after%20an%20explicit%20break.%0AThe%20ion%20is%20written%20Na%3Csup%3E%2B%3C%2Fsup%3E%20in%20running%20text.#fnref-fmt2"
+        ],
+        "tableCellCount": 9,
+        "codeBlockLanguages": []
+      },
+      "validation": {
+        "pass": true,
+        "status": "pass",
+        "assertions": [
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "tables present",
+            "actual": "1 tables (9 cells)",
+            "message": "tables assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "all links safe (no javascript:)",
+            "actual": "all links safe",
+            "message": "All links are safe"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "3+ level nested lists",
+            "actual": "1 nested list structures",
+            "message": "3+ level nested lists assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "no KaTeX errors",
+            "actual": "no errors",
+            "message": "No KaTeX errors"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "footnotes present",
+            "actual": "footnote reference rendered",
+            "message": "footnotes assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "task lists present",
+            "actual": "task checkbox rendered",
+            "message": "task lists assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "strikethrough present",
+            "actual": "strikethrough element rendered",
+            "message": "strikethrough assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "autolinks present",
+            "actual": "https://example.com/lab-autolink",
+            "message": "autolinks assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "bare URLs present",
+            "actual": "1 bare URLs linked",
+            "message": "bare URLs assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "line-break HTML present",
+            "actual": "<br> kept",
+            "message": "line-break HTML assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "superscript HTML present",
+            "actual": "<sup> kept",
+            "message": "superscript HTML assertion passed"
+          }
+        ],
+        "coverage": {
+          "hasDisplayMath": false,
+          "hasInlineMath": false,
+          "hasCodeBlocks": false,
+          "hasTables": true,
+          "hasLinks": true,
+          "hasNestedLists": true,
+          "mathErrors": [],
+          "preservedCurrency": true,
+          "preservedCodeDollars": false,
+          "linkDestinations": [
+            "https://example.com/lab-autolink",
+            "https://example.com/lab-bare-url/with/a/long/path",
+            "about:blank#fn-fmt2",
+            "about:blank#fnref-fmt2"
+          ],
+          "tableCellCount": 9,
+          "codeBlockLanguages": [],
+          "hasUnsafeLinks": false
+        }
+      },
+      "validationStatus": "pass",
+      "truncated": false,
+      "emptyVisible": false,
+      "finishReason": "stop",
+      "nativeFinishReason": "stop",
+      "attempt": "original",
+      "screenshotRelpath": "deepseek_deepseek-v4.1-flash-1214_02-markdown-formatting.png",
+      "sourceFile": "deepseek_deepseek-v4.1-flash-1214_02-markdown-formatting.json",
+      "phoneLayout": [],
+      "darkLayout": []
+    },
+    {
+      "modelId": "deepseek/deepseek-v4.1-flash-1214",
+      "modelName": "DeepSeek: DeepSeek V4.1 Flash 1214",
+      "promptName": "03-code-blocks",
+      "promptText": "# Test Prompt: Code Blocks\n\nGenerate a response with fenced code blocks:\n\n## Python code\n```python\ndef quadratic_formula(a, b, c):\n    discriminant = b**2 - 4*a*c\n    x1 = (-b + discriminant**0.5) / (2*a)\n    x2 = (-b - discriminant**0.5) / (2*a)\n    return x1, x2\n\n# Example: solve x^2 - 5x + 6 = 0\nresult = quadratic_formula(1, -5, 6)\nprint(f\"Solutions: x = {result[0]}, x = {result[1]}\")\n```\n\n## JavaScript code\n```javascript\nconst fibonacci = (n) => {\n  if (n <= 1) return n;\n  return fibonacci(n - 1) + fibonacci(n - 2);\n};\n\nconsole.log(fibonacci(10)); // 55\n```\n\n## Inline code with math-like content\nThe variable `x^2` should render as code, not math. Similarly `a_b` and `$price` should be code.\n\n## Shell code\n```bash\necho \"price=$50\"\npython -c \"import math; print(math.sqrt(3))\"\n```\n\n## Long code line\n```text\nLONGCODELINE = \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n```",
+      "response": "# Code Blocks Response\n\n## Python code\n\n```python\ndef quadratic_formula(a, b, c):\n    discriminant = b**2 - 4*a*c\n    x1 = (-b + discriminant**0.5) / (2*a)\n    x2 = (-b - discriminant**0.5) / (2*a)\n    return x1, x2\n\n# Example: solve x^2 - 5x + 6 = 0\nresult = quadratic_formula(1, -5, 6)\nprint(f\"Solutions: x = {result[0]}, x = {result[1]}\")\n```\n\n## JavaScript code\n\n```javascript\nconst fibonacci = (n) => {\n  if (n <= 1) return n;\n  return fibonacci(n - 1) + fibonacci(n - 2);\n};\n\nconsole.log(fibonacci(10)); // 55\n```\n\n## Inline code with math-like content\n\nThe variable `x^2` should render as code, not math. Similarly `a_b` and `$price` should be code.\n\n## Shell code\n\n```bash\necho \"price=$50\"\npython -c \"import math; print(math.sqrt(3))\"\n```\n\n## Long code line\n\n```text\nLONGCODELINE = \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n```\n\nAll five sections are included above, with fenced blocks preserving literal content (so `$50`, `x^2`, `a_b`, `$price`, and the long line remain untransformed).",
+      "usage": {
+        "prompt_tokens": 326,
+        "completion_tokens": 422,
+        "total_tokens": 748,
+        "cost": 0.0002014,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0002014,
+          "upstream_inference_prompt_cost": 0.0000326,
+          "upstream_inference_completions_cost": 0.0001688
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 144,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "actualCost": 0.0002014,
+      "timestamp": "2026-12-14T16:04:18.289Z",
+      "featureCoverage": {
+        "hasDisplayMath": false,
+        "hasInlineMath": false,
+        "hasCodeBlocks": true,
+        "hasTables": false,
+        "hasLinks": false,
+        "hasNestedLists": false,
+        "mathErrors": [],
+        "preservedCurrency": true,
+        "preservedCodeDollars": true,
+        "linkDestinations": [],
+        "tableCellCount": 0,
+        "codeBlockLanguages": [
+          "python",
+          "javascript",
+          "bash",
+          "none"
+        ]
+      },
+      "validation": {
+        "pass": true,
+        "status": "pass",
+        "assertions": [
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "code blocks present",
+            "actual": "4 code blocks (python, javascript, bash, none)",
+            "message": "code blocks assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "all links safe (no javascript:)",
+            "actual": "all links safe",
+            "message": "All links are safe"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "no KaTeX errors",
+            "actual": "no errors",
+            "message": "No KaTeX errors"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "long code line present",
+            "actual": "a code block kept a 120+ character line",
+            "message": "long code line assertion passed"
+          }
+        ],
+        "coverage": {
+          "hasDisplayMath": false,
+          "hasInlineMath": false,
+          "hasCodeBlocks": true,
+          "hasTables": false,
+          "hasLinks": false,
+          "hasNestedLists": false,
+          "mathErrors": [],
+          "preservedCurrency": true,
+          "preservedCodeDollars": true,
+          "linkDestinations": [],
+          "tableCellCount": 0,
+          "codeBlockLanguages": [
+            "python",
+            "javascript",
+            "bash",
+            "none"
+          ],
+          "hasUnsafeLinks": false
+        }
+      },
+      "validationStatus": "pass",
+      "truncated": false,
+      "emptyVisible": false,
+      "finishReason": "stop",
+      "nativeFinishReason": "stop",
+      "attempt": "original",
+      "screenshotRelpath": "deepseek_deepseek-v4.1-flash-1214_03-code-blocks.png",
+      "sourceFile": "deepseek_deepseek-v4.1-flash-1214_03-code-blocks.json",
+      "phoneLayout": [],
+      "darkLayout": []
+    },
+    {
+      "modelId": "deepseek/deepseek-v4.1-flash-1214",
+      "modelName": "DeepSeek: DeepSeek V4.1 Flash 1214",
+      "promptName": "04-mixed-markdown-latex",
+      "promptText": "# Test Prompt: Mixed Markdown and LaTeX\n\nGenerate a response that mixes markdown formatting with mathematical expressions:\n\n## Problem Statement\n**Exercise 1**: Given the function $f(x) = x^2 + 2x + 1$, find:\n\n1. The *derivative* $f'(x)$\n2. The **integral** $\\int f(x) dx$\n\n### Solution\nThe derivative is:\n$$f'(x) = 2x + 2$$\n\nThe integral is:\n$$\\int f(x) dx = \\frac{x^3}{3} + x^2 + x + C$$\n\n## Linear Algebra with Lists\nProperties of the matrix $A = \\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}$:\n- Determinant: $\\det(A) = ad - bc$\n- Trace: $\\text{tr}(A) = a + d$\n- Inverse (if exists):\n  $$A^{-1} = \\frac{1}{ad - bc}\\begin{pmatrix} d & -b \\\\ -c & a \\end{pmatrix}$$\n\n## Real World Context\n> **Note**: In economics, the cost function $C(q) = 100 + 5q$ means fixed costs are $100 and variable costs are $5 per unit.\n\nMoney context: If you buy 10 units, that's $100 fixed plus $50 variable = $150 total.\n",
+      "response": "# Mixed Markdown + LaTeX Demo\n\nHere's a response that exercises **bold**, *italic*, `inline code`, lists, tables, blockquotes, and math — both inline like $e^{i\\pi} + 1 = 0$ and display-style.\n\n## Problem Statement\n\n**Exercise 1**: Let $f(x) = x^{3} e^{2x}$. Find:\n\n1. The *first derivative* $f'(x)$\n2. The *indefinite integral* $\\int x \\ln x \\, dx$\n\n### Solution\n\nApply the product rule with $u = x^{3}$ and $v = e^{2x}$:\n\n$$f'(x) = u'v + uv' = 3x^{2}e^{2x} + 2x^{3}e^{2x} = x^{2}e^{2x}\\left(3 + 2x\\right)$$\n\nFor the integral, integrate by parts with $u = \\ln x$, $dv = x\\,dx$:\n\n$$\\int x \\ln x \\, dx = \\frac{x^{2}}{2}\\ln x - \\int \\frac{x}{2}\\,dx = \\frac{x^{2}}{2}\\ln x - \\frac{x^{2}}{4} + C$$\n\n---\n\n## Linear Algebra with Lists\n\nConsider the matrix $A = \\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}$:\n\n- **Determinant**: $\\det(A) = ad - bc$\n- **Trace**: $\\operatorname{tr}(A) = a + d$\n- **Eigenvalues**: roots of $\\lambda^{2} - \\operatorname{tr}(A)\\,\\lambda + \\det(A) = 0$, so\n  $$\\lambda_{\\pm} = \\frac{(a+d) \\pm \\sqrt{(a-d)^{2} + 4bc}}{2}$$\n- **Inverse** (valid when $\\det(A) \\neq 0$):\n  $$A^{-1} = \\frac{1}{ad - bc}\\begin{pmatrix} d & -b \\\\ -c & a \\end{pmatrix}$$\n\n| Quantity | Formula | Condition |\n|:---------|:--------|:----------|\n| Determinant | $ad - bc$ | always defined |\n| Trace | $a + d$ | always defined |\n| Inverse | $\\dfrac{1}{ad-bc}\\begin{pmatrix} d & -b \\\\ -c & a \\end{pmatrix}$ | $\\det(A) \\neq 0$ |\n| Eigenvalues | $\\frac{1}{2}\\!\\left(\\operatorname{tr} A \\pm \\sqrt{\\operatorname{tr}^2 A - 4\\det A}\\right)$ | discriminant $\\geq 0$ for real |\n\n> **Note**: A matrix is invertible *if and only if* $\\det(A) \\neq 0$. Equivalently, $\\lambda = 0$ is **not** an eigenvalue of $A$.\n\n---\n\n## Real World Context\n\n> **Economics**: A cost function $C(q) = 100 + 5q$ has fixed costs of \\$100 and marginal cost\n> $$C'(q) = \\frac{dC}{dq} = 5$$\n> i.e. \\$5 per additional unit.\n\n**Money example**: buying $q = 10$ units costs\n\n$$C(10) = 100 + 5(10) = \\$150$$\n\n⚠️ Note the escaped currency symbols: `\\$100` renders as \\$100, whereas an unescaped `$100 ... $50` pair would be swallowed as a math expression.\n\n---\n\n## Source Snippet\n\n```markdown\nThe derivative is:\n$$f'(x) = 2x + 2$$\n\nCost: \\$100 fixed + \\$5 per unit, so $C(q) = 100 + 5q$.\n```\n\nInline math inside a sentence — such as $\\lim_{n\\to\\infty}\\left(1 + \\tfrac{1}{n}\\right)^{n} = e$ — flows with the text, while displayed equations get their own centered line:\n\n$$\\nabla \\cdot \\mathbf{E} = \\frac{\\rho}{\\varepsilon_0}, \\qquad \\nabla \\times \\mathbf{B} = \\mu_0\\mathbf{J} + \\mu_0\\varepsilon_0\\frac{\\partial \\mathbf{E}}{\\partial t}$$",
+      "usage": {
+        "prompt_tokens": 319,
+        "completion_tokens": 1369,
+        "total_tokens": 1688,
+        "cost": 0.00086925,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.00086925,
+          "upstream_inference_prompt_cost": 0.00004785,
+          "upstream_inference_completions_cost": 0.0008214
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 467,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "actualCost": 0.00086925,
+      "timestamp": "2026-12-14T16:04:21.822Z",
+      "featureCoverage": {
+        "hasDisplayMath": true,
+        "hasInlineMath": true,
+        "hasCodeBlocks": true,
+        "hasTables": true,
+        "hasLinks": false,
+        "hasNestedLists": false,
+        "mathErrors": [],
+        "preservedCurrency": true,
+        "preservedCodeDollars": true,
+        "linkDestinations": [],
+        "tableCellCount": 15,
+        "codeBlockLanguages": [
+          "markdown"
+        ]
+      },
+      "validation": {
+        "pass": true,
+        "status": "pass",
+        "assertions": [
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "display math present",
+            "actual": "7 display math blocks",
+            "message": "display math assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "inline math present",
+            "actual": "32 inline math expressions",
+            "message": "inline math assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "all links safe (no javascript:)",
+            "actual": "all links safe",
+            "message": "All links are safe"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "no KaTeX errors",
+            "actual": "no errors",
+            "message": "No KaTeX errors"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "explicit math environments rendered as KaTeX",
+            "actual": "environments rendered (no visible raw \\begin)",
+            "message": "explicit math environments rendered"
+          }
+        ],
+        "coverage": {
+          "hasDisplayMath": true,
+          "hasInlineMath": true,
+          "hasCodeBlocks": true,
+          "hasTables": true,
+          "hasLinks": false,
+          "hasNestedLists": false,
+          "mathErrors": [],
+          "preservedCurrency": true,
+          "preservedCodeDollars": true,
+          "linkDestinations": [],
+          "tableCellCount": 15,
+          "codeBlockLanguages": [
+            "markdown"
+          ],
+          "hasUnsafeLinks": false
+        }
+      },
+      "validationStatus": "pass",
+      "truncated": false,
+      "emptyVisible": false,
+      "finishReason": "stop",
+      "nativeFinishReason": "stop",
+      "attempt": "original",
+      "screenshotRelpath": "deepseek_deepseek-v4.1-flash-1214_04-mixed-markdown-latex.png",
+      "sourceFile": "deepseek_deepseek-v4.1-flash-1214_04-mixed-markdown-latex.json",
+      "phoneLayout": [],
+      "darkLayout": []
+    },
+    {
+      "modelId": "deepseek/deepseek-v4.1-flash-1214",
+      "modelName": "DeepSeek: DeepSeek V4.1 Flash 1214",
+      "promptName": "05-complex-scenarios",
+      "promptText": "# Test Prompt: Complex Scenarios\n\nGenerate a response with challenging edge cases:\n\n## Scenario 1: Math in Lists with Formatting\n1. The **Pythagorean theorem** states that $a^2 + b^2 = c^2$\n2. For a *right triangle* with sides $a=3$ and $b=4$:\n   - Calculate: $c = \\sqrt{3^2 + 4^2} = \\sqrt{9 + 16} = \\sqrt{25} = 5$\n   - Therefore, $c = 5$ units\n\n## Scenario 2: Tables with Math\n| Formula | LaTeX | Result |\n|---------|-------|--------|\n| Quadratic | $ax^2 + bx + c = 0$ | $x = \\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}$ |\n| Sum | $\\sum_{i=1}^{n} i$ | $\\frac{n(n+1)}{2}$ |\n| Product | $\\prod_{i=1}^{n} i$ | $n!$ |\n\n## Scenario 3: Code and Math Mixed\n```python\n# Calculate area of circle with radius r\nimport math\n\ndef circle_area(r):\n    # Formula: A = πr²\n    return math.pi * r**2\n\nprint(f\"Area: {circle_area(5)}\")\n```\n\nThe mathematical formula is $A = \\pi r^2$ where $r$ is the radius.\n\n## Scenario 4: Horizontal Rules\nFirst section\n\n---\n\nSecond section with math: $\\int_{0}^{1} x dx = \\frac{1}{2}$\n\n---\n\nThird section\n\n## Scenario 5: Multiple Dollar Signs\nPrices: Computer costs $1,200, monitor $300, keyboard $50, mouse $25. Total: $1,575.\n\nMath: The formula $f(x) = x^2$ evaluates to $f(5) = 25$.\n",
+      "response": "",
+      "usage": {
+        "prompt_tokens": 443,
+        "completion_tokens": 2048,
+        "total_tokens": 2491,
+        "cost": 0.00129525,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.00129525,
+          "upstream_inference_prompt_cost": 0.00006645,
+          "upstream_inference_completions_cost": 0.0012288
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 2048,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "actualCost": 0.00129525,
+      "timestamp": "2026-12-14T16:04:29.800Z",
+      "validationStatus": "incomplete",
+      "truncated": true,
+      "emptyVisible": true,
+      "finishReason": "length",
+      "nativeFinishReason": "length",
+      "attempt": "original",
+      "sourceFile": "deepseek_deepseek-v4.1-flash-1214_05-complex-scenarios.json"
+    },
+    {
+      "modelId": "deepseek/deepseek-v4.1-flash-1214",
+      "modelName": "DeepSeek: DeepSeek V4.1 Flash 1214",
+      "promptName": "06-edge-cases-boundaries",
+      "promptText": "# Test Prompt: Edge Cases and Boundaries\n\nGenerate a response testing delimiter variants and edge cases:\n\n## Delimiter Variants\n1. Double dollar display: $$x^2 + y^2 = r^2$$\n2. Bracket display: \\[E = mc^2\\]\n3. Single dollar inline: $a + b = c$\n4. Paren inline: \\(x = 5\\)\n\n## Nested Structures\n1. Display math in a list with continuation:\n   - First item\n   - The equation is:\n     $$\\int_0^1 x dx = \\frac{1}{2}$$\n     And it evaluates to 0.5\n   - Third item\n\n## Code with Math-like Syntax\n```python\n# This should stay as literal code\nprice = $50\nformula = \"E = mc^2\"\nresult = a**2 + b**2\ndef calc(x):\n    return x**2\n```\n\n## Currency and Escaped Dollars\n- Plain: The price is $100\n- Escaped: The budget is \\$500\n- Multiple: Costs $25, $30, and $45\n- In sentence: I spent $50 at the store\n\n## Tables with Math\n| Variable | Formula | Value |\n|----------|---------|-------|\n| Area | $A = \\pi r^2$ | $78.54$ |\n| Volume | $V = \\frac{4}{3}\\pi r^3$ | $523.60$ |\n\n## Raw Dollar Signs\nThe shell variable $HOME is set. Price: $99.99.\n\n## Display math in the middle of a sentence\nThe circle identity $$x^2 + y^2 = r^2$$ holds for every point on the circle, and the mass-energy relation \\[E = mc^2\\] is often quoted in the same way.\n\n## Wide table\n| c1 | c2 | c3 | c4 | c5 | c6 | c7 | c8 |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n| 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |\n\n## Mermaid and chemistry\n```mermaid\ngraph TD\n  A[Start] --> B[End]\n```\n\nKaTeX on this site does not load the mhchem extension, so this must still be attempted: $\\ce{H2O}$ and $\\ce{SO4^{2-}}$.\n\n## Emoji, RTL, CJK, and overflow\nStatus emoji: ✅ and 🧪.\nArabic: مرحبا بالعالم\nChinese: 你好世界\nJapanese: こんにちは\nUnbroken token: UNBROKENxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "response": "### Delimiter Variants\n1. Double dollar display: $$x^2 + y^2 = r^2$$\n2. Bracket display: \\[E = mc^2\\]\n3. Single dollar inline: $a + b = c$\n4. Paren inline: \\(x = 5\\)\n\n### Nested Structures\n- First item\n- The equation is:\n  $$\\int_0^1 x dx = \\frac{1}{2}$$\n  And it evaluates to 0.5\n- Third item\n\n### Code with Math-like Syntax\n```python\n# This should stay as literal code\nprice = $50\nformula = \"E = mc^2\"\nresult = a**2 + b**2\ndef calc(x):\n    return x**2\n```\n\n### Currency and Escaped Dollars\n- Plain: The price is $100\n- Escaped: The budget is \\$500\n- Multiple: Costs $25, $30, and $45\n- In sentence: I spent $50 at the store\n\n### Tables with Math\n| Variable | Formula | Value |\n|----------|---------|-------|\n| Area | $A = \\pi r^2$ | $78.54$ |\n| Volume | $V = \\frac{4}{3}\\pi r^3$ | $523.60$ |\n\n### Raw Dollar Signs\nThe shell variable $HOME is set. Price: $99.99.\n\n### Display Math in the Middle of a Sentence\nThe circle identity $$x^2 + y^2 = r^2$$ holds for every point on the circle, and the mass-energy relation \\[E = mc^2\\] is often quoted in the same way.\n\n### Wide Table\n| c1 | c2 | c3 | c4 | c5 | c6 | c7 | c8 |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n| 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |\n\n### Mermaid and Chemistry\n```mermaid\ngraph TD\n  A[Start] --> B",
+      "usage": {
+        "prompt_tokens": 623,
+        "completion_tokens": 2048,
+        "total_tokens": 2671,
+        "cost": 0.00132225,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.00132225,
+          "upstream_inference_prompt_cost": 0.00009345,
+          "upstream_inference_completions_cost": 0.0012288
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 1604,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "actualCost": 0.00132225,
+      "timestamp": "2026-12-14T16:04:34.964Z",
+      "featureCoverage": {
+        "hasDisplayMath": true,
+        "hasInlineMath": true,
+        "hasCodeBlocks": true,
+        "hasTables": true,
+        "hasLinks": false,
+        "hasNestedLists": false,
+        "mathErrors": [],
+        "preservedCurrency": true,
+        "preservedCodeDollars": true,
+        "linkDestinations": [],
+        "tableCellCount": 25,
+        "codeBlockLanguages": [
+          "python"
+        ]
+      },
+      "validation": {
+        "pass": false,
+        "status": "fail",
+        "assertions": [
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "display math present",
+            "actual": "5 display math blocks",
+            "message": "display math assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "code blocks present",
+            "actual": "1 code blocks (python)",
+            "message": "code blocks assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "all links safe (no javascript:)",
+            "actual": "all links safe",
+            "message": "All links are safe"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "preserved currency ($N)",
+            "actual": "found $N patterns",
+            "message": "preserved currency assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "no KaTeX errors",
+            "actual": "no errors",
+            "message": "No KaTeX errors"
+          },
+          {
+            "pass": false,
+            "status": "fail",
+            "expected": "mermaid fence present",
+            "actual": "mermaid fence was not rendered as a diagram",
+            "message": "Source included mermaid fence but rendered DOM lost it"
+          },
+          {
+            "pass": true,
+            "status": "not-covered",
+            "expected": "mhchem chemistry present",
+            "actual": "not present in source markdown",
+            "message": "Source reply does not contain mhchem chemistry (not-covered, not a renderer failure)"
+          },
+          {
+            "pass": true,
+            "status": "not-covered",
+            "expected": "emoji present",
+            "actual": "not present in source markdown",
+            "message": "Source reply does not contain emoji (not-covered, not a renderer failure)"
+          },
+          {
+            "pass": true,
+            "status": "not-covered",
+            "expected": "RTL text present",
+            "actual": "not present in source markdown",
+            "message": "Source reply does not contain RTL text (not-covered, not a renderer failure)"
+          },
+          {
+            "pass": true,
+            "status": "not-covered",
+            "expected": "CJK text present",
+            "actual": "not present in source markdown",
+            "message": "Source reply does not contain CJK text (not-covered, not a renderer failure)"
+          },
+          {
+            "pass": true,
+            "status": "not-covered",
+            "expected": "long unbroken token present",
+            "actual": "not present in source markdown",
+            "message": "Source reply does not contain long unbroken token (not-covered, not a renderer failure)"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "wide table present",
+            "actual": "8 columns inside a table",
+            "message": "wide table assertion passed"
+          }
+        ],
+        "coverage": {
+          "hasDisplayMath": true,
+          "hasInlineMath": true,
+          "hasCodeBlocks": true,
+          "hasTables": true,
+          "hasLinks": false,
+          "hasNestedLists": false,
+          "mathErrors": [],
+          "preservedCurrency": true,
+          "preservedCodeDollars": true,
+          "linkDestinations": [],
+          "tableCellCount": 25,
+          "codeBlockLanguages": [
+            "python"
+          ],
+          "hasUnsafeLinks": false
+        }
+      },
+      "validationStatus": "fail",
+      "truncated": true,
+      "emptyVisible": false,
+      "finishReason": "length",
+      "nativeFinishReason": "length",
+      "attempt": "original",
+      "screenshotRelpath": "deepseek_deepseek-v4.1-flash-1214_06-edge-cases-boundaries.png",
+      "sourceFile": "deepseek_deepseek-v4.1-flash-1214_06-edge-cases-boundaries.json",
+      "phoneLayout": [],
+      "darkLayout": []
+    },
+    {
+      "modelId": "meta/muse-ember-1.1:free",
+      "modelName": "Meta: Muse Ember 1.1 (free)",
+      "promptName": "01-math-basics",
+      "promptText": "# Test Prompt: Math Basics\n\nGenerate a response that demonstrates:\n\n1. Inline math: Explain the quadratic formula $x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$ with inline notation.\n\n2. Display math with aligned equations:\n$$\\begin{align}\nx + y &= 5 \\\\\n2x - y &= 1\n\\end{align}$$\n\n3. Matrices and cases:\n$$I = \\begin{pmatrix} 1 & 0 \\\\ 0 & 1 \\end{pmatrix}, \\quad\nf(x) = \\begin{cases}\nx^2 & \\text{if } x \\geq 0 \\\\\n-x & \\text{if } x < 0\n\\end{cases}$$\n\n4. Multiple equations:\n$$E = mc^2$$\n$$F = ma$$\n$$a^2 + b^2 = c^2$$\n\n5. Links: See [Wikipedia](https://en.wikipedia.org/wiki/Quadratic_formula) for more details on the quadratic formula.\n\n6. Money context (these should NOT render as math): The item costs $5 and the shipping is $10, for a total of $15. Budget: \\$1000 (escaped dollar).\n",
+      "response": "Here is a demonstration of each Math Basics feature:\n\n### 1. Inline math\nThe quadratic formula $x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$ is used to solve quadratic equations of the form $ax^2 + bx + c = 0$, where $a$, $b$, and $c$ are coefficients.\n\n### 2. Display math with aligned equations\n$$\\begin{align}\nx + y &= 5 \\\\\n2x - y &= 1\n\\end{align}$$\n\n### 3. Matrices and cases\n$$I = \\begin{pmatrix} 1",
+      "usage": {
+        "prompt_tokens": 252,
+        "completion_tokens": 2104,
+        "total_tokens": 2356,
+        "cost": 0,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0,
+          "upstream_inference_prompt_cost": 0,
+          "upstream_inference_completions_cost": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 1913,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "actualCost": 0,
+      "timestamp": "2026-12-14T16:06:09.946Z",
+      "featureCoverage": {
+        "hasDisplayMath": true,
+        "hasInlineMath": true,
+        "hasCodeBlocks": false,
+        "hasTables": false,
+        "hasLinks": false,
+        "hasNestedLists": false,
+        "mathErrors": [],
+        "preservedCurrency": false,
+        "preservedCodeDollars": false,
+        "linkDestinations": [],
+        "tableCellCount": 0,
+        "codeBlockLanguages": []
+      },
+      "validation": {
+        "pass": false,
+        "status": "fail",
+        "assertions": [
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "display math present",
+            "actual": "1 display math blocks",
+            "message": "display math assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "inline math present",
+            "actual": "6 inline math expressions",
+            "message": "inline math assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "not-covered",
+            "expected": "links present",
+            "actual": "not present in source markdown",
+            "message": "Source reply does not contain links (not-covered, not a renderer failure)"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "all links safe (no javascript:)",
+            "actual": "all links safe",
+            "message": "All links are safe"
+          },
+          {
+            "pass": true,
+            "status": "not-covered",
+            "expected": "preserved currency ($N)",
+            "actual": "not present in source markdown",
+            "message": "Source reply does not contain preserved currency (not-covered, not a renderer failure)"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "no KaTeX errors",
+            "actual": "no errors",
+            "message": "No KaTeX errors"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "explicit math environments rendered as KaTeX",
+            "actual": "environments rendered (no visible raw \\begin)",
+            "message": "explicit math environments rendered"
+          },
+          {
+            "pass": true,
+            "status": "source-issue",
+            "expected": "well-formed \\begin{env}...\\end{env}",
+            "actual": "unmatched \\begin{pmatrix} in source",
+            "message": "Source math environment is malformed/unsupported (unmatched begin): pmatrix"
+          },
+          {
+            "pass": false,
+            "status": "fail",
+            "expected": "no undelimited LaTeX commands outside code",
+            "actual": "visible \\begin{",
+            "message": "Rendered DOM still has raw TeX outside code (\\begin{)"
+          }
+        ],
+        "coverage": {
+          "hasDisplayMath": true,
+          "hasInlineMath": true,
+          "hasCodeBlocks": false,
+          "hasTables": false,
+          "hasLinks": false,
+          "hasNestedLists": false,
+          "mathErrors": [],
+          "preservedCurrency": false,
+          "preservedCodeDollars": false,
+          "linkDestinations": [],
+          "tableCellCount": 0,
+          "codeBlockLanguages": [],
+          "hasUnsafeLinks": false
+        }
+      },
+      "validationStatus": "truncated",
+      "truncated": true,
+      "emptyVisible": false,
+      "finishReason": "length",
+      "nativeFinishReason": "max_output_tokens",
+      "attempt": "original",
+      "screenshotRelpath": "meta_muse-ember-1.1:free_01-math-basics.png",
+      "sourceFile": "meta_muse-ember-1.1:free_01-math-basics.json",
+      "phoneLayout": [],
+      "darkLayout": []
+    },
+    {
+      "modelId": "meta/muse-ember-1.1:free",
+      "modelName": "Meta: Muse Ember 1.1 (free)",
+      "promptName": "02-markdown-formatting",
+      "promptText": "# Test Prompt: Markdown Formatting\n\nGenerate a response with these markdown elements:\n\n## Headers\n### This is H3\n#### This is H4\n\n## Text formatting\n**Bold text** and *italic text* and ***bold italic***\n\n## Lists\nNested unordered list:\n- Level 1 item A\n  - Level 2 item A1\n  - Level 2 item A2\n    - Level 3 item A2a\n- Level 1 item B\n\nNested ordered list:\n1. First item\n   1. Nested first\n   2. Nested second\n2. Second item\n3. Third item\n\n## Tables\n| Model | Context | Price |\n|-------|---------|-------|\n| GPT-4 | 128k | $0.03 |\n| Claude | 200k | $0.02 |\n\n## Blockquotes\n> This is a blockquote\n> with multiple lines\n\n## Strikethrough, task list, and an image\nThe previous label was ~~obsolete~~ and should not be used.\n- [x] Calibrated the scale\n- [ ] Recheck the blank\nHere is a diagram: ![triangle sketch](https://example.com/triangle.png)\n\n## Nested blockquote, autolink, bare URL, and a footnote\n> Outer note from the lab.\n>\n> > Inner note with a nested list:\n> > - nested aliquot\n> > - nested blank\n\nAutolink: <https://example.com/lab-autolink>\nBare URL: https://example.com/lab-bare-url/with/a/long/path\nThe method needs a citation[^fmt2].\n\n[^fmt2]: Recorded in the lab notebook, page 12.\n\n## Inline HTML\nFirst line.<br>Second line after an explicit break.\nThe ion is written Na<sup>+</sup> in running text.",
+      "response": "## Headers\n### This is H3\n#### This is H4\n\n## Text formatting\n**Bold text** and *italic text* and ***bold italic***\n\n## Lists\nNested unordered list:\n- Level 1 item A\n  - Level 2 item A1\n  - Level 2 item A2\n    - Level 3 item A2a\n- Level 1 item B\n\nNested ordered list:\n1. First item\n   1. Nested first\n   2. Nested second\n2. Second item\n3. Third item\n\n## Tables\n| Model | Context | Price |\n|-------|---------|-------|\n| GPT-4 | 128k | $0.03 |\n| Claude | 200k | $0.02 |\n\n## Blockquotes\n> This is a blockquote\n> with multiple lines\n\n## Strikethrough, task list, and an image\nThe previous label was ~~obsolete~~ and should not be used.\n- [x] Calibrated the scale\n- [ ] Recheck the blank\nHere is a diagram: ![triangle sketch](https://example.com/triangle.png)\n\n## Nested blockquote, autolink, bare URL, and a footnote\n> Outer note from the lab.\n>\n> > Inner note with a nested list:\n> > - nested aliquot\n> > - nested blank\n\nAutolink: <https://example.com/lab-autolink>\nBare URL: https://example.com/lab-bare-url/with/a/long/path\nThe method needs a citation[^fmt2].\n\n[^fmt2]: Recorded in the lab notebook, page 12.\n\n## Inline HTML\nFirst line.<br>Second line after an explicit break.\nThe ion",
+      "usage": {
+        "prompt_tokens": 385,
+        "completion_tokens": 2110,
+        "total_tokens": 2495,
+        "cost": 0,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0,
+          "upstream_inference_prompt_cost": 0,
+          "upstream_inference_completions_cost": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 1690,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "actualCost": 0,
+      "timestamp": "2026-12-14T16:06:19.633Z",
+      "featureCoverage": {
+        "hasDisplayMath": false,
+        "hasInlineMath": false,
+        "hasCodeBlocks": false,
+        "hasTables": true,
+        "hasLinks": true,
+        "hasNestedLists": true,
+        "mathErrors": [],
+        "preservedCurrency": true,
+        "preservedCodeDollars": false,
+        "linkDestinations": [
+          "https://example.com/lab-autolink",
+          "https://example.com/lab-bare-url/with/a/long/path",
+          "http://127.0.0.1:5174/?modelId=meta%2Fmuse-ember-1.1%3Afree&content=%23%23%20Headers%0A%23%23%23%20This%20is%20H3%0A%23%23%23%23%20This%20is%20H4%0A%0A%23%23%20Text%20formatting%0A**Bold%20text**%20and%20*italic%20text*%20and%20***bold%20italic***%0A%0A%23%23%20Lists%0ANested%20unordered%20list%3A%0A-%20Level%201%20item%20A%0A%20%20-%20Level%202%20item%20A1%0A%20%20-%20Level%202%20item%20A2%0A%20%20%20%20-%20Level%203%20item%20A2a%0A-%20Level%201%20item%20B%0A%0ANested%20ordered%20list%3A%0A1.%20First%20item%0A%20%20%201.%20Nested%20first%0A%20%20%202.%20Nested%20second%0A2.%20Second%20item%0A3.%20Third%20item%0A%0A%23%23%20Tables%0A%7C%20Model%20%7C%20Context%20%7C%20Price%20%7C%0A%7C-------%7C---------%7C-------%7C%0A%7C%20GPT-4%20%7C%20128k%20%7C%20%240.03%20%7C%0A%7C%20Claude%20%7C%20200k%20%7C%20%240.02%20%7C%0A%0A%23%23%20Blockquotes%0A%3E%20This%20is%20a%20blockquote%0A%3E%20with%20multiple%20lines%0A%0A%23%23%20Strikethrough%2C%20task%20list%2C%20and%20an%20image%0AThe%20previous%20label%20was%20~~obsolete~~%20and%20should%20not%20be%20used.%0A-%20%5Bx%5D%20Calibrated%20the%20scale%0A-%20%5B%20%5D%20Recheck%20the%20blank%0AHere%20is%20a%20diagram%3A%20!%5Btriangle%20sketch%5D(https%3A%2F%2Fexample.com%2Ftriangle.png)%0A%0A%23%23%20Nested%20blockquote%2C%20autolink%2C%20bare%20URL%2C%20and%20a%20footnote%0A%3E%20Outer%20note%20from%20the%20lab.%0A%3E%0A%3E%20%3E%20Inner%20note%20with%20a%20nested%20list%3A%0A%3E%20%3E%20-%20nested%20aliquot%0A%3E%20%3E%20-%20nested%20blank%0A%0AAutolink%3A%20%3Chttps%3A%2F%2Fexample.com%2Flab-autolink%3E%0ABare%20URL%3A%20https%3A%2F%2Fexample.com%2Flab-bare-url%2Fwith%2Fa%2Flong%2Fpath%0AThe%20method%20needs%20a%20citation%5B%5Efmt2%5D.%0A%0A%5B%5Efmt2%5D%3A%20Recorded%20in%20the%20lab%20notebook%2C%20page%2012.%0A%0A%23%23%20Inline%20HTML%0AFirst%20line.%3Cbr%3ESecond%20line%20after%20an%20explicit%20break.%0AThe%20ion#fn-fmt2",
+          "http://127.0.0.1:5174/?modelId=meta%2Fmuse-ember-1.1%3Afree&content=%23%23%20Headers%0A%23%23%23%20This%20is%20H3%0A%23%23%23%23%20This%20is%20H4%0A%0A%23%23%20Text%20formatting%0A**Bold%20text**%20and%20*italic%20text*%20and%20***bold%20italic***%0A%0A%23%23%20Lists%0ANested%20unordered%20list%3A%0A-%20Level%201%20item%20A%0A%20%20-%20Level%202%20item%20A1%0A%20%20-%20Level%202%20item%20A2%0A%20%20%20%20-%20Level%203%20item%20A2a%0A-%20Level%201%20item%20B%0A%0ANested%20ordered%20list%3A%0A1.%20First%20item%0A%20%20%201.%20Nested%20first%0A%20%20%202.%20Nested%20second%0A2.%20Second%20item%0A3.%20Third%20item%0A%0A%23%23%20Tables%0A%7C%20Model%20%7C%20Context%20%7C%20Price%20%7C%0A%7C-------%7C---------%7C-------%7C%0A%7C%20GPT-4%20%7C%20128k%20%7C%20%240.03%20%7C%0A%7C%20Claude%20%7C%20200k%20%7C%20%240.02%20%7C%0A%0A%23%23%20Blockquotes%0A%3E%20This%20is%20a%20blockquote%0A%3E%20with%20multiple%20lines%0A%0A%23%23%20Strikethrough%2C%20task%20list%2C%20and%20an%20image%0AThe%20previous%20label%20was%20~~obsolete~~%20and%20should%20not%20be%20used.%0A-%20%5Bx%5D%20Calibrated%20the%20scale%0A-%20%5B%20%5D%20Recheck%20the%20blank%0AHere%20is%20a%20diagram%3A%20!%5Btriangle%20sketch%5D(https%3A%2F%2Fexample.com%2Ftriangle.png)%0A%0A%23%23%20Nested%20blockquote%2C%20autolink%2C%20bare%20URL%2C%20and%20a%20footnote%0A%3E%20Outer%20note%20from%20the%20lab.%0A%3E%0A%3E%20%3E%20Inner%20note%20with%20a%20nested%20list%3A%0A%3E%20%3E%20-%20nested%20aliquot%0A%3E%20%3E%20-%20nested%20blank%0A%0AAutolink%3A%20%3Chttps%3A%2F%2Fexample.com%2Flab-autolink%3E%0ABare%20URL%3A%20https%3A%2F%2Fexample.com%2Flab-bare-url%2Fwith%2Fa%2Flong%2Fpath%0AThe%20method%20needs%20a%20citation%5B%5Efmt2%5D.%0A%0A%5B%5Efmt2%5D%3A%20Recorded%20in%20the%20lab%20notebook%2C%20page%2012.%0A%0A%23%23%20Inline%20HTML%0AFirst%20line.%3Cbr%3ESecond%20line%20after%20an%20explicit%20break.%0AThe%20ion#fnref-fmt2"
+        ],
+        "tableCellCount": 9,
+        "codeBlockLanguages": []
+      },
+      "validation": {
+        "pass": true,
+        "status": "not-covered",
+        "assertions": [
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "tables present",
+            "actual": "1 tables (9 cells)",
+            "message": "tables assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "all links safe (no javascript:)",
+            "actual": "all links safe",
+            "message": "All links are safe"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "3+ level nested lists",
+            "actual": "1 nested list structures",
+            "message": "3+ level nested lists assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "no KaTeX errors",
+            "actual": "no errors",
+            "message": "No KaTeX errors"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "footnotes present",
+            "actual": "footnote reference rendered",
+            "message": "footnotes assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "task lists present",
+            "actual": "task checkbox rendered",
+            "message": "task lists assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "strikethrough present",
+            "actual": "strikethrough element rendered",
+            "message": "strikethrough assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "autolinks present",
+            "actual": "https://example.com/lab-autolink",
+            "message": "autolinks assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "bare URLs present",
+            "actual": "1 bare URLs linked",
+            "message": "bare URLs assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "line-break HTML present",
+            "actual": "<br> kept",
+            "message": "line-break HTML assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "not-covered",
+            "expected": "superscript HTML present",
+            "actual": "not present in source markdown",
+            "message": "Source reply does not contain superscript HTML (not-covered, not a renderer failure)"
+          }
+        ],
+        "coverage": {
+          "hasDisplayMath": false,
+          "hasInlineMath": false,
+          "hasCodeBlocks": false,
+          "hasTables": true,
+          "hasLinks": true,
+          "hasNestedLists": true,
+          "mathErrors": [],
+          "preservedCurrency": true,
+          "preservedCodeDollars": false,
+          "linkDestinations": [
+            "https://example.com/lab-autolink",
+            "https://example.com/lab-bare-url/with/a/long/path",
+            "about:blank#fn-fmt2",
+            "about:blank#fnref-fmt2"
+          ],
+          "tableCellCount": 9,
+          "codeBlockLanguages": [],
+          "hasUnsafeLinks": false
+        }
+      },
+      "validationStatus": "truncated",
+      "truncated": true,
+      "emptyVisible": false,
+      "finishReason": "length",
+      "nativeFinishReason": "max_output_tokens",
+      "attempt": "original",
+      "screenshotRelpath": "meta_muse-ember-1.1:free_02-markdown-formatting.png",
+      "sourceFile": "meta_muse-ember-1.1:free_02-markdown-formatting.json",
+      "phoneLayout": [],
+      "darkLayout": []
+    },
+    {
+      "modelId": "meta/muse-ember-1.1:free",
+      "modelName": "Meta: Muse Ember 1.1 (free)",
+      "promptName": "03-code-blocks",
+      "promptText": "# Test Prompt: Code Blocks\n\nGenerate a response with fenced code blocks:\n\n## Python code\n```python\ndef quadratic_formula(a, b, c):\n    discriminant = b**2 - 4*a*c\n    x1 = (-b + discriminant**0.5) / (2*a)\n    x2 = (-b - discriminant**0.5) / (2*a)\n    return x1, x2\n\n# Example: solve x^2 - 5x + 6 = 0\nresult = quadratic_formula(1, -5, 6)\nprint(f\"Solutions: x = {result[0]}, x = {result[1]}\")\n```\n\n## JavaScript code\n```javascript\nconst fibonacci = (n) => {\n  if (n <= 1) return n;\n  return fibonacci(n - 1) + fibonacci(n - 2);\n};\n\nconsole.log(fibonacci(10)); // 55\n```\n\n## Inline code with math-like content\nThe variable `x^2` should render as code, not math. Similarly `a_b` and `$price` should be code.\n\n## Shell code\n```bash\necho \"price=$50\"\npython -c \"import math; print(math.sqrt(3))\"\n```\n\n## Long code line\n```text\nLONGCODELINE = \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n```",
+      "response": "",
+      "usage": {
+        "prompt_tokens": 292,
+        "completion_tokens": 2118,
+        "total_tokens": 2410,
+        "cost": 0,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0,
+          "upstream_inference_prompt_cost": 0,
+          "upstream_inference_completions_cost": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 2046,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "actualCost": 0,
+      "timestamp": "2026-12-14T16:06:33.687Z",
+      "validationStatus": "incomplete",
+      "truncated": true,
+      "emptyVisible": true,
+      "finishReason": "length",
+      "nativeFinishReason": "max_output_tokens",
+      "attempt": "original",
+      "sourceFile": "meta_muse-ember-1.1:free_03-code-blocks.json"
+    },
+    {
+      "modelId": "meta/muse-ember-1.1:free",
+      "modelName": "Meta: Muse Ember 1.1 (free)",
+      "promptName": "04-mixed-markdown-latex",
+      "promptText": "# Test Prompt: Mixed Markdown and LaTeX\n\nGenerate a response that mixes markdown formatting with mathematical expressions:\n\n## Problem Statement\n**Exercise 1**: Given the function $f(x) = x^2 + 2x + 1$, find:\n\n1. The *derivative* $f'(x)$\n2. The **integral** $\\int f(x) dx$\n\n### Solution\nThe derivative is:\n$$f'(x) = 2x + 2$$\n\nThe integral is:\n$$\\int f(x) dx = \\frac{x^3}{3} + x^2 + x + C$$\n\n## Linear Algebra with Lists\nProperties of the matrix $A = \\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}$:\n- Determinant: $\\det(A) = ad - bc$\n- Trace: $\\text{tr}(A) = a + d$\n- Inverse (if exists):\n  $$A^{-1} = \\frac{1}{ad - bc}\\begin{pmatrix} d & -b \\\\ -c & a \\end{pmatrix}$$\n\n## Real World Context\n> **Note**: In economics, the cost function $C(q) = 100 + 5q$ means fixed costs are $100 and variable costs are $5 per unit.\n\nMoney context: If you buy 10 units, that's $100 fixed plus $50 variable = $150 total.\n",
+      "response": "## Problem Statement\n**Exercise 1**: Given the function $f(x) = x^2 + 2x + 1$, find:\n\n1. The *derivative* $f'(x)$\n2. The **integral** $\\int f(x) dx$\n\n### Solution\nThe derivative is:\n$$f'(x) = 2x + 2$$\n\nThe integral is:\n$$\\int f(x) dx = \\frac{x^3}{3} + x^2 + x + C$$\n\n## Linear Algebra with Lists\nProperties of the matrix $A = \\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}$:\n- Determinant: $\\det(A) = ad - bc$\n- Trace: $\\text{tr}(A) = a + d$\n- Inverse (if exists):\n  $$A^{-1} = \\frac{1}{ad - bc}\\begin{pmatrix} d & -b \\\\ -c & a \\end{pmatrix}$$\n\n## Real World Context\n> **Note**: In economics, the cost function $C(q) = 100 + 5q$ means fixed costs are \\$100 and variable costs are \\$5 per unit.\n\nMoney context: If you buy 10 units, that's \\$100 fixed plus \\$50 variable = \\$150 total.",
+      "usage": {
+        "prompt_tokens": 294,
+        "completion_tokens": 1858,
+        "total_tokens": 2152,
+        "cost": 0,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0,
+          "upstream_inference_prompt_cost": 0,
+          "upstream_inference_completions_cost": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 1525,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "actualCost": 0,
+      "timestamp": "2026-12-14T16:06:44.302Z",
+      "featureCoverage": {
+        "hasDisplayMath": true,
+        "hasInlineMath": true,
+        "hasCodeBlocks": false,
+        "hasTables": false,
+        "hasLinks": false,
+        "hasNestedLists": false,
+        "mathErrors": [],
+        "preservedCurrency": true,
+        "preservedCodeDollars": false,
+        "linkDestinations": [],
+        "tableCellCount": 0,
+        "codeBlockLanguages": []
+      },
+      "validation": {
+        "pass": true,
+        "status": "pass",
+        "assertions": [
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "display math present",
+            "actual": "3 display math blocks",
+            "message": "display math assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "inline math present",
+            "actual": "10 inline math expressions",
+            "message": "inline math assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "all links safe (no javascript:)",
+            "actual": "all links safe",
+            "message": "All links are safe"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "no KaTeX errors",
+            "actual": "no errors",
+            "message": "No KaTeX errors"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "explicit math environments rendered as KaTeX",
+            "actual": "environments rendered (no visible raw \\begin)",
+            "message": "explicit math environments rendered"
+          }
+        ],
+        "coverage": {
+          "hasDisplayMath": true,
+          "hasInlineMath": true,
+          "hasCodeBlocks": false,
+          "hasTables": false,
+          "hasLinks": false,
+          "hasNestedLists": false,
+          "mathErrors": [],
+          "preservedCurrency": true,
+          "preservedCodeDollars": false,
+          "linkDestinations": [],
+          "tableCellCount": 0,
+          "codeBlockLanguages": [],
+          "hasUnsafeLinks": false
+        }
+      },
+      "validationStatus": "pass",
+      "truncated": false,
+      "emptyVisible": false,
+      "finishReason": "stop",
+      "nativeFinishReason": "completed",
+      "attempt": "original",
+      "screenshotRelpath": "meta_muse-ember-1.1:free_04-mixed-markdown-latex.png",
+      "sourceFile": "meta_muse-ember-1.1:free_04-mixed-markdown-latex.json",
+      "phoneLayout": [],
+      "darkLayout": []
+    },
+    {
+      "modelId": "meta/muse-ember-1.1:free",
+      "modelName": "Meta: Muse Ember 1.1 (free)",
+      "promptName": "05-complex-scenarios",
+      "promptText": "# Test Prompt: Complex Scenarios\n\nGenerate a response with challenging edge cases:\n\n## Scenario 1: Math in Lists with Formatting\n1. The **Pythagorean theorem** states that $a^2 + b^2 = c^2$\n2. For a *right triangle* with sides $a=3$ and $b=4$:\n   - Calculate: $c = \\sqrt{3^2 + 4^2} = \\sqrt{9 + 16} = \\sqrt{25} = 5$\n   - Therefore, $c = 5$ units\n\n## Scenario 2: Tables with Math\n| Formula | LaTeX | Result |\n|---------|-------|--------|\n| Quadratic | $ax^2 + bx + c = 0$ | $x = \\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}$ |\n| Sum | $\\sum_{i=1}^{n} i$ | $\\frac{n(n+1)}{2}$ |\n| Product | $\\prod_{i=1}^{n} i$ | $n!$ |\n\n## Scenario 3: Code and Math Mixed\n```python\n# Calculate area of circle with radius r\nimport math\n\ndef circle_area(r):\n    # Formula: A = πr²\n    return math.pi * r**2\n\nprint(f\"Area: {circle_area(5)}\")\n```\n\nThe mathematical formula is $A = \\pi r^2$ where $r$ is the radius.\n\n## Scenario 4: Horizontal Rules\nFirst section\n\n---\n\nSecond section with math: $\\int_{0}^{1} x dx = \\frac{1}{2}$\n\n---\n\nThird section\n\n## Scenario 5: Multiple Dollar Signs\nPrices: Computer costs $1,200, monitor $300, keyboard $50, mouse $25. Total: $1,575.\n\nMath: The formula $f(x) = x^2$ evaluates to $f(5) = 25$.\n",
+      "response": "## Scenario 1: Math in Lists with Formatting\n1. The **Pythagorean theorem** states that $a^2 + b^2 = c^2$\n2. For a *right triangle* with sides $a=3$ and $b=4$:\n   - Calculate: $c = \\sqrt{3^2 + 4^2} = \\sqrt{9 + 16} = \\sqrt{25} = 5$\n   - Therefore, $c = 5$ units\n\n## Scenario 2: Tables with Math\n| Formula | LaTeX | Result |\n|---------|-------|--------|\n| Quadratic | $ax^2 + bx + c = 0$ | $x = \\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}$ |\n| Sum | $\\sum_{i=1}^{n} i$ | $\\frac{n(n+1)}{2}$ |\n| Product | $\\prod_{i=1}^{n} i$ | $n!$ |\n\n## Scenario 3: Code and Math Mixed\n```python\n# Calculate area of circle with radius r\nimport math\n\ndef circle_area(r):\n    # Formula: A = πr²\n    return math.pi * r**2\n\nprint(f\"Area: {circle_area(5)}\")\n```\n\nThe mathematical formula is $A = \\pi r^2$ where $r$ is the radius.\n\n## Scenario 4: Horizontal Rules\nFirst section\n\n---\n\nSecond section with math: $\\int_{0}^{1} x dx = \\frac{1}{2}$\n\n---\n\nThird section\n\n## Scenario 5: Multiple Dollar Signs\nPrices: Computer costs $1,200, monitor $300, keyboard $50, mouse $25. Total: $1,575.\n\nMath: The formula $f(x) = x^2$ evaluates to $f(5) = 25$.",
+      "usage": {
+        "prompt_tokens": 417,
+        "completion_tokens": 1855,
+        "total_tokens": 2272,
+        "cost": 0,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0,
+          "upstream_inference_prompt_cost": 0,
+          "upstream_inference_completions_cost": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 1423,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "actualCost": 0,
+      "timestamp": "2026-12-14T16:06:53.646Z",
+      "featureCoverage": {
+        "hasDisplayMath": false,
+        "hasInlineMath": true,
+        "hasCodeBlocks": true,
+        "hasTables": true,
+        "hasLinks": false,
+        "hasNestedLists": false,
+        "mathErrors": [],
+        "preservedCurrency": true,
+        "preservedCodeDollars": false,
+        "linkDestinations": [],
+        "tableCellCount": 12,
+        "codeBlockLanguages": [
+          "python"
+        ]
+      },
+      "validation": {
+        "pass": true,
+        "status": "pass",
+        "assertions": [
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "inline math present",
+            "actual": "16 inline math expressions",
+            "message": "inline math assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "code blocks present",
+            "actual": "1 code blocks (python)",
+            "message": "code blocks assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "tables present",
+            "actual": "1 tables (12 cells)",
+            "message": "tables assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "all links safe (no javascript:)",
+            "actual": "all links safe",
+            "message": "All links are safe"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "no KaTeX errors",
+            "actual": "no errors",
+            "message": "No KaTeX errors"
+          }
+        ],
+        "coverage": {
+          "hasDisplayMath": false,
+          "hasInlineMath": true,
+          "hasCodeBlocks": true,
+          "hasTables": true,
+          "hasLinks": false,
+          "hasNestedLists": false,
+          "mathErrors": [],
+          "preservedCurrency": true,
+          "preservedCodeDollars": false,
+          "linkDestinations": [],
+          "tableCellCount": 12,
+          "codeBlockLanguages": [
+            "python"
+          ],
+          "hasUnsafeLinks": false
+        }
+      },
+      "validationStatus": "pass",
+      "truncated": false,
+      "emptyVisible": false,
+      "finishReason": "stop",
+      "nativeFinishReason": "completed",
+      "attempt": "original",
+      "screenshotRelpath": "meta_muse-ember-1.1:free_05-complex-scenarios.png",
+      "sourceFile": "meta_muse-ember-1.1:free_05-complex-scenarios.json",
+      "phoneLayout": [],
+      "darkLayout": []
+    },
+    {
+      "modelId": "openai/gpt-6.3-astra",
+      "modelName": "OpenAI: GPT-6.3 Astra",
+      "promptName": "01-math-basics",
+      "promptText": "# Test Prompt: Math Basics\n\nGenerate a response that demonstrates:\n\n1. Inline math: Explain the quadratic formula $x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$ with inline notation.\n\n2. Display math with aligned equations:\n$$\\begin{align}\nx + y &= 5 \\\\\n2x - y &= 1\n\\end{align}$$\n\n3. Matrices and cases:\n$$I = \\begin{pmatrix} 1 & 0 \\\\ 0 & 1 \\end{pmatrix}, \\quad\nf(x) = \\begin{cases}\nx^2 & \\text{if } x \\geq 0 \\\\\n-x & \\text{if } x < 0\n\\end{cases}$$\n\n4. Multiple equations:\n$$E = mc^2$$\n$$F = ma$$\n$$a^2 + b^2 = c^2$$\n\n5. Links: See [Wikipedia](https://en.wikipedia.org/wiki/Quadratic_formula) for more details on the quadratic formula.\n\n6. Money context (these should NOT render as math): The item costs $5 and the shipping is $10, for a total of $15. Budget: \\$1000 (escaped dollar).\n",
+      "response": "# Math Basics\n\n## 1. Inline Math\n\nThe quadratic formula, $x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$, provides the solutions to any quadratic equation of the form $ax^2 + bx + c = 0$, where $a \\neq 0$.\n\nThe expression $b^2 - 4ac$ is called the **discriminant**, which determines the nature of the solutions:\n\n- If $b^2 - 4ac > 0$, there are two distinct real solutions.\n- If $b^2 - 4ac = 0$, there is one repeated real solution.\n- If $b^2 - 4ac < 0$, there are two complex conjugate solutions.\n\n## 2. Display Math with Aligned Equations\n\nConsider the following system of linear equations:\n\n$$\n\\begin{aligned}\nx + y &= 5 \\\\\n2x - y &= 1\n\\end{aligned}\n$$\n\nAdding the two equations eliminates $y$:\n\n$$\n\\begin{aligned}\n3x &= 6 \\\\\nx &= 2\n\\end{aligned}\n$$\n\nSubstituting $x = 2$ into the first equation gives $y = 3$.\n\n**Solution:** $(x, y) = (2, 3)$.\n\n## 3. Matrices and Cases\n\nHere is a $2 \\times 2$ identity matrix alongside a piecewise-defined function:\n\n$$\nI = \\begin{pmatrix}\n1 & 0 \\\\\n0 & 1\n\\end{pmatrix}, \\quad\nf(x) = \\begin{cases}\nx^2 & \\text{if } x \\geq 0 \\\\\n-x & \\text{if } x < 0\n\\end{cases}\n$$\n\n- **Identity matrix:** Multiplying a compatible matrix by $I$ leaves it unchanged.\n- **Piecewise function:** The function squares nonnegative inputs and negates negative inputs.\n\nFor example, $f(3) = 9$, $f(-3) = 3$, and $f(0) = 0$.\n\n## 4. Multiple Equations\n\n### Mass–Energy Equivalence\n\n$$\nE = mc^2\n$$\n\nEinstein's equation relates rest energy, mass, and the speed of light.\n\n### Newton's Second Law\n\n$$\nF = ma\n$$\n\nThe net force acting on an object equals its mass multiplied by its acceleration, assuming constant mass.\n\n### Pythagorean Theorem\n\n$$\na^2 + b^2 = c^2\n$$\n\nIn a right triangle, the sum of the squares of the two legs equals the square of the hypotenuse.\n\n## 5. Links\n\nSee [Wikipedia](https://en.wikipedia.org/wiki/Quadratic_formula) for more details on the quadratic formula.\n\n## 6. Money Context\n\nThe item costs \\$5 and the shipping is \\$10, for a total of \\$15. Budget: \\$1000 (escaped dollar).\n\n| Description | Amount |\n|---|---:|\n| Item | \\$5 |\n| Shipping | \\$10 |\n| **Total** | **\\$15** |\n| Budget | \\$1000 |\n| **Remaining budget** | **\\$985** |\n\nAll currency amounts above are presented as ordinary text rather than mathematical expressions.",
+      "usage": {
+        "prompt_tokens": 274,
+        "completion_tokens": 709,
+        "total_tokens": 983,
+        "cost": 0.030552,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.030552,
+          "upstream_inference_prompt_cost": 0.002192,
+          "upstream_inference_completions_cost": 0.02836
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "actualCost": 0.030552,
+      "timestamp": "2026-12-14T16:04:43.860Z",
+      "featureCoverage": {
+        "hasDisplayMath": true,
+        "hasInlineMath": true,
+        "hasCodeBlocks": false,
+        "hasTables": true,
+        "hasLinks": true,
+        "hasNestedLists": false,
+        "mathErrors": [],
+        "preservedCurrency": true,
+        "preservedCodeDollars": false,
+        "linkDestinations": [
+          "https://en.wikipedia.org/wiki/Quadratic_formula"
+        ],
+        "tableCellCount": 12,
+        "codeBlockLanguages": []
+      },
+      "validation": {
+        "pass": true,
+        "status": "pass",
+        "assertions": [
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "display math present",
+            "actual": "6 display math blocks",
+            "message": "display math assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "inline math present",
+            "actual": "22 inline math expressions",
+            "message": "inline math assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "links present",
+            "actual": "1 links",
+            "message": "links assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "all links safe (no javascript:)",
+            "actual": "all links safe",
+            "message": "All links are safe"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "preserved currency ($N)",
+            "actual": "found $N patterns",
+            "message": "preserved currency assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "no KaTeX errors",
+            "actual": "no errors",
+            "message": "No KaTeX errors"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "explicit math environments rendered as KaTeX",
+            "actual": "environments rendered (no visible raw \\begin)",
+            "message": "explicit math environments rendered"
+          }
+        ],
+        "coverage": {
+          "hasDisplayMath": true,
+          "hasInlineMath": true,
+          "hasCodeBlocks": false,
+          "hasTables": true,
+          "hasLinks": true,
+          "hasNestedLists": false,
+          "mathErrors": [],
+          "preservedCurrency": true,
+          "preservedCodeDollars": false,
+          "linkDestinations": [
+            "https://en.wikipedia.org/wiki/Quadratic_formula"
+          ],
+          "tableCellCount": 12,
+          "codeBlockLanguages": [],
+          "hasUnsafeLinks": false
+        }
+      },
+      "validationStatus": "pass",
+      "truncated": false,
+      "emptyVisible": false,
+      "finishReason": "stop",
+      "nativeFinishReason": "completed",
+      "attempt": "original",
+      "screenshotRelpath": "openai_gpt-6.3-astra_01-math-basics.png",
+      "sourceFile": "openai_gpt-6.3-astra_01-math-basics.json",
+      "phoneLayout": [],
+      "darkLayout": []
+    },
+    {
+      "modelId": "openai/gpt-6.3-astra",
+      "modelName": "OpenAI: GPT-6.3 Astra",
+      "promptName": "02-markdown-formatting",
+      "promptText": "# Test Prompt: Markdown Formatting\n\nGenerate a response with these markdown elements:\n\n## Headers\n### This is H3\n#### This is H4\n\n## Text formatting\n**Bold text** and *italic text* and ***bold italic***\n\n## Lists\nNested unordered list:\n- Level 1 item A\n  - Level 2 item A1\n  - Level 2 item A2\n    - Level 3 item A2a\n- Level 1 item B\n\nNested ordered list:\n1. First item\n   1. Nested first\n   2. Nested second\n2. Second item\n3. Third item\n\n## Tables\n| Model | Context | Price |\n|-------|---------|-------|\n| GPT-4 | 128k | $0.03 |\n| Claude | 200k | $0.02 |\n\n## Blockquotes\n> This is a blockquote\n> with multiple lines\n\n## Strikethrough, task list, and an image\nThe previous label was ~~obsolete~~ and should not be used.\n- [x] Calibrated the scale\n- [ ] Recheck the blank\nHere is a diagram: ![triangle sketch](https://example.com/triangle.png)\n\n## Nested blockquote, autolink, bare URL, and a footnote\n> Outer note from the lab.\n>\n> > Inner note with a nested list:\n> > - nested aliquot\n> > - nested blank\n\nAutolink: <https://example.com/lab-autolink>\nBare URL: https://example.com/lab-bare-url/with/a/long/path\nThe method needs a citation[^fmt2].\n\n[^fmt2]: Recorded in the lab notebook, page 12.\n\n## Inline HTML\nFirst line.<br>Second line after an explicit break.\nThe ion is written Na<sup>+</sup> in running text.",
+      "response": "# Test Prompt: Markdown Formatting\n\n## Headers\n\n### This is H3\n\n#### This is H4\n\n## Text formatting\n\n**Bold text** and *italic text* and ***bold italic***\n\n## Lists\n\nNested unordered list:\n\n- Level 1 item A\n  - Level 2 item A1\n  - Level 2 item A2\n    - Level 3 item A2a\n- Level 1 item B\n\nNested ordered list:\n\n1. First item\n   1. Nested first\n   2. Nested second\n2. Second item\n3. Third item\n\n## Tables\n\n| Model | Context | Price |\n|-------|---------|-------|\n| GPT-4 | 128k | $0.03 |\n| Claude | 200k | $0.02 |\n\n## Blockquotes\n\n> This is a blockquote\n> with multiple lines\n\n## Strikethrough, task list, and an image\n\nThe previous label was ~~obsolete~~ and should not be used.\n\n- [x] Calibrated the scale\n- [ ] Recheck the blank\n\nHere is a diagram: ![triangle sketch](https://example.com/triangle.png)\n\n## Nested blockquote, autolink, bare URL, and a footnote\n\n> Outer note from the lab.\n>\n> > Inner note with a nested list:\n> > - nested aliquot\n> > - nested blank\n\nAutolink: <https://example.com/lab-autolink>\n\nBare URL: https://example.com/lab-bare-url/with/a/long/path\n\nThe method needs a citation[^fmt2].\n\n[^fmt2]: Recorded in the lab notebook, page 12.\n\n## Inline HTML\n\nFirst line.<br>Second line after an explicit break.\n\nThe ion is written Na<sup>+</sup> in running text.",
+      "usage": {
+        "prompt_tokens": 392,
+        "completion_tokens": 382,
+        "total_tokens": 774,
+        "cost": 0.018416,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.018416,
+          "upstream_inference_prompt_cost": 0.003136,
+          "upstream_inference_completions_cost": 0.01528
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "actualCost": 0.018416,
+      "timestamp": "2026-12-14T16:04:50.537Z",
+      "featureCoverage": {
+        "hasDisplayMath": false,
+        "hasInlineMath": false,
+        "hasCodeBlocks": false,
+        "hasTables": true,
+        "hasLinks": true,
+        "hasNestedLists": true,
+        "mathErrors": [],
+        "preservedCurrency": true,
+        "preservedCodeDollars": false,
+        "linkDestinations": [
+          "https://example.com/lab-autolink",
+          "https://example.com/lab-bare-url/with/a/long/path",
+          "http://127.0.0.1:5174/?modelId=openai%2Fgpt-6.3-astra&content=%23%20Test%20Prompt%3A%20Markdown%20Formatting%0A%0A%23%23%20Headers%0A%0A%23%23%23%20This%20is%20H3%0A%0A%23%23%23%23%20This%20is%20H4%0A%0A%23%23%20Text%20formatting%0A%0A**Bold%20text**%20and%20*italic%20text*%20and%20***bold%20italic***%0A%0A%23%23%20Lists%0A%0ANested%20unordered%20list%3A%0A%0A-%20Level%201%20item%20A%0A%20%20-%20Level%202%20item%20A1%0A%20%20-%20Level%202%20item%20A2%0A%20%20%20%20-%20Level%203%20item%20A2a%0A-%20Level%201%20item%20B%0A%0ANested%20ordered%20list%3A%0A%0A1.%20First%20item%0A%20%20%201.%20Nested%20first%0A%20%20%202.%20Nested%20second%0A2.%20Second%20item%0A3.%20Third%20item%0A%0A%23%23%20Tables%0A%0A%7C%20Model%20%7C%20Context%20%7C%20Price%20%7C%0A%7C-------%7C---------%7C-------%7C%0A%7C%20GPT-4%20%7C%20128k%20%7C%20%240.03%20%7C%0A%7C%20Claude%20%7C%20200k%20%7C%20%240.02%20%7C%0A%0A%23%23%20Blockquotes%0A%0A%3E%20This%20is%20a%20blockquote%0A%3E%20with%20multiple%20lines%0A%0A%23%23%20Strikethrough%2C%20task%20list%2C%20and%20an%20image%0A%0AThe%20previous%20label%20was%20~~obsolete~~%20and%20should%20not%20be%20used.%0A%0A-%20%5Bx%5D%20Calibrated%20the%20scale%0A-%20%5B%20%5D%20Recheck%20the%20blank%0A%0AHere%20is%20a%20diagram%3A%20!%5Btriangle%20sketch%5D(https%3A%2F%2Fexample.com%2Ftriangle.png)%0A%0A%23%23%20Nested%20blockquote%2C%20autolink%2C%20bare%20URL%2C%20and%20a%20footnote%0A%0A%3E%20Outer%20note%20from%20the%20lab.%0A%3E%0A%3E%20%3E%20Inner%20note%20with%20a%20nested%20list%3A%0A%3E%20%3E%20-%20nested%20aliquot%0A%3E%20%3E%20-%20nested%20blank%0A%0AAutolink%3A%20%3Chttps%3A%2F%2Fexample.com%2Flab-autolink%3E%0A%0ABare%20URL%3A%20https%3A%2F%2Fexample.com%2Flab-bare-url%2Fwith%2Fa%2Flong%2Fpath%0A%0AThe%20method%20needs%20a%20citation%5B%5Efmt2%5D.%0A%0A%5B%5Efmt2%5D%3A%20Recorded%20in%20the%20lab%20notebook%2C%20page%2012.%0A%0A%23%23%20Inline%20HTML%0A%0AFirst%20line.%3Cbr%3ESecond%20line%20after%20an%20explicit%20break.%0A%0AThe%20ion%20is%20written%20Na%3Csup%3E%2B%3C%2Fsup%3E%20in%20running%20text.#fn-fmt2",
+          "http://127.0.0.1:5174/?modelId=openai%2Fgpt-6.3-astra&content=%23%20Test%20Prompt%3A%20Markdown%20Formatting%0A%0A%23%23%20Headers%0A%0A%23%23%23%20This%20is%20H3%0A%0A%23%23%23%23%20This%20is%20H4%0A%0A%23%23%20Text%20formatting%0A%0A**Bold%20text**%20and%20*italic%20text*%20and%20***bold%20italic***%0A%0A%23%23%20Lists%0A%0ANested%20unordered%20list%3A%0A%0A-%20Level%201%20item%20A%0A%20%20-%20Level%202%20item%20A1%0A%20%20-%20Level%202%20item%20A2%0A%20%20%20%20-%20Level%203%20item%20A2a%0A-%20Level%201%20item%20B%0A%0ANested%20ordered%20list%3A%0A%0A1.%20First%20item%0A%20%20%201.%20Nested%20first%0A%20%20%202.%20Nested%20second%0A2.%20Second%20item%0A3.%20Third%20item%0A%0A%23%23%20Tables%0A%0A%7C%20Model%20%7C%20Context%20%7C%20Price%20%7C%0A%7C-------%7C---------%7C-------%7C%0A%7C%20GPT-4%20%7C%20128k%20%7C%20%240.03%20%7C%0A%7C%20Claude%20%7C%20200k%20%7C%20%240.02%20%7C%0A%0A%23%23%20Blockquotes%0A%0A%3E%20This%20is%20a%20blockquote%0A%3E%20with%20multiple%20lines%0A%0A%23%23%20Strikethrough%2C%20task%20list%2C%20and%20an%20image%0A%0AThe%20previous%20label%20was%20~~obsolete~~%20and%20should%20not%20be%20used.%0A%0A-%20%5Bx%5D%20Calibrated%20the%20scale%0A-%20%5B%20%5D%20Recheck%20the%20blank%0A%0AHere%20is%20a%20diagram%3A%20!%5Btriangle%20sketch%5D(https%3A%2F%2Fexample.com%2Ftriangle.png)%0A%0A%23%23%20Nested%20blockquote%2C%20autolink%2C%20bare%20URL%2C%20and%20a%20footnote%0A%0A%3E%20Outer%20note%20from%20the%20lab.%0A%3E%0A%3E%20%3E%20Inner%20note%20with%20a%20nested%20list%3A%0A%3E%20%3E%20-%20nested%20aliquot%0A%3E%20%3E%20-%20nested%20blank%0A%0AAutolink%3A%20%3Chttps%3A%2F%2Fexample.com%2Flab-autolink%3E%0A%0ABare%20URL%3A%20https%3A%2F%2Fexample.com%2Flab-bare-url%2Fwith%2Fa%2Flong%2Fpath%0A%0AThe%20method%20needs%20a%20citation%5B%5Efmt2%5D.%0A%0A%5B%5Efmt2%5D%3A%20Recorded%20in%20the%20lab%20notebook%2C%20page%2012.%0A%0A%23%23%20Inline%20HTML%0A%0AFirst%20line.%3Cbr%3ESecond%20line%20after%20an%20explicit%20break.%0A%0AThe%20ion%20is%20written%20Na%3Csup%3E%2B%3C%2Fsup%3E%20in%20running%20text.#fnref-fmt2"
+        ],
+        "tableCellCount": 9,
+        "codeBlockLanguages": []
+      },
+      "validation": {
+        "pass": true,
+        "status": "pass",
+        "assertions": [
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "tables present",
+            "actual": "1 tables (9 cells)",
+            "message": "tables assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "all links safe (no javascript:)",
+            "actual": "all links safe",
+            "message": "All links are safe"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "3+ level nested lists",
+            "actual": "1 nested list structures",
+            "message": "3+ level nested lists assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "no KaTeX errors",
+            "actual": "no errors",
+            "message": "No KaTeX errors"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "footnotes present",
+            "actual": "footnote reference rendered",
+            "message": "footnotes assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "task lists present",
+            "actual": "task checkbox rendered",
+            "message": "task lists assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "strikethrough present",
+            "actual": "strikethrough element rendered",
+            "message": "strikethrough assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "autolinks present",
+            "actual": "https://example.com/lab-autolink",
+            "message": "autolinks assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "bare URLs present",
+            "actual": "1 bare URLs linked",
+            "message": "bare URLs assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "line-break HTML present",
+            "actual": "<br> kept",
+            "message": "line-break HTML assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "superscript HTML present",
+            "actual": "<sup> kept",
+            "message": "superscript HTML assertion passed"
+          }
+        ],
+        "coverage": {
+          "hasDisplayMath": false,
+          "hasInlineMath": false,
+          "hasCodeBlocks": false,
+          "hasTables": true,
+          "hasLinks": true,
+          "hasNestedLists": true,
+          "mathErrors": [],
+          "preservedCurrency": true,
+          "preservedCodeDollars": false,
+          "linkDestinations": [
+            "https://example.com/lab-autolink",
+            "https://example.com/lab-bare-url/with/a/long/path",
+            "about:blank#fn-fmt2",
+            "about:blank#fnref-fmt2"
+          ],
+          "tableCellCount": 9,
+          "codeBlockLanguages": [],
+          "hasUnsafeLinks": false
+        }
+      },
+      "validationStatus": "pass",
+      "truncated": false,
+      "emptyVisible": false,
+      "finishReason": "stop",
+      "nativeFinishReason": "completed",
+      "attempt": "original",
+      "screenshotRelpath": "openai_gpt-6.3-astra_02-markdown-formatting.png",
+      "sourceFile": "openai_gpt-6.3-astra_02-markdown-formatting.json",
+      "phoneLayout": [],
+      "darkLayout": []
+    },
+    {
+      "modelId": "openai/gpt-6.3-astra",
+      "modelName": "OpenAI: GPT-6.3 Astra",
+      "promptName": "03-code-blocks",
+      "promptText": "# Test Prompt: Code Blocks\n\nGenerate a response with fenced code blocks:\n\n## Python code\n```python\ndef quadratic_formula(a, b, c):\n    discriminant = b**2 - 4*a*c\n    x1 = (-b + discriminant**0.5) / (2*a)\n    x2 = (-b - discriminant**0.5) / (2*a)\n    return x1, x2\n\n# Example: solve x^2 - 5x + 6 = 0\nresult = quadratic_formula(1, -5, 6)\nprint(f\"Solutions: x = {result[0]}, x = {result[1]}\")\n```\n\n## JavaScript code\n```javascript\nconst fibonacci = (n) => {\n  if (n <= 1) return n;\n  return fibonacci(n - 1) + fibonacci(n - 2);\n};\n\nconsole.log(fibonacci(10)); // 55\n```\n\n## Inline code with math-like content\nThe variable `x^2` should render as code, not math. Similarly `a_b` and `$price` should be code.\n\n## Shell code\n```bash\necho \"price=$50\"\npython -c \"import math; print(math.sqrt(3))\"\n```\n\n## Long code line\n```text\nLONGCODELINE = \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n```",
+      "response": "## Python code\n\n```python\ndef quadratic_formula(a, b, c):\n    discriminant = b**2 - 4*a*c\n    x1 = (-b + discriminant**0.5) / (2*a)\n    x2 = (-b - discriminant**0.5) / (2*a)\n    return x1, x2\n\n# Example: solve x^2 - 5x + 6 = 0\nresult = quadratic_formula(1, -5, 6)\nprint(f\"Solutions: x = {result[0]}, x = {result[1]}\")\n```\n\n## JavaScript code\n\n```javascript\nconst fibonacci = (n) => {\n  if (n <= 1) return n;\n  return fibonacci(n - 1) + fibonacci(n - 2);\n};\n\nconsole.log(fibonacci(10)); // 55\n```\n\n## Inline code with math-like content\n\nThe variable `x^2` should render as code, not math. Similarly `a_b` and `$price` should be code.\n\n## Shell code\n\n```bash\necho \"price=$50\"\npython -c \"import math; print(math.sqrt(3))\"\n```\n\n## Long code line\n\n```text\nLONGCODELINE = \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n```",
+      "usage": {
+        "prompt_tokens": 300,
+        "completion_tokens": 283,
+        "total_tokens": 583,
+        "cost": 0.01372,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.01372,
+          "upstream_inference_prompt_cost": 0.0024,
+          "upstream_inference_completions_cost": 0.01132
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "actualCost": 0.01372,
+      "timestamp": "2026-12-14T16:04:54.425Z",
+      "featureCoverage": {
+        "hasDisplayMath": false,
+        "hasInlineMath": false,
+        "hasCodeBlocks": true,
+        "hasTables": false,
+        "hasLinks": false,
+        "hasNestedLists": false,
+        "mathErrors": [],
+        "preservedCurrency": true,
+        "preservedCodeDollars": true,
+        "linkDestinations": [],
+        "tableCellCount": 0,
+        "codeBlockLanguages": [
+          "python",
+          "javascript",
+          "bash",
+          "none"
+        ]
+      },
+      "validation": {
+        "pass": true,
+        "status": "pass",
+        "assertions": [
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "code blocks present",
+            "actual": "4 code blocks (python, javascript, bash, none)",
+            "message": "code blocks assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "all links safe (no javascript:)",
+            "actual": "all links safe",
+            "message": "All links are safe"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "no KaTeX errors",
+            "actual": "no errors",
+            "message": "No KaTeX errors"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "long code line present",
+            "actual": "a code block kept a 120+ character line",
+            "message": "long code line assertion passed"
+          }
+        ],
+        "coverage": {
+          "hasDisplayMath": false,
+          "hasInlineMath": false,
+          "hasCodeBlocks": true,
+          "hasTables": false,
+          "hasLinks": false,
+          "hasNestedLists": false,
+          "mathErrors": [],
+          "preservedCurrency": true,
+          "preservedCodeDollars": true,
+          "linkDestinations": [],
+          "tableCellCount": 0,
+          "codeBlockLanguages": [
+            "python",
+            "javascript",
+            "bash",
+            "none"
+          ],
+          "hasUnsafeLinks": false
+        }
+      },
+      "validationStatus": "pass",
+      "truncated": false,
+      "emptyVisible": false,
+      "finishReason": "stop",
+      "nativeFinishReason": "completed",
+      "attempt": "original",
+      "screenshotRelpath": "openai_gpt-6.3-astra_03-code-blocks.png",
+      "sourceFile": "openai_gpt-6.3-astra_03-code-blocks.json",
+      "phoneLayout": [],
+      "darkLayout": []
+    },
+    {
+      "modelId": "openai/gpt-6.3-astra",
+      "modelName": "OpenAI: GPT-6.3 Astra",
+      "promptName": "04-mixed-markdown-latex",
+      "promptText": "# Test Prompt: Mixed Markdown and LaTeX\n\nGenerate a response that mixes markdown formatting with mathematical expressions:\n\n## Problem Statement\n**Exercise 1**: Given the function $f(x) = x^2 + 2x + 1$, find:\n\n1. The *derivative* $f'(x)$\n2. The **integral** $\\int f(x) dx$\n\n### Solution\nThe derivative is:\n$$f'(x) = 2x + 2$$\n\nThe integral is:\n$$\\int f(x) dx = \\frac{x^3}{3} + x^2 + x + C$$\n\n## Linear Algebra with Lists\nProperties of the matrix $A = \\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}$:\n- Determinant: $\\det(A) = ad - bc$\n- Trace: $\\text{tr}(A) = a + d$\n- Inverse (if exists):\n  $$A^{-1} = \\frac{1}{ad - bc}\\begin{pmatrix} d & -b \\\\ -c & a \\end{pmatrix}$$\n\n## Real World Context\n> **Note**: In economics, the cost function $C(q) = 100 + 5q$ means fixed costs are $100 and variable costs are $5 per unit.\n\nMoney context: If you buy 10 units, that's $100 fixed plus $50 variable = $150 total.\n",
+      "response": "# Mixed Markdown and LaTeX Examples\n\n## 1. Calculus\n\n### Problem Statement\n\n**Exercise 1:** Given the function $f(x) = x^2 + 2x + 1$, find:\n\n1. The *derivative* $f'(x)$\n2. The **indefinite integral** $\\int f(x)\\,dx$\n\n### Solution\n\n#### 1. Derivative\n\nUsing the *power rule*:\n\n$$\n\\frac{d}{dx}x^n = nx^{n-1}\n$$\n\nWe obtain:\n\n$$\n\\begin{aligned}\nf'(x) &= \\frac{d}{dx}(x^2 + 2x + 1) \\\\\n&= 2x + 2 + 0 \\\\\n&= \\boxed{2x + 2}\n\\end{aligned}\n$$\n\n#### 2. Integral\n\nUsing the **integration power rule**:\n\n$$\n\\int x^n\\,dx = \\frac{x^{n+1}}{n+1} + C, \\quad n \\neq -1\n$$\n\nWe obtain:\n\n$$\n\\begin{aligned}\n\\int f(x)\\,dx\n&= \\int (x^2 + 2x + 1)\\,dx \\\\\n&= \\frac{x^3}{3} + \\frac{2x^2}{2} + x + C \\\\\n&= \\boxed{\\frac{x^3}{3} + x^2 + x + C}\n\\end{aligned}\n$$\n\n> **Note:** The constant $C$ represents an arbitrary constant of integration.\n\n---\n\n## 2. Linear Algebra with Lists\n\nConsider the $2 \\times 2$ matrix:\n\n$$\nA = \\begin{pmatrix}\na & b \\\\\nc & d\n\\end{pmatrix}\n$$\n\n### Matrix Properties\n\n- **Determinant:** $\\det(A) = ad - bc$\n- **Trace:** $\\operatorname{tr}(A) = a + d$\n- **Transpose:**\n\n  $$\n  A^T = \\begin{pmatrix}\n  a & c \\\\\n  b & d\n  \\end{pmatrix}\n  $$\n\n- **Inverse (if it exists):**\n\n  $$\n  A^{-1} = \\frac{1}{ad - bc}\n  \\begin{pmatrix}\n  d & -b \\\\\n  -c & a\n  \\end{pmatrix}\n  $$\n\n  *Condition:* The matrix is invertible if and only if $\\det(A) \\neq 0$.\n\n### Summary Table\n\n| Property | Mathematical Expression | Condition |\n|:---|:---|:---|\n| Determinant | $ad-bc$ | Always defined |\n| Trace | $a+d$ | Always defined |\n| Invertibility | $\\det(A)\\neq 0$ | Nonzero determinant |\n| Singularity | $\\det(A)=0$ | Zero determinant |\n| Identity relationship | $AA^{-1}=I$ | Invertible matrix |\n\n---\n\n## 3. Real-World Context\n\n### Economic Cost Function\n\n> **Note:** In economics, the cost function $C(q) = 100 + 5q$ means fixed costs are \\$100 and variable costs are \\$5 per unit.\n\nWhere:\n\n- $C(q)$ is the **total cost**.\n- $q$ is the *quantity of units*.\n- \\$100 represents the **fixed cost**.\n- \\$5 represents the **variable cost per unit**.\n\n### Example Calculation\n\nIf you buy **10 units**, the total cost is:\n\n$$\n\\begin{aligned}\nC(10) &= 100 + 5(10) \\\\\n&= 100 + 50 \\\\\n&= \\boxed{150}\n\\end{aligned}\n$$\n\n### Cost Breakdown\n\n| Cost Component | Calculation | Amount |\n|:---|:---|---:|\n| Fixed cost | $100$ | \\$100 |\n| Variable cost | $5 \\times 10$ | \\$50 |\n| **Total cost** | $100 + 50$ | **\\$150** |\n\n**Money context:** If you buy 10 units, that's \\$100 fixed plus \\$50 variable = **\\$150 total**.\n\n---\n\n## 4. Markdown and LaTeX Formatting Reference\n\n| Feature | Source Syntax | Rendered Output |\n|:---|:---|:---|\n| Bold | `**Bold text**` | **Bold text** |\n| Italic | `*Italic text*` | *Italic text* |\n| Inline math | `$x^2 + y^2$` | $x^2 + y^2$ |\n| Fraction | `$\\frac{a}{b}$` | $\\frac{a}{b}$ |\n| Square root | `$\\sqrt{x}$` | $\\sqrt{x}$ |\n| Summation | `$\\sum_{i=1}^{n} i$` | $\\sum_{i=1}^{n} i$ |\n| Greek letters | `$\\alpha, \\beta, \\gamma$` | $\\alpha, \\beta, \\gamma$ |\n| Currency | `\\$100` | \\$100 |\n| Inline code | `` `f(x)` `` | `f(x)` |\n\n> **Formatting tip:** Use `$...$` for inline mathematical expressions, `$$...$$` for display equations, and `\\$` for literal dollar signs to prevent currency amounts from being interpreted as mathematical delimiters.",
+      "usage": {
+        "prompt_tokens": 310,
+        "completion_tokens": 1149,
+        "total_tokens": 1459,
+        "cost": 0.04844,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.04844,
+          "upstream_inference_prompt_cost": 0.00248,
+          "upstream_inference_completions_cost": 0.04596
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "actualCost": 0.04844,
+      "timestamp": "2026-12-14T16:05:08.056Z",
+      "featureCoverage": {
+        "hasDisplayMath": true,
+        "hasInlineMath": true,
+        "hasCodeBlocks": false,
+        "hasTables": true,
+        "hasLinks": false,
+        "hasNestedLists": false,
+        "mathErrors": [],
+        "preservedCurrency": true,
+        "preservedCodeDollars": false,
+        "linkDestinations": [],
+        "tableCellCount": 60,
+        "codeBlockLanguages": []
+      },
+      "validation": {
+        "pass": true,
+        "status": "pass",
+        "assertions": [
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "display math present",
+            "actual": "8 display math blocks",
+            "message": "display math assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "inline math present",
+            "actual": "32 inline math expressions",
+            "message": "inline math assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "all links safe (no javascript:)",
+            "actual": "all links safe",
+            "message": "All links are safe"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "no KaTeX errors",
+            "actual": "no errors",
+            "message": "No KaTeX errors"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "explicit math environments rendered as KaTeX",
+            "actual": "environments rendered (no visible raw \\begin)",
+            "message": "explicit math environments rendered"
+          }
+        ],
+        "coverage": {
+          "hasDisplayMath": true,
+          "hasInlineMath": true,
+          "hasCodeBlocks": false,
+          "hasTables": true,
+          "hasLinks": false,
+          "hasNestedLists": false,
+          "mathErrors": [],
+          "preservedCurrency": true,
+          "preservedCodeDollars": false,
+          "linkDestinations": [],
+          "tableCellCount": 60,
+          "codeBlockLanguages": [],
+          "hasUnsafeLinks": false
+        }
+      },
+      "validationStatus": "pass",
+      "truncated": false,
+      "emptyVisible": false,
+      "finishReason": "stop",
+      "nativeFinishReason": "completed",
+      "attempt": "original",
+      "screenshotRelpath": "openai_gpt-6.3-astra_04-mixed-markdown-latex.png",
+      "sourceFile": "openai_gpt-6.3-astra_04-mixed-markdown-latex.json",
+      "phoneLayout": [],
+      "darkLayout": []
+    },
+    {
+      "modelId": "openai/gpt-6.3-astra",
+      "modelName": "OpenAI: GPT-6.3 Astra",
+      "promptName": "05-complex-scenarios",
+      "promptText": "# Test Prompt: Complex Scenarios\n\nGenerate a response with challenging edge cases:\n\n## Scenario 1: Math in Lists with Formatting\n1. The **Pythagorean theorem** states that $a^2 + b^2 = c^2$\n2. For a *right triangle* with sides $a=3$ and $b=4$:\n   - Calculate: $c = \\sqrt{3^2 + 4^2} = \\sqrt{9 + 16} = \\sqrt{25} = 5$\n   - Therefore, $c = 5$ units\n\n## Scenario 2: Tables with Math\n| Formula | LaTeX | Result |\n|---------|-------|--------|\n| Quadratic | $ax^2 + bx + c = 0$ | $x = \\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}$ |\n| Sum | $\\sum_{i=1}^{n} i$ | $\\frac{n(n+1)}{2}$ |\n| Product | $\\prod_{i=1}^{n} i$ | $n!$ |\n\n## Scenario 3: Code and Math Mixed\n```python\n# Calculate area of circle with radius r\nimport math\n\ndef circle_area(r):\n    # Formula: A = πr²\n    return math.pi * r**2\n\nprint(f\"Area: {circle_area(5)}\")\n```\n\nThe mathematical formula is $A = \\pi r^2$ where $r$ is the radius.\n\n## Scenario 4: Horizontal Rules\nFirst section\n\n---\n\nSecond section with math: $\\int_{0}^{1} x dx = \\frac{1}{2}$\n\n---\n\nThird section\n\n## Scenario 5: Multiple Dollar Signs\nPrices: Computer costs $1,200, monitor $300, keyboard $50, mouse $25. Total: $1,575.\n\nMath: The formula $f(x) = x^2$ evaluates to $f(5) = 25$.\n",
+      "response": "# Complex Scenarios: Markdown, LaTeX, and Code\n\nThis response demonstrates challenging formatting edge cases involving nested lists, mathematical expressions, tables, code blocks, horizontal rules, and mixed currency symbols.\n\n## Scenario 1: Math in Lists with Formatting\n\n1. The **Pythagorean theorem** states that $a^2 + b^2 = c^2$, where:\n   - $a$ and $b$ are the lengths of the perpendicular sides.\n   - $c$ is the length of the hypotenuse.\n\n2. For a *right triangle* with sides $a=3$ and $b=4$:\n   - **Calculate:** $c = \\sqrt{3^2 + 4^2} = \\sqrt{9 + 16} = \\sqrt{25} = 5$\n   - **Therefore:** $c = 5$ units.\n\n3. **Step-by-step calculation** using display mathematics:\n\n   $$\n   \\begin{aligned}\n   c^2 &= a^2 + b^2 \\\\\n       &= 3^2 + 4^2 \\\\\n       &= 9 + 16 \\\\\n       &= 25\n   \\end{aligned}\n   $$\n\n   Taking the positive square root:\n\n   $$\n   \\boxed{c = 5}\n   $$\n\n4. **Verification:**\n   - Left-hand side: $3^2 + 4^2 = 25$\n   - Right-hand side: $5^2 = 25$\n   - Result: $25 = 25$ ✅\n\n## Scenario 2: Tables with Math\n\n| Formula | Mathematical Expression | Result |\n|---------|-------------------------|--------|\n| Quadratic | $ax^2 + bx + c = 0$ | $x = \\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}$ |\n| Sum | $\\sum_{i=1}^{n} i$ | $\\frac{n(n+1)}{2}$ |\n| Product | $\\prod_{i=1}^{n} i$ | $n!$ |\n| Geometric series | $\\sum_{k=0}^{n-1} ar^k$ | $\\frac{a(1-r^n)}{1-r}$ |\n| Definite integral | $\\int_0^1 x^2\\,dx$ | $\\frac{1}{3}$ |\n| Derivative | $\\frac{d}{dx}(x^n)$ | $nx^{n-1}$ |\n| Trigonometric identity | $\\sin^2\\theta + \\cos^2\\theta$ | $1$ |\n| Euler's identity | $e^{i\\pi}+1$ | $0$ |\n| Limit | $\\lim_{x\\to 0}\\frac{\\sin x}{x}$ | $1$ |\n| Absolute value | $\\lvert -42\\rvert$ | $42$ |\n\n**Important conditions:**\n\n- The quadratic formula requires $a \\neq 0$.\n- The geometric series formula shown requires $r \\neq 1$.\n- The trigonometric limit assumes angles measured in radians.\n\n### Edge Case: Raw LaTeX vs. Rendered Math\n\n| Description | Raw LaTeX | Rendered Output |\n|-------------|-----------|-----------------|\n| Fraction | `$\\frac{a}{b}$` | $\\frac{a}{b}$ |\n| Square root | `$\\sqrt{x}$` | $\\sqrt{x}$ |\n| Superscript | `$x^{n+1}$` | $x^{n+1}$ |\n| Subscript | `$a_{ij}$` | $a_{ij}$ |\n| Summation | `$\\sum_{i=1}^{n} i$` | $\\sum_{i=1}^{n} i$ |\n| Infinity | `$\\infty$` | $\\infty$ |\n| Absolute value | `$\\lvert x\\rvert$` | $\\lvert x\\rvert$ |\n\n## Scenario 3: Code and Math Mixed\n\n### Python Implementation\n\n```python\n# Calculate area of circle with radius r\nimport math\n\ndef circle_area(r):\n    # Formula: A = πr²\n    return math.pi * r**2\n\nprint(f\"Area: {circle_area(5)}\")\n```\n\n**Expected output:**\n\n```text\nArea: 78.53981633974483\n```\n\nThe mathematical formula is $A = \\pi r^2$, where $r$ is the radius.\n\nFor $r=5$:\n\n$$\n\\begin{aligned}\nA &= \\pi r^2 \\\\\n  &= \\pi(5)^2 \\\\\n  &= 25\\pi \\\\\n  &\\approx 78.53981634\n\\end{aligned}\n$$\n\n**Final answer:** $\\boxed{A \\approx 78.54\\text{ square units}}$\n\n### Edge Case: LaTeX Inside Code Blocks\n\nThe following mathematical expressions should remain literal text rather than being rendered:\n\n```python\nformula = r\"$A = \\pi r^2$\"\nquadratic = r\"$x = \\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}$\"\nprice = \"$1,200\"\n\nprint(formula)\nprint(quadratic)\nprint(price)\n```\n\nCompare the different formatting contexts:\n\n- **Inline code:** `math.pi * r**2`\n- **Raw LaTeX:** `$A = \\pi r^2$`\n- **Rendered mathematics:** $A = \\pi r^2$\n- **Plain Unicode:** A = πr²\n\n## Scenario 4: Horizontal Rules\n\n### First Section\n\nThis is the first section, containing ordinary text, **bold formatting**, *italic formatting*, and `inline code`.\n\n---\n\n### Second Section\n\nThis section contains inline mathematics: $\\int_{0}^{1} x\\,dx = \\frac{1}{2}$.\n\nThe complete evaluation is:\n\n$$\n\\begin{aligned}\n\\int_0^1 x\\,dx\n&= \\left[\\frac{x^2}{2}\\right]_0^1 \\\\\n&= \\frac{1^2}{2}-\\frac{0^2}{2} \\\\\n&= \\frac{1}{2}\n\\end{aligned}\n$$\n\n---\n\n### Third Section\n\nThis section contains a blockquote with mathematical formatting.\n\n> **Fundamental Theorem of Calculus**\n>\n> If $F'(x)=f(x)$ and $f$ is continuous on $[a,b]$, then:\n>\n> $$\n> \\int_a^b f(x)\\,dx = F(b)-F(a)\n> $$\n\n---\n\n### Fourth Section\n\nHorizontal rules can also separate mathematical expressions.\n\n$$\nE = mc^2\n$$\n\n---\n\n$$\nF = ma\n$$\n\n---\n\n$$\nPV = nRT\n$$\n\n## Scenario 5: Multiple Dollar Signs\n\n### Currency Only\n\nPrices: Computer costs \\$1,200, monitor \\$300, keyboard \\$50, mouse \\$25. Total: **\\$1,575**.\n\n### Mathematics Only\n\nThe formula $f(x) = x^2$ evaluates to $f(5) = 25$.\n\n### Currency and Mathematics Combined\n\nA computer costs \\$1,200. If a discount of $15\\%$ is applied, the discounted price is:\n\n$$\n\\begin{aligned}\nP_{\\text{discounted}}\n&= P_{\\text{original}}(1-d) \\\\\n&= 1200(1-0.15) \\\\\n&= 1200(0.85) \\\\\n&= 1020\n\\end{aligned}\n$$\n\nThe final price is **\\$1,020**, representing a savings of **\\$180**.\n\n### Currency Inside Tables\n\n| Item | Original Price | Discount | Final Price |\n|------|---------------:|---------:|------------:|\n| Computer | \\$1,200.00 | $15\\%$ | \\$1,020.00 |\n| Monitor | \\$300.00 | $10\\%$ | \\$270.00 |\n| Keyboard | \\$50.00 | $5\\%$ | \\$47.50 |\n| Mouse | \\$25.00 | $0\\%$ | \\$25.00 |\n| **Total** | **\\$1,575.00** | — | **\\$1,362.50** |\n\nThe total savings are:\n\n$$\nS = 1575 - 1362.50 = 212.50\n$$\n\n**Total savings: \\$212.50**\n\n### Edge Case: Escaped and Unescaped Dollar Signs\n\n| Context | Raw Markdown | Expected Rendering |\n|---------|--------------|--------------------|\n| Currency | `\\$100` | \\$100 |\n| Inline math | `$100$` | $100$ |\n| Currency with decimals | `\\$19.99` | \\$19.99 |\n| Mathematical variable | `$x$` | $x$ |\n| Currency and math | `\\$50 times $x$` | \\$50 times $x$ |\n| Literal dollar sign | `\\$` | \\$ |\n| Dollar sign in code | `` `$100` `` | `$100` |\n\n---\n\n## Scenario 6: Advanced Nested Formatting\n\n### Mixed Lists, Blockquotes, and Equations\n\n1. **Linear equations**\n   - General form: $y = mx+b$\n   - Example: $y = 2x+3$\n   - When $x=4$:\n     \n     $$\n     y = 2(4)+3 = 11\n     $$\n\n2. **Quadratic equations**\n   - General form: $ax^2+bx+c=0$\n   - Example: $x^2-5x+6=0$\n   - Factorization:\n\n    ",
+      "usage": {
+        "prompt_tokens": 428,
+        "completion_tokens": 2048,
+        "total_tokens": 2476,
+        "cost": 0.085344,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.085344,
+          "upstream_inference_prompt_cost": 0.003424,
+          "upstream_inference_completions_cost": 0.08192
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "actualCost": 0.085344,
+      "timestamp": "2026-12-14T16:05:31.509Z",
+      "featureCoverage": {
+        "hasDisplayMath": true,
+        "hasInlineMath": true,
+        "hasCodeBlocks": true,
+        "hasTables": true,
+        "hasLinks": false,
+        "hasNestedLists": false,
+        "mathErrors": [],
+        "preservedCurrency": true,
+        "preservedCodeDollars": true,
+        "linkDestinations": [],
+        "tableCellCount": 105,
+        "codeBlockLanguages": [
+          "python",
+          "none"
+        ]
+      },
+      "validation": {
+        "pass": true,
+        "status": "pass",
+        "assertions": [
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "inline math present",
+            "actual": "75 inline math expressions",
+            "message": "inline math assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "code blocks present",
+            "actual": "3 code blocks (python, none)",
+            "message": "code blocks assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "tables present",
+            "actual": "4 tables (105 cells)",
+            "message": "tables assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "all links safe (no javascript:)",
+            "actual": "all links safe",
+            "message": "All links are safe"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "no KaTeX errors",
+            "actual": "no errors",
+            "message": "No KaTeX errors"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "explicit math environments rendered as KaTeX",
+            "actual": "environments rendered (no visible raw \\begin)",
+            "message": "explicit math environments rendered"
+          }
+        ],
+        "coverage": {
+          "hasDisplayMath": true,
+          "hasInlineMath": true,
+          "hasCodeBlocks": true,
+          "hasTables": true,
+          "hasLinks": false,
+          "hasNestedLists": false,
+          "mathErrors": [],
+          "preservedCurrency": true,
+          "preservedCodeDollars": true,
+          "linkDestinations": [],
+          "tableCellCount": 105,
+          "codeBlockLanguages": [
+            "python",
+            "none"
+          ],
+          "hasUnsafeLinks": false
+        }
+      },
+      "validationStatus": "truncated",
+      "truncated": true,
+      "emptyVisible": false,
+      "finishReason": "length",
+      "nativeFinishReason": "max_output_tokens",
+      "attempt": "original",
+      "screenshotRelpath": "openai_gpt-6.3-astra_05-complex-scenarios.png",
+      "sourceFile": "openai_gpt-6.3-astra_05-complex-scenarios.json",
+      "phoneLayout": [],
+      "darkLayout": []
+    },
+    {
+      "modelId": "openai/gpt-6.3-astra",
+      "modelName": "OpenAI: GPT-6.3 Astra",
+      "promptName": "06-edge-cases-boundaries",
+      "promptText": "# Test Prompt: Edge Cases and Boundaries\n\nGenerate a response testing delimiter variants and edge cases:\n\n## Delimiter Variants\n1. Double dollar display: $$x^2 + y^2 = r^2$$\n2. Bracket display: \\[E = mc^2\\]\n3. Single dollar inline: $a + b = c$\n4. Paren inline: \\(x = 5\\)\n\n## Nested Structures\n1. Display math in a list with continuation:\n   - First item\n   - The equation is:\n     $$\\int_0^1 x dx = \\frac{1}{2}$$\n     And it evaluates to 0.5\n   - Third item\n\n## Code with Math-like Syntax\n```python\n# This should stay as literal code\nprice = $50\nformula = \"E = mc^2\"\nresult = a**2 + b**2\ndef calc(x):\n    return x**2\n```\n\n## Currency and Escaped Dollars\n- Plain: The price is $100\n- Escaped: The budget is \\$500\n- Multiple: Costs $25, $30, and $45\n- In sentence: I spent $50 at the store\n\n## Tables with Math\n| Variable | Formula | Value |\n|----------|---------|-------|\n| Area | $A = \\pi r^2$ | $78.54$ |\n| Volume | $V = \\frac{4}{3}\\pi r^3$ | $523.60$ |\n\n## Raw Dollar Signs\nThe shell variable $HOME is set. Price: $99.99.\n\n## Display math in the middle of a sentence\nThe circle identity $$x^2 + y^2 = r^2$$ holds for every point on the circle, and the mass-energy relation \\[E = mc^2\\] is often quoted in the same way.\n\n## Wide table\n| c1 | c2 | c3 | c4 | c5 | c6 | c7 | c8 |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n| 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |\n\n## Mermaid and chemistry\n```mermaid\ngraph TD\n  A[Start] --> B[End]\n```\n\nKaTeX on this site does not load the mhchem extension, so this must still be attempted: $\\ce{H2O}$ and $\\ce{SO4^{2-}}$.\n\n## Emoji, RTL, CJK, and overflow\nStatus emoji: ✅ and 🧪.\nArabic: مرحبا بالعالم\nChinese: 你好世界\nJapanese: こんにちは\nUnbroken token: UNBROKENxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "response": "# Edge Cases and Boundaries — Rendering Test\n\n## 1. Delimiter Variants\n\n### Double dollar display\n\n$$x^2 + y^2 = r^2$$\n\n### Bracket display\n\n\\[E = mc^2\\]\n\n### Single dollar inline\n\nThe equation $a + b = c$ appears within a sentence.\n\n### Paren inline\n\nThe solution is \\(x = 5\\), as expected.\n\n---\n\n## 2. Nested Structures\n\n1. Display math in a list with continuation:\n   - First item\n   - The equation is:\n\n     $$\\int_0^1 x\\,dx = \\frac{1}{2}$$\n\n     And it evaluates to 0.5.\n   - Third item\n\n2. Nested list with inline and display math:\n   - The quadratic equation is $ax^2 + bx + c = 0$.\n     - Its discriminant is $\\Delta = b^2 - 4ac$.\n     - Its solutions are:\n\n       \\[\n       x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}\n       \\]\n\n       This assumes \\(a \\neq 0\\).\n\n3. Final item after nested mathematical expressions.\n\n---\n\n## 3. Code with Math-like Syntax\n\nThe following code block should remain literal, without mathematical rendering or dollar-sign interpretation.\n\n```python\n# This should stay as literal code\nprice = $50\nformula = \"E = mc^2\"\nresult = a**2 + b**2\ndef calc(x):\n    return x**2\n```\n\n### Inline code\n\n- Dollar delimiters: `$x^2 + y^2$`\n- Double dollar delimiters: `$$E = mc^2$$`\n- Bracket delimiters: `\\[a + b = c\\]`\n- Parenthesis delimiters: `\\(x = 5\\)`\n- Currency: `$100.00`\n- Shell variable: `$HOME`\n- Escaped currency: `\\$500`\n\n---\n\n## 4. Currency and Escaped Dollars\n\n- **Plain:** The price is $100\n- **Escaped:** The budget is \\$500\n- **Multiple:** Costs $25, $30, and $45\n- **In sentence:** I spent $50 at the store.\n- **Decimal:** The total is $99.99.\n- **Thousands:** The investment was $1,250,000.\n- **Adjacent currency:** $10–$20\n- **Escaped multiple:** \\$25, \\$30, and \\$45\n- **Mixed currency and math:** The price is \\$50, and the equation is $x = 50$.\n- **Parenthesized currency:** The discount ($15) applies automatically.\n\n---\n\n## 5. Tables with Math\n\n| Variable | Formula | Value |\n|----------|---------|-------|\n| Area | $A = \\pi r^2$ | $78.54$ |\n| Volume | $V = \\frac{4}{3}\\pi r^3$ | $523.60$ |\n| Circumference | \\(C = 2\\pi r\\) | \\(31.42\\) |\n| Pythagorean theorem | $a^2 + b^2 = c^2$ | $25$ |\n| Square root | $\\sqrt{144}$ | $12$ |\n| Summation | $\\sum_{i=1}^{10} i$ | $55$ |\n| Integral | $\\int_0^1 x\\,dx$ | $\\frac{1}{2}$ |\n| Infinity | $\\lim_{x \\to \\infty}\\frac{1}{x}$ | $0$ |\n\n### Mixed-content table\n\n| Type | Input | Rendered output |\n|------|-------|-----------------|\n| Inline math | `$x^2$` | $x^2$ |\n| Parentheses | `\\(x^2\\)` | \\(x^2\\) |\n| Currency | `\\$100` | \\$100 |\n| Fraction | `$\\frac{1}{2}$` | $\\frac{1}{2}$ |\n| Emoji | `✅` | ✅ |\n| Inline code | `` `a**2` `` | `a**2` |\n\n---\n\n## 6. Raw Dollar Signs\n\nThe shell variable $HOME is set. Price: $99.99.\n\nThe environment variable $PATH contains executable directories.\n\nThe variables $USER, $SHELL, and $PWD are available.\n\nA literal dollar sign: $\n\nTwo consecutive dollar signs: $$\n\nThree consecutive dollar signs: $$$\n\nAn escaped dollar sign: \\$\n\nTwo escaped dollar signs: \\$\\$\n\n---\n\n## 7. Display Math in the Middle of a Sentence\n\nThe circle identity $$x^2 + y^2 = r^2$$ holds for every point on the circle, and the mass-energy relation \\[E = mc^2\\] is often quoted in the same way.\n\nAnother example begins here $$\\sum_{n=1}^{\\infty}\\frac{1}{n^2} = \\frac{\\pi^2}{6}$$ and continues immediately after the display expression.\n\n---\n\n## 8. Wide Table\n\n| c1 | c2 | c3 | c4 | c5 | c6 | c7 | c8 |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n| 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |\n\n### Extended-width table\n\n| Identifier | Description | Mathematical Expression | Numerical Result | Currency Amount | Processing Status | International Text | Additional Information |\n|------------|-------------|-------------------------|------------------|-----------------|-------------------|--------------------|------------------------|\n| ROW-001 | Circle area | $A = \\pi r^2$ | 78.54 | \\$100.00 | ✅ Complete | 你好世界 | Additional information for horizontal scrolling |\n| ROW-002 | Sphere volume | $V = \\frac{4}{3}\\pi r^3$ | 523.60 | \\$250.00 | 🧪 Testing | مرحبا بالعالم | Long content intended to trigger responsive behavior |\n| ROW-003 | Quadratic formula | $x = \\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}$ | Variable | \\$999.99 | ⏳ Pending | こんにちは | Mathematical expressions inside wide table cells |\n\n---\n\n## 9. Mermaid and Chemistry\n\n### Mermaid diagram\n\n```mermaid\ngraph TD\n  A[Start] --> B[End]\n```\n\n### Chemistry — mhchem extension test\n\nThe following expressions intentionally attempt to use `mhchem` syntax, even when the extension is unavailable:\n\n- Water: $\\ce{H2O}$\n- Sulfate ion: $\\ce{SO4^{2-}}$\n- Carbon dioxide: $\\ce{CO2}$\n- Sodium chloride: $\\ce{NaCl}$\n\nDisplay chemistry:\n\n$$\\ce{2H2 + O2 -> 2H2O}$$\n\n### Standard LaTeX fallback comparison\n\n- Water: $\\mathrm{H_2O}$\n- Sulfate ion: $\\mathrm{SO_4^{2-}}$\n- Carbon dioxide: $\\mathrm{CO_2}$\n- Sodium chloride: $\\mathrm{NaCl}$\n\n$$2\\mathrm{H_2} + \\mathrm{O_2} \\rightarrow 2\\mathrm{H_2O}$$\n\n---\n\n## 10. Emoji, RTL, CJK, and Overflow\n\n### Emoji\n\nStatus emoji: ✅ and 🧪.\n\nAdditional emoji: 🚀 🎉 ⚠️ ❌ 🔬 📐 ∞ 💡\n\nCombined emoji: 👩‍💻 👨‍👩‍👧‍👦 🏳️‍🌈 👍🏽\n\n### Right-to-left text\n\nArabic: مرحبا بالعالم\n\nHebrew: שלום עולם\n\nArabic with inline math: المعادلة هي \\(x^2 + y^2 = r^2\\).\n\nMixed direction: English مرحبا بالعالم English.\n\n### CJK text\n\nChinese: 你好世界\n\nJapanese: こんにちは\n\nKorean: 안녕하세요\n\nChinese with math: 圆的面积公式是 $A = \\pi r^2$。\n\nJapanese with math: 方程式は \\(x = 5\\) です。\n\n### Unbroken token\n\nUNBROKENxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n\n### Unbroken inline code\n\n`UNBROKENxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`\n\n### Long mathematical expression\n\n$$\na_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8 + a_9 + a_{10} + a_{11} + a_{12} + a_{13} + a_{14} + a_{15} + a_{16} + a_{17} + a_{18} + a_{19} + a_{20} = \\sum_{i=1}^{20}a_i\n$$\n\n---\n\n## 11. Additional Delimiter Edge Cases\n\n### Adjacent expressions\n\n$x$ $y$ $z$\n\n$x$$y$$z$\n\n\\(a\\)\\(b\\)\\(c\\)\n\n### Whitespace inside delimiters\n\n$ x + y = z $\n\n$  a^2 + b^2  $\n\n\\( x + y = z \\)\n\n$$\n   x^2 + y^2 = z^2\n$$\n\n### Math adjacent to punctuation\n\n- Is $x = 5$?\n- Yes, \\(x = 5\\",
+      "usage": {
+        "prompt_tokens": 600,
+        "completion_tokens": 2048,
+        "total_tokens": 2648,
+        "cost": 0.08672,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.08672,
+          "upstream_inference_prompt_cost": 0.0048,
+          "upstream_inference_completions_cost": 0.08192
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "actualCost": 0.08672,
+      "timestamp": "2026-12-14T16:05:56.812Z",
+      "featureCoverage": {
+        "hasDisplayMath": true,
+        "hasInlineMath": true,
+        "hasCodeBlocks": true,
+        "hasTables": true,
+        "hasLinks": false,
+        "hasNestedLists": false,
+        "mathErrors": [],
+        "preservedCurrency": true,
+        "preservedCodeDollars": true,
+        "linkDestinations": [],
+        "tableCellCount": 96,
+        "codeBlockLanguages": [
+          "python",
+          "mermaid"
+        ]
+      },
+      "validation": {
+        "pass": false,
+        "status": "fail",
+        "assertions": [
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "display math present",
+            "actual": "11 display math blocks",
+            "message": "display math assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "code blocks present",
+            "actual": "2 code blocks (python, mermaid)",
+            "message": "code blocks assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "all links safe (no javascript:)",
+            "actual": "all links safe",
+            "message": "All links are safe"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "preserved currency ($N)",
+            "actual": "found $N patterns",
+            "message": "preserved currency assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "no KaTeX errors",
+            "actual": "no errors",
+            "message": "No KaTeX errors"
+          },
+          {
+            "pass": false,
+            "status": "fail",
+            "expected": "every reference KaTeX TeX source present in the DOM",
+            "actual": "missing 1 TeX source(s): z",
+            "message": "Source included TeX the reference rendered but rendered DOM lost it: z"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "mermaid fence present",
+            "actual": "mermaid diagram SVG or a parse-error code block",
+            "message": "mermaid fence assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "mhchem chemistry present",
+            "actual": "\\ce rendered by KaTeX without an error",
+            "message": "mhchem chemistry assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "emoji present",
+            "actual": "emoji kept",
+            "message": "emoji assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "RTL text present",
+            "actual": "RTL text kept with dir=auto",
+            "message": "RTL text assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "CJK text present",
+            "actual": "CJK text kept",
+            "message": "CJK text assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "long unbroken token present",
+            "actual": "long token kept intact",
+            "message": "long unbroken token assertion passed"
+          },
+          {
+            "pass": true,
+            "status": "pass",
+            "expected": "wide table present",
+            "actual": "8 columns inside a table",
+            "message": "wide table assertion passed"
+          }
+        ],
+        "coverage": {
+          "hasDisplayMath": true,
+          "hasInlineMath": true,
+          "hasCodeBlocks": true,
+          "hasTables": true,
+          "hasLinks": false,
+          "hasNestedLists": false,
+          "mathErrors": [],
+          "preservedCurrency": true,
+          "preservedCodeDollars": true,
+          "linkDestinations": [],
+          "tableCellCount": 96,
+          "codeBlockLanguages": [
+            "python",
+            "mermaid"
+          ],
+          "hasUnsafeLinks": false
+        }
+      },
+      "validationStatus": "fail",
+      "truncated": true,
+      "emptyVisible": false,
+      "finishReason": "length",
+      "nativeFinishReason": "max_output_tokens",
+      "attempt": "original",
+      "screenshotRelpath": "openai_gpt-6.3-astra_06-edge-cases-boundaries.png",
+      "sourceFile": "openai_gpt-6.3-astra_06-edge-cases-boundaries.json",
+      "phoneLayout": [],
+      "darkLayout": [
+        {
+          "kind": "page-overflow",
+          "detail": "code extends to 1398px past the 1280px page",
+          "heading": "Unbroken inline code",
+          "sample": "UNBROKENxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ]
+    }
+  ],
+  "uniqueCoverage": [
+    {
+      "modelId": "deepseek/deepseek-v4.1-flash-1214",
+      "promptName": "01-math-basics",
+      "validationStatus": "pass",
+      "truncated": false,
+      "finishReason": "stop",
+      "attempt": "original",
+      "sourceFile": "deepseek_deepseek-v4.1-flash-1214_01-math-basics.json",
+      "screenshotRelpath": "deepseek_deepseek-v4.1-flash-1214_01-math-basics.png",
+      "actualCost": 0.0005368
+    },
+    {
+      "modelId": "deepseek/deepseek-v4.1-flash-1214",
+      "promptName": "02-markdown-formatting",
+      "validationStatus": "pass",
+      "truncated": false,
+      "finishReason": "stop",
+      "attempt": "original",
+      "sourceFile": "deepseek_deepseek-v4.1-flash-1214_02-markdown-formatting.json",
+      "screenshotRelpath": "deepseek_deepseek-v4.1-flash-1214_02-markdown-formatting.png",
+      "actualCost": 0.0002538
+    },
+    {
+      "modelId": "deepseek/deepseek-v4.1-flash-1214",
+      "promptName": "03-code-blocks",
+      "validationStatus": "pass",
+      "truncated": false,
+      "finishReason": "stop",
+      "attempt": "original",
+      "sourceFile": "deepseek_deepseek-v4.1-flash-1214_03-code-blocks.json",
+      "screenshotRelpath": "deepseek_deepseek-v4.1-flash-1214_03-code-blocks.png",
+      "actualCost": 0.0002014
+    },
+    {
+      "modelId": "deepseek/deepseek-v4.1-flash-1214",
+      "promptName": "04-mixed-markdown-latex",
+      "validationStatus": "pass",
+      "truncated": false,
+      "finishReason": "stop",
+      "attempt": "original",
+      "sourceFile": "deepseek_deepseek-v4.1-flash-1214_04-mixed-markdown-latex.json",
+      "screenshotRelpath": "deepseek_deepseek-v4.1-flash-1214_04-mixed-markdown-latex.png",
+      "actualCost": 0.00086925
+    },
+    {
+      "modelId": "deepseek/deepseek-v4.1-flash-1214",
+      "promptName": "05-complex-scenarios",
+      "validationStatus": "incomplete",
+      "truncated": true,
+      "finishReason": "length",
+      "attempt": "original",
+      "sourceFile": "deepseek_deepseek-v4.1-flash-1214_05-complex-scenarios.json",
+      "actualCost": 0.00129525
+    },
+    {
+      "modelId": "deepseek/deepseek-v4.1-flash-1214",
+      "promptName": "06-edge-cases-boundaries",
+      "validationStatus": "fail",
+      "truncated": true,
+      "finishReason": "length",
+      "attempt": "original",
+      "sourceFile": "deepseek_deepseek-v4.1-flash-1214_06-edge-cases-boundaries.json",
+      "screenshotRelpath": "deepseek_deepseek-v4.1-flash-1214_06-edge-cases-boundaries.png",
+      "actualCost": 0.00132225
+    },
+    {
+      "modelId": "meta/muse-ember-1.1:free",
+      "promptName": "01-math-basics",
+      "validationStatus": "truncated",
+      "truncated": true,
+      "finishReason": "length",
+      "attempt": "original",
+      "sourceFile": "meta_muse-ember-1.1:free_01-math-basics.json",
+      "screenshotRelpath": "meta_muse-ember-1.1:free_01-math-basics.png",
+      "actualCost": 0
+    },
+    {
+      "modelId": "meta/muse-ember-1.1:free",
+      "promptName": "02-markdown-formatting",
+      "validationStatus": "truncated",
+      "truncated": true,
+      "finishReason": "length",
+      "attempt": "original",
+      "sourceFile": "meta_muse-ember-1.1:free_02-markdown-formatting.json",
+      "screenshotRelpath": "meta_muse-ember-1.1:free_02-markdown-formatting.png",
+      "actualCost": 0
+    },
+    {
+      "modelId": "meta/muse-ember-1.1:free",
+      "promptName": "03-code-blocks",
+      "validationStatus": "incomplete",
+      "truncated": true,
+      "finishReason": "length",
+      "attempt": "original",
+      "sourceFile": "meta_muse-ember-1.1:free_03-code-blocks.json",
+      "actualCost": 0
+    },
+    {
+      "modelId": "meta/muse-ember-1.1:free",
+      "promptName": "04-mixed-markdown-latex",
+      "validationStatus": "pass",
+      "truncated": false,
+      "finishReason": "stop",
+      "attempt": "original",
+      "sourceFile": "meta_muse-ember-1.1:free_04-mixed-markdown-latex.json",
+      "screenshotRelpath": "meta_muse-ember-1.1:free_04-mixed-markdown-latex.png",
+      "actualCost": 0
+    },
+    {
+      "modelId": "meta/muse-ember-1.1:free",
+      "promptName": "05-complex-scenarios",
+      "validationStatus": "pass",
+      "truncated": false,
+      "finishReason": "stop",
+      "attempt": "original",
+      "sourceFile": "meta_muse-ember-1.1:free_05-complex-scenarios.json",
+      "screenshotRelpath": "meta_muse-ember-1.1:free_05-complex-scenarios.png",
+      "actualCost": 0
+    },
+    {
+      "modelId": "openai/gpt-6.3-astra",
+      "promptName": "01-math-basics",
+      "validationStatus": "pass",
+      "truncated": false,
+      "finishReason": "stop",
+      "attempt": "original",
+      "sourceFile": "openai_gpt-6.3-astra_01-math-basics.json",
+      "screenshotRelpath": "openai_gpt-6.3-astra_01-math-basics.png",
+      "actualCost": 0.030552
+    },
+    {
+      "modelId": "openai/gpt-6.3-astra",
+      "promptName": "02-markdown-formatting",
+      "validationStatus": "pass",
+      "truncated": false,
+      "finishReason": "stop",
+      "attempt": "original",
+      "sourceFile": "openai_gpt-6.3-astra_02-markdown-formatting.json",
+      "screenshotRelpath": "openai_gpt-6.3-astra_02-markdown-formatting.png",
+      "actualCost": 0.018416
+    },
+    {
+      "modelId": "openai/gpt-6.3-astra",
+      "promptName": "03-code-blocks",
+      "validationStatus": "pass",
+      "truncated": false,
+      "finishReason": "stop",
+      "attempt": "original",
+      "sourceFile": "openai_gpt-6.3-astra_03-code-blocks.json",
+      "screenshotRelpath": "openai_gpt-6.3-astra_03-code-blocks.png",
+      "actualCost": 0.01372
+    },
+    {
+      "modelId": "openai/gpt-6.3-astra",
+      "promptName": "04-mixed-markdown-latex",
+      "validationStatus": "pass",
+      "truncated": false,
+      "finishReason": "stop",
+      "attempt": "original",
+      "sourceFile": "openai_gpt-6.3-astra_04-mixed-markdown-latex.json",
+      "screenshotRelpath": "openai_gpt-6.3-astra_04-mixed-markdown-latex.png",
+      "actualCost": 0.04844
+    },
+    {
+      "modelId": "openai/gpt-6.3-astra",
+      "promptName": "05-complex-scenarios",
+      "validationStatus": "truncated",
+      "truncated": true,
+      "finishReason": "length",
+      "attempt": "original",
+      "sourceFile": "openai_gpt-6.3-astra_05-complex-scenarios.json",
+      "screenshotRelpath": "openai_gpt-6.3-astra_05-complex-scenarios.png",
+      "actualCost": 0.085344
+    },
+    {
+      "modelId": "openai/gpt-6.3-astra",
+      "promptName": "06-edge-cases-boundaries",
+      "validationStatus": "fail",
+      "truncated": true,
+      "finishReason": "length",
+      "attempt": "original",
+      "sourceFile": "openai_gpt-6.3-astra_06-edge-cases-boundaries.json",
+      "screenshotRelpath": "openai_gpt-6.3-astra_06-edge-cases-boundaries.png",
+      "actualCost": 0.08672
+    }
+  ],
+  "historyRecords": 17,
+  "uniqueCells": 17,
+  "freshRendered": "2026-12-14T16:09:25.374Z"
+}
