@@ -13,6 +13,16 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 export const DEFAULT_GUARD_STATE_FILE = path.join(__dirname, 'guard-global-state.json')
 
+export interface AcceptedAsZeroResolution {
+  status: 'accepted-as-zero'
+  acceptedUsd: 0
+  acceptedBy: string
+  acceptedAt: string
+  note?: string
+}
+
+export type UnknownChargeResolution = AcceptedAsZeroResolution
+
 export interface UnknownChargeRecord {
   callId: string
   batchId?: string | null
@@ -21,11 +31,32 @@ export interface UnknownChargeRecord {
   reason?: string
   detectedAt?: string
   actualCost: null
-  resolution: null
+  resolution: null | UnknownChargeResolution
   batch?: string
   id?: string
   prompt?: string
   source?: string
+}
+
+export function isValidUnknownResolution(res: unknown): res is UnknownChargeResolution {
+  if (!res || typeof res !== 'object') return false
+  const r = res as Record<string, unknown>
+  return (
+    r.status === 'accepted-as-zero' &&
+    r.acceptedUsd === 0 &&
+    typeof r.acceptedBy === 'string' &&
+    r.acceptedBy.length > 0 &&
+    typeof r.acceptedAt === 'string' &&
+    r.acceptedAt.length > 0
+  )
+}
+
+export function isUnresolvedUnknown(row: UnknownChargeRecord): boolean {
+  return row.resolution === null
+}
+
+export function countUnresolvedUnknowns(state: GuardGlobalState): number {
+  return state.unknownCharges.filter(isUnresolvedUnknown).length
 }
 
 export interface PendingRequestRecord {
@@ -82,7 +113,10 @@ export function parseGuardState(raw: unknown): GuardGlobalState {
     throw new Error('Invalid durable guard state: stop')
   }
   for (const row of s.unknownCharges as UnknownChargeRecord[]) {
-    if (!row || row.actualCost !== null || row.resolution !== null || !row.callId) {
+    if (!row || row.actualCost !== null || !row.callId) {
+      throw new Error('Invalid durable guard state: stop')
+    }
+    if (row.resolution !== null && !isValidUnknownResolution(row.resolution)) {
       throw new Error('Invalid durable guard state: stop')
     }
   }
@@ -186,7 +220,7 @@ export class DurableStore {
 }
 
 export function unresolvedBlocksPaid(state: GuardGlobalState): boolean {
-  return state.unknownCharges.length > 0 || state.pendingRequests.length > 0
+  return countUnresolvedUnknowns(state) > 0 || state.pendingRequests.length > 0
 }
 
 /** Thrown when atomic write/fsync/rename fails. Leftover lock must stay. */

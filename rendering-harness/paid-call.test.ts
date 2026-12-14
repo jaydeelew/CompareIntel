@@ -186,34 +186,72 @@ test.describe('Live call path (no API)', () => {
     }
   })
 
-  test('committed historical 2 unknowns block a new batch without resetting them', async () => {
+  test('owner-resolved historical unknowns do not block a new paid batch', async () => {
     expect(HISTORICAL_UNKNOWN_CHARGES).toBe(2)
-    const store = new DurableStore(
-      path.join(path.dirname(fileURLToPath(import.meta.url)), 'guard-global-state.json')
+    const prodPath = path.join(
+      path.dirname(fileURLToPath(import.meta.url)),
+      'guard-global-state.json'
     )
-    const state = store.read()
-    expect(state.unknownCharges).toHaveLength(2)
-    expect(state.unknownCharges.every(r => r.actualCost === null && r.resolution === null)).toBe(
-      true
-    )
-    const batch = new SharedCostGuard(10, [], { store, batchId: '20c' })
-    const attempt = await runPaidPromptAttempt({
-      guard: batch,
-      modelId: 'openai/gpt-5.2-pro',
-      prompt,
-      completionCap: 2048,
-      catalog,
-      pricing,
-      promptName: '01',
-      transport: async () => ({
-        httpStatus: 200,
-        usage: { prompt_tokens: 1, completion_tokens: 1, cost: 0.39 },
-        content: 'must not send',
-      }),
-    })
-    expect(attempt.skipped).toBe(true)
-    expect(attempt.error).toMatch(/unresolved/)
-    expect(store.read().unknownCharges).toHaveLength(2)
-    expect(store.read().unknownCharges.every(r => r.resolution === null)).toBe(true)
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ci-paid-prod-'))
+    const stateFile = path.join(dir, 'state.json')
+    fs.copyFileSync(prodPath, stateFile)
+    try {
+      const store = new DurableStore(stateFile)
+      const state = store.read()
+      expect(state.unknownCharges).toHaveLength(2)
+      expect(
+        state.unknownCharges.every(r => r.resolution?.status === 'accepted-as-zero')
+      ).toBe(true)
+      const batch = new SharedCostGuard(10, [], { store, batchId: '20c' })
+      const attempt = await runPaidPromptAttempt({
+        guard: batch,
+        modelId: 'openai/gpt-5.2-pro',
+        prompt,
+        completionCap: 2048,
+        catalog,
+        pricing,
+        promptName: '01',
+        transport: async () => ({
+          httpStatus: 200,
+          usage: { prompt_tokens: 1, completion_tokens: 1, cost: 0.0001 },
+          content: 'ok',
+        }),
+      })
+      expect(attempt.skipped).not.toBe(true)
+      expect(attempt.error).toBeUndefined()
+      expect(store.read().unknownCharges).toHaveLength(2)
+      expect(store.read().unknownCharges.every(r => r.actualCost === null)).toBe(true)
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  test('unresolved unknown still skips paid batch at gate', async () => {
+    const x = withStore('blocked-batch')
+    try {
+      try {
+        x.guard.observe('test/model', { prompt_tokens: 1, completion_tokens: 1 })
+      } catch {
+        /* persist unknown */
+      }
+      const attempt = await runPaidPromptAttempt({
+        guard: x.guard,
+        modelId: 'openai/gpt-5.2-pro',
+        prompt,
+        completionCap: 2048,
+        catalog,
+        pricing,
+        promptName: '01',
+        transport: async () => ({
+          httpStatus: 200,
+          usage: { prompt_tokens: 1, completion_tokens: 1, cost: 0.39 },
+          content: 'must not send',
+        }),
+      })
+      expect(attempt.skipped).toBe(true)
+      expect(attempt.error).toMatch(/unresolved|Unknown spend/)
+    } finally {
+      x.cleanup()
+    }
   })
 })
