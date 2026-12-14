@@ -1501,7 +1501,11 @@ html[data-theme='light'] .code-block-direct::-webkit-scrollbar-thumb:hover {
   box-sizing: border-box;
 }
 
-/* Inline code styling */
+/* Inline code styling.
+   Long unbroken tokens must wrap inside the message column at every width.
+   `white-space: nowrap` let one `code.inline-code` paint past a 960px page.
+   Phone already wrapped under max-width: 768px. Fenced code keeps
+   `white-space: pre` and its own horizontal scroller. */
 .message-content .latex-content .inline-code {
   background: rgba(60, 60, 60, 0.8);
   color: #ffffff;
@@ -1512,9 +1516,14 @@ html[data-theme='light'] .code-block-direct::-webkit-scrollbar-thumb:hover {
   font-size: 85%;
   font-weight: normal;
   border: 1px solid rgba(110, 118, 129, 0.2);
-  white-space: nowrap;
-  /* Prevent breaking inline code inappropriately */
-  display: inline;
+  display: inline-block;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  vertical-align: baseline;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   box-decoration-break: clone;
 }
 
