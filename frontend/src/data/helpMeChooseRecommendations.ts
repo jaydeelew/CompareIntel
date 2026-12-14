@@ -80,7 +80,7 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
     description: 'Lowest cost per 1M tokens for high-volume use (under $1/1M)',
     source_type: 'rating_site',
     source_name: 'OpenRouter list prices',
-    as_of: '2026-12-07',
+    as_of: '2026-12-14',
     categoryInfoTooltip:
       'Ranked by average OpenRouter price per 1M tokens (prompt and completion). Only models under $1/1M are listed. Lower is better.',
     models: [
@@ -209,6 +209,13 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         source_type: 'rating_site',
         source_name: 'OpenRouter list prices',
         as_of: '2026-12-07',
+      },
+      {
+        modelId: 'deepseek/deepseek-v4.1-flash-1214',
+        evidence: 'Avg. $0.38/1M tokens. Fetched 2026-12-14.',
+        source_type: 'rating_site',
+        source_name: 'OpenRouter list prices',
+        as_of: '2026-12-14',
       },
       {
         modelId: 'qwen/qwen3-coder-next',

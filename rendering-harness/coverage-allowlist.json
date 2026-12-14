@@ -75,6 +75,18 @@
     {
       "modelId": "amazon/ergo-1.0",
       "reason": "Six replies collected 2026-12-07 (PR 429). New Amazon provider model with no predecessor replies. 02-06 pass. 01 is incomplete (empty visible reply at the 2048 cap). 07 and 08 were not collected."
+    },
+    {
+      "modelId": "openai/gpt-6.3-astra",
+      "reason": "Added 2026-12-14 without a paid rendering-harness capture. Renderer config is copied from openai/gpt-6.2-astra. Standard prompts 01-06 are not covered until a later paid collection."
+    },
+    {
+      "modelId": "deepseek/deepseek-v4.1-flash-1214",
+      "reason": "Added 2026-12-14 without a paid rendering-harness capture. Renderer config is copied from deepseek/deepseek-v4.1-flash-1017, which stays registered. Standard prompts 01-06 are not covered until a later paid collection."
+    },
+    {
+      "modelId": "meta/muse-ember-1.1:free",
+      "reason": "Added 2026-12-14 without a paid rendering-harness capture. The id keeps the :free suffix. Renderer config is copied from meta/muse-spark-1.3. Standard prompts 01-06 are not covered until a later paid collection."
     }
   ]
 }
