@@ -135,9 +135,12 @@ test('step 5 locks unused toolbar buttons and the cutout follows the composer', 
     await expect(page.getByRole('heading', { name: 'Add File' })).toHaveCount(0)
 
     await openAddFileModal(page)
-    const chooser = page.waitForEvent('filechooser', { timeout: 4_000 }).catch(() => null)
+    const confirmDialog = page.getByRole('dialog', { name: 'Add File' })
+    await expect(confirmDialog.getByRole('button', { name: 'Proceed' })).toBeVisible()
+    await expect(confirmDialog.getByRole('button', { name: 'Got it' })).toHaveCount(0)
+    const chooserPromise = page.waitForEvent('filechooser', { timeout: 4_000 })
     await page.getByTestId('action-tooltip-modal-confirm').click()
-    await chooser
+    await chooserPromise
     await expect(page.getByRole('heading', { name: 'Add File' })).toHaveCount(0)
   }
 
