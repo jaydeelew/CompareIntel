@@ -51,12 +51,12 @@ describe('compare path helpers', () => {
   })
 
   it('builds a homepage CTA that preselects both models in a pair', () => {
-    expect(
-      buildCompareAppHrefForIds(['anthropic/claude-opus-5', 'openai/gpt-5.5'])
-    ).toBe('/?models=anthropic%2Fclaude-opus-5%2Copenai%2Fgpt-5.5')
-    expect(scriptSlug.buildCompareAppHrefForIds(['anthropic/claude-opus-5', 'openai/gpt-5.5'])).toBe(
-      buildCompareAppHrefForIds(['anthropic/claude-opus-5', 'openai/gpt-5.5'])
+    expect(buildCompareAppHrefForIds(['anthropic/claude-opus-5', 'openai/gpt-5.5'])).toBe(
+      '/?models=anthropic%2Fclaude-opus-5%2Copenai%2Fgpt-5.5'
     )
+    expect(
+      scriptSlug.buildCompareAppHrefForIds(['anthropic/claude-opus-5', 'openai/gpt-5.5'])
+    ).toBe(buildCompareAppHrefForIds(['anthropic/claude-opus-5', 'openai/gpt-5.5']))
   })
 })
 

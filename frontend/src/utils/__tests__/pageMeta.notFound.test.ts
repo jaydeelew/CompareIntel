@@ -65,12 +65,16 @@ describe('updatePageMeta not-found documents', () => {
     const canonical = 'https://compareintel.com/compare/claude-opus-5-vs-gpt-5-5'
     expect(document.title).toBe(title)
     expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(canonical)
-    expect(document.querySelector('meta[property="og:url"]')?.getAttribute('content')).toBe(canonical)
+    expect(document.querySelector('meta[property="og:url"]')?.getAttribute('content')).toBe(
+      canonical
+    )
     expect(document.querySelector('meta[property="og:title"]')?.getAttribute('content')).toBe(title)
     expect(document.querySelector('meta[name="twitter:url"]')?.getAttribute('content')).toBe(
       canonical
     )
-    expect(document.querySelector('meta[name="twitter:title"]')?.getAttribute('content')).toBe(title)
+    expect(document.querySelector('meta[name="twitter:title"]')?.getAttribute('content')).toBe(
+      title
+    )
     expect(document.querySelector('meta[name="description"]')?.getAttribute('content')).toContain(
       'Claude Opus 5'
     )

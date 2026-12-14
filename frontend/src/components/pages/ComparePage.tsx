@@ -99,8 +99,8 @@ export const CompareIndex: React.FC = () => {
           <header className="seo-page-header">
             <h1>{page.h1}</h1>
             <p className="seo-page-intro">
-              Side-by-side spec pages for model matchups. Each page uses the figures already in
-              the CompareIntel catalog and opens the live comparison with both models selected.
+              Side-by-side spec pages for model matchups. Each page uses the figures already in the
+              CompareIntel catalog and opens the live comparison with both models selected.
             </p>
           </header>
 

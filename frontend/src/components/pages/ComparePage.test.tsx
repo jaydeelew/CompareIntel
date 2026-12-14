@@ -49,7 +49,9 @@ describe('ComparePage', () => {
       true
     )
     expect(
-      screen.getAllByRole('link', { name: 'GPT-5.5' }).some(link => link.getAttribute('href') === '/models/gpt-5-5')
+      screen
+        .getAllByRole('link', { name: 'GPT-5.5' })
+        .some(link => link.getAttribute('href') === '/models/gpt-5-5')
     ).toBe(true)
 
     expect(document.getElementById('compare-webpage')?.textContent).toContain('"WebPage"')
@@ -83,9 +85,7 @@ describe('CompareIndex', () => {
       </MemoryRouter>
     )
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      seoCatalog.compareIndex.h1
-    )
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(seoCatalog.compareIndex.h1)
     expect(screen.getByRole('link', { name: 'Claude Opus 5 vs GPT-5.5' })).toHaveAttribute(
       'href',
       '/compare/claude-opus-5-vs-gpt-5-5'
