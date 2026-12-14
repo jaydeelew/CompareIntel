@@ -7,6 +7,12 @@
  * Once the closing turn ends, only trusted events are swallowed. A scripted
  * click (HTMLElement.click(), which is untrusted) is a new action — the
  * tutorial reopens Add File that way immediately after Close.
+ *
+ * Until that microtask, every click in the same turn is swallowed, including
+ * an untrusted input.click(). preventDefault on that click cancels the file
+ * chooser. Call input.click() before swallowFollowThroughTap(), still inside
+ * the tap handler. A later microtask or timeout is too late: mobile browsers
+ * drop the user-gesture activation and will not open the picker.
  */
 
 const FOLLOW_THROUGH_MS = 800
