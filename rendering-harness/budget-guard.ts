@@ -5,7 +5,9 @@
 
 import crypto from 'node:crypto'
 import {
+  countUnresolvedUnknowns,
   DurableIoError,
+  isUnresolvedUnknown,
   type DurableStore,
   unresolvedBlocksPaid,
 } from './durable-spend.js'
@@ -20,7 +22,7 @@ import {
  */
 export const THINKING_MODEL_OUTPUT_MULTIPLIER = 3
 
-/** Grok 4.3 03 502 + Tencent HY4 06 timeout. Never treat as $0; never reset on a new batch. */
+/** Grok 4.3 03 502 + Tencent HY4 06 timeout — ledger rows stay actualCost null. */
 export const HISTORICAL_UNKNOWN_CHARGES = 2
 
 export interface PricingInfo {
@@ -266,7 +268,7 @@ export class SharedCostGuard {
         })
       }
       this.actual = state.batches[this.batchId]?.knownActualUsd || 0
-      this.unknownCharges = state.unknownCharges.length
+      this.unknownCharges = countUnresolvedUnknowns(state)
       this.failClosed = unresolvedBlocksPaid(state)
       return state
     } catch {
@@ -319,7 +321,7 @@ export class SharedCostGuard {
             })
           }
         })
-        this.unknownCharges = this.store.read().unknownCharges.length
+        this.unknownCharges = countUnresolvedUnknowns(this.store.read())
       } catch {
         this.localHalt =
           'Failed to persist unknown spend: stop; state/pending must be reconciled'
@@ -360,7 +362,7 @@ export class SharedCostGuard {
     }
     try {
       this.store.mutate(state => {
-        if (state.unknownCharges.length) {
+        if (state.unknownCharges.some(isUnresolvedUnknown)) {
           throw new Error('Existing unresolved unknown spend: stop')
         }
         const pending = context.callId

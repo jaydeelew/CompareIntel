@@ -1345,7 +1345,7 @@ async function main() {
   });
   if (costGuard.unknownCharges > 0 || costGuard.failClosed) {
     console.log(
-      `\n⚠ Durable unresolved unknown/pending spend (${costGuard.unknownCharges} unknown). Live paid calls fail-closed until explicit resolution/approval. Historical unknowns stay actualCost/resolution null — not $0.\n`
+      `\n⚠ Durable unresolved unknown/pending spend (${costGuard.unknownCharges} unresolved). Live paid calls fail-closed until explicit resolution/approval. Resolved unknowns keep actualCost null — not guessed provider cost.\n`
     );
   }
   
