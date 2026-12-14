@@ -2,6 +2,8 @@
 
 import asyncio
 import json
+import logging
+import time
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -164,8 +166,36 @@ class _BusyLimiter(_Limiter):
         raise SearchBusyError(provider_name)
 
 
+class _SlowSlotLimiter(_Limiter):
+    """Hold the caller in acquire() longer than the fetch timeout."""
+
+    def __init__(self, delay: float) -> None:
+        super().__init__()
+        self.delay = delay
+
+    async def acquire(self, provider_name: str = "default") -> str:
+        await asyncio.sleep(self.delay)
+        return await super().acquire(provider_name)
+
+
+class _ExplodingSearch:
+    def get_provider_name(self) -> str:
+        return "brave"
+
+    async def search(self, query: str, max_results: int = 5) -> list[SearchResult]:
+        raise RuntimeError("provider blew up")
+
+
+def _streaming_records(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
+    return [record for record in caplog.records if record.name == "app.llm.streaming"]
+
+
 @pytest.mark.timeout(10)
-def test_search_busy_does_not_count_as_provider_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_search_busy_does_not_count_as_provider_failure(
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.WARNING, logger="app.llm.streaming")
     from app.llm import streaming
 
     markup = (
@@ -215,10 +245,63 @@ def test_search_busy_does_not_count_as_provider_failure(monkeypatch: pytest.Monk
     assert limiter.failures == []
     assert search.calls == 0
     assert limiter.releases == 0
+    records = _streaming_records(caplog)
+    assert any(record.levelno == logging.WARNING for record in records)
+    assert not any(record.levelno >= logging.ERROR for record in records)
 
 
 @pytest.mark.timeout(10)
-def test_fetch_timeout_binds_the_error_and_cancels(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_unexpected_search_exception_still_logs_an_error(
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    from app.llm import streaming
+
+    caplog.set_level(logging.WARNING, logger="app.llm.streaming")
+    markup = (
+        "Checking the forecast.\n"
+        '<tool_call>{"name":"search_web","arguments":{"query":"weather today"}}</tool_call>\n'
+    )
+    client = _Client(
+        [
+            _chunks_for(markup),
+            _chunks_for("Live information was not available."),
+        ]
+    )
+    limiter = _Limiter()
+
+    with (
+        patch(
+            "app.llm.streaming.require_configured_openrouter_api_key",
+            return_value="sk-test",
+        ),
+        patch("app.llm.streaming.get_rate_limiter", return_value=limiter),
+    ):
+        list(
+            streaming.call_openrouter_streaming(
+                prompt="What is the weather today?",
+                model_id="deepseek/deepseek-v4.1-flash-1017",
+                enable_web_search=True,
+                search_provider=_ExplodingSearch(),
+                _client=client,
+            )
+        )
+
+    errors = [
+        record
+        for record in _streaming_records(caplog)
+        if record.levelno >= logging.ERROR and "provider blew up" in record.getMessage()
+    ]
+    assert errors
+    assert all(record.exc_info for record in errors)
+
+
+@pytest.mark.timeout(10)
+def test_fetch_timeout_binds_the_error_and_cancels(
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.WARNING, logger="app.llm.streaming")
     from app.llm import streaming
 
     monkeypatch.setattr(streaming, "WEB_FETCH_KEEPALIVE_SECONDS", 0.02)
@@ -281,12 +364,159 @@ def test_fetch_timeout_binds_the_error_and_cancels(monkeypatch: pytest.MonkeyPat
     assert state["cancelled"] is True
     assert limiter.releases == 1
     assert limiter.failures == []
+    timeout_warnings = [
+        record
+        for record in _streaming_records(caplog)
+        if record.levelno == logging.WARNING
+        and "url fetch timed out" in record.getMessage().lower()
+    ]
+    assert len(timeout_warnings) == 1
+    assert not any(record.levelno >= logging.ERROR for record in _streaming_records(caplog))
+
+
+@pytest.mark.timeout(10)
+def test_fetch_timeout_starts_after_the_limiter_slot(
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A slot wait longer than WEB_FETCH_TIMEOUT_SECONDS must not abort the fetch."""
+    from app.llm import streaming
+
+    caplog.set_level(logging.INFO, logger="app.llm.streaming")
+    slot_delay = 0.25
+    monkeypatch.setattr(streaming, "WEB_FETCH_KEEPALIVE_SECONDS", 0.02)
+    monkeypatch.setattr(streaming, "WEB_FETCH_TIMEOUT_SECONDS", 0.08)
+
+    state = {"calls": 0}
+
+    async def quick(url: str, max_length: int = 10000) -> str:
+        state["calls"] += 1
+        return "fetched page body"
+
+    monkeypatch.setattr(streaming, "fetch_url_content", quick)
+
+    markup = (
+        "Opening the page.\n"
+        '<tool_call>{"name":"fetch_url","arguments":{"url":"https://example.com/weather"}}</tool_call>\n'
+    )
+    client = _Client(
+        [
+            _chunks_for(markup),
+            _chunks_for("The page says it is sunny."),
+        ]
+    )
+    limiter = _SlowSlotLimiter(slot_delay)
+    started = time.monotonic()
+
+    with (
+        patch(
+            "app.llm.streaming.require_configured_openrouter_api_key",
+            return_value="sk-test",
+        ),
+        patch("app.llm.streaming.get_rate_limiter", return_value=limiter),
+    ):
+        list(
+            streaming.call_openrouter_streaming(
+                prompt="Read https://example.com/weather",
+                model_id="deepseek/deepseek-v4.1-flash-1017",
+                enable_web_search=True,
+                search_provider=_HangingSearch(delay=30.0),
+                _client=client,
+            )
+        )
+
+    elapsed = time.monotonic() - started
+    follow_up = json.dumps(client.calls[1]["messages"])
+    assert state["calls"] == 1
+    assert elapsed >= slot_delay
+    assert "fetched page body" in follow_up
+    assert "No verified information was returned" not in follow_up
+    assert "URL fetch timed out" not in follow_up
+    slot_logs = [
+        record
+        for record in _streaming_records(caplog)
+        if record.levelno == logging.INFO and "limiter slot acquired after" in record.getMessage()
+    ]
+    assert len(slot_logs) == 1
+    assert limiter.releases == 1
+
+
+@pytest.mark.timeout(10)
+def test_fetch_timeout_excludes_slot_wait_then_cancels_the_fetch(
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    from app.llm import streaming
+
+    caplog.set_level(logging.INFO, logger="app.llm.streaming")
+    slot_delay = 0.2
+    monkeypatch.setattr(streaming, "WEB_FETCH_KEEPALIVE_SECONDS", 0.02)
+    monkeypatch.setattr(streaming, "WEB_FETCH_TIMEOUT_SECONDS", 0.08)
+
+    state = {"calls": 0, "cancelled": False, "started": 0.0}
+
+    async def hang(url: str, max_length: int = 10000) -> str:
+        state["calls"] += 1
+        state["started"] = time.monotonic()
+        try:
+            await asyncio.sleep(30)
+        except asyncio.CancelledError:
+            state["cancelled"] = True
+            raise
+        return "page"
+
+    monkeypatch.setattr(streaming, "fetch_url_content", hang)
+
+    markup = (
+        "Opening the page.\n"
+        '<tool_call>{"name":"fetch_url","arguments":{"url":"https://example.com/weather"}}</tool_call>\n'
+    )
+    client = _Client(
+        [
+            _chunks_for(markup),
+            _chunks_for("I could not open that page."),
+        ]
+    )
+    limiter = _SlowSlotLimiter(slot_delay)
+    started = time.monotonic()
+
+    with (
+        patch(
+            "app.llm.streaming.require_configured_openrouter_api_key",
+            return_value="sk-test",
+        ),
+        patch("app.llm.streaming.get_rate_limiter", return_value=limiter),
+    ):
+        list(
+            streaming.call_openrouter_streaming(
+                prompt="Read https://example.com/weather",
+                model_id="deepseek/deepseek-v4.1-flash-1017",
+                enable_web_search=True,
+                search_provider=_HangingSearch(delay=30.0),
+                _client=client,
+            )
+        )
+
+    assert state["calls"] == 1
+    assert state["cancelled"] is True
+    assert state["started"] - started >= slot_delay - 0.05
+    assert time.monotonic() - state["started"] < 1.0
+    timeout_warnings = [
+        record
+        for record in _streaming_records(caplog)
+        if record.levelno == logging.WARNING
+        and "url fetch timed out" in record.getMessage().lower()
+    ]
+    assert len(timeout_warnings) == 1
+    assert limiter.releases == 1
 
 
 @pytest.mark.timeout(10)
 def test_fetch_http_error_is_not_copied_into_the_tool_result(
     monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
+    caplog.set_level(logging.WARNING, logger="app.llm.streaming")
     from app.llm import streaming
 
     async def explode(url: str, max_length: int = 10000) -> str:
@@ -339,3 +569,6 @@ def test_fetch_http_error_is_not_copied_into_the_tool_result(
     assert "rate limit" not in lowered
     assert limiter.releases == 1
     assert limiter.failures == []
+    errors = [record for record in _streaming_records(caplog) if record.levelno >= logging.ERROR]
+    assert errors
+    assert all(record.exc_info for record in errors)
