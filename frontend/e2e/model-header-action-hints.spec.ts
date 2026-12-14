@@ -1,5 +1,10 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
+import {
+  HIDE_PREMIUM_HINT_TITLE,
+  HIDE_PREMIUM_WHEN_HIDDEN_MESSAGE,
+  HIDE_PREMIUM_WHEN_SHOWN_MESSAGE,
+} from '../src/components/comparison/modelActionHints'
 import { DESKTOP_ACTION_HINT_HOVER_DELAY_MS } from '../src/hooks/useDelayedHover'
 
 import { mockComparisonStream, mockModelsApi } from './helpers/mockModels'
@@ -236,6 +241,84 @@ test.describe('Model header action hints', () => {
       await expect(page.getByRole('checkbox', { name: DONT_SHOW })).toHaveCount(0)
       await expect(page.getByRole('dialog')).toHaveCount(0)
     }
+  })
+
+  test('touch waits for Proceed before hiding or showing premium models', async ({
+    page,
+  }, testInfo) => {
+    test.skip(!isMobileE2eProject(testInfo.project.name), 'desktop toggles premium models directly')
+    test.setTimeout(90000)
+    await prepare(page)
+    await expandFirstProvider(page)
+
+    const premiumModel = page.locator('.model-name-text', { hasText: /^GPT-5$/ })
+    // Starter selection repeats a free model in the selected rail and the list.
+    const freeModel = page.locator('.model-name-text', { hasText: 'GPT-4o Mini' }).first()
+    await expect(premiumModel).toBeVisible()
+    await expect(freeModel).toBeVisible()
+
+    const hideButton = page.getByRole('button', { name: 'Show only available models' })
+    await hideButton.click()
+    const dialog = page.getByRole('dialog', { name: HIDE_PREMIUM_HINT_TITLE })
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toContainText(HIDE_PREMIUM_WHEN_SHOWN_MESSAGE)
+    await expect(dialog.getByRole('button', { name: 'Proceed' })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Got it' })).toHaveCount(0)
+    await expect(dialog.getByRole('checkbox', { name: DONT_SHOW })).toBeVisible()
+    await expect(premiumModel).toBeVisible()
+
+    await page.goBack()
+    await expect(dialog).toBeHidden()
+    await expect(premiumModel).toBeVisible()
+
+    await hideButton.click()
+    await expect(dialog).toBeVisible()
+    await dialog.click({ position: { x: 12, y: 12 } })
+    await expect(dialog).toBeHidden()
+    await expect(premiumModel).toBeVisible()
+
+    await hideButton.click()
+    await expect(dialog).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(premiumModel).toBeVisible()
+
+    await hideButton.click()
+    await expect(dialog).toBeVisible()
+    await dialog.getByRole('button', { name: 'Close' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(premiumModel).toBeVisible()
+
+    await hideButton.click()
+    await dialog.getByTestId('action-tooltip-modal-confirm').click()
+    await expect(dialog).toBeHidden()
+    await expect(premiumModel).toHaveCount(0)
+    await expect(freeModel).toBeVisible()
+
+    const showButton = page.getByRole('button', { name: 'Show all models' })
+    await showButton.click()
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toContainText(HIDE_PREMIUM_WHEN_HIDDEN_MESSAGE)
+    await expect(premiumModel).toHaveCount(0)
+    await dialog.getByRole('button', { name: 'Close' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(premiumModel).toHaveCount(0)
+
+    await showButton.click()
+    await dialog.getByRole('button', { name: 'Proceed' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(premiumModel).toBeVisible()
+
+    await page.getByRole('button', { name: 'Show only available models' }).click()
+    await expect(dialog).toBeVisible()
+    await dialog.getByRole('checkbox', { name: DONT_SHOW }).check()
+    await dialog.getByRole('button', { name: 'Close' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(premiumModel).toBeVisible()
+
+    await page.getByRole('button', { name: 'Show only available models' }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(premiumModel).toHaveCount(0)
   })
 })
 

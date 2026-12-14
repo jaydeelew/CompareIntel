@@ -16,6 +16,11 @@ import {
   COLLAPSE_ALL_HINT_MESSAGE,
   COLLAPSE_ALL_HINT_TITLE,
   COLLAPSE_ALL_HINT_TOOLTIP_ID,
+  HIDE_PREMIUM_HINT_KEY,
+  HIDE_PREMIUM_HINT_TITLE,
+  HIDE_PREMIUM_LEGACY_DISMISSED_KEY,
+  HIDE_PREMIUM_WHEN_HIDDEN_MESSAGE,
+  HIDE_PREMIUM_WHEN_SHOWN_MESSAGE,
 } from '../../components/comparison/modelActionHints'
 import { ModelsSectionHeader } from '../../components/comparison/ModelsSectionHeader'
 import { getTooltipModalSuppressed } from '../../components/comparison/tooltipModalStorage'
@@ -59,7 +64,6 @@ describe('ModelsSectionHeader', () => {
     conversations: [] as ModelConversation[],
     onToggleModelsHidden: vi.fn(),
     onToggleHidePremiumModels: vi.fn(),
-    onShowPremiumModelsModal: vi.fn(),
     onCollapseAllDropdowns: vi.fn(),
     onShowDisabledButtonInfo: vi.fn(),
     onClearAllModels: vi.fn(),
@@ -141,76 +145,181 @@ describe('ModelsSectionHeader', () => {
       expect(button).toBeInTheDocument()
     })
 
-    it('toggles hide premium models on mobile tap', async () => {
-      // Set the dismissed flag so it toggles directly without showing modal
-      localStorage.setItem('premium-models-toggle-info-dismissed', 'true')
-
+    it('opens the Proceed sheet on tap and does not toggle yet', async () => {
+      const user = userEvent.setup()
       const onToggle = vi.fn()
-      const onShowModal = vi.fn()
 
       renderWithProviders(
         <ModelsSectionHeader
           {...defaultProps}
           isMobileLayout={true}
           onToggleHidePremiumModels={onToggle}
-          onShowPremiumModelsModal={onShowModal}
         />
       )
 
-      const button = screen.getByLabelText('Show only available models')
+      await user.click(screen.getByRole('button', { name: 'Show only available models' }))
 
-      await userEvent.click(button)
-
-      await waitFor(() => {
-        expect(onToggle).toHaveBeenCalledTimes(1)
-      })
-      expect(onShowModal).not.toHaveBeenCalled()
-    })
-
-    it('shows info modal on mobile when not dismissed', async () => {
-      const onToggle = vi.fn()
-      const onShowModal = vi.fn()
-
-      renderWithProviders(
-        <ModelsSectionHeader
-          {...defaultProps}
-          isMobileLayout={true}
-          onToggleHidePremiumModels={onToggle}
-          onShowPremiumModelsModal={onShowModal}
-        />
-      )
-
-      const button = screen.getByLabelText('Show only available models')
-      await userEvent.click(button)
-
-      await waitFor(() => {
-        expect(onShowModal).toHaveBeenCalledTimes(1)
-      })
       expect(onToggle).not.toHaveBeenCalled()
+      const dialog = screen.getByRole('dialog', { name: HIDE_PREMIUM_HINT_TITLE })
+      expect(dialog).toHaveAttribute('aria-describedby', 'action-tooltip-modal-message')
+      expect(screen.getByText(HIDE_PREMIUM_WHEN_SHOWN_MESSAGE)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Proceed' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Got it' })).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Show only available models' })).toHaveAttribute(
+        'aria-describedby',
+        'action-tooltip-modal-message'
+      )
     })
 
-    it('toggles directly on mobile when info modal was dismissed', async () => {
-      localStorage.setItem('premium-models-toggle-info-dismissed', 'true')
-
+    it('describes showing premium models when they are already hidden', async () => {
+      const user = userEvent.setup()
       const onToggle = vi.fn()
-      const onShowModal = vi.fn()
+
+      renderWithProviders(
+        <ModelsSectionHeader
+          {...defaultProps}
+          isMobileLayout={true}
+          hidePremiumModels
+          onToggleHidePremiumModels={onToggle}
+        />
+      )
+
+      await user.click(screen.getByRole('button', { name: 'Show all models' }))
+
+      expect(onToggle).not.toHaveBeenCalled()
+      expect(screen.getByRole('dialog', { name: HIDE_PREMIUM_HINT_TITLE })).toBeInTheDocument()
+      expect(screen.getByText(HIDE_PREMIUM_WHEN_HIDDEN_MESSAGE)).toBeInTheDocument()
+      expect(screen.queryByText(HIDE_PREMIUM_WHEN_SHOWN_MESSAGE)).not.toBeInTheDocument()
+    })
+
+    it('toggles only when Proceed is pressed', async () => {
+      const user = userEvent.setup()
+      const onToggle = vi.fn()
 
       renderWithProviders(
         <ModelsSectionHeader
           {...defaultProps}
           isMobileLayout={true}
           onToggleHidePremiumModels={onToggle}
-          onShowPremiumModelsModal={onShowModal}
         />
       )
 
-      const button = screen.getByLabelText('Show only available models')
-      await userEvent.click(button)
+      await user.click(screen.getByRole('button', { name: 'Show only available models' }))
+      expect(onToggle).not.toHaveBeenCalled()
 
+      await user.click(screen.getByRole('button', { name: 'Proceed' }))
+
+      expect(onToggle).toHaveBeenCalledTimes(1)
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('cancels from X, the overlay, Escape, and Back without toggling', async () => {
+      const user = userEvent.setup()
+      const onToggle = vi.fn()
+
+      renderWithProviders(
+        <ModelsSectionHeader
+          {...defaultProps}
+          isMobileLayout={true}
+          onToggleHidePremiumModels={onToggle}
+        />
+      )
+
+      const button = screen.getByRole('button', { name: 'Show only available models' })
+
+      await user.click(button)
+      await user.click(screen.getByRole('button', { name: 'Close' }))
+      expect(onToggle).not.toHaveBeenCalled()
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+      await user.click(button)
+      fireEvent.click(screen.getByRole('dialog', { name: HIDE_PREMIUM_HINT_TITLE }))
+      expect(onToggle).not.toHaveBeenCalled()
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+      await user.click(button)
+      await user.keyboard('{Escape}')
+      expect(onToggle).not.toHaveBeenCalled()
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+      await user.click(button)
+      expect(screen.getByRole('dialog', { name: HIDE_PREMIUM_HINT_TITLE })).toBeInTheDocument()
+      fireEvent(window, new PopStateEvent('popstate'))
+      expect(onToggle).not.toHaveBeenCalled()
       await waitFor(() => {
-        expect(onToggle).toHaveBeenCalledTimes(1)
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
       })
-      expect(onShowModal).not.toHaveBeenCalled()
+      expect(getTooltipModalSuppressed(HIDE_PREMIUM_HINT_KEY)).toBe(false)
+    })
+
+    it('saves Do not show again when Proceed toggles, then later taps act immediately', async () => {
+      const user = userEvent.setup()
+      const onToggle = vi.fn()
+
+      renderWithProviders(
+        <ModelsSectionHeader
+          {...defaultProps}
+          isMobileLayout={true}
+          onToggleHidePremiumModels={onToggle}
+        />
+      )
+
+      await user.click(screen.getByRole('button', { name: 'Show only available models' }))
+      await user.click(screen.getByRole('checkbox', { name: 'Do not show again' }))
+      await user.click(screen.getByTestId('action-tooltip-modal-confirm'))
+
+      expect(getTooltipModalSuppressed(HIDE_PREMIUM_HINT_KEY)).toBe(true)
+      expect(onToggle).toHaveBeenCalledTimes(1)
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: 'Show only available models' }))
+      expect(onToggle).toHaveBeenCalledTimes(2)
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('saves Do not show again when X cancels and does not toggle', async () => {
+      const user = userEvent.setup()
+      const onToggle = vi.fn()
+
+      renderWithProviders(
+        <ModelsSectionHeader
+          {...defaultProps}
+          isMobileLayout={true}
+          onToggleHidePremiumModels={onToggle}
+        />
+      )
+
+      await user.click(screen.getByRole('button', { name: 'Show only available models' }))
+      await user.click(screen.getByRole('checkbox', { name: 'Do not show again' }))
+      await user.click(screen.getByRole('button', { name: 'Close' }))
+
+      expect(onToggle).not.toHaveBeenCalled()
+      expect(getTooltipModalSuppressed(HIDE_PREMIUM_HINT_KEY)).toBe(true)
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: 'Show only available models' }))
+      expect(onToggle).toHaveBeenCalledTimes(1)
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('still skips the sheet when the previous Got-it dismissal is stored', async () => {
+      const user = userEvent.setup()
+      localStorage.setItem(HIDE_PREMIUM_LEGACY_DISMISSED_KEY, 'true')
+      const onToggle = vi.fn()
+
+      renderWithProviders(
+        <ModelsSectionHeader
+          {...defaultProps}
+          isMobileLayout={true}
+          onToggleHidePremiumModels={onToggle}
+        />
+      )
+
+      await user.click(screen.getByRole('button', { name: 'Show only available models' }))
+
+      expect(onToggle).toHaveBeenCalledTimes(1)
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(getTooltipModalSuppressed(HIDE_PREMIUM_HINT_KEY)).toBe(false)
     })
 
     it('button is not wrapped in clickable tooltip on mobile', () => {
