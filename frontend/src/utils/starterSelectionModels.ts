@@ -15,6 +15,8 @@ export const DEFAULT_MODEL_PRIORITY = [
   'deepseek/deepseek-v3.2',
   'google/gemma-4-31b-it',
   'qwen/qwen3-coder-next',
+  'deepseek/deepseek-v4.1-flash-1214',
+  'meta/muse-ember-1.1:free',
 ] as const
 
 /** Selectable unregistered text models from the current registry listing. */

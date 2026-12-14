@@ -206,7 +206,71 @@ export function literalizeUnpairedDoubleDollars(text: string): string {
     out += text[i]
     i += 1
   }
+  return splitAdjacentDollarRuns(out)
+}
+
+/**
+ * `$x$$y$$z$` is one glued dollar run, not display math `$$y$$`.
+ *
+ * A display-first pass takes the inner `$$y$$`, then the leftover `$x` … `z$`
+ * is one inline span. KaTeX's source for that span is `xyyyz` (the `y`
+ * duplicated). markdown-it closes the opening `$` on the first `$` that is
+ * not followed by another `$`, so the inner `x$` is not TeX. It shows as the
+ * text `x$`, then `y`, then a literal `$`, then the only formula `z`.
+ *
+ * Only runs with no whitespace match. `$100 and $$x$$`, `$$E=mc^2$$`, and
+ * `$x$ $y$ $z$` stay on the normal display/inline path.
+ */
+const ADJACENT_DOLLAR_RUN = /(?<!\$)\$(?:[^$\s]+\$\$)+[^$\s]+\$(?!\$)/g
+
+function rewriteAdjacentDollarRun(run: string): string {
+  let out = ''
+  let i = 0
+  while (i < run.length) {
+    if (run.startsWith('$$', i)) {
+      const close = run.indexOf('$$', i + 2)
+      const inner = close === -1 ? '' : run.slice(i + 2, close)
+      if (close !== -1 && inner.length > 0 && !inner.includes('$')) {
+        out += run.slice(i, close + 2)
+        i = close + 2
+        continue
+      }
+      out += LITERAL_DOLLAR
+      i += 1
+      continue
+    }
+    if (run[i] === '$') {
+      let close = -1
+      for (let j = i + 1; j < run.length; j++) {
+        if (run[j] === '$' && run[j + 1] !== '$') {
+          close = j
+          break
+        }
+      }
+      if (close === -1) {
+        out += LITERAL_DOLLAR
+        i += 1
+        continue
+      }
+      const inner = run.slice(i + 1, close)
+      if (inner.includes('$')) {
+        out += inner.split('$').join(LITERAL_DOLLAR)
+        i = close + 1
+        continue
+      }
+      out += run.slice(i, close + 1)
+      i = close + 1
+      continue
+    }
+    out += run[i]
+    i += 1
+  }
   return out
+}
+
+function splitAdjacentDollarRuns(text: string): string {
+  if (!text.includes('$$')) return text
+  return text.replace(ADJACENT_DOLLAR_RUN, run => rewriteAdjacentDollarRun(run))
 }
 
 /**

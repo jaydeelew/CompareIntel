@@ -201,6 +201,7 @@ def _get_huggingface_model_name(model_id: str) -> str | None:
         "deepseek/deepseek-v3.2": "deepseek-ai/DeepSeek-V3.2",
         "deepseek/deepseek-v4.1-flash": "deepseek-ai/DeepSeek-V4.1-Flash",
         "deepseek/deepseek-v4.1-flash-1017": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+        "deepseek/deepseek-v4.1-flash-1214": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
         "deepseek/deepseek-v4-pro": "deepseek-ai/DeepSeek-V4-Pro",
         "qwen/qwen4-35b-a3b": "Qwen/Qwen4-35B-A3B",
         "qwen/qwen3-next-80b-a3b-instruct": "Qwen/Qwen3-Next-80B-A3B-Instruct",
