@@ -5,12 +5,14 @@ import {
   HERO_STABLE_VIEWPORT_VAR,
   HERO_VIEWPORT_SETTLE_FRAMES,
   INSTALLED_DISPLAY_MODE_QUERIES,
+  applyHeroBrowserCard,
   applyHeroGapScale,
   browserVisibleHeightPx,
   installedVisibleHeightPx,
   isHeroTextEntryFocused,
   isInstalledDisplayMode,
   readViewportHeightSample,
+  shouldMarkHeroBrowserCard,
   shouldRefreshHeroPin,
   shouldUpdateHeroStableViewport,
   viewportSamplesAgree,
@@ -96,6 +98,11 @@ function heroPromptExtraPx(hero: Element | null): number {
  * the prompt has not grown. A taller prompt, follow-up, or Start over does
  * not measure again, so the pricing line drops below the pinned screen and
  * the page scrolls.
+ *
+ * `data-hero-browser-card` is set for a phone-width browser tab and cleared
+ * for the installed app, for wider viewports, and on unmount. It does not
+ * follow the gap scale. The flipped demo button reads it. `data-hero-compact`
+ * still means only that the scale dropped below 1.
  */
 export function useHeroStableViewport(): void {
   useLayoutEffect(() => {
@@ -113,6 +120,7 @@ export function useHeroStableViewport(): void {
       lockGeneration += 1
       root.style.removeProperty(HERO_STABLE_VIEWPORT_VAR)
       applyHeroGapScale(root, null)
+      applyHeroBrowserCard(root, false)
       snapshot = null
       pinnedHeight = 0
     }
@@ -138,12 +146,15 @@ export function useHeroStableViewport(): void {
     }
 
     const apply = () => {
+      const installed = isInstalledDisplayMode()
+      // Width and display mode, not the gap scale. A phone tab that already
+      // fits still gets the browser card. An early return below must not skip this.
+      applyHeroBrowserCard(root, shouldMarkHeroBrowserCard(phoneQuery.matches, installed))
       if (!phoneQuery.matches) {
         clearPhone()
         return
       }
       const sample = readViewportHeightSample()
-      const installed = isInstalledDisplayMode()
       const nextHeight = installed
         ? installedVisibleHeightPx(sample)
         : browserVisibleHeightPx(sample)

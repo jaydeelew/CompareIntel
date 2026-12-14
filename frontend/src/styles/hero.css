@@ -4011,11 +4011,11 @@ video.capability-tile-image-lightbox-img {
     background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
   }
 
-  /* Shorter phone card only (data-hero-compact, gap scale below 1). The
-     full-height card keeps the centered group above. Copy stays at the top.
-     The button's auto margins split the space under the text, so that gap
-     matches the gap above the inner face's bottom edge. The stack keeps its
-     own gap between the title and the body. */
+  /* Shrunk phone stack (gap scale below 1), including an installed app.
+     The full-height card keeps the centered group above. Copy stays at the
+     top. The button's auto margins split the space under the text, so that
+     gap matches the gap above the inner face's bottom edge. The stack keeps
+     its own gap between the title and the body. */
   html[data-hero-compact='true'] .hero-section .capability-tile.flipped .capability-tile-back {
     justify-content: flex-start;
     gap: 0;
@@ -4034,6 +4034,42 @@ video.capability-tile-image-lightbox-img {
     margin-bottom: auto;
     flex-shrink: 0;
     max-width: 100%;
+  }
+
+  /* Phone browser tab, including when the stack already fits at scale 1.
+     The installed app does not get this attribute, so its taller card stays
+     on the rules above. The button is 36px instead of the 44px phone control:
+     about a fifth shorter, still a 36px touch target, with the same 0.95rem
+     type centered in the box. */
+  html[data-hero-browser-card='true'] .hero-section .capability-tile.flipped .capability-tile-back {
+    justify-content: flex-start;
+    gap: 0;
+    padding-bottom: 0;
+  }
+
+  html[data-hero-browser-card='true']
+    .hero-section
+    .capability-tile.flipped
+    .capability-tile-back-text-stack {
+    gap: 0.3em;
+  }
+
+  html[data-hero-browser-card='true']
+    .hero-section
+    .capability-tile.flipped
+    .capability-tile-demo-btn {
+    margin-top: auto;
+    margin-bottom: auto;
+    flex-shrink: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    height: 36px;
+    min-height: 36px;
+    padding-top: 0;
+    padding-bottom: 0;
+    line-height: 1;
+    align-items: center;
+    justify-content: center;
   }
 
   .hero-capabilities > .capability-tile-wrapper {

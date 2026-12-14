@@ -258,4 +258,197 @@ test.describe('Phone hero fills the visible viewport', () => {
       path: path.join(dir, 'hero_desktop_unchanged.png'),
     })
   })
+
+  test('browser-tab phone card centers the demo button with or without compaction', async ({
+    page,
+  }, testInfo) => {
+    test.setTimeout(120_000)
+    // 412x730 is the shrunk stack from PR 466 (Chromium scale 0.8532).
+    // 411x750 is Jack's browser tab. Headless Chromium still shrinks that
+    // stack a little (scale about 0.95); the scale is removed at 770px.
+    // 411x780 is the scale-1 browser tab, where data-hero-compact is absent
+    // and data-hero-browser-card is what centers the button.
+    const viewports = [
+      { width: 411, height: 750, compact: null },
+      { width: 412, height: 730, compact: true },
+      { width: 411, height: 780, compact: false },
+    ] as const
+
+    for (const vp of viewports) {
+      await page.setViewportSize({ width: vp.width, height: vp.height })
+      await page.goto('about:blank')
+      await prepare(page)
+      await openHome(page)
+      await page.waitForFunction(() => document.documentElement.dataset.heroBrowserCard === 'true')
+      // The gap fit runs a couple of frames after the pricing line is in the layout.
+      await page.waitForTimeout(400)
+      const tileCount = await page.locator('.hero-section .capability-tile').count()
+      expect(tileCount, 'phone hero should render capability cards').toBeGreaterThan(0)
+
+      for (let index = 0; index < tileCount; index += 1) {
+        await page.locator('.hero-section .capability-tile').nth(index).click()
+        await expect(page.locator('.hero-section .capability-tile.flipped')).toBeVisible()
+        await page.waitForTimeout(800)
+        await settleHeroMotion(page)
+        const gaps = await readFlippedDemoGaps(page)
+        const label = `${vp.width}x${vp.height} ${gaps.tile} (${testInfo.project.name})`
+        console.log(
+          `${label} textToButton=${gaps.textToButton.toFixed(2)} buttonToInner=${gaps.buttonToInnerBottom.toFixed(2)} buttonH=${gaps.buttonHeight.toFixed(2)} font=${gaps.fontSize.toFixed(2)} scale=${gaps.gapScale} compact=${gaps.compact}`
+        )
+        expect(gaps.browserCard, label).toBe('true')
+        expect(
+          Math.abs(gaps.textToButton - gaps.buttonToInnerBottom),
+          `${label}: text→button ${gaps.textToButton.toFixed(2)}px vs button→inner ${gaps.buttonToInnerBottom.toFixed(2)}px`
+        ).toBeLessThanOrEqual(1)
+        expect(gaps.textToButton, `${label}: gap above the button`).toBeGreaterThan(0)
+        expect(gaps.buttonToInnerBottom, `${label}: gap below the button`).toBeGreaterThan(0)
+        expect(gaps.paddingBottom, `${label}: face padding under the button`).toBeLessThanOrEqual(
+          0.5
+        )
+        expect(gaps.buttonHeight, `${label}: shorter button`).toBeGreaterThanOrEqual(35.5)
+        expect(gaps.buttonHeight, `${label}: shorter button`).toBeLessThanOrEqual(36.5)
+        expect(
+          Math.abs(gaps.fontSize - gaps.expectedFont),
+          `${label}: font stays 0.95rem (${gaps.fontSize.toFixed(2)}px)`
+        ).toBeLessThanOrEqual(0.25)
+        expect(
+          Math.abs(gaps.textPadTop - gaps.textPadBottom),
+          `${label}: label inset top ${gaps.textPadTop.toFixed(2)}px vs bottom ${gaps.textPadBottom.toFixed(2)}px`
+        ).toBeLessThanOrEqual(1)
+        if (testInfo.project.name === 'chromium' && vp.compact != null) {
+          if (vp.compact) {
+            expect(gaps.compact, `${label}: shrunk stack`).toBe('true')
+            expect(gaps.gapScale, label).toBeLessThan(0.999)
+          } else {
+            expect(gaps.compact, `${label}: stack already fits`).toBeNull()
+            expect(gaps.gapScale, label).toBeGreaterThanOrEqual(0.999)
+          }
+        }
+
+        // Top padding of the face, above the copy, so the click does not hit the button.
+        await page
+          .locator('.hero-section .capability-tile.flipped .capability-tile-back')
+          .click({ position: { x: 28, y: 8 } })
+        await expect(page.locator('.hero-section .capability-tile.flipped')).toHaveCount(0)
+        await page.waitForTimeout(200)
+      }
+    }
+
+    await page.setViewportSize({ width: 768, height: 1024 })
+    await page.waitForFunction(
+      () => document.documentElement.dataset.heroBrowserCard == null,
+      undefined,
+      { timeout: 5000 }
+    )
+  })
+
+  test('installed phone card keeps the full-height demo button', async ({ page }) => {
+    test.setTimeout(60_000)
+    await stubInstalledDisplay(page)
+    await page.setViewportSize({ width: 411, height: 915 })
+    await prepare(page)
+    await openHome(page)
+    await page.waitForFunction(
+      () =>
+        document.documentElement.dataset.heroBrowserCard == null &&
+        getComputedStyle(document.documentElement)
+          .getPropertyValue('--hero-stable-viewport')
+          .trim()
+          .endsWith('px')
+    )
+    await page.waitForTimeout(400)
+    await page.locator('.hero-section .capability-tile').first().click()
+    await expect(page.locator('.hero-section .capability-tile.flipped')).toBeVisible()
+    await page.waitForTimeout(800)
+    await settleHeroMotion(page)
+    const gaps = await readFlippedDemoGaps(page)
+    console.log(
+      `installed 411x915 ${gaps.tile} textToButton=${gaps.textToButton.toFixed(2)} buttonToInner=${gaps.buttonToInnerBottom.toFixed(2)} buttonH=${gaps.buttonHeight.toFixed(2)} font=${gaps.fontSize.toFixed(2)} scale=${gaps.gapScale} compact=${gaps.compact} justify=${gaps.justify} padBottom=${gaps.paddingBottom.toFixed(2)}`
+    )
+    expect(gaps.browserCard, 'installed app is not the browser-tab card').toBeNull()
+    expect(gaps.compact, 'a 915px installed window fits at scale 1').toBeNull()
+    expect(gaps.gapScale).toBeGreaterThanOrEqual(0.999)
+    expect(gaps.justify).toBe('center')
+    expect(gaps.paddingBottom).toBeGreaterThanOrEqual(18)
+    expect(
+      gaps.buttonHeight,
+      'installed button stays the 44px phone control'
+    ).toBeGreaterThanOrEqual(43)
+    expect(gaps.buttonHeight).toBeLessThanOrEqual(52)
+    expect(Math.abs(gaps.fontSize - gaps.expectedFont)).toBeLessThanOrEqual(0.25)
+  })
 })
+
+interface FlippedDemoGaps {
+  tile: string | null
+  textToButton: number
+  buttonToInnerBottom: number
+  paddingBottom: number
+  buttonHeight: number
+  fontSize: number
+  expectedFont: number
+  textPadTop: number
+  textPadBottom: number
+  browserCard: string | null
+  compact: string | null
+  gapScale: number
+  justify: string
+}
+
+async function settleHeroMotion(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const pending = document.getAnimations().filter(animation => {
+      const timing = animation.effect?.getComputedTiming()
+      return timing == null || timing.iterations !== Infinity
+    })
+    await Promise.all(pending.map(animation => animation.finished.catch(() => undefined)))
+  })
+}
+
+async function readFlippedDemoGaps(page: Page): Promise<FlippedDemoGaps> {
+  const gaps = await page.evaluate(() => {
+    const face = document.querySelector(
+      '.hero-section .capability-tile.flipped .capability-tile-back'
+    )
+    const copy = face?.querySelector('.capability-tile-back-text-stack')
+    const button = face?.querySelector('.capability-tile-demo-btn')
+    if (
+      !(face instanceof HTMLElement) ||
+      !(copy instanceof HTMLElement) ||
+      !(button instanceof HTMLElement)
+    ) {
+      return null
+    }
+    const faceBox = face.getBoundingClientRect()
+    const copyBox = copy.getBoundingClientRect()
+    const buttonBox = button.getBoundingClientRect()
+    const faceStyle = getComputedStyle(face)
+    const buttonStyle = getComputedStyle(button)
+    const borderBottom = parseFloat(faceStyle.borderBottomWidth) || 0
+    const innerBottom = faceBox.bottom - borderBottom
+    const range = document.createRange()
+    range.selectNodeContents(button)
+    const textBox = range.getBoundingClientRect()
+    range.detach()
+    const root = document.documentElement
+    const scaleRaw = getComputedStyle(root).getPropertyValue('--hero-gap-scale').trim()
+    const rootFont = parseFloat(getComputedStyle(root).fontSize) || 16
+    return {
+      tile: face.getAttribute('data-tile'),
+      textToButton: buttonBox.top - copyBox.bottom,
+      buttonToInnerBottom: innerBottom - buttonBox.bottom,
+      paddingBottom: parseFloat(faceStyle.paddingBottom) || 0,
+      buttonHeight: buttonBox.height,
+      fontSize: parseFloat(buttonStyle.fontSize) || 0,
+      expectedFont: 0.95 * rootFont,
+      textPadTop: textBox.top - buttonBox.top,
+      textPadBottom: buttonBox.bottom - textBox.bottom,
+      browserCard: root.dataset.heroBrowserCard ?? null,
+      compact: root.dataset.heroCompact ?? null,
+      gapScale: scaleRaw === '' ? 1 : Number.parseFloat(scaleRaw),
+      justify: faceStyle.justifyContent,
+    }
+  })
+  expect(gaps, 'flipped demo button should be measurable').not.toBeNull()
+  return gaps!
+}
