@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-10",
+  "generated": "2026-12-14",
   "sources": {
     "registry": "backend/data/models_registry.json (master)",
     "renderer": "frontend/src/config/model_renderer_configs.json",
@@ -7,7 +7,7 @@
     "rankings": "https://openrouter.ai/rankings (fetched 2026-10-25)",
     "compareintel_api": "UNREACHABLE (no response)"
   },
-  "model_count": 96,
+  "model_count": 99,
   "models": [
 {
       "id": "anthropic/claude-haiku-4.5",
@@ -3122,6 +3122,107 @@
       "openrouter_created": "2026-12-01",
       "openrouter_url": "https://openrouter.ai/amazon/ergo-1.0",
       "has_renderer_config": false,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
+    },
+{
+      "id": "openai/gpt-6.3-astra",
+      "slug": "gpt-6-3-astra",
+      "name": "GPT-6.3 Astra",
+      "provider": "OpenAI",
+      "category": "Language",
+      "description_registry": "GPT-6.3 Astra is the flagship model in the GPT-6.3 series from OpenAI, built for the hardest work.",
+      "description_openrouter": "GPT-6.3 Astra is the flagship model in the GPT-6.3 series from OpenAI, built for the hardest work. It is suited for agentic coding, frontend and physical engineering, and professional work,...",
+      "knowledge_cutoff": null,
+      "supports_web_search": true,
+      "supports_vision": null,
+      "supports_image_generation": false,
+      "is_thinking_model": true,
+      "available": null,
+      "context_length": 1050000,
+      "max_completion_tokens": 128000,
+      "input_modalities": [
+        "file",
+        "image",
+        "text",
+        "audio"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "price_input_usd_per_mtok": 8.0,
+      "price_output_usd_per_mtok": 40.0,
+      "price_per_image_usd": null,
+      "openrouter_created": "2026-12-11",
+      "openrouter_url": "https://openrouter.ai/openai/gpt-6.3-astra",
+      "has_renderer_config": true,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
+    },
+{
+      "id": "deepseek/deepseek-v4.1-flash-1214",
+      "slug": "deepseek-v4-1-flash-1214",
+      "name": "DeepSeek V4.1 Flash 1214",
+      "provider": "DeepSeek",
+      "category": "Language",
+      "description_registry": "DeepSeek V4.1 Flash 1214 is DeepSeek’s December 14 update for coding agents and computer use.",
+      "description_openrouter": "DeepSeek V4.1 Flash 1214 is DeepSeek’s December 14 update for coding agents and computer use. It can call tools in parallel, so an agent can gather results from independent tasks...",
+      "knowledge_cutoff": null,
+      "supports_web_search": true,
+      "supports_vision": null,
+      "supports_image_generation": false,
+      "is_thinking_model": true,
+      "available": null,
+      "context_length": 1048576,
+      "max_completion_tokens": 393216,
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "price_input_usd_per_mtok": 0.15,
+      "price_output_usd_per_mtok": 0.6,
+      "price_per_image_usd": null,
+      "openrouter_created": "2026-12-14",
+      "openrouter_url": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1214",
+      "has_renderer_config": true,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
+    },
+{
+      "id": "meta/muse-ember-1.1:free",
+      "slug": "muse-ember-1-1",
+      "name": "Muse Ember 1.1:Free",
+      "provider": "Meta",
+      "category": "Language",
+      "description_registry": "Muse Ember 1.1 is a lightweight execution model from Meta and the successor to [Muse Ember](/meta/muse-ember).",
+      "description_openrouter": "Muse Ember 1.1 is a lightweight execution model from Meta and the successor to [Muse Ember](/meta/muse-ember). It is suited for high-volume coding and agent work, such as coding subtasks, document...",
+      "knowledge_cutoff": null,
+      "supports_web_search": true,
+      "supports_vision": null,
+      "supports_image_generation": false,
+      "is_thinking_model": true,
+      "available": null,
+      "context_length": 1048576,
+      "max_completion_tokens": 524288,
+      "input_modalities": [
+        "text",
+        "image",
+        "video",
+        "file",
+        "audio"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "price_input_usd_per_mtok": 0.0,
+      "price_output_usd_per_mtok": 0.0,
+      "price_per_image_usd": null,
+      "openrouter_created": "2026-12-08",
+      "openrouter_url": "https://openrouter.ai/meta/muse-ember-1.1:free",
+      "has_renderer_config": true,
       "openrouter_rankings_position": null,
       "in_openrouter": true
     }

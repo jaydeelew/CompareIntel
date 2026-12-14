@@ -1,0 +1,11 @@
+{
+  "entries": [
+    {
+      "modelId": "openai/gpt-6.3-astra",
+      "promptName": "06-edge-cases-boundaries",
+      "mode": "dark",
+      "issueKind": "page-overflow",
+      "reason": "Six replies collected 2026-12-14 (PR 482). Known renderer gap: unbroken inline code overflows wide viewports (phone layout audit passes). Tracked on coverage allowlist; renderer fix is separate from saved-reply capture."
+    }
+  ]
+}

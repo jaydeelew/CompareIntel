@@ -30,15 +30,19 @@ test('unique coverage uses the complete rerun, not the empty original', async ()
   // runs/2026-12-05-drift-dec adds 11 net-new unique cells (partial drift batch).
   // runs/2026-12-07-pr429 adds PR 429 lineup cells (amazon/ergo-1.0, minimax/minimax-m4,
   // qwen/qwen4-35b-a3b, z-ai/glm-5.4, and fresh deepseek/deepseek-v4.1-flash attempts).
-  expect(cells).toHaveLength(641)
+  // runs/2026-12-14-pr482 adds PR 482 cells for openai/gpt-6.3-astra, deepseek/deepseek-v4.1-flash-1214,
+  // and meta/muse-ember-1.1:free (18 saved replies; Muse prompt 06 incomplete from a one-call re-run).
+  expect(cells).toHaveLength(659)
   // Two 2026-11-18 replies are reasoning-only (finish_reason=length, no visible text). A third
   // (hy4-flash 06) is empty too, but the complete 2026-11-17 reply for that cell stays in the unique set.
   expect(
     cells.filter(cell => cell.emptyVisible || cell.error).map(cell => `${cell.modelId}:${cell.promptName}`).sort()
   ).toEqual([
     'amazon/ergo-1.0:01-math-basics',
+    'deepseek/deepseek-v4.1-flash-1214:05-complex-scenarios',
     'google/gemini-2.5-pro:08-casual-prose',
     'google/gemini-4-carbon:08-casual-prose',
+    'meta/muse-ember-1.1:free:03-code-blocks',
     'openai/gpt-5-nano:08-casual-prose',
     'stepfun/step-5:05-complex-scenarios',
     'tencent/hy4-flash:08-casual-prose',

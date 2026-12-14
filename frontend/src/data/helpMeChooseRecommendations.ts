@@ -211,6 +211,13 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-12-14',
       },
       {
+        modelId: 'deepseek/deepseek-v4.1-flash-1214',
+        evidence: 'Avg. $0.38/1M tokens. Fetched 2026-12-14.',
+        source_type: 'rating_site',
+        source_name: 'OpenRouter list prices',
+        as_of: '2026-12-14',
+      },
+      {
         modelId: 'qwen/qwen3-coder-next',
         evidence: 'Avg. $0.46/1M tokens. Fetched 2026-12-14.',
         source_type: 'rating_site',
