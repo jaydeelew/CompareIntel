@@ -33,8 +33,8 @@ export const TermsOfService: React.FC = () => {
 
         <div className="terms-header">
           <h1>Terms of Service</h1>
-          {/* Hostname casing, support contact, and section 2 use license, December 10, 2026. */}
-          <p className="last-updated">Last Updated: December 10, 2026</p>
+          {/* Paid-plan cancellation and refunds, December 15, 2026. */}
+          <p className="last-updated">Last Updated: December 15, 2026</p>
         </div>
 
         <div className="terms-content">
@@ -257,13 +257,33 @@ export const TermsOfService: React.FC = () => {
             </ul>
           </section>
 
-          <section>
-            <h2>13. Termination</h2>
+          <section id="cancellation-and-refunds">
+            <h2>13. Termination, cancellation, and refunds</h2>
             <p>
               The operator of compareintel.com may terminate or suspend your account and access to
               the Service immediately, without prior notice or liability, for any reason whatsoever,
               including without limitation if you breach these Terms of Service. Upon termination,
               your right to use compareintel.com will immediately cease.
+            </p>
+            <h3>Paid plans, cancellation, and refunds</h3>
+            <p>
+              Deleting a paid account cancels the Stripe subscription immediately. The rest of the
+              billing period is forfeited with no prorated refund. Downgrading to the free plan
+              instead keeps the plan until the period ends.
+            </p>
+            <p>
+              You delete your own account from Settings. Type DELETE or your email to confirm. A
+              verified email is required. Manage billing, in the account menu or in that
+              confirmation, opens the Stripe Customer Portal. Use it to downgrade to the free plan
+              if you want the current plan to stay active until the billing period ends. Deleting
+              the account does not do that. Pay-as-you-go is turned off when the account is deleted,
+              and overage you have already used is billed on that cancellation. CompareIntel does
+              not issue a separate refund or account credit for unused time.
+            </p>
+            <p>
+              If Stripe cannot cancel the subscription, the account is not deleted, and charges can
+              continue. Email <a href="mailto:support@compareintel.com">support@compareintel.com</a>{' '}
+              if you need help.
             </p>
           </section>
 

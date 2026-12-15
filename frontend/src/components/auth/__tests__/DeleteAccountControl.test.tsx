@@ -71,6 +71,9 @@ describe('DeleteAccountControl', () => {
       'href',
       'mailto:support@compareintel.com'
     )
+    expect(screen.queryByTestId('delete-account-billing-warning')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('delete-account-manage-billing')).not.toBeInTheDocument()
+    expect(screen.queryByText(/forfeited/i)).not.toBeInTheDocument()
     expect(mockDeleteAccount).not.toHaveBeenCalled()
   })
 
@@ -199,7 +202,7 @@ describe('DeleteAccountControl', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 
-  it('warns a paid subscriber before they confirm and offers Manage billing', async () => {
+  it('tells a paying user that deletion cancels Stripe immediately and offers Manage billing', async () => {
     renderControl({
       canManageBilling: true,
       billing: {
@@ -212,17 +215,22 @@ describe('DeleteAccountControl', () => {
     const user = userEvent.setup()
     await user.click(screen.getByTestId('delete-account-button'))
 
-    expect(screen.getByTestId('delete-account-billing-warning')).toHaveTextContent(
-      'Cancel your paid plan before deleting your account.'
+    const warning = screen.getByTestId('delete-account-billing-warning')
+    expect(warning).toHaveTextContent(
+      'Deleting your account cancels your Stripe subscription immediately.'
+    )
+    expect(warning).toHaveTextContent(
+      'The rest of the billing period is forfeited, with no prorated refund.'
+    )
+    expect(warning).toHaveTextContent(
+      'Downgrading to the free plan instead keeps your current plan active until the end of the billing period.'
     )
     expect(screen.getByTestId('delete-account-manage-billing')).toBeEnabled()
+    expect(screen.getByLabelText(/type delete or your email address to confirm/i)).toBeEnabled()
     expect(mockDeleteAccount).not.toHaveBeenCalled()
   })
 
-  it('shows the 409 message in the dialog and opens the billing portal', async () => {
-    mockDeleteAccount.mockRejectedValue(
-      new ApiError('Cancel your paid plan before deleting your account.', 409, 'Conflict')
-    )
+  it('opens Manage billing from the paying-user dialog without deleting', async () => {
     mockCreateBillingPortalSession.mockResolvedValue('https://billing.stripe.com/p/session_test')
     const assign = vi.fn()
     const originalLocation = window.location
@@ -242,29 +250,52 @@ describe('DeleteAccountControl', () => {
       })
       const user = userEvent.setup()
       await user.click(screen.getByTestId('delete-account-button'))
-      await user.type(
-        screen.getByLabelText(/type delete or your email address to confirm/i),
-        'DELETE'
-      )
-      await user.click(screen.getByTestId('delete-account-submit'))
-
-      expect(await screen.findByRole('alert')).toHaveTextContent(
-        'Cancel your paid plan before deleting your account.'
-      )
-      expect(screen.getByRole('dialog')).toBeInTheDocument()
-      expect(mockLogout).not.toHaveBeenCalled()
-
       await user.click(screen.getByTestId('delete-account-manage-billing'))
       await waitFor(() => {
         expect(mockCreateBillingPortalSession).toHaveBeenCalledOnce()
       })
       expect(assign).toHaveBeenCalledWith('https://billing.stripe.com/p/session_test')
-      expect(mockDeleteAccount).toHaveBeenCalledOnce()
+      expect(mockDeleteAccount).not.toHaveBeenCalled()
+      expect(mockLogout).not.toHaveBeenCalled()
+      expect(screen.getByRole('dialog')).toBeInTheDocument()
     } finally {
       Object.defineProperty(window, 'location', {
         configurable: true,
         value: originalLocation,
       })
     }
+  })
+
+  it('shows a Stripe failure and leaves the user signed in', async () => {
+    mockDeleteAccount.mockRejectedValue(
+      new ApiError(
+        'We could not cancel your Stripe subscription, so your account was not deleted. You may still be charged. Please try again, or email support@compareintel.com.',
+        502,
+        'Bad Gateway'
+      )
+    )
+    renderControl({
+      canManageBilling: true,
+      billing: {
+        subscriptionTier: 'pro',
+        subscriptionStatus: 'active',
+        stripeSubscriptionId: 'sub_paid',
+        overageEnabled: true,
+      },
+    })
+    const user = userEvent.setup()
+    await user.click(screen.getByTestId('delete-account-button'))
+    await user.type(
+      screen.getByLabelText(/type delete or your email address to confirm/i),
+      'DELETE'
+    )
+    await user.click(screen.getByTestId('delete-account-submit'))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /could not cancel your Stripe subscription/i
+    )
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(mockLogout).not.toHaveBeenCalled()
+    expect(sessionStorage.getItem(ACCOUNT_DELETED_NOTICE_KEY)).toBeNull()
   })
 })

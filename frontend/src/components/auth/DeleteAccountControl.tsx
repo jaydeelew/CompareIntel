@@ -12,9 +12,8 @@ import { deleteAccount } from '../../services/authService'
 import { createBillingPortalSession } from '../../services/billingService'
 import {
   type AccountDeletionBilling,
-  CANCEL_PAID_PLAN_MESSAGE,
+  accountDeletionCancelsPaidBilling,
   deleteAccountErrorMessage,
-  isAccountDeletionBlockedByBilling,
   isDeleteAccountConfirmed,
   queueAccountDeletedNotice,
 } from '../../utils/accountDeletion'
@@ -36,12 +35,11 @@ export function DeleteAccountControl({
   const [open, setOpen] = useState(false)
   const [confirmation, setConfirmation] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [paidPlanBlocked, setPaidPlanBlocked] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const [portalBusy, setPortalBusy] = useState(false)
   const isDeletingRef = useRef(false)
-  const billingBlocked = isAccountDeletionBlockedByBilling(billing)
-  const showManageBilling = canManageBilling && (billingBlocked || paidPlanBlocked)
+  const cancelsPaidBilling = accountDeletionCancelsPaidBilling(billing)
+  const showManageBilling = canManageBilling && cancelsPaidBilling
 
   const canConfirm = isDeleteAccountConfirmed(confirmation, email)
 
@@ -50,14 +48,12 @@ export function DeleteAccountControl({
     setOpen(false)
     setConfirmation('')
     setError(null)
-    setPaidPlanBlocked(false)
     setPortalBusy(false)
   }, [])
 
   const openDialog = () => {
     setConfirmation('')
     setError(null)
-    setPaidPlanBlocked(false)
     setOpen(true)
   }
 
@@ -105,9 +101,6 @@ export function DeleteAccountControl({
       await logout()
     } catch (err: unknown) {
       logger.error('Failed to delete account:', err)
-      if (err instanceof ApiError && err.status === 409) {
-        setPaidPlanBlocked(true)
-      }
       setError(deleteAccountErrorMessage(err))
       isDeletingRef.current = false
       setIsDeleting(false)
@@ -178,14 +171,33 @@ export function DeleteAccountControl({
                   policies. If you need help instead, email{' '}
                   <a href="mailto:support@compareintel.com">support@compareintel.com</a>.
                 </p>
-                {billingBlocked ? (
-                  <p
+                {cancelsPaidBilling ? (
+                  <div
                     className="delete-account-billing-warning"
                     data-testid="delete-account-billing-warning"
                   >
-                    {CANCEL_PAID_PLAN_MESSAGE} Use Manage billing to cancel the subscription or turn
-                    off pay-as-you-go, then come back to delete the account.
-                  </p>
+                    <p>Deleting your account cancels your Stripe subscription immediately.</p>
+                    <p>The rest of the billing period is forfeited, with no prorated refund.</p>
+                    <p>
+                      Downgrading to the free plan instead keeps your current plan active until the
+                      end of the billing period.
+                    </p>
+                    <p>
+                      Pay-as-you-go is turned off. Overage you have already used is billed on that
+                      cancellation. CompareIntel does not issue a refund or credit.
+                    </p>
+                    {showManageBilling ? (
+                      <button
+                        type="button"
+                        className="modal-button-primary delete-account-manage-billing"
+                        onClick={() => void openBillingPortal()}
+                        disabled={portalBusy || isDeleting}
+                        data-testid="delete-account-manage-billing"
+                      >
+                        {portalBusy ? 'Opening…' : 'Manage billing'}
+                      </button>
+                    ) : null}
+                  </div>
                 ) : null}
               </div>
               <form onSubmit={event => void handleSubmit(event)}>
@@ -211,17 +223,6 @@ export function DeleteAccountControl({
                   >
                     {error}
                   </div>
-                ) : null}
-                {showManageBilling ? (
-                  <button
-                    type="button"
-                    className="modal-button-primary delete-account-manage-billing"
-                    onClick={() => void openBillingPortal()}
-                    disabled={portalBusy || isDeleting}
-                    data-testid="delete-account-manage-billing"
-                  >
-                    {portalBusy ? 'Opening…' : 'Manage billing'}
-                  </button>
                 ) : null}
                 <div className="delete-account-actions">
                   <button

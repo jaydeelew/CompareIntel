@@ -56,6 +56,7 @@ from ..services.unsubscribe import (
 )
 from ..spend_cap import PAID_TIERS
 from ..utils.cookies import clear_auth_cookies, get_refresh_token_from_cookies, set_auth_cookies
+from .billing import cancel_stripe_subscription_for_account_deletion
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -769,17 +770,18 @@ async def get_current_user_info(
 
 
 # Stripe webhooks store a trialing subscription as "active". "trialing" is accepted
-# so a row that still has the Stripe status cannot be deleted while it can bill.
-_BILLING_BLOCK_STATUSES = frozenset({"active", "trialing"})
-CANCEL_PAID_PLAN_BEFORE_DELETE = "Cancel your paid plan before deleting your account."
+# so a row that still has the Stripe status is canceled before the user is deleted.
+_BILLING_CANCEL_STATUSES = frozenset({"active", "trialing"})
 
 
-def account_deletion_blocked_by_billing(user: User) -> bool:
-    """True when deletion would leave Stripe able to charge this account.
+def account_deletion_cancels_stripe(user: User) -> bool:
+    """True when deletion must cancel Stripe before the user row is removed.
 
-    A paid plan is ``subscription_tier`` in ``PAID_TIERS`` (the same set the spend
-    cap uses). Staff and admin flags are not treated as a paid Stripe plan.
-    Overage is a separate metered charge, so it blocks even on a free tier.
+    Same conditions that previously blocked deletion: a paid plan is
+    ``subscription_tier`` in ``PAID_TIERS`` (the same set the spend cap uses)
+    with an active or trialing ``stripe_subscription_id``. Staff and admin flags
+    are not a paid Stripe plan. Overage is a separate metered charge, so it
+    counts even on a free tier.
     """
     if bool(user.overage_enabled):
         return True
@@ -787,10 +789,21 @@ def account_deletion_blocked_by_billing(user: User) -> bool:
     if not subscription_id:
         return False
     subscription_status = (user.subscription_status or "").strip().lower()
-    if subscription_status not in _BILLING_BLOCK_STATUSES:
+    if subscription_status not in _BILLING_CANCEL_STATUSES:
         return False
     tier = (user.subscription_tier or "free").strip().lower()
     return tier in PAID_TIERS or subscription_status == "trialing"
+
+
+def _turn_off_overage_for_deletion(user: User) -> None:
+    """Clear pay-as-you-go on the row that is about to be deleted.
+
+    Canceling the Stripe subscription stops metering. These fields match what
+    ``customer.subscription.deleted`` clears, so overage is off even if the
+    delete is rolled back after Stripe has already accepted the cancel.
+    """
+    user.overage_enabled = False
+    user.overage_spend_limit_cents = None
 
 
 @router.delete("/delete-account", status_code=status.HTTP_200_OK)
@@ -803,19 +816,20 @@ async def delete_account(
     Delete user account permanently.
 
     - Requires verified email
-    - Refuses with 409 while an active or trialing paid Stripe subscription, or
-      overage billing, could keep charging the user. Does not call Stripe.
+    - For an active or trialing paid Stripe subscription, or overage billing,
+      cancels that Stripe subscription immediately before the user row is
+      deleted. ``prorate=false`` (no credit, no refund). Pending metered overage
+      is invoiced (``invoice_now``) and overage is turned off. A Stripe failure
+      returns 502 and leaves the account in place.
     - Deletes all user data (cascade)
     - Anonymizes Best Response votes via the User before_delete listener
     - Clears auth cookies the same way logout does (the user row is already gone,
       so a later logout call cannot clear them)
     - Cannot be undone
     """
-    if account_deletion_blocked_by_billing(current_user):
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=CANCEL_PAID_PLAN_BEFORE_DELETE,
-        )
+    if account_deletion_cancels_stripe(current_user):
+        cancel_stripe_subscription_for_account_deletion(current_user)
+        _turn_off_overage_for_deletion(current_user)
 
     db.delete(current_user)
     db.commit()
