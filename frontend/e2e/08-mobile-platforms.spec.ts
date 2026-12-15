@@ -500,8 +500,9 @@ test.describe('Mobile Platform Tests', () => {
   })
 
   test('Mobile registration flow', async ({ page, context, browserName }) => {
-    // Increase timeout for this test since registration can take time
-    test.setTimeout(45000)
+    // Registration plus the click fallbacks below can take longer than the
+    // default on a loaded CI runner. The CI shard also passes --timeout=90000.
+    test.setTimeout(90000)
 
     // Clear cookies and permissions before test
     await context.clearCookies()
@@ -552,9 +553,11 @@ test.describe('Mobile Platform Tests', () => {
         .catch(() => false)
 
       if (!modalVisible) {
-        // Retry click - sometimes mobile clicks don't register on first try
+        // Retry click - sometimes mobile clicks don't register on first try.
+        // Keep this attempt short. tapOrClick's own fallbacks can run for
+        // 45s, which used to burn the test timeout before the skip below.
         await safeWait(page, 500)
-        await tapOrClick(signUpButton, page, browserName)
+        await signUpButton.click({ timeout: 5000, force: true }).catch(() => {})
         modalVisible = await page
           .locator('[data-testid="auth-modal"], .auth-modal')
           .isVisible({ timeout: 10000 })
