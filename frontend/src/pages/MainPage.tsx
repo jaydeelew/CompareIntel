@@ -74,7 +74,6 @@ import {
   clearStarterSelectionDismissed,
 } from '../hooks'
 import type { TutorialStep } from '../hooks/useTutorial'
-import { useTutorialProviderExpandReveal } from '../hooks/useTutorialProviderExpandReveal'
 import { ApiError, isCancellationError } from '../services/api/errors'
 import { getRateLimitStatus, resetRateLimit } from '../services/compareService'
 import { getCreditBalance, getSpendableCreditsRemaining } from '../services/creditService'
@@ -120,7 +119,7 @@ import {
   resolveStarterSelectionModelIds,
 } from '../utils/starterSelectionModels'
 import { applyTextComposerAdvancedSettings } from '../utils/textComposerAdvancedRestore'
-import { isReverseProviderExpandHandoff } from '../utils/tutorialProviderExpandReveal'
+import { isReverseProviderExpandHandoff } from '../utils/tutorialProviderExpandHandoff'
 import {
   filterModelsByProviderToImage,
   filterModelsByProviderToText,
@@ -131,6 +130,11 @@ import {
 
 const TutorialManagerLazy = lazy(() =>
   import('../components/tutorial/TutorialManager').then(m => ({ default: m.TutorialManager }))
+)
+const MobileTutorialProviderRevealBridge = lazy(() =>
+  import('../components/tutorial/MobileTutorialProviderRevealBridge').then(m => ({
+    default: m.MobileTutorialProviderRevealBridge,
+  }))
 )
 
 export function MainPage() {
@@ -1175,20 +1179,26 @@ export function MainPage() {
     startTutorial(buildTutorialRuntimeStepSequence(tutorialSplitModelSteps))
   }, [startTutorial, tutorialSplitModelSteps, tutorialStarterEntries])
 
-  const {
-    deferProviderExpandCompletion,
-    reveal: tutorialProviderReveal,
-    interceptProviderToggle,
-  } = useTutorialProviderExpandReveal({
-    enabled: isMobileLayout,
-    isActive: tutorialState.isActive,
-    step: tutorialState.currentStep,
-    firstProvider: tutorialStarterEntries[0]?.provider ?? '',
-    secondProvider: tutorialStarterEntries[1]?.provider ?? '',
-    openDropdowns,
-    setOpenDropdowns,
-    completeStep,
+  const idleProviderToggle = useCallback((_provider: string) => false, [])
+  const [providerRevealBridge, setProviderRevealBridge] = useState<{
+    deferProviderExpandCompletion: boolean
+    reveal: {
+      provider: string
+      phase: 'closed' | 'expanding' | 'expanded' | 'collapsing'
+    } | null
+    interceptProviderToggle: (provider: string) => boolean
+  }>({
+    deferProviderExpandCompletion: false,
+    reveal: null,
+    interceptProviderToggle: idleProviderToggle,
   })
+  const deferProviderExpandCompletion = providerRevealBridge.deferProviderExpandCompletion
+  const tutorialProviderReveal = providerRevealBridge.reveal
+  const interceptProviderToggle = providerRevealBridge.interceptProviderToggle
+  useEffect(() => {
+    if (!isMobileLayout) return
+    void import('../components/tutorial/MobileTutorialProviderRevealBridge')
+  }, [isMobileLayout])
 
   const prevTutorialStepForDropdownRef = useRef<TutorialStep | null>(null)
   useEffect(() => {
@@ -3417,6 +3427,21 @@ export function MainPage() {
           }}
         />
 
+        {isMobileLayout && tutorialState.isActive ? (
+          <Suspense fallback={null}>
+            <MobileTutorialProviderRevealBridge
+              enabled
+              isActive
+              step={tutorialState.currentStep}
+              firstProvider={tutorialStarterEntries[0]?.provider ?? ''}
+              secondProvider={tutorialStarterEntries[1]?.provider ?? ''}
+              openDropdowns={openDropdowns}
+              setOpenDropdowns={setOpenDropdowns}
+              completeStep={completeStep}
+              onChange={setProviderRevealBridge}
+            />
+          </Suspense>
+        ) : null}
         <Suspense fallback={null}>
           <TutorialManagerLazy
             showWelcomeModal={showWelcomeModal}
