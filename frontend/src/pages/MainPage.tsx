@@ -74,6 +74,7 @@ import {
   clearStarterSelectionDismissed,
 } from '../hooks'
 import type { TutorialStep } from '../hooks/useTutorial'
+import { useTutorialProviderExpandReveal } from '../hooks/useTutorialProviderExpandReveal'
 import { ApiError, isCancellationError } from '../services/api/errors'
 import { getRateLimitStatus, resetRateLimit } from '../services/compareService'
 import { getCreditBalance, getSpendableCreditsRemaining } from '../services/creditService'
@@ -119,6 +120,7 @@ import {
   resolveStarterSelectionModelIds,
 } from '../utils/starterSelectionModels'
 import { applyTextComposerAdvancedSettings } from '../utils/textComposerAdvancedRestore'
+import { isReverseProviderExpandHandoff } from '../utils/tutorialProviderExpandReveal'
 import {
   filterModelsByProviderToImage,
   filterModelsByProviderToText,
@@ -1173,12 +1175,39 @@ export function MainPage() {
     startTutorial(buildTutorialRuntimeStepSequence(tutorialSplitModelSteps))
   }, [startTutorial, tutorialSplitModelSteps, tutorialStarterEntries])
 
+  const {
+    deferProviderExpandCompletion,
+    reveal: tutorialProviderReveal,
+    interceptProviderToggle,
+  } = useTutorialProviderExpandReveal({
+    enabled: isMobileLayout,
+    isActive: tutorialState.isActive,
+    step: tutorialState.currentStep,
+    firstProvider: tutorialStarterEntries[0]?.provider ?? '',
+    secondProvider: tutorialStarterEntries[1]?.provider ?? '',
+    openDropdowns,
+    setOpenDropdowns,
+    completeStep,
+  })
+
   const prevTutorialStepForDropdownRef = useRef<TutorialStep | null>(null)
   useEffect(() => {
     const step = tutorialState.currentStep
     const prevStep = prevTutorialStepForDropdownRef.current
     prevTutorialStepForDropdownRef.current = step
     if (!tutorialState.isActive) return
+
+    if (
+      isMobileLayout &&
+      isReverseProviderExpandHandoff(
+        prevStep,
+        step,
+        tutorialStarterEntries[0]?.provider ?? '',
+        tutorialStarterEntries[1]?.provider ?? ''
+      )
+    ) {
+      return
+    }
 
     if (step === 'expand-provider' && prevStep !== step && tutorialStarterEntries[0]?.provider) {
       const provider = tutorialStarterEntries[0].provider
@@ -1236,6 +1265,7 @@ export function MainPage() {
     tutorialProviderNames,
     tutorialStarterEntries,
     setOpenDropdowns,
+    isMobileLayout,
   ])
 
   const allModels = Object.values(displayModelsByProvider).flat()
@@ -3201,6 +3231,7 @@ export function MainPage() {
             allModelsByProvider: modelsByProvider,
             imageModelsDisabledForUnregistered: modelMode === 'image' && !isAuthenticated,
             isTutorialActive: tutorialState.isActive,
+            tutorialProviderReveal,
             selectedModels,
             originalSelectedModels,
             openDropdowns,
@@ -3219,7 +3250,10 @@ export function MainPage() {
             conversations,
             modelsSectionRef,
             selectedModelsGridRef,
-            onToggleDropdown: toggleDropdown,
+            onToggleDropdown: provider => {
+              if (interceptProviderToggle(provider)) return
+              toggleDropdown(provider)
+            },
             onToggleModel: modelId => {
               const wouldAdd = !selectedModels.includes(modelId)
               if (
@@ -3414,6 +3448,7 @@ export function MainPage() {
             isLoading={isLoading}
             streamAnswerStarted={streamAnswerStarted}
             followUpSubmitStarted={followUpSubmitStarted}
+            deferProviderExpandCompletion={deferProviderExpandCompletion}
             setTutorialHasCompletedComparison={setTutorialHasCompletedComparison}
             setTutorialHasBreakout={setTutorialHasBreakout}
             setTutorialHasSavedSelection={setTutorialHasSavedSelection}

@@ -60,6 +60,7 @@ import {
   type TutorialProviderLayoutStep,
 } from '../../utils/tutorialPositioning'
 import {
+  TUTORIAL_FRAME_RESIZED_EVENT,
   focusTutorialPromptTextarea,
   setTutorialSpotlightSettling,
   trackTutorialMotion,
@@ -1669,6 +1670,17 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       if (currentStep === 'enter-prompt' || currentStep === 'enter-prompt-2') {
         getComposerElement()?.classList.add('mobile-tutorial-highlight')
       }
+      // Provider reveals replace className when the list mounts. Put the card
+      // ring back and follow the growing or shrinking box.
+      if (isProviderPickerTutorialStep(currentStep)) {
+        const layout = getTutorialProviderStepLayout(
+          currentStep as TutorialProviderLayoutStep,
+          tutorialProviderNamesRef.current
+        )
+        if (layout.highlights.length > 0) {
+          applyProviderPickerHighlight(layout.highlights, 'mobile-tutorial-highlight')
+        }
+      }
       calculatePositions()
     }
     const scheduleTrack = () => {
@@ -1774,6 +1786,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     }
     const detachFrameWatch = watchTutorialFrameSize(onFrameSized)
     const detachLayoutWatch = watchTutorialLayout(onFrameSized)
+    window.addEventListener(TUTORIAL_FRAME_RESIZED_EVENT, onFrameSized)
     // Scroll only toggles the hint and the history freeze. Coordinates stay put.
     const stopMotion = trackTutorialMotion(syncScrollChrome)
 
@@ -1781,6 +1794,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       cancelled = true
       detachFrameWatch()
       detachLayoutWatch()
+      window.removeEventListener(TUTORIAL_FRAME_RESIZED_EVENT, onFrameSized)
       stopMotion()
       if (measureTimer != null) window.clearInterval(measureTimer)
       if (trackRaf !== 0) cancelAnimationFrame(trackRaf)

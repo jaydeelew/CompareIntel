@@ -37,6 +37,8 @@ interface MobileTutorialControllerProps {
   onBreakoutCreated?: () => void
   onHistoryOpened?: () => void
   onSelectionSaved?: () => void
+  /** The closed-then-expand handoff owns step completion until the list has opened. */
+  deferProviderExpandCompletion?: boolean
 }
 
 export const MobileTutorialController: React.FC<MobileTutorialControllerProps> = ({
@@ -63,6 +65,7 @@ export const MobileTutorialController: React.FC<MobileTutorialControllerProps> =
   onModelsSelected,
   onComparisonComplete,
   onFollowUpActivated,
+  deferProviderExpandCompletion = false,
 }) => {
   const [tutorialSessionKey, setTutorialSessionKey] = useState(0)
   const previousStepRef = useRef<TutorialStep | null>(null)
@@ -100,6 +103,7 @@ export const MobileTutorialController: React.FC<MobileTutorialControllerProps> =
     const currentStep = tutorialState.currentStep
 
     if (
+      !deferProviderExpandCompletion &&
       currentStep === 'expand-provider' &&
       firstStarterProviderExpanded &&
       !previousStateRef.current.firstStarterProviderExpanded
@@ -109,6 +113,7 @@ export const MobileTutorialController: React.FC<MobileTutorialControllerProps> =
     }
 
     if (
+      !deferProviderExpandCompletion &&
       currentStep === 'expand-starter-provider-2' &&
       secondStarterProviderExpanded &&
       !previousStateRef.current.secondStarterProviderExpanded
@@ -208,6 +213,7 @@ export const MobileTutorialController: React.FC<MobileTutorialControllerProps> =
     tutorialState.completedSteps,
     firstStarterProviderExpanded,
     secondStarterProviderExpanded,
+    deferProviderExpandCompletion,
     firstModelSelected,
     secondModelSelected,
     bothModelsSelected,
