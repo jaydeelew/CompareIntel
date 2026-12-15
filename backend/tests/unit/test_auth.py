@@ -19,6 +19,15 @@ from fastapi import status
 from app.models import User
 
 
+def _login(client, user) -> None:
+    login_response = client.post(
+        "/api/auth/login", json={"email": user.email, "password": "test_password_123"}
+    )
+    assert login_response.status_code == status.HTTP_200_OK
+    token = login_response.json()["access_token"]
+    client.headers = {"Authorization": f"Bearer {token}"}
+
+
 class TestUserRegistration:
     """Tests for user registration endpoint."""
 
@@ -435,9 +444,122 @@ class TestUserInfo:
         response = client.delete("/api/auth/delete-account")
         assert response.status_code == status.HTTP_200_OK
 
+        # Auth cookies are cleared on the response. Logout cannot do this afterward
+        # because the user row is already gone.
+        cookie_blob = "; ".join(response.headers.get_list("set-cookie"))
+        assert "access_token=" in cookie_blob
+        assert "refresh_token=" in cookie_blob
+        assert "Max-Age=0" in cookie_blob
+
         # Verify user is deleted
         deleted_user = db_session.query(User).filter(User.id == user.id).first()
         assert deleted_user is None
+
+    def test_delete_account_blocked_when_paid_subscription_active(self, client, db_session):
+        """An active paid Stripe subscription must keep the account and its billing."""
+        from tests.factories import create_user
+
+        user = create_user(
+            db_session,
+            email="paid-active@example.com",
+            is_verified=True,
+            subscription_tier="pro",
+            subscription_status="active",
+            stripe_subscription_id="sub_paid_active",
+        )
+        _login(client, user)
+
+        response = client.delete("/api/auth/delete-account")
+        assert response.status_code == status.HTTP_409_CONFLICT
+        assert response.json()["detail"] == "Cancel your paid plan before deleting your account."
+        assert "Max-Age=0" not in "; ".join(response.headers.get_list("set-cookie"))
+
+        db_session.expire_all()
+        assert db_session.query(User).filter(User.id == user.id).first() is not None
+
+    def test_delete_account_blocked_when_paid_subscription_trialing(self, client, db_session):
+        """A trialing Stripe subscription is still a paid plan that can start billing."""
+        from tests.factories import create_user
+
+        user = create_user(
+            db_session,
+            email="paid-trialing@example.com",
+            is_verified=True,
+            subscription_tier="starter",
+            stripe_subscription_id="sub_paid_trial",
+        )
+        user.subscription_status = "trialing"
+        db_session.commit()
+        _login(client, user)
+
+        response = client.delete("/api/auth/delete-account")
+        assert response.status_code == status.HTTP_409_CONFLICT
+        assert response.json()["detail"] == "Cancel your paid plan before deleting your account."
+
+        db_session.expire_all()
+        assert db_session.query(User).filter(User.id == user.id).first() is not None
+
+    def test_delete_account_blocked_when_overage_enabled(self, client, db_session):
+        """Overage billing can charge after the monthly pool, so deletion waits."""
+        from tests.factories import create_user
+
+        user = create_user(
+            db_session,
+            email="overage-on@example.com",
+            is_verified=True,
+            subscription_tier="free",
+            overage_enabled=True,
+        )
+        _login(client, user)
+
+        response = client.delete("/api/auth/delete-account")
+        assert response.status_code == status.HTTP_409_CONFLICT
+        assert response.json()["detail"] == "Cancel your paid plan before deleting your account."
+
+        db_session.expire_all()
+        still_there = db_session.query(User).filter(User.id == user.id).first()
+        assert still_there is not None
+        assert still_there.overage_enabled is True
+
+    def test_delete_account_allows_cancelled_paid_subscription(self, client, db_session):
+        """A cancelled Stripe subscription is no longer charging, so deletion proceeds."""
+        from tests.factories import create_user
+
+        user = create_user(
+            db_session,
+            email="paid-cancelled@example.com",
+            is_verified=True,
+            subscription_tier="pro",
+            subscription_status="cancelled",
+            stripe_subscription_id="sub_cancelled",
+            overage_enabled=False,
+        )
+        _login(client, user)
+
+        response = client.delete("/api/auth/delete-account")
+        assert response.status_code == status.HTTP_200_OK
+        db_session.expire_all()
+        assert db_session.query(User).filter(User.id == user.id).first() is None
+
+    def test_delete_account_allows_comped_paid_tier_without_stripe(self, client, db_session):
+        """A paid tier with no Stripe subscription is not a live charge."""
+        from tests.factories import create_user
+
+        user = create_user(
+            db_session,
+            email="comped-pro@example.com",
+            is_verified=True,
+            subscription_tier="pro_plus",
+            subscription_status="active",
+            stripe_subscription_id=None,
+            overage_enabled=False,
+        )
+        _login(client, user)
+
+        response = client.delete("/api/auth/delete-account")
+        assert response.status_code == status.HTTP_200_OK
+        db_session.expire_all()
+        assert db_session.query(User).filter(User.id == user.id).first() is None
 
     def test_delete_account_unverified(self, client, db_session):
         """Test account deletion requires verified email."""

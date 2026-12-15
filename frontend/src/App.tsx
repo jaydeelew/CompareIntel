@@ -12,6 +12,7 @@ import './styles/responsive.css'
 import './App.css'
 
 import { Layout, ThemeSync } from './components'
+import { AccountDeletedNotice } from './components/auth/AccountDeletedNotice'
 import { ErrorBoundary, LoadingSpinner } from './components/shared'
 import { isVerdictPanelEnabled } from './config/featureFlags'
 import { AuthProvider } from './contexts/AuthContext'
@@ -80,6 +81,7 @@ function App() {
     <ErrorBoundary>
       <ThemeProvider>
         <AuthProvider>
+          <AccountDeletedNotice />
           <PWAInstallProvider>
             <ThemeSync />
             <Routes>
