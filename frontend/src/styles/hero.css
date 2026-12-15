@@ -3967,44 +3967,85 @@ video.capability-tile-image-lightbox-img {
      0.875rem below the row midpoint. The return removes .flipped immediately
      and leaves --elevated for 750ms; this rule does not apply then, so the
      0.7s rotateY (cubic-bezier(0.4, 0, 0.2, 1), origin center) plays on the
-     icon back in its grid cell. */
+     icon back in its grid cell.
+
+     Width stays the designed square (--hero-flipped-card-size, which already
+     tracks svh through the gap scale). Height is at least that square and
+     grows with the back face. A fixed height plus overflow:hidden clipped the
+     copy on a short window (in-app browser chrome) exactly where the composer
+     starts. inline-size containment lets the body type scale with cqw without
+     freezing the block size, so the card can still grow instead of clipping. */
   .hero-section .hero-capabilities > .capability-tile-wrapper:has(.flipped) {
     position: absolute;
     left: 50%;
     top: calc(50% + 0.875rem);
     bottom: auto;
     transform: translate(-50%, -50%);
-    width: var(--hero-flipped-card-size);
-    height: var(--hero-flipped-card-size);
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    /* At least 15.5rem wide so a short square (the gap scale can drop this
+       under 190px) still fits the 0.95rem demo label on one line and the
+       body copy does not have to shrink below the normal phone sizes.
+       Taller phones already exceed 15.5rem, so their square is unchanged. */
+    width: min(max(var(--hero-flipped-card-size), 15.5rem), calc(100vw - 1.5rem));
+    height: auto;
+    min-height: var(--hero-flipped-card-size);
+    max-height: none;
     border-radius: 1.25rem;
     margin: 0;
+    container-type: inline-size;
+    container-name: hero-flipped-card;
   }
 
-  /* Fill the shared box. The 4px padding, translucent border, gradient rim,
-     and shadow stay on the shell from the 900px rules. The face below is
-     the only opaque layer. */
+  /* Both faces share one grid cell. The front stays display:none while
+     flipped (set at ≤900px), so the cell's height is the back face. The
+     wrapper's min-height is the designed square. flex: 1 0 auto lets that
+     floor stretch the face (the demo button keeps its centered gaps) and
+     lets a taller back face grow the card instead of being clipped.
+     flex-basis 0% / min-height 0 would shrink the copy below its text. */
   .hero-section
     .hero-capabilities
     > .capability-tile-wrapper:has(.flipped)
     .capability-tile.flipped {
     box-sizing: border-box;
+    display: grid;
+    flex: 1 0 auto;
+    align-self: stretch;
     width: 100%;
-    height: 100%;
+    height: auto;
+    min-height: auto;
     border-radius: 1.25rem;
   }
 
+  .hero-section .capability-tile.flipped .capability-tile-front,
   .hero-section .capability-tile.flipped .capability-tile-back {
-    flex: 1 1 auto;
+    grid-area: 1 / 1;
+  }
+
+  .hero-section .capability-tile.flipped .capability-tile-back {
+    flex: 1 0 auto;
     align-self: stretch;
-    width: 100%;
-    height: 100%;
-    min-height: 0;
+    justify-self: stretch;
+    width: auto;
+    height: auto;
+    min-height: auto;
+    min-width: 0;
     justify-content: center;
     align-items: center;
     border-radius: calc(1.25rem - 5px);
     background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    overflow: visible;
+  }
+
+  .hero-section .capability-tile.flipped .capability-tile-back-text-stack,
+  .hero-section .capability-tile.flipped .capability-tile-back-text {
+    flex-shrink: 0;
+    min-height: min-content;
+    overflow: visible;
+    max-height: none;
   }
 
   [data-theme='light'] .hero-section .capability-tile.flipped .capability-tile-back {
@@ -4072,6 +4113,41 @@ video.capability-tile-image-lightbox-img {
     justify-content: center;
   }
 
+  /* Short-viewport card (the designed square is under ~236px: 360×640, a
+     Facebook in-app window, and similar). Body type scales with the card
+     width but never grows past the phone sizes above, so a 412×730 / 411×750
+     card is unchanged. The floor stays readable. The card still grows past
+     the square when the longest back text needs it, so the copy is not
+     clipped. The demo button stays 36px / 0.95rem on a browser tab and 44px
+     on an installed app. */
+  @container hero-flipped-card (max-width: 236px) {
+    .hero-section .capability-tile.flipped .capability-tile-back-text--lead {
+      font-size: clamp(0.82rem, 7.2cqw, 1.02rem);
+      line-height: 1.28;
+    }
+
+    .hero-section .capability-tile.flipped .capability-tile-back-text--rest {
+      font-size: clamp(0.72rem, 6.3cqw, 0.9rem);
+      line-height: 1.38;
+    }
+
+    /* The 36px button keeps 0.95rem type. On a narrow card the 1.75rem side
+       padding wraps "Try a comparison" onto two lines inside that 36px box.
+       Tighter side padding keeps the label on one line. */
+    html[data-hero-browser-card='true']
+      .hero-section
+      .capability-tile.flipped
+      .capability-tile-demo-btn,
+    html[data-hero-compact='true']
+      .hero-section
+      .capability-tile.flipped
+      .capability-tile-demo-btn {
+      padding-left: 0.85rem;
+      padding-right: 0.85rem;
+      white-space: nowrap;
+    }
+  }
+
   .hero-capabilities > .capability-tile-wrapper {
     transform: translateY(0.875rem);
   }
@@ -4117,6 +4193,41 @@ video.capability-tile-image-lightbox-img {
 
   .composer-toolbar .textarea-actions {
     gap: 4px;
+  }
+}
+
+/* Phone landscape and other short windows wider than the phone stack.
+   The in-flow flipped card (≤900px) starts under the title, so on a ~360px
+   tall window the copy sits below the fold. While the card is open, center
+   it in the visible viewport. The rule drops with .flipped, so the 0.7s
+   return still plays on the icon. Taller tablets and desktop are unchanged. */
+@media (min-width: 481px) and (max-width: 900px) and (max-height: 520px) {
+  /* fadeInUp's fill mode leaves translateY(0), which traps position:fixed
+     inside the icon row. Dropping only the fill (not the animation name)
+     releases the card to the viewport and does not replay the entrance
+     when the card closes. */
+  .hero-section:has(.capability-tile.flipped) .hero-content,
+  .hero-section:has(.capability-tile.flipped) .hero-capabilities {
+    animation-fill-mode: none;
+  }
+
+  .hero-section .hero-capabilities > .capability-tile-wrapper:has(.flipped) {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 250;
+    width: min(280px, calc(100vw - 2rem));
+    height: auto;
+    margin: 0;
+  }
+
+  .hero-section
+    .hero-capabilities
+    > .capability-tile-wrapper:has(.flipped)
+    .capability-tile.flipped {
+    width: 100%;
+    height: auto;
   }
 }
 

@@ -415,6 +415,61 @@ test.describe('Phone hero fills the visible viewport', () => {
     }
   })
 
+  test('flipped capability copy stays fully inside the card', async ({ page }) => {
+    test.setTimeout(120_000)
+    // 412×640 is a short in-app browser. 360×640 is the narrow phone.
+    // 412×915 is the normal phone stack, which must keep the designed square.
+    // 800×360 is a phone rotated to landscape, where the in-flow card used to
+    // sit below the fold.
+    const viewports = [
+      { width: 412, height: 640, square: false },
+      { width: 360, height: 640, square: false },
+      { width: 412, height: 915, square: true },
+      { width: 800, height: 360, square: false },
+    ] as const
+
+    for (const vp of viewports) {
+      await page.setViewportSize({ width: vp.width, height: vp.height })
+      await page.goto('about:blank')
+      await prepare(page)
+      await openHome(page)
+      await settleHeroMotion(page)
+      const tileCount = await page.locator('.hero-section .capability-tile').count()
+      expect(tileCount, 'capability cards should render').toBe(4)
+
+      for (let index = 0; index < tileCount; index += 1) {
+        await scrollPageTop(page)
+        await page.locator('.hero-section .capability-tile').nth(index).click()
+        await expect(page.locator('.hero-section .capability-tile.flipped')).toBeVisible()
+        await settleHeroMotion(page)
+        await scrollPageTop(page)
+        const fit = await readFlippedCopyFit(page)
+        const label = `${vp.width}x${vp.height} ${fit.tile}`
+        expect(fit.clippedBy, `${label} copy is clipped`).toBeNull()
+        expect(fit.offscreen, `${label} copy leaves the viewport`).toBe(false)
+        expect(fit.buttonTextClipped, `${label} demo label is clipped`).toBe(false)
+        expect(fit.cardOverflow, `${label} card box is shorter than its copy`).toBeLessThanOrEqual(
+          1
+        )
+        if (vp.square) {
+          expect(
+            Math.abs(fit.cardWidth - fit.cardHeight),
+            `${label} keeps the designed square`
+          ).toBeLessThanOrEqual(1)
+        }
+        if (vp.width <= 480) {
+          expect(fit.buttonHeight, `${label} browser-tab button`).toBeGreaterThanOrEqual(35.5)
+          expect(fit.buttonHeight, `${label} browser-tab button`).toBeLessThanOrEqual(36.5)
+          expect(Math.abs(fit.buttonFont - fit.expectedButtonFont)).toBeLessThanOrEqual(0.25)
+        }
+        await page
+          .locator('.hero-section .capability-tile.flipped .capability-tile-back')
+          .click({ position: { x: 28, y: 8 } })
+        await expect(page.locator('.hero-section .capability-tile.flipped')).toHaveCount(0)
+      }
+    }
+  })
+
   test('installed phone card keeps the full-height demo button', async ({ page }) => {
     test.setTimeout(60_000)
     await stubInstalledDisplay(page)
@@ -451,6 +506,99 @@ test.describe('Phone hero fills the visible viewport', () => {
     expect(Math.abs(gaps.fontSize - gaps.expectedFont)).toBeLessThanOrEqual(0.25)
   })
 })
+
+interface FlippedCopyFit {
+  tile: string | null
+  clippedBy: string | null
+  offscreen: boolean
+  buttonTextClipped: boolean
+  cardOverflow: number
+  cardWidth: number
+  cardHeight: number
+  buttonHeight: number
+  buttonFont: number
+  expectedButtonFont: number
+}
+
+async function readFlippedCopyFit(page: Page): Promise<FlippedCopyFit> {
+  const fit = await page.evaluate(() => {
+    const card = document.querySelector(
+      '.hero-section .hero-capabilities > .capability-tile-wrapper:has(.flipped)'
+    )
+    const face = document.querySelector(
+      '.hero-section .capability-tile.flipped .capability-tile-back'
+    )
+    const button = face?.querySelector('.capability-tile-demo-btn')
+    if (!(card instanceof HTMLElement) || !(face instanceof HTMLElement)) return null
+    const cardBox = card.getBoundingClientRect()
+    const viewH = window.innerHeight
+    const viewW = window.innerWidth
+    const rootFont = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+
+    const textOf = (el: Element) => {
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      const rect = range.getBoundingClientRect()
+      range.detach()
+      return rect
+    }
+
+    const outside = (rect: DOMRect, box: DOMRect, pad = 1) =>
+      rect.top < box.top - pad ||
+      rect.bottom > box.bottom + pad ||
+      rect.left < box.left - pad ||
+      rect.right > box.right + pad
+
+    let clippedBy: string | null = null
+    let offscreen = false
+    for (const el of face.querySelectorAll('.capability-tile-back-text')) {
+      const rect = textOf(el)
+      if (rect.width === 0 && rect.height === 0) continue
+      if (rect.top < -1 || rect.bottom > viewH + 1 || rect.left < -1 || rect.right > viewW + 1) {
+        offscreen = true
+      }
+      let node: HTMLElement | null = el.parentElement
+      while (node) {
+        const style = getComputedStyle(node)
+        const clips = [style.overflow, style.overflowX, style.overflowY].some(value =>
+          ['hidden', 'clip', 'scroll', 'auto'].includes(value)
+        )
+        if (clips && outside(rect, node.getBoundingClientRect())) {
+          clippedBy = node.className.toString().slice(0, 80) || node.tagName
+          break
+        }
+        node = node.parentElement
+      }
+    }
+
+    let buttonTextClipped = false
+    let buttonHeight = 0
+    let buttonFont = 0
+    if (button instanceof HTMLElement) {
+      const buttonBox = button.getBoundingClientRect()
+      const textBox = textOf(button)
+      buttonHeight = buttonBox.height
+      buttonFont = parseFloat(getComputedStyle(button).fontSize) || 0
+      buttonTextClipped = outside(textBox, buttonBox, 1) || outside(textBox, cardBox, 1)
+      if (textBox.top < -1 || textBox.bottom > viewH + 1) offscreen = true
+    }
+
+    return {
+      tile: face.getAttribute('data-tile'),
+      clippedBy,
+      offscreen,
+      buttonTextClipped,
+      cardOverflow: card.scrollHeight - card.clientHeight,
+      cardWidth: cardBox.width,
+      cardHeight: cardBox.height,
+      buttonHeight,
+      buttonFont,
+      expectedButtonFont: 0.95 * rootFont,
+    }
+  })
+  expect(fit, 'flipped copy should be measurable').not.toBeNull()
+  return fit!
+}
 
 interface FlippedDemoGaps {
   tile: string | null
