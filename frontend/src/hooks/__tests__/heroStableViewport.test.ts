@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest'
 import {
   applyHeroBrowserCard,
   applyHeroGapScale,
+  browserCardStackOverlap,
   browserVisibleHeightPx,
+  gapScaleForOverlap,
   installedVisibleHeightPx,
   isHeroTextEntryFocused,
   matchesInstalledDisplay,
@@ -185,6 +187,63 @@ describe('shouldRefreshHeroPin', () => {
         })
       )
     ).toBe(false)
+  })
+
+  it('shrinks a browser pin taken while the address bar was hidden after a rotation', () => {
+    expect(
+      shouldRefreshHeroPin(
+        decision({
+          previousHeight: 820,
+          nextHeight: 730,
+          browserShrinkAllowed: true,
+          browserSamplesAgree: false,
+        })
+      )
+    ).toBe(true)
+  })
+
+  it('does not shrink that pin while a text field is focused', () => {
+    expect(
+      shouldRefreshHeroPin(
+        decision({
+          previousHeight: 820,
+          nextHeight: 400,
+          browserShrinkAllowed: true,
+          editableFocused: true,
+          browserSamplesAgree: true,
+        })
+      )
+    ).toBe(false)
+  })
+})
+
+describe('gapScaleForOverlap', () => {
+  it('shrinks in proportion to how far the full stack crosses the pricing line', () => {
+    // 412x730 first paint: overlap 31.41 at scale 1, -182.59 at scale 0.
+    expect(gapScaleForOverlap(31.41, -182.59)?.toFixed(4)).toBe('0.8532')
+    // 411x750 first paint.
+    expect(gapScaleForOverlap(11.06, -202.94)?.toFixed(4)).toBe('0.9483')
+  })
+
+  it('adds the browser-tab reserve to a resting overlap', () => {
+    expect(browserCardStackOverlap(-4)).toBe(36)
+    const withReserve = gapScaleForOverlap(
+      browserCardStackOverlap(-4),
+      browserCardStackOverlap(-218)
+    )
+    const without = gapScaleForOverlap(-4, -218)
+    expect(withReserve).not.toBeNull()
+    expect(without).toBeNull()
+    expect(withReserve!).toBeLessThan(1)
+  })
+
+  it('drops the scale when the stack already clears the pricing line', () => {
+    expect(gapScaleForOverlap(0.5, -200)).toBeNull()
+    expect(gapScaleForOverlap(-4, -200)).toBeNull()
+  })
+
+  it('collapses the scale when the closed stack still crosses the line', () => {
+    expect(gapScaleForOverlap(40, 2)).toBe(0)
   })
 })
 
