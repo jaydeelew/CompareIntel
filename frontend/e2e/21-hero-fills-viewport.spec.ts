@@ -451,6 +451,11 @@ test.describe('Phone hero fills the visible viewport', () => {
         expect(fit.cardOverflow, `${label} card box is shorter than its copy`).toBeLessThanOrEqual(
           1
         )
+        expect(fit.composerTop, `${label} composer should be measurable`).not.toBeNull()
+        expect(
+          fit.cardBottom,
+          `${label} card bottom ${fit.cardBottom.toFixed(1)}px vs composer ${fit.composerTop!.toFixed(1)}px`
+        ).toBeLessThanOrEqual(fit.composerTop! + 1)
         if (vp.square) {
           expect(
             Math.abs(fit.cardWidth - fit.cardHeight),
@@ -515,6 +520,8 @@ interface FlippedCopyFit {
   cardOverflow: number
   cardWidth: number
   cardHeight: number
+  cardBottom: number
+  composerTop: number | null
   buttonHeight: number
   buttonFont: number
   expectedButtonFont: number
@@ -531,6 +538,9 @@ async function readFlippedCopyFit(page: Page): Promise<FlippedCopyFit> {
     const button = face?.querySelector('.capability-tile-demo-btn')
     if (!(card instanceof HTMLElement) || !(face instanceof HTMLElement)) return null
     const cardBox = card.getBoundingClientRect()
+    const composer = document.querySelector('textarea.hero-input-textarea')
+    const composerTop =
+      composer instanceof HTMLElement ? composer.getBoundingClientRect().top : null
     const viewH = window.innerHeight
     const viewW = window.innerWidth
     const rootFont = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
@@ -591,6 +601,8 @@ async function readFlippedCopyFit(page: Page): Promise<FlippedCopyFit> {
       cardOverflow: card.scrollHeight - card.clientHeight,
       cardWidth: cardBox.width,
       cardHeight: cardBox.height,
+      cardBottom: cardBox.bottom,
+      composerTop,
       buttonHeight,
       buttonFont,
       expectedButtonFont: 0.95 * rootFont,

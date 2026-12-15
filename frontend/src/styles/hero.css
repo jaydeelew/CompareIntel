@@ -4113,13 +4113,9 @@ video.capability-tile-image-lightbox-img {
     justify-content: center;
   }
 
-  /* Short-viewport card (the designed square is under ~236px: 360×640, a
-     Facebook in-app window, and similar). Body type scales with the card
-     width but never grows past the phone sizes above, so a 412×730 / 411×750
-     card is unchanged. The floor stays readable. The card still grows past
-     the square when the longest back text needs it, so the copy is not
-     clipped. The demo button stays 36px / 0.95rem on a browser tab and 44px
-     on an installed app. */
+  /* Very narrow card (under the 15.5rem width floor: a phone slimmer than
+     about 272px). Body type scales with the card width but never grows past
+     the phone sizes above. */
   @container hero-flipped-card (max-width: 236px) {
     .hero-section .capability-tile.flipped .capability-tile-back-text--lead {
       font-size: clamp(0.82rem, 7.2cqw, 1.02rem);
@@ -4131,9 +4127,6 @@ video.capability-tile-image-lightbox-img {
       line-height: 1.38;
     }
 
-    /* The 36px button keeps 0.95rem type. On a narrow card the 1.75rem side
-       padding wraps "Try a comparison" onto two lines inside that 36px box.
-       Tighter side padding keeps the label on one line. */
     html[data-hero-browser-card='true']
       .hero-section
       .capability-tile.flipped
@@ -4145,6 +4138,79 @@ video.capability-tile-image-lightbox-img {
       padding-left: 0.85rem;
       padding-right: 0.85rem;
       white-space: nowrap;
+    }
+  }
+
+  /* Short window (in-app browser chrome, 360×640, and similar). The designed
+     square already ends above the composer. Full-size copy is taller than
+     that square, and letting the card grow past it drops the button onto the
+     composer. Scale the face padding and the body type with the viewport
+     height so the copy fits inside the square. 700px and taller — including
+     412×730, 411×750, 411×780, and 412×915 — keep the 1.02rem / 0.9rem type,
+     the 1.25rem padding, and the 36px / 0.95rem button. */
+  @media (max-height: 680px) {
+    .hero-section .capability-tile.flipped .capability-tile-back {
+      padding-top: clamp(0.4rem, 1.25svh, 1.25rem);
+      padding-left: clamp(0.7rem, 2svh, 1.25rem);
+      padding-right: clamp(0.7rem, 2svh, 1.25rem);
+    }
+
+    .hero-section .capability-tile.flipped .capability-tile-back-text--lead {
+      font-size: clamp(0.78rem, 2.05svh, 1.02rem);
+      line-height: 1.22;
+    }
+
+    .hero-section .capability-tile.flipped .capability-tile-back-text--rest {
+      font-size: clamp(0.68rem, 1.75svh, 0.9rem);
+      line-height: 1.28;
+    }
+
+    html[data-hero-browser-card='true']
+      .hero-section
+      .capability-tile.flipped
+      .capability-tile-back-text-stack,
+    html[data-hero-compact='true']
+      .hero-section
+      .capability-tile.flipped
+      .capability-tile-back-text-stack {
+      gap: 0.15em;
+    }
+
+    html[data-hero-browser-card='true']
+      .hero-section
+      .capability-tile.flipped
+      .capability-tile-demo-btn,
+    html[data-hero-compact='true']
+      .hero-section
+      .capability-tile.flipped
+      .capability-tile-demo-btn {
+      white-space: nowrap;
+    }
+  }
+
+  /* Below ~580px the gap scale collapses and the designed square is barely
+     taller than the 36px button. A wider card wraps the longest paragraph
+     onto fewer lines, and the type steps down again, so the face still fits
+     in that square instead of crossing the composer. */
+  @media (max-height: 580px) {
+    .hero-section .hero-capabilities > .capability-tile-wrapper:has(.flipped) {
+      width: min(22rem, calc(100vw - 1rem));
+    }
+
+    .hero-section .capability-tile.flipped .capability-tile-back {
+      padding-top: 0.35rem;
+      padding-left: 0.7rem;
+      padding-right: 0.7rem;
+    }
+
+    .hero-section .capability-tile.flipped .capability-tile-back-text--lead {
+      font-size: clamp(0.7rem, 1.9svh, 0.82rem);
+      line-height: 1.2;
+    }
+
+    .hero-section .capability-tile.flipped .capability-tile-back-text--rest {
+      font-size: clamp(0.62rem, 1.6svh, 0.72rem);
+      line-height: 1.25;
     }
   }
 
