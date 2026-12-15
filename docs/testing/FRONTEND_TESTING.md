@@ -1442,7 +1442,7 @@ Tests run automatically in CI/CD pipelines via GitHub Actions. The workflows inc
    - Dependency Review (`dependency-review`) on pull requests
    - Rendering Harness Tests when `rendering-harness/**` (and related style/test paths) change
    - Extension Tests when `extension/**`, `packages/compare-core/**`, or `ci.yml` changes
-   - Submit URLs to IndexNow on a `master` push when the `seo` filter matches (`scripts/submit-indexnow.sh`)
+   - Submit URLs to IndexNow on a `master` push when the `seo` filter matches (`scripts/submit-indexnow.sh`). The script exits 0 when the live key file is not deployed yet, on HTTP 429, and on a network error. Any other 4xx exits non-zero and fails this job: the step has no `continue-on-error` and is not wrapped in `|| true`
 
 A push or pull request whose diff is only `**.md`, `docs/**`, or `.gitignore` does not start this workflow (`paths-ignore` on the trigger). When the workflow does start, path filters skip the heavy jobs that do not match the diff. `workflow_dispatch` runs the jobs.
 

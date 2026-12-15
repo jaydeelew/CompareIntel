@@ -67,9 +67,27 @@ For step-by-step recrawl instructions (URL Inspection, Request Indexing, sitemap
 - **Recrawls**: Hours to days
 - **Index refresh**: 1–2 weeks
 
-### Automated Sitemap Ping (CI)
+### IndexNow
 
-On a push to `master`, the **Submit URLs to IndexNow (SEO)** job in `.github/workflows/ci.yml` runs `bash scripts/submit-indexnow.sh` when the `seo` path filter matches. That filter is `frontend/public/sitemap.xml`, `frontend/index.html`, `frontend/public/robots.txt`, and `frontend/src/utils/pageMeta.ts`. A docs-only change does not start that job. The workflow trigger also has `paths-ignore` for `**.md`, `docs/**`, and `.gitignore`, so a commit that only touches those paths does not start CI at all.
+The IndexNow key file is `frontend/public/<key>.txt`. The file name is the key, and the file body is the key alone (32 hex characters, no trailing newline). Vite copies `frontend/public/` into `frontend/dist/` during `npm run build`. Production deploy builds the nginx image from `frontend/Dockerfile` target `prod` (`scripts/deploy/build.sh`), which copies that dist tree to `/usr/share/nginx/html`. `location /` in `nginx/nginx.ssl.conf` and `nginx/nginx.prod.conf` serves the file with `try_files $uri`. `nginx/mime.types.custom` maps `.txt` to `text/plain`, so `https://compareintel.com/<key>.txt` is HTTP 200 `text/plain`. There is no separate nginx location for the key.
+
+`scripts/submit-indexnow.sh` reads `https://compareintel.com/sitemap.xml` and POSTs the URL list to `https://api.indexnow.org/indexnow`. Run it from the repo root. Before that POST it fetches the live key URL. If the response is not HTTP 200, or the body is not the key in the script, it prints a warning and exits 0 without submitting. That is the master CI case: the job runs when the commit lands on `master`, and the new file is not on the site until the next production deploy.
+
+When the live key matches:
+
+- HTTP 200 or 202: success. The script prints the response body.
+- HTTP 429, or no connection (status 000): warning, exit 0
+- any other 4xx (including 403 and 422): the script prints the response body and exits non-zero
+
+The **Submit URLs to IndexNow (SEO)** job in `.github/workflows/ci.yml` runs `bash scripts/submit-indexnow.sh` only on a push to `master` when the `seo` path filter matches (`frontend/public/sitemap.xml`, `frontend/index.html`, `frontend/public/robots.txt`, `frontend/src/utils/pageMeta.ts`). The step has no `continue-on-error` and is not wrapped in `|| true`, so a non-zero exit fails the job. A docs-only change does not select that filter.
+
+After the production deploy, from the repo root:
+
+```bash
+bash scripts/submit-indexnow.sh
+```
+
+Expect HTTP 200 or 202. Bing may need a few minutes to fetch a new key. If the live key file is correct and the API still returns 403, open `https://compareintel.com/<key>.txt` and confirm the body is the key.
 
 `scripts/ping-sitemap.sh` still pings the old Google and Bing sitemap URLs. Nothing in CI calls it. Run it by hand after a deploy if you want that ping:
 
@@ -77,7 +95,7 @@ On a push to `master`, the **Submit URLs to IndexNow (SEO)** job in `.github/wor
 bash scripts/ping-sitemap.sh
 ```
 
-**Note:** Google deprecated their sitemap ping endpoint (2024); it may return 404. Bing's ping may still work. The primary way to notify search engines is via Search Console (resubmit sitemap, request indexing) and IndexNow (`scripts/submit-indexnow.sh`).
+**Note:** Google deprecated their sitemap ping endpoint (2024); it may return 404. Bing's ping may still work. The primary way to notify search engines is via Search Console (resubmit sitemap, request indexing) and IndexNow (`bash scripts/submit-indexnow.sh` after deploy).
 
 ---
 
