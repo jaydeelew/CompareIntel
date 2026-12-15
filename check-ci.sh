@@ -17,6 +17,17 @@ FAILED=0
 
 # Cheap repo-level checks (no extra deps)
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+echo "🔔 IndexNow submit script"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+if bash scripts/submit-indexnow.test.sh; then
+  echo -e "${GREEN}✓ IndexNow submit script exits correctly${NC}"
+else
+  echo -e "${RED}❌ IndexNow submit script test failed${NC}"
+  FAILED=1
+fi
+echo ""
+
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo "🔒 CSP header sync"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 if node scripts/check-csp-sync.js; then
