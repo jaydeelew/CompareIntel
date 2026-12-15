@@ -3,6 +3,7 @@ import type { Locator, Page } from '@playwright/test'
 import { test, expect, dismissTutorialOverlay, ensureUnfoldedNavbar } from './fixtures'
 import { mockComparisonStream, mockModelsApi } from './helpers/mockModels'
 import { toggleModelCheckbox } from './helpers/modelCheckbox'
+import { clickNavSignUpButton } from './helpers/navAuth'
 
 // Helper to wait safely (handles page closure during async ops)
 async function safeWait(page: Page, ms: number) {
@@ -500,8 +501,9 @@ test.describe('Mobile Platform Tests', () => {
   })
 
   test('Mobile registration flow', async ({ page, context, browserName }) => {
-    // Registration plus the click fallbacks below can take longer than the
-    // default on a loaded CI runner. The CI shard also passes --timeout=90000.
+    // Same budget as the critical-flow shard. The desktop navbar folds after
+    // about 5s, and the old tapOrClick retry could spend 45s on the folded
+    // shell before this test's own timeout closed the page.
     test.setTimeout(90000)
 
     // Clear cookies and permissions before test
@@ -528,12 +530,15 @@ test.describe('Mobile Platform Tests', () => {
       await tutorialOverlay.waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {})
       await safeWait(page, 500)
 
-      // Ensure sign-up button is visible and wait for it
+      // Desktop Chromium (the critical-flow shard) folds the navbar after ~5s.
+      // A folded shell leaves Sign Up under the hero, so a long tapOrClick
+      // fallback hits that shell until the test times out. Unfold first, then
+      // use the same short click the other nav tests use.
+      await ensureUnfoldedNavbar(page)
       const signUpButton = page.getByTestId('nav-sign-up-button')
       const buttonVisible = await signUpButton.isVisible({ timeout: 10000 }).catch(() => false)
 
       if (!buttonVisible) {
-        // User might already be logged in or button not visible on this viewport
         test.info().annotations.push({
           type: 'skip',
           description:
@@ -543,39 +548,7 @@ test.describe('Mobile Platform Tests', () => {
         return
       }
 
-      // Open registration modal with retry logic
-      await tapOrClick(signUpButton, page, browserName)
-
-      // Wait for modal with extended timeout and retry if needed
-      let modalVisible = await page
-        .locator('[data-testid="auth-modal"], .auth-modal')
-        .isVisible({ timeout: 10000 })
-        .catch(() => false)
-
-      if (!modalVisible) {
-        // Retry click - sometimes mobile clicks don't register on first try.
-        // Keep this attempt short. tapOrClick's own fallbacks can run for
-        // 45s, which used to burn the test timeout before the skip below.
-        await safeWait(page, 500)
-        await signUpButton.click({ timeout: 5000, force: true }).catch(() => {})
-        modalVisible = await page
-          .locator('[data-testid="auth-modal"], .auth-modal')
-          .isVisible({ timeout: 10000 })
-          .catch(() => false)
-      }
-
-      if (!modalVisible) {
-        // Skip if modal still doesn't appear - this is a flaky mobile interaction
-        test.info().annotations.push({
-          type: 'skip',
-          description:
-            'Auth modal did not appear after sign-up button click - mobile interaction issue',
-        })
-        test.skip(true, 'Auth modal not appearing on mobile - interaction may be blocked')
-        return
-      }
-
-      await page.waitForSelector('[data-testid="auth-modal"], .auth-modal', { timeout: 5000 })
+      await clickNavSignUpButton(page, { browserName })
 
       // Fill form using tap/click and fill
       const emailInput = page.locator('input[type="email"]').first()
