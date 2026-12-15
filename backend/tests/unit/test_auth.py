@@ -435,6 +435,13 @@ class TestUserInfo:
         response = client.delete("/api/auth/delete-account")
         assert response.status_code == status.HTTP_200_OK
 
+        # Auth cookies are cleared on the response. Logout cannot do this afterward
+        # because the user row is already gone.
+        cookie_blob = "; ".join(response.headers.get_list("set-cookie"))
+        assert "access_token=" in cookie_blob
+        assert "refresh_token=" in cookie_blob
+        assert "Max-Age=0" in cookie_blob
+
         # Verify user is deleted
         deleted_user = db_session.query(User).filter(User.id == user.id).first()
         assert deleted_user is None

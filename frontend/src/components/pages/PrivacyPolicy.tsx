@@ -9,8 +9,8 @@ import { Link } from 'react-router-dom'
 import { BackToMainCTA } from '../shared'
 import './Pages.css'
 
-/** Last substantive policy revision (browser extension). Not a rolling "today". */
-const PRIVACY_POLICY_UPDATED = 'November 1, 2026'
+/** Last substantive policy revision (self-serve account deletion). Not a rolling "today". */
+const PRIVACY_POLICY_UPDATED = 'December 15, 2026'
 
 export const PrivacyPolicy: React.FC = () => {
   return (
@@ -197,15 +197,16 @@ export const PrivacyPolicy: React.FC = () => {
                 in Chrome on that browser.
               </li>
               <li>
-                On compareintel.com, open Settings and use{' '}
-                <strong>Delete all comparison history</strong> to permanently delete saved
-                conversations on our servers.
+                On compareintel.com, open the account menu, choose Settings, and use{' '}
+                <strong>Delete account</strong> in the Danger Zone to permanently delete your
+                account, saved conversations, and settings. You confirm by typing DELETE or your
+                email address. A verified email is required.{' '}
+                <strong>Delete all comparison history</strong> permanently deletes saved
+                conversations and leaves the account in place.
               </li>
               <li>
-                To delete your CompareIntel account, email{' '}
-                <a href="mailto:support@compareintel.com">support@compareintel.com</a>. Settings can
-                delete comparison history, but there is not currently a delete-account button in the
-                app.
+                If you need help deleting your account or your data, email{' '}
+                <a href="mailto:support@compareintel.com">support@compareintel.com</a>.
               </li>
             </ul>
           </section>

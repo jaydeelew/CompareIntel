@@ -47,6 +47,8 @@ import {
   DASHBOARD_CREDITS_EXPLAINER,
   DASHBOARD_OVERAGE_EXPLAINER,
 } from '../credits/creditsTooltipCopy'
+
+import { DeleteAccountControl } from './DeleteAccountControl'
 import './UserMenu.css'
 
 type ModalType = 'dashboard' | 'settings' | 'upgrade' | null
@@ -1993,6 +1995,7 @@ export const UserMenu: React.FC = () => {
                           </div>
                         )}
                       </div>
+                      <DeleteAccountControl email={user.email} />
                     </div>
                   </div>
                 )}

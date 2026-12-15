@@ -769,17 +769,23 @@ async def get_current_user_info(
 
 @router.delete("/delete-account", status_code=status.HTTP_200_OK)
 async def delete_account(
-    current_user: User = Depends(get_current_verified_user), db: Session = Depends(get_db)
+    response: Response,
+    current_user: User = Depends(get_current_verified_user),
+    db: Session = Depends(get_db),
 ):
     """
     Delete user account permanently.
 
     - Requires verified email
     - Deletes all user data (cascade)
+    - Anonymizes Best Response votes via the User before_delete listener
+    - Clears auth cookies the same way logout does (the user row is already gone,
+      so a later logout call cannot clear them)
     - Cannot be undone
     """
     db.delete(current_user)
     db.commit()
+    clear_auth_cookies(response)
 
     return {"message": "Account deleted successfully"}
 

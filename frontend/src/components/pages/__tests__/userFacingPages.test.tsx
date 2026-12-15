@@ -141,7 +141,7 @@ describe('user-facing pages', () => {
 
   it('uses a fixed last-updated date on the legal pages', () => {
     const { unmount } = renderPage(<PrivacyPolicy />)
-    expect(screen.getByText('Last Updated: November 1, 2026')).toBeInTheDocument()
+    expect(screen.getByText('Last Updated: December 15, 2026')).toBeInTheDocument()
     unmount()
 
     renderPage(<TermsOfService />)

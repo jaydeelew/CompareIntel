@@ -66,7 +66,7 @@ Password rules, roles, and the anonymous credit limit are in [AUTH.md](AUTH.md).
 
 `POST /api/auth/reset-password` — `token`, `new_password`. 200 includes `message` and `email`.
 
-`DELETE /api/auth/delete-account` requires a verified user.
+`DELETE /api/auth/delete-account` requires a verified user. It deletes the account and clears the auth cookies.
 
 `GET` and `POST /api/auth/unsubscribe` are HTML pages (omitted from the OpenAPI schema) for email-list links. `GET /api/auth/test` returns `{"message": "Auth router is working"}`.
 
