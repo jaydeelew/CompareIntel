@@ -342,6 +342,79 @@ test.describe('Phone hero fills the visible viewport', () => {
     )
   })
 
+  test('a rotation back from a hidden address bar can shrink the hero pin', async ({ page }) => {
+    await page.setViewportSize({ width: 412, height: 730 })
+    await prepare(page)
+    await openHome(page)
+    await waitForPin(page, 730)
+
+    // Landscape clears the phone pin. Coming back while the address bar is
+    // hidden pins the tall height; the bar returning is a height-only shrink.
+    await page.setViewportSize({ width: 820, height: 412 })
+    await page.waitForFunction(
+      () =>
+        getComputedStyle(document.documentElement)
+          .getPropertyValue('--hero-stable-viewport')
+          .trim() === ''
+    )
+    await page.setViewportSize({ width: 412, height: 820 })
+    await waitForPin(page, 820)
+    // Desktop Chromium focuses the composer. Blur so this shrink is the
+    // address bar, not the on-screen keyboard.
+    await page.locator('.hero-section textarea').evaluate(el => {
+      if (el instanceof HTMLElement) el.blur()
+    })
+    await page.setViewportSize({ width: 412, height: 730 })
+    await waitForPin(page, 730)
+    expectHeroFillsViewport(await readFill(page), 'address bar returned after rotation')
+
+    // The allowance ends once that shorter height is adopted. A later toolbar
+    // show, which never leaves phone width, must not shrink the pin.
+    await page.setViewportSize({ width: 412, height: 820 })
+    await waitForPin(page, 820)
+    await page.locator('.hero-section textarea').evaluate(el => {
+      if (el instanceof HTMLElement) el.blur()
+    })
+    await page.setViewportSize({ width: 412, height: 730 })
+    await page.waitForTimeout(300)
+    await waitForPin(page, 820)
+  })
+
+  test('browser-tab gap scale matches the first load after rotation', async ({
+    page,
+  }, testInfo) => {
+    test.setTimeout(90_000)
+    // Chromium's first paint at these sizes. The scale is fit from the resting
+    // stack plus a fixed reserve, so landscape and back must not grow it.
+    const viewports = [
+      { width: 412, height: 730, scale: '0.8532' },
+      { width: 411, height: 750, scale: '0.9483' },
+    ]
+    for (const vp of viewports) {
+      await page.setViewportSize({ width: vp.width, height: vp.height })
+      await page.goto('about:blank')
+      await prepare(page)
+      await openHome(page)
+      await page.waitForTimeout(400)
+      const readScale = () =>
+        page.evaluate(() =>
+          getComputedStyle(document.documentElement).getPropertyValue('--hero-gap-scale').trim()
+        )
+      const first = await readScale()
+      await page.setViewportSize({ width: vp.height, height: vp.width })
+      await page.waitForTimeout(300)
+      await page.setViewportSize({ width: vp.width, height: vp.height })
+      await page.waitForTimeout(500)
+      const after = await readScale()
+      const label = `${vp.width}x${vp.height} (${testInfo.project.name})`
+      expect(after, `${label} scale after rotation`).toBe(first)
+      if (testInfo.project.name === 'chromium') {
+        expect(first, `${label} first-load scale`).toBe(vp.scale)
+        expect(after, `${label} rotated scale`).toBe(vp.scale)
+      }
+    }
+  })
+
   test('installed phone card keeps the full-height demo button', async ({ page }) => {
     test.setTimeout(60_000)
     await stubInstalledDisplay(page)
