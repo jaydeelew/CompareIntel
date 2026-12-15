@@ -2256,6 +2256,22 @@
   margin-top: 0.75rem;
 }
 
+.delete-account-billing-warning {
+  margin: 0 0 0.75rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 8px;
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.28);
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.delete-account-manage-billing {
+  margin-top: 0.75rem;
+  width: 100%;
+}
+
 .delete-account-actions {
   display: flex;
   justify-content: flex-end;

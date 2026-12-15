@@ -6,6 +6,7 @@
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ComponentProps } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '../../../services/api/errors'
@@ -19,6 +20,7 @@ const EMAIL = 'person@example.com'
 
 const mockLogout = vi.hoisted(() => vi.fn())
 const mockDeleteAccount = vi.hoisted(() => vi.fn())
+const mockCreateBillingPortalSession = vi.hoisted(() => vi.fn())
 
 vi.mock('../../../contexts/AuthContext', () => ({
   useAuth: () => ({ logout: mockLogout }),
@@ -28,8 +30,12 @@ vi.mock('../../../services/authService', () => ({
   deleteAccount: () => mockDeleteAccount(),
 }))
 
-function renderControl() {
-  return render(<DeleteAccountControl email={EMAIL} />)
+vi.mock('../../../services/billingService', () => ({
+  createBillingPortalSession: () => mockCreateBillingPortalSession(),
+}))
+
+function renderControl(props: Partial<ComponentProps<typeof DeleteAccountControl>> = {}) {
+  return render(<DeleteAccountControl email={EMAIL} {...props} />)
 }
 
 async function openDialog() {
@@ -45,6 +51,7 @@ describe('DeleteAccountControl', () => {
     mockLogout.mockReset()
     mockLogout.mockResolvedValue(undefined)
     mockDeleteAccount.mockReset()
+    mockCreateBillingPortalSession.mockReset()
     sessionStorage.clear()
   })
 
@@ -190,5 +197,74 @@ describe('DeleteAccountControl', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('support@compareintel.com')
     expect(mockLogout).not.toHaveBeenCalled()
     expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('warns a paid subscriber before they confirm and offers Manage billing', async () => {
+    renderControl({
+      canManageBilling: true,
+      billing: {
+        subscriptionTier: 'pro',
+        subscriptionStatus: 'active',
+        stripeSubscriptionId: 'sub_paid',
+        overageEnabled: false,
+      },
+    })
+    const user = userEvent.setup()
+    await user.click(screen.getByTestId('delete-account-button'))
+
+    expect(screen.getByTestId('delete-account-billing-warning')).toHaveTextContent(
+      'Cancel your paid plan before deleting your account.'
+    )
+    expect(screen.getByTestId('delete-account-manage-billing')).toBeEnabled()
+    expect(mockDeleteAccount).not.toHaveBeenCalled()
+  })
+
+  it('shows the 409 message in the dialog and opens the billing portal', async () => {
+    mockDeleteAccount.mockRejectedValue(
+      new ApiError('Cancel your paid plan before deleting your account.', 409, 'Conflict')
+    )
+    mockCreateBillingPortalSession.mockResolvedValue('https://billing.stripe.com/p/session_test')
+    const assign = vi.fn()
+    const originalLocation = window.location
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { assign, href: originalLocation.href },
+    })
+
+    try {
+      renderControl({
+        canManageBilling: true,
+        billing: {
+          subscriptionTier: 'starter',
+          subscriptionStatus: 'trialing',
+          stripeSubscriptionId: 'sub_trial',
+        },
+      })
+      const user = userEvent.setup()
+      await user.click(screen.getByTestId('delete-account-button'))
+      await user.type(
+        screen.getByLabelText(/type delete or your email address to confirm/i),
+        'DELETE'
+      )
+      await user.click(screen.getByTestId('delete-account-submit'))
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Cancel your paid plan before deleting your account.'
+      )
+      expect(screen.getByRole('dialog')).toBeInTheDocument()
+      expect(mockLogout).not.toHaveBeenCalled()
+
+      await user.click(screen.getByTestId('delete-account-manage-billing'))
+      await waitFor(() => {
+        expect(mockCreateBillingPortalSession).toHaveBeenCalledOnce()
+      })
+      expect(assign).toHaveBeenCalledWith('https://billing.stripe.com/p/session_test')
+      expect(mockDeleteAccount).toHaveBeenCalledOnce()
+    } finally {
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: originalLocation,
+      })
+    }
   })
 })

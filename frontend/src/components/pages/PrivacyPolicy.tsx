@@ -200,8 +200,9 @@ export const PrivacyPolicy: React.FC = () => {
                 On compareintel.com, open the account menu, choose Settings, and use{' '}
                 <strong>Delete account</strong> in the Danger Zone to permanently delete your
                 account, saved conversations, and settings. You confirm by typing DELETE or your
-                email address. A verified email is required.{' '}
-                <strong>Delete all comparison history</strong> permanently deletes saved
+                email address. A verified email is required. An active or trialing paid plan, or
+                pay-as-you-go billing, has to be cancelled in Manage billing before the account can
+                be deleted. <strong>Delete all comparison history</strong> permanently deletes saved
                 conversations and leaves the account in place.
               </li>
               <li>

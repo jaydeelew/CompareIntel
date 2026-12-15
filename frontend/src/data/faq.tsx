@@ -794,8 +794,9 @@ export const faqData: FAQItemData[] = [
         <p>
           To delete your account, open the account menu, choose Settings, and use{' '}
           <strong>Delete account</strong> in the Danger Zone. Deletion is permanent. You confirm by
-          typing DELETE or your email address. A verified email is required. Settings can still{' '}
-          <strong>delete comparison history</strong> without deleting the account.
+          typing DELETE or your email address. A verified email is required. An active or trialing
+          paid plan, or pay-as-you-go billing, has to be cancelled in Manage billing first. Settings
+          can still <strong>delete comparison history</strong> without deleting the account.
         </p>
         <p>
           If you need help, email{' '}

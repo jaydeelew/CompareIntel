@@ -66,7 +66,7 @@ Password rules, roles, and the anonymous credit limit are in [AUTH.md](AUTH.md).
 
 `POST /api/auth/reset-password` — `token`, `new_password`. 200 includes `message` and `email`.
 
-`DELETE /api/auth/delete-account` requires a verified user. It deletes the account and clears the auth cookies.
+`DELETE /api/auth/delete-account` requires a verified user. It returns 409 `Cancel your paid plan before deleting your account.` when the user has an active or trialing paid Stripe subscription (`subscription_tier` in the paid tiers, `stripe_subscription_id` set, status `active` or `trialing`) or `overage_enabled` is true. It does not cancel the Stripe subscription itself. Otherwise it deletes the account and clears the auth cookies.
 
 `GET` and `POST /api/auth/unsubscribe` are HTML pages (omitted from the OpenAPI schema) for email-list links. `GET /api/auth/test` returns `{"message": "Auth router is working"}`.
 

@@ -54,6 +54,7 @@ from ..services.unsubscribe import (
     resolve_unsubscribe_token,
     set_email_notifications,
 )
+from ..spend_cap import PAID_TIERS
 from ..utils.cookies import clear_auth_cookies, get_refresh_token_from_cookies, set_auth_cookies
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -767,6 +768,31 @@ async def get_current_user_info(
     return current_user
 
 
+# Stripe webhooks store a trialing subscription as "active". "trialing" is accepted
+# so a row that still has the Stripe status cannot be deleted while it can bill.
+_BILLING_BLOCK_STATUSES = frozenset({"active", "trialing"})
+CANCEL_PAID_PLAN_BEFORE_DELETE = "Cancel your paid plan before deleting your account."
+
+
+def account_deletion_blocked_by_billing(user: User) -> bool:
+    """True when deletion would leave Stripe able to charge this account.
+
+    A paid plan is ``subscription_tier`` in ``PAID_TIERS`` (the same set the spend
+    cap uses). Staff and admin flags are not treated as a paid Stripe plan.
+    Overage is a separate metered charge, so it blocks even on a free tier.
+    """
+    if bool(user.overage_enabled):
+        return True
+    subscription_id = (user.stripe_subscription_id or "").strip()
+    if not subscription_id:
+        return False
+    subscription_status = (user.subscription_status or "").strip().lower()
+    if subscription_status not in _BILLING_BLOCK_STATUSES:
+        return False
+    tier = (user.subscription_tier or "free").strip().lower()
+    return tier in PAID_TIERS or subscription_status == "trialing"
+
+
 @router.delete("/delete-account", status_code=status.HTTP_200_OK)
 async def delete_account(
     response: Response,
@@ -777,12 +803,20 @@ async def delete_account(
     Delete user account permanently.
 
     - Requires verified email
+    - Refuses with 409 while an active or trialing paid Stripe subscription, or
+      overage billing, could keep charging the user. Does not call Stripe.
     - Deletes all user data (cascade)
     - Anonymizes Best Response votes via the User before_delete listener
     - Clears auth cookies the same way logout does (the user row is already gone,
       so a later logout call cannot clear them)
     - Cannot be undone
     """
+    if account_deletion_blocked_by_billing(current_user):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=CANCEL_PAID_PLAN_BEFORE_DELETE,
+        )
+
     db.delete(current_user)
     db.commit()
     clear_auth_cookies(response)

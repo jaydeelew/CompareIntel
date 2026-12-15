@@ -1995,7 +1995,16 @@ export const UserMenu: React.FC = () => {
                           </div>
                         )}
                       </div>
-                      <DeleteAccountControl email={user.email} />
+                      <DeleteAccountControl
+                        email={user.email}
+                        canManageBilling={canOpenStripeBillingPortal}
+                        billing={{
+                          subscriptionTier: user.subscription_tier,
+                          subscriptionStatus: user.subscription_status,
+                          stripeSubscriptionId: user.stripe_subscription_id,
+                          overageEnabled: user.overage_enabled,
+                        }}
+                      />
                     </div>
                   </div>
                 )}
