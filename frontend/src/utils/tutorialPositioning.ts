@@ -350,11 +350,12 @@ export function followUpScrollDelta(args: {
   return args.composerTop - 306
 }
 
-export function scrollTutorialRectToCenter(
+/** Scroll offset that centers `rect`, clamped to the real page scroller. */
+export function tutorialCenteredScrollTop(
   rect: { top: number; height: number },
   minTopPx?: number,
   viewport?: { top?: number; height: number }
-): void {
+): number {
   const root = getTutorialScrollRoot()
   const viewTop = viewport?.top ?? 0
   const viewH = viewport?.height ?? window.innerHeight
@@ -366,7 +367,35 @@ export function scrollTutorialRectToCenter(
     rect.height >= viewH - margin * 2
       ? minTop
       : Math.max(minTop, viewTop + (viewH - rect.height) / 2)
-  const nextTop = Math.max(0, Math.min(y0 + rect.top - desiredTop, maxScroll))
+  return Math.max(0, Math.min(y0 + rect.top - desiredTop, maxScroll))
+}
+
+/**
+ * Write the page scroller directly. `scrollTo({ behavior: 'smooth' })` is not
+ * used: Mobile Safari clamps that animation, so a timer cannot tell when the
+ * prompt step has actually arrived.
+ */
+export function applyTutorialScrollTop(top: number): void {
+  const scroller = tutorialPageScroller()
+  const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight)
+  const next = Math.max(0, Math.min(top, max))
+  scroller.scrollTop = next
+  if (Math.abs(scroller.scrollTop - next) <= 1) return
+  try {
+    scroller.scrollTo({ top: next, left: 0, behavior: 'auto' })
+  } catch {
+    // jsdom does not implement Element.scrollTo.
+  }
+}
+
+export function scrollTutorialRectToCenter(
+  rect: { top: number; height: number },
+  minTopPx?: number,
+  viewport?: { top?: number; height: number }
+): void {
+  const root = getTutorialScrollRoot()
+  const y0 = root.getScrollTop()
+  const nextTop = tutorialCenteredScrollTop(rect, minTopPx, viewport)
   if (Math.abs(nextTop - y0) < 1) return
   root.scrollToTop(nextTop, 'auto')
 }

@@ -59,6 +59,7 @@ import {
   withScrollAnchor,
   type TutorialProviderLayoutStep,
 } from '../../utils/tutorialPositioning'
+import { animateTutorialScrollTop, enterPromptScrollTarget } from '../../utils/tutorialPromptScroll'
 import {
   TUTORIAL_FRAME_RESIZED_EVENT,
   focusTutorialPromptTextarea,
@@ -1234,15 +1235,27 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     const alreadySettled = spotlightSettledRef.current && settledStepRef.current === currentStep
 
     let cancelled = false
-    // Instant scroll. A smooth scroll plus a timer to fade in is clamped to about
-    // a second on Mobile Safari during the test wait, so the card stays transparent
-    // until the sample window is almost over.
+    let cancelPromptScroll = () => {}
+    // Instant scroll for every step except the first prompt. A browser smooth
+    // scroll plus a timer to fade in is clamped on Mobile Safari, so the card
+    // stays transparent until the sample window is almost over. The prompt step
+    // drives scrollTop itself and only then measures the spotlight.
     const behavior: ScrollBehavior = 'auto'
 
     const scrollByDelta = (delta: number, scrollBehavior: ScrollBehavior = behavior) => {
       if (Math.abs(delta) < 1) return
       const root = getTutorialScrollRoot()
       root.scrollToTop(Math.max(0, root.getScrollTop() + delta), scrollBehavior)
+    }
+
+    const runPromptScroll = async (targetTop: number) => {
+      const motion = animateTutorialScrollTop(targetTop)
+      cancelPromptScroll = motion.cancel
+      try {
+        await motion.done
+      } finally {
+        if (cancelPromptScroll === motion.cancel) cancelPromptScroll = () => {}
+      }
     }
 
     const liveSpotlight = () =>
@@ -1605,6 +1618,51 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
         await new Promise<void>(resolve => window.setTimeout(resolve, 80))
         rect = liveSpotlight()
       }
+      // Step 5 (enter-prompt): the model list is on screen. Ease the real
+      // scroller up to the composer, and keep the spotlight hidden until the
+      // target has been measured at the end of that travel.
+      if (currentStep === 'enter-prompt') {
+        const fittedView = readVisualViewportBox()
+        const tooltipHeight =
+          overlayRef.current?.getBoundingClientRect().height || tooltipEstimatedHeight
+        const destination = enterPromptScrollTarget({
+          rect,
+          tooltipHeight: tooltipHeight > 1 ? tooltipHeight : tooltipEstimatedHeight,
+          arrowSize: MOBILE_TUTORIAL_ARROW_PX,
+          viewportHeight: fittedView.top + fittedView.height,
+          preferred: preferredSide(),
+        })
+        await runPromptScroll(destination)
+        if (cancelled || stepRef.current !== currentStep) return
+        focusTutorialPromptTextarea()
+        await waitForTutorialLayoutSettle({ timeoutMs: 240, quietMs: 48 })
+        if (cancelled || stepRef.current !== currentStep) return
+        await waitForRectStable(liveSpotlight, { timeoutMs: 200, quietMs: 48 })
+        if (cancelled || stepRef.current !== currentStep) return
+        const seated = liveSpotlight()
+        if (!seated) {
+          revealSettledStep()
+          return
+        }
+        const seatedView = readVisualViewportBox()
+        const seatedHeight =
+          overlayRef.current?.getBoundingClientRect().height || tooltipEstimatedHeight
+        const corrected = enterPromptScrollTarget({
+          rect: seated,
+          tooltipHeight: seatedHeight > 1 ? seatedHeight : tooltipEstimatedHeight,
+          arrowSize: MOBILE_TUTORIAL_ARROW_PX,
+          viewportHeight: seatedView.top + seatedView.height,
+          preferred: preferredSide(),
+        })
+        if (Math.abs(corrected - getTutorialScrollRoot().getScrollTop()) > 12) {
+          await runPromptScroll(corrected)
+          if (cancelled || stepRef.current !== currentStep) return
+          await waitForRectStable(liveSpotlight, { timeoutMs: 160, quietMs: 48 })
+          if (cancelled || stepRef.current !== currentStep) return
+        }
+        revealSettledStep()
+        return
+      }
       centerTutorialStepRect(currentStep, rect)
       if (TEXTAREA_STEPS.includes(currentStep)) focusTutorialPromptTextarea()
       await waitForTutorialLayoutSettle({ timeoutMs: 240, quietMs: 48 })
@@ -1829,6 +1887,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
 
     return () => {
       cancelled = true
+      cancelPromptScroll()
       detachFrameWatch()
       detachLayoutWatch()
       window.removeEventListener(TUTORIAL_FRAME_RESIZED_EVENT, onFrameSized)

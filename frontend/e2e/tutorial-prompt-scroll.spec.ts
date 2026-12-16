@@ -1,0 +1,415 @@
+import { mkdirSync } from 'node:fs'
+
+import { expect, test, type Page, type TestInfo } from '@playwright/test'
+
+import {
+  getProvidersForModelIds,
+  resolveStarterSelectionModelIds,
+} from '../src/utils/starterSelectionModels'
+
+import { dismissMobileBlockers } from './helpers/modelCheckbox'
+import { expandTutorialProvider, selectTutorialModelCheckbox } from './helpers/tutorialFlow'
+
+const PROMPT_SCROLL_ATTR = 'data-tutorial-prompt-scrolling'
+
+const mockModel = (id: string, name: string, provider: string) => ({
+  id,
+  name,
+  description: `${name} test model`,
+  category: provider.toLowerCase(),
+  provider,
+  available: true,
+  tier_access: 'unregistered' as const,
+})
+
+const MOCK_MODELS = {
+  Anthropic: [mockModel('anthropic/claude-sonnet-5.5', 'Claude Sonnet 5.5', 'Anthropic')],
+  OpenAI: [mockModel('openai/gpt-5.2', 'GPT-5.2', 'OpenAI')],
+}
+
+const MOCK_MODELS_RESPONSE = {
+  models: Object.values(MOCK_MODELS).flat(),
+  models_by_provider: MOCK_MODELS,
+}
+
+const TUTORIAL_MODEL_IDS = resolveStarterSelectionModelIds(MOCK_MODELS)
+const TUTORIAL_PROVIDERS = getProvidersForModelIds(MOCK_MODELS, TUTORIAL_MODEL_IDS)
+
+interface ScrollSample {
+  t: number
+  scroll: number
+  opacity: number
+  transitioning: boolean
+  settling: boolean
+  locking: boolean
+  cutout: boolean
+  step: string | null
+  title: string
+  header: string
+  composerTop: number | null
+  composerBottom: number | null
+  composerHeight: number | null
+  viewH: number
+}
+
+interface ScrollProbe {
+  defaultPrevented: boolean
+  before: boolean | null
+  after: boolean | null
+}
+
+function phoneProject(project: string): 'pixel' | 'iphone' | null {
+  if (project === 'Mobile Chrome - Pixel 5') return 'pixel'
+  if (project === 'Mobile Safari - iPhone 12') return 'iphone'
+  return null
+}
+
+async function stubStandalone(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const original = window.matchMedia.bind(window)
+    window.matchMedia = (query: string) => {
+      if (query.includes('display-mode')) {
+        const matches = query.includes('standalone')
+        return {
+          matches,
+          media: query,
+          onchange: null,
+          addListener() {},
+          removeListener() {},
+          addEventListener() {},
+          removeEventListener() {},
+          dispatchEvent() {
+            return false
+          },
+        } as MediaQueryList
+      }
+      return original(query)
+    }
+    Object.defineProperty(navigator, 'standalone', { configurable: true, get: () => true })
+  })
+}
+
+async function installSampler(page: Page): Promise<void> {
+  await page.evaluate(attr => {
+    const w = window as Window & {
+      __promptScrollSamples?: ScrollSample[]
+      __promptScrollTimer?: number
+      __promptScrollProbe?: ScrollProbe
+      __promptScrollProbed?: boolean
+    }
+    w.__promptScrollSamples = []
+    w.__promptScrollProbed = false
+    const tick = () => {
+      const doc = (document.scrollingElement as HTMLElement | null) ?? document.documentElement
+      const app = document.querySelector('.app') as HTMLElement | null
+      const tip = document.querySelector(
+        '.mobile-tutorial-tooltip, .tutorial-tooltip'
+      ) as HTMLElement | null
+      const style = tip ? getComputedStyle(tip) : null
+      const opacity = style ? Number(style.opacity) : 0
+      const composer = document.querySelector(
+        '.composer:not(.composer-placeholder)'
+      ) as HTMLElement | null
+      const box = composer?.getBoundingClientRect()
+      const cutout = document.querySelector(
+        '.mobile-tutorial-backdrop-cutout, .tutorial-backdrop-cutout'
+      ) as HTMLElement | null
+      const cutoutOpacity = cutout ? Number(getComputedStyle(cutout).opacity) : 0
+      const sample: ScrollSample = {
+        t: Math.round(performance.now()),
+        scroll: Math.round(Math.max(window.scrollY, doc.scrollTop, app?.scrollTop ?? 0) * 10) / 10,
+        opacity: Number.isFinite(opacity) ? opacity : 0,
+        transitioning: Boolean(
+          tip?.classList.contains('mobile-tutorial-tooltip--transitioning') ||
+          tip?.classList.contains('tutorial-tooltip--settling')
+        ),
+        settling: document.documentElement.classList.contains('tutorial-spotlight-settling'),
+        locking: document.documentElement.hasAttribute(attr),
+        cutout: Boolean(cutout && cutoutOpacity > 0.2),
+        step: document.documentElement.getAttribute('data-tutorial-step'),
+        title:
+          tip?.querySelector('.mobile-tutorial-tooltip-title, .tutorial-tooltip-title')
+            ?.textContent ?? '',
+        header:
+          tip?.querySelector('.mobile-tutorial-step-indicator, .tutorial-step-indicator')
+            ?.textContent ?? '',
+        composerTop: box ? Math.round(box.top) : null,
+        composerBottom: box ? Math.round(box.bottom) : null,
+        composerHeight: box ? Math.round(box.height) : null,
+        viewH: window.innerHeight,
+      }
+      w.__promptScrollSamples?.push(sample)
+      if (sample.locking && !w.__promptScrollProbed) {
+        w.__promptScrollProbed = true
+        const checkbox = document.querySelector('input.model-checkbox') as HTMLInputElement | null
+        const before = checkbox ? checkbox.checked : null
+        const event = new MouseEvent('click', { bubbles: true, cancelable: true })
+        ;(checkbox ?? document.body).dispatchEvent(event)
+        w.__promptScrollProbe = {
+          defaultPrevented: event.defaultPrevented,
+          before,
+          after: checkbox ? checkbox.checked : null,
+        }
+      }
+    }
+    tick()
+    w.__promptScrollTimer = window.setInterval(tick, 32)
+  }, PROMPT_SCROLL_ATTR)
+}
+
+async function stopSampler(
+  page: Page
+): Promise<{ samples: ScrollSample[]; probe: ScrollProbe | null }> {
+  return page.evaluate(() => {
+    const w = window as Window & {
+      __promptScrollSamples?: ScrollSample[]
+      __promptScrollTimer?: number
+      __promptScrollProbe?: ScrollProbe
+    }
+    if (w.__promptScrollTimer) window.clearInterval(w.__promptScrollTimer)
+    return { samples: w.__promptScrollSamples ?? [], probe: w.__promptScrollProbe ?? null }
+  })
+}
+
+function promptStepSettled(sample: ScrollSample): boolean {
+  if (sample.step !== 'enter-prompt') return false
+  if (!sample.title.includes('Enter Your Prompt')) return false
+  if (!/Step 5 of/.test(sample.header)) return false
+  if (sample.transitioning || sample.settling || sample.locking) return false
+  if (sample.opacity < 0.9) return false
+  return composerInView(sample)
+}
+
+async function waitForRecordedPrompt(page: Page): Promise<void> {
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(() => {
+          const w = window as Window & { __promptScrollSamples?: ScrollSample[] }
+          const samples = w.__promptScrollSamples ?? []
+          for (let i = samples.length - 1; i >= 0; i -= 1) {
+            const sample = samples[i]
+            if (!sample || sample.step !== 'enter-prompt') continue
+            if (!sample.title.includes('Enter Your Prompt')) continue
+            if (!/Step 5 of/.test(sample.header)) continue
+            if (sample.transitioning || sample.settling || sample.locking) continue
+            if (sample.opacity < 0.9) continue
+            if (
+              sample.composerTop == null ||
+              sample.composerBottom == null ||
+              sample.composerHeight == null
+            ) {
+              continue
+            }
+            const visible =
+              Math.min(sample.composerBottom, sample.viewH) - Math.max(sample.composerTop, 0)
+            if (
+              sample.composerHeight > 20 &&
+              visible >= Math.min(sample.composerHeight, sample.viewH) * 0.45
+            ) {
+              return true
+            }
+          }
+          return false
+        }),
+      { timeout: 20_000 }
+    )
+    .toBe(true)
+}
+
+function composerInView(sample: ScrollSample): boolean {
+  if (
+    sample.composerTop == null ||
+    sample.composerBottom == null ||
+    sample.composerHeight == null
+  ) {
+    return false
+  }
+  const visible = Math.min(sample.composerBottom, sample.viewH) - Math.max(sample.composerTop, 0)
+  return (
+    sample.composerHeight > 20 && visible >= Math.min(sample.composerHeight, sample.viewH) * 0.45
+  )
+}
+
+async function reachSecondModelStep(page: Page, testInfo: TestInfo): Promise<void> {
+  await page.route('**/api/models', route => route.fulfill({ json: MOCK_MODELS_RESPONSE }))
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Start Tutorial' }).click()
+  await dismissMobileBlockers(page)
+  const first = TUTORIAL_PROVIDERS[0]!
+  const second = TUTORIAL_PROVIDERS[1]!
+  await expandTutorialProvider(page, first, testInfo)
+  await selectTutorialModelCheckbox(page, TUTORIAL_MODEL_IDS[0]!, first, testInfo)
+  await expandTutorialProvider(page, second, testInfo)
+  await expect
+    .poll(async () =>
+      page.evaluate(() => document.documentElement.getAttribute('data-tutorial-step'))
+    )
+    .toBe('select-starter-model-2')
+}
+
+test.describe('mobile step 5 scrolls from the model list to the prompt', () => {
+  test.beforeEach(async ({ page: _page }, testInfo) => {
+    test.skip(!phoneProject(testInfo.project.name), 'Pixel 5 and iPhone 12 only')
+  })
+
+  for (const standalone of [false, true]) {
+    test(`step 5 appears after the scroll (${standalone ? 'standalone' : 'browser tab'})`, async ({
+      page,
+    }, testInfo) => {
+      test.setTimeout(120_000)
+      if (standalone) await stubStandalone(page)
+      await reachSecondModelStep(page, testInfo)
+      if (standalone) {
+        expect(
+          await page.evaluate(() => window.matchMedia('(display-mode: standalone)').matches)
+        ).toBe(true)
+      }
+      await installSampler(page)
+      await selectTutorialModelCheckbox(
+        page,
+        TUTORIAL_MODEL_IDS[1]!,
+        TUTORIAL_PROVIDERS[1]!,
+        testInfo,
+        {
+          requireMinSelected: 2,
+        }
+      )
+      await waitForRecordedPrompt(page)
+
+      const { samples, probe } = await stopSampler(page)
+      const enter = samples.filter(sample => sample.step === 'enter-prompt')
+      const opaqueAt = enter.findIndex(
+        sample =>
+          sample.opacity > 0.9 &&
+          !sample.transitioning &&
+          !sample.settling &&
+          !sample.locking &&
+          sample.title.includes('Enter Your Prompt')
+      )
+      expect(opaqueAt, 'step 5 tooltip became visible').toBeGreaterThan(-1)
+      const revealed = enter[opaqueAt]!
+      expect(revealed.header).toMatch(/Step 5 of/)
+      expect(composerInView(revealed)).toBe(true)
+
+      const before = enter.slice(0, opaqueAt)
+      const locking = before.filter(sample => sample.locking)
+      expect(locking.length, 'the scroll lock should be on while the page moves').toBeGreaterThan(2)
+      // One late sample must not split the ease. A later correction, if the
+      // keyboard moves the composer, starts only after the lock has been off
+      // through the layout settle, so it stays a separate run.
+      const streak = [locking[0]!]
+      for (const sample of locking.slice(1)) {
+        if (sample.t - streak[streak.length - 1]!.t > 140) break
+        streak.push(sample)
+      }
+      const start = streak[0]!
+      const end = streak[streak.length - 1]!
+      const travelPx = start.scroll - end.scroll
+      const trace = streak.map(sample => `${sample.t}:${sample.scroll}`).join(' ')
+      expect(
+        travelPx,
+        `scroll should move up toward the composer (${start.scroll} → ${end.scroll}) [${trace}]`
+      ).toBeGreaterThan(40)
+      const between = streak.filter(
+        sample =>
+          Math.abs(sample.scroll - start.scroll) > 8 && Math.abs(sample.scroll - end.scroll) > 8
+      )
+      expect(between.length, 'scroll should pass through intermediate positions').toBeGreaterThan(2)
+      expect(end.t - start.t, `scroll lasted ${end.t - start.t}ms`).toBeGreaterThanOrEqual(450)
+      expect(end.t - start.t, `scroll lasted ${end.t - start.t}ms`).toBeLessThanOrEqual(900)
+
+      const earlyCard = before.filter(
+        sample =>
+          sample.opacity > 0.5 && !sample.transitioning && Math.abs(sample.scroll - end.scroll) > 24
+      )
+      expect(earlyCard, 'tooltip should stay hidden until the scroll settles').toHaveLength(0)
+      expect(
+        locking.filter(sample => sample.cutout),
+        'spotlight cutout should stay hidden during the scroll'
+      ).toHaveLength(0)
+
+      let previous = start.scroll
+      for (const sample of streak) {
+        expect(sample.scroll, 'scroll should keep moving toward the composer').toBeLessThanOrEqual(
+          previous + 8
+        )
+        previous = sample.scroll
+      }
+      expect(composerInView(revealed)).toBe(true)
+
+      expect(probe, 'a tap should be attempted while the scroll is running').not.toBeNull()
+      expect(probe?.defaultPrevented, 'the tap should be cancelled').toBe(true)
+      if (probe?.before != null) expect(probe.after).toBe(probe.before)
+    })
+  }
+
+  test('reduced motion jumps to the prompt without the eased scroll', async ({
+    page,
+  }, testInfo) => {
+    test.setTimeout(120_000)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await reachSecondModelStep(page, testInfo)
+    await installSampler(page)
+    await selectTutorialModelCheckbox(
+      page,
+      TUTORIAL_MODEL_IDS[1]!,
+      TUTORIAL_PROVIDERS[1]!,
+      testInfo,
+      {
+        requireMinSelected: 2,
+      }
+    )
+    await waitForRecordedPrompt(page)
+
+    const { samples } = await stopSampler(page)
+    expect(samples.some(sample => sample.locking)).toBe(false)
+    const enter = samples.filter(sample => sample.step === 'enter-prompt')
+    const opaqueAt = enter.findIndex(
+      sample =>
+        promptStepSettled(sample) ||
+        (sample.opacity > 0.9 &&
+          !sample.transitioning &&
+          !sample.settling &&
+          sample.title.includes('Enter Your Prompt'))
+    )
+    expect(opaqueAt).toBeGreaterThan(-1)
+    const revealed = enter[opaqueAt]!
+    expect(composerInView(revealed)).toBe(true)
+    const start = enter[0]!
+    const between = enter
+      .slice(0, opaqueAt)
+      .filter(
+        sample =>
+          Math.abs(sample.scroll - start.scroll) > 8 &&
+          Math.abs(sample.scroll - revealed.scroll) > 8
+      )
+    expect(
+      between.length,
+      'reduced motion should not ease through the distance'
+    ).toBeLessThanOrEqual(1)
+  })
+})
+
+test('desktop step 5 still appears without the mobile scroll lock', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'chromium', 'desktop chromium only')
+  test.setTimeout(120_000)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await reachSecondModelStep(page, testInfo)
+  await installSampler(page)
+  await selectTutorialModelCheckbox(
+    page,
+    TUTORIAL_MODEL_IDS[1]!,
+    TUTORIAL_PROVIDERS[1]!,
+    testInfo,
+    {
+      requireMinSelected: 2,
+    }
+  )
+  await waitForRecordedPrompt(page)
+  const { samples } = await stopSampler(page)
+  expect(samples.some(sample => sample.locking)).toBe(false)
+  const dir = '/opt/cursor/artifacts/tutorial-prompt-scroll'
+  mkdirSync(dir, { recursive: true })
+  await page.screenshot({ path: `${dir}/desktop-step5.png` })
+})
