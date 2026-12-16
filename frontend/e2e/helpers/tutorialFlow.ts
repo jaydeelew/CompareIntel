@@ -35,6 +35,21 @@ export async function expandTutorialProvider(
     await header.click({ timeout: 10000 })
   }
   await expect(header).toHaveAttribute('aria-expanded', 'true')
+  // Mobile plays a closed-header highlight, then the expand, before the next step.
+  // Desktop never sets the attribute, so this resolves immediately.
+  await page.waitForFunction(
+    () => {
+      const phase = document.documentElement.getAttribute('data-tutorial-provider-reveal')
+      return (
+        phase !== 'closed' &&
+        phase !== 'expanding' &&
+        phase !== 'expanded' &&
+        phase !== 'collapsing'
+      )
+    },
+    undefined,
+    { timeout: 8000 }
+  )
 }
 
 async function readTutorialTitle(page: Page): Promise<string> {

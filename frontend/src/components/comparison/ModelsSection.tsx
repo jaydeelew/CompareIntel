@@ -365,6 +365,14 @@ export interface ModelsSectionProps {
   hideModelInfoTooltips?: boolean
   /** Tutorial manages scroll; do not snap back after model checkbox focus/selection. */
   disableProviderToggleScrollRestore?: boolean
+  /**
+   * Mobile tutorial expand handoff. The matching provider keeps its highlight
+   * and, while expanding or collapsing, plays the height animation.
+   */
+  tutorialProviderReveal?: {
+    provider: string
+    phase: 'closed' | 'expanding' | 'expanded' | 'collapsing'
+  } | null
 }
 
 /**
@@ -392,6 +400,7 @@ export const ModelsSection: React.FC<ModelsSectionProps> = ({
   selectedModelsGridRef,
   hideModelInfoTooltips = false,
   disableProviderToggleScrollRestore = false,
+  tutorialProviderReveal = null,
   onToggleDropdown,
   onToggleModel,
   onToggleAllForProvider,
@@ -559,16 +568,31 @@ export const ModelsSection: React.FC<ModelsSectionProps> = ({
           }
 
           const hasSelectedModels = visibleModels.some(model => selectedModels.includes(model.id))
+          const revealHere = tutorialProviderReveal?.provider === provider
+          const revealMotion =
+            revealHere &&
+            (tutorialProviderReveal?.phase === 'expanding' ||
+              tutorialProviderReveal?.phase === 'collapsing')
+          const pinRevealHeader = revealHere && tutorialProviderReveal?.phase === 'closed'
 
           return (
             <div
               key={provider}
-              className={`provider-dropdown ${hasSelectedModels ? 'has-selected-models' : ''}`}
+              className={`provider-dropdown ${hasSelectedModels ? 'has-selected-models' : ''} ${
+                revealHere ? 'mobile-tutorial-highlight' : ''
+              } ${revealMotion ? 'tutorial-provider-reveal' : ''} ${
+                revealHere && tutorialProviderReveal?.phase === 'collapsing'
+                  ? 'tutorial-provider-reveal--collapse'
+                  : ''
+              }`}
               data-provider-name={provider}
+              data-tutorial-provider-reveal={revealHere ? tutorialProviderReveal?.phase : undefined}
+              data-tutorial-reveal-spotlight={pinRevealHeader ? 'header' : undefined}
             >
               <button
                 type="button"
                 className="provider-header"
+                data-tutorial-reveal-spotlight={pinRevealHeader ? 'header' : undefined}
                 onClick={() => onToggleDropdown(provider)}
                 onMouseDown={e => e.preventDefault()}
                 aria-expanded={openDropdowns.has(provider)}

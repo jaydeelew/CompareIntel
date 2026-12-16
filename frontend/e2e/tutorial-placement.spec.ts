@@ -53,8 +53,8 @@ interface PlacementReport {
   title: string | null
 }
 
-async function readPlacement(page: Page): Promise<PlacementReport> {
-  return page.evaluate(() => {
+async function readPlacement(page: Page, requireCentered = true): Promise<PlacementReport> {
+  return page.evaluate(requireCentered => {
     const tip = document.querySelector(
       '.mobile-tutorial-tooltip, .tutorial-tooltip'
     ) as HTMLElement | null
@@ -220,18 +220,23 @@ async function readPlacement(page: Page): Promise<PlacementReport> {
       )
       resultsCovered = composerInView && cardInView && composerFramed
     }
-    const centeredOk = followUp ? resultsCovered : centered
+    const centeredOk = followUp ? resultsCovered : !requireCentered || centered
     const ok = onScreen && centeredOk && arrowTouches && resultsCovered
     const reason = ok
       ? 'ok'
       : `onScreen=${onScreen} centered=${centered} arrowGap=${Math.round(arrowGap)} centerOffset=${Math.round(centerOffset)} results=${resultsCovered} scroll=${Math.round(scrollTop)}/${Math.round(maxScroll)}`
     return { ok, reason, arrowGap, centerOffset, title }
-  })
+  }, requireCentered)
 }
 
-async function expectStepPlacement(page: Page, testInfo: TestInfo, label: string) {
+async function expectStepPlacement(
+  page: Page,
+  testInfo: TestInfo,
+  label: string,
+  requireCentered = true
+) {
   await expect
-    .poll(async () => (await readPlacement(page)).reason, {
+    .poll(async () => (await readPlacement(page, requireCentered)).reason, {
       timeout: 12_000,
       message: `${label} highlight should be centered with the arrow on its edge`,
     })
@@ -265,13 +270,15 @@ test('tutorial highlight stays centered and the arrow touches it', async ({ page
 
   const first = TUTORIAL_PROVIDERS[0]!
   const second = TUTORIAL_PROVIDERS[1]!
+  const mobile = isMobileE2eProject(project)
   await expectStepPlacement(page, testInfo, '01-expand-provider')
   await expandTutorialProvider(page, first, testInfo)
-  await expectStepPlacement(page, testInfo, '02-select-model-1')
+  // The mobile expand leaves the open card where the slide finished.
+  await expectStepPlacement(page, testInfo, '02-select-model-1', !mobile)
   await selectTutorialModelCheckbox(page, TUTORIAL_MODEL_IDS[0]!, first, testInfo)
   await expectStepPlacement(page, testInfo, '03-expand-provider-2')
   await expandTutorialProvider(page, second, testInfo)
-  await expectStepPlacement(page, testInfo, '04-select-model-2')
+  await expectStepPlacement(page, testInfo, '04-select-model-2', !mobile)
   await selectTutorialModelCheckbox(page, TUTORIAL_MODEL_IDS[1]!, second, testInfo, {
     requireMinSelected: 2,
   })

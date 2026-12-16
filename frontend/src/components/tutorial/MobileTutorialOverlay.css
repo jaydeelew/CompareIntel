@@ -754,3 +754,64 @@ html.tutorial-spotlight-settling .textarea-icon-button.submit-button.mobile-tuto
   box-shadow: none;
   color: inherit;
 }
+
+/* Mobile tutorial: the real provider list slides open under the highlight ring.
+   --tutorial-provider-open-height is the list's resting border-box height, so
+   the last animation frame matches the open dropdown the user then uses.
+   Duration is set from JS (--tutorial-provider-reveal-ms). 640ms matches
+   TUTORIAL_PROVIDER_REVEAL_EXPAND_MS. */
+.provider-dropdown.tutorial-provider-reveal > .provider-models {
+  box-sizing: border-box;
+  overflow: hidden;
+  animation: tutorial-provider-models-expand var(--tutorial-provider-reveal-ms, 640ms) ease both;
+}
+
+.provider-dropdown.tutorial-provider-reveal.tutorial-provider-reveal--collapse > .provider-models {
+  animation-name: tutorial-provider-models-collapse;
+}
+
+@keyframes tutorial-provider-models-expand {
+  from {
+    height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    border-top-color: transparent;
+    opacity: 0;
+  }
+  to {
+    height: var(--tutorial-provider-open-height);
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+    opacity: 1;
+  }
+}
+
+@keyframes tutorial-provider-models-collapse {
+  from {
+    height: var(--tutorial-provider-open-height);
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+    opacity: 1;
+  }
+  to {
+    height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    border-top-color: transparent;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .provider-dropdown.tutorial-provider-reveal > .provider-models,
+  .provider-dropdown.tutorial-provider-reveal.tutorial-provider-reveal--collapse
+    > .provider-models {
+    animation: none;
+    height: auto;
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+    border-top-color: var(--border-color);
+    opacity: 1;
+    overflow: visible;
+  }
+}

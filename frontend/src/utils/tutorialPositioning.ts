@@ -1263,10 +1263,13 @@ export function getTutorialProviderStepLayout(
     step === 'expand-provider' || step === 'expand-starter-provider-2'
       ? (header ?? primary)
       : primary
+  // Forward reveal holds the ring on the closed header before the list grows.
+  const pinHeader =
+    primary.getAttribute('data-tutorial-reveal-spotlight') === 'header' && header != null
   return {
     anchor,
     highlights: [primary],
-    layoutRect: primary.getBoundingClientRect(),
+    layoutRect: (pinHeader ? header : primary).getBoundingClientRect(),
   }
 }
 
