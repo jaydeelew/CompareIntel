@@ -21,7 +21,7 @@ Shots use `animations: 'disabled'`, `caret: 'hide'`, `scale: 'css'`, and `maxDif
 
 A separate helper, `e2e/helpers/flipFace.ts`, checks that a flip card shows the intended face: `elementFromPoint` at the tile center (both faces forced to `pointer-events: auto`) lands in that face, and the face’s ancestor-chain transform faces the camera and is upright. The hero tiles use it on every visual project, unflipped (front) and flipped (back).
 
-WebKit on current master paints the four **small** tiles’ back faces (mirrored, upside down) before any flip. Measured on Playwright WebKit, `elementFromPoint` and the computed matrices still report the front face, so that helper does not see the bug and is not skipped. The `hero-unflipped` screenshot is the record of the bad paint. The CSS fix is a separate change (agent bc-34816543, “fix mirrored hero tiles”). When it merges, regenerate the WebKit `hero-unflipped` baseline.
+#499 hides the unflipped back face on WebKit (`opacity: 0` until `.flipped`). Hit-testing already reported the front, so `flipFace.ts` stayed green through the bug. The desktop WebKit and iPhone 12 `hero-unflipped` baselines, and the desktop WebKit `hero-flipped` baseline, were replaced with the GitHub runner’s screenshots after that merge. Those shots show upright icon fronts. The iPhone flipped shot did not change, because the other tiles are not on screen once one card is open.
 
 ## Updating baselines
 

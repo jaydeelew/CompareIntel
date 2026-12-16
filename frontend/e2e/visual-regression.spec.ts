@@ -21,12 +21,8 @@ import {
  * Update images only on Linux with the CI Playwright version. See
  * frontend/e2e/VISUAL_REGRESSION.md.
  *
- * WebKit on current master paints the four small capability tiles' back faces
- * (mirrored, upside down) on first load. Hit-testing and computed transforms
- * still report the front face, so the flip-face helper stays green there; the
- * hero-unflipped screenshot is the record of the bad paint. The CSS fix is a
- * separate change (agent bc-34816543, "fix mirrored hero tiles"). When it
- * lands, regenerate the WebKit hero-unflipped baseline.
+ * #499 hides the unflipped back face on WebKit. The hero baselines are the
+ * GitHub runner's pixels after that fix: upright icon fronts, not mirrored backs.
  */
 
 const PROMPT = 'What is 2 + 2?'
