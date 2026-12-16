@@ -25,7 +25,7 @@ A separate helper, `e2e/helpers/flipFace.ts`, checks that a flip card shows the 
 
 #499 hides the unflipped back face on WebKit (`opacity: 0` until `.flipped`). Hit-testing already reported the front, so `flipFace.ts` stayed green through the bug. The unflipped WebKit and iPhone 12 hero shots show upright icon fronts.
 
-Every PNG in `visual-regression.spec.ts-snapshots/` was written by the GitHub runner (Update visual baselines, run 49871459256). That job deletes the snapshot directory first, then runs `--update-snapshots`, so a file that already matches is still re-encoded on the runner. Desktop WebKit hero shots came out byte-identical to the post-#499 CI actuals. The three `comparison-result` shots were rewritten after the pin; two consecutive runner captures of those shots differed by under 0.1%.
+Every PNG in `visual-regression.spec.ts-snapshots/` was written by the GitHub runner. Hero and tutorial shots come from Update visual baselines run 49871459256, which deletes the snapshots before `--update-snapshots`. Desktop WebKit hero shots were byte-identical to the post-#499 CI actuals. The three `comparison-result` shots were rewritten on run 49879878661 after the subpixel `translateY` snap.
 
 ## Updating baselines
 
