@@ -125,30 +125,6 @@ export function TutorialManager({
     w.__TUTORIAL_CURRENT_STEP__ = activeTutorialStep
   }, [activeTutorialStep])
 
-  // Info and Proceed sheets sit above the page and show through the spotlight
-  // hole. While the tour is running, close any that a tap still manages to open.
-  useEffect(() => {
-    if (!tutorialState.isActive) return
-    let closing = false
-    const dismissInfoSheets = () => {
-      if (closing) return
-      const overlays = document.querySelectorAll('.disabled-button-info-overlay')
-      if (overlays.length === 0) return
-      closing = true
-      overlays.forEach(overlay => {
-        const close = overlay.querySelector<HTMLButtonElement>(
-          'button[aria-label="Close"], .disabled-button-info-close'
-        )
-        close?.click()
-      })
-      closing = false
-    }
-    dismissInfoSheets()
-    const observer = new MutationObserver(dismissInfoSheets)
-    observer.observe(document.body, { childList: true, subtree: true })
-    return () => observer.disconnect()
-  }, [tutorialState.isActive])
-
   const sharedControllerProps = {
     tutorialState,
     completeStep,

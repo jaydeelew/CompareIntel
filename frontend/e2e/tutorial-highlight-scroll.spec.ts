@@ -489,10 +489,11 @@ async function expectHighlightLockedDuringFastScroll(page: Page, label: string):
           else if (!tipOk) lastProblem = `tooltip position ${tip?.position ?? 'missing'}`
           else lastProblem = 'highlight still moving'
         }
+        // WebKit drops requestAnimationFrame while the main thread is busy, so
+        // a frame-gated sample can burn the whole quiet window on one tick.
+        // A timer still runs, same as the tutorial's own resize follow-up.
         await new Promise<void>(resolve => {
-          requestAnimationFrame(() => {
-            window.setTimeout(resolve, 50)
-          })
+          window.setTimeout(resolve, 50)
         })
       }
       return lastProblem

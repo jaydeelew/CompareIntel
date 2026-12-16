@@ -56,6 +56,7 @@ import {
   seatPortaledFollowUpComposer,
   setHistoryComposerLift,
   TUTORIAL_FRAME_OUTSET_PX,
+  readTutorialContentOrigin,
   withScrollAnchor,
   type TutorialProviderLayoutStep,
 } from '../../utils/tutorialPositioning'
@@ -378,6 +379,9 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
   const isStepTransitioningRef = useRef(false)
   const spotlightSettledRef = useRef(false)
   const settledStepRef = useRef<TutorialStep | null>(null)
+  const lastMaintainScrollRef = useRef<number | null>(null)
+  const lastMaintainMissRef = useRef<string | null>(null)
+  const maintainAttemptsRef = useRef(0)
   // Set synchronously when this step's card is shown. A later target search
   // must not hide it again: that left step 1 highlighted with no tooltip.
   const tooltipShownForStepRef = useRef<TutorialStep | null>(null)
@@ -460,6 +464,10 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
   // Step 7's two rings stay mounted after the reveal. Swapping the backdrop
   // branch remounts them, and tutorial-frame-in starts again at opacity 0.2.
   const followUpRingsRevealedRef = useRef(false)
+  // Content box last painted onto the step 7 rings. WebKit reports a new
+  // viewport box every time top/left is rewritten, so a 48ms retry that
+  // paints the same target never lets the highlight sit still.
+  const followUpPaintKeyRef = useRef('')
   const [followUpRingsRevealed, setFollowUpRingsRevealed] = useState(false)
   // History → save keeps the composer cutout mounted. Replaying its opacity
   // transition (or swapping in the full-screen dim) leaves Mobile Safari at a
@@ -756,21 +764,54 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     }
   }, [])
 
+  const publishFollowUpCutoutsIfDrifted = useCallback(() => {
+    if (stepRef.current !== 'follow-up' || !followUpRingsRevealedRef.current) return
+    const results = document.querySelector('.results-section')
+    const composer = getComposerElement()
+    if (!(results instanceof HTMLElement) || !(composer instanceof HTMLElement)) return
+    const origin = readTutorialContentOrigin()
+    const keyFor = (el: HTMLElement) => {
+      const rect = el.getBoundingClientRect()
+      return [
+        Math.round(rect.top - origin.y),
+        Math.round(rect.left - origin.x),
+        Math.round(rect.width),
+        Math.round(rect.height),
+      ].join(':')
+    }
+    const key = `${keyFor(results)}|${keyFor(composer)}`
+    const previous = followUpPaintKeyRef.current
+    if (previous) {
+      const before = previous.split(/[|:]/).map(Number)
+      const after = key.split(/[|:]/).map(Number)
+      // A 1px WebKit flip is the same box. Updating the stored key would
+      // let that flip accumulate into a real rewrite.
+      if (
+        before.length === after.length &&
+        before.every((value, index) => Math.abs(value - (after[index] ?? 0)) < 2)
+      ) {
+        return
+      }
+    }
+    if (followUpRingsMatchLiveTargets()) {
+      followUpPaintKeyRef.current = key
+      return
+    }
+    publishFollowUpCutouts()
+    followUpPaintKeyRef.current = key
+  }, [publishFollowUpCutouts])
+
   // The results section can grow after the first placement. ResizeObserver
-  // misses a move that does not change the border box, and a sample taken
-  // before the reveal consumes the size change. Keep writing both holes until
-  // each ring matches the live box within the highlight sample's 2px rule.
+  // misses a move that does not change the border box. Repaint when that
+  // content box moves. Rewriting the same box makes WebKit report a new
+  // viewport rect on every sample, so step 7 never sits still after a scroll.
   useLayoutEffect(() => {
     if (step !== 'follow-up' || !followUpRingsRevealed) return
-    const publishIfDrifted = () => {
-      if (stepRef.current !== 'follow-up' || !followUpRingsRevealedRef.current) return
-      if (followUpRingsMatchLiveTargets()) return
-      publishFollowUpCutouts()
-    }
-    publishIfDrifted()
-    const id = window.setInterval(publishIfDrifted, 48)
+    followUpPaintKeyRef.current = ''
+    publishFollowUpCutoutsIfDrifted()
+    const id = window.setInterval(publishFollowUpCutoutsIfDrifted, 48)
     return () => window.clearInterval(id)
-  }, [step, followUpRingsRevealed, publishFollowUpCutouts])
+  }, [step, followUpRingsRevealed, publishFollowUpCutoutsIfDrifted])
 
   const calculatePositions = useCallback(() => {
     if (!targetElement || !step) return
@@ -1699,8 +1740,8 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
         // The rings are position:absolute in the scroller, so a scroll moves
         // them with the results. Rewriting top/left on every motion frame
         // makes WebKit report a new box each sample, and step 7 never sits
-        // still. Paint again only when a ring has actually left its target.
-        if (!followUpRingsMatchLiveTargets()) publishFollowUpCutouts()
+        // still. Paint again only when the target's content box has moved.
+        publishFollowUpCutoutsIfDrifted()
         return
       }
       // A React render on focus replaces className and drops the prompt glow.
@@ -1853,12 +1894,17 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     tooltipEstimatedHeight,
     publishHistoryComposerFrame,
     publishFollowUpCutouts,
+    publishFollowUpCutoutsIfDrifted,
   ])
 
   useEffect(() => {
     if (!step || (!isSelectModelTutorialStep(step) && step !== 'expand-starter-provider-2')) {
       return
     }
+
+    lastMaintainScrollRef.current = null
+    lastMaintainMissRef.current = null
+    maintainAttemptsRef.current = 0
 
     const maintainSelectStepOverlay = () => {
       const current = stepRef.current
@@ -1875,23 +1921,37 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       applyProviderPickerHighlight(layout.highlights, 'mobile-tutorial-highlight')
       const next = layout.highlights[0]
       if (next) setTargetElement(prev => (prev === next ? prev : next))
-      // A hero pin or safe-area settle can move the target after the hole was
-      // measured. The giant box-shadow used to stay put and dim the row until
-      // the next tap. Ask the overlay to measure the live box again.
-      if (spotlightSettledRef.current && layout.layoutRect) {
-        const target = layout.layoutRect
-        const cutout = document.querySelector('.mobile-tutorial-backdrop-cutout')
-        const hole = cutout instanceof HTMLElement ? cutout.getBoundingClientRect() : null
-        const covers =
-          hole != null &&
-          hole.width > 2 &&
-          hole.height > 2 &&
-          hole.left <= target.left + 4 &&
-          hole.top <= target.top + 4 &&
-          hole.right >= target.right - 4 &&
-          hole.bottom >= target.bottom - 4
-        if (!covers) window.dispatchEvent(new Event(TUTORIAL_FRAME_RESIZED_EVENT))
-      }
+      // A hero pin can move the provider after the hole was measured, without
+      // resizing the dropdown. Remeasure only once the page has stopped
+      // scrolling, so a fling does not keep rewriting the ring.
+      const scroller = document.querySelector('.app') as HTMLElement | null
+      const scrollTop = scroller?.scrollTop ?? window.scrollY
+      const scrollStable = scrollTop === lastMaintainScrollRef.current
+      lastMaintainScrollRef.current = scrollTop
+      if (!scrollStable || !spotlightSettledRef.current || !layout.layoutRect) return
+      const target = layout.layoutRect
+      const cutout = document.querySelector('.mobile-tutorial-backdrop-cutout')
+      const hole = cutout instanceof HTMLElement ? cutout.getBoundingClientRect() : null
+      const covers =
+        hole != null &&
+        hole.width > 2 &&
+        hole.height > 2 &&
+        hole.left <= target.left + 4 &&
+        hole.top <= target.top + 4 &&
+        hole.right >= target.right - 4 &&
+        hole.bottom >= target.bottom - 4
+      if (covers || !hole || maintainAttemptsRef.current >= 3) return
+      const missKey = [
+        Math.round(scrollTop),
+        Math.round(hole.top),
+        Math.round(hole.left),
+        Math.round(target.top),
+        Math.round(target.left),
+      ].join(':')
+      if (missKey === lastMaintainMissRef.current) return
+      lastMaintainMissRef.current = missKey
+      maintainAttemptsRef.current += 1
+      window.dispatchEvent(new Event(TUTORIAL_FRAME_RESIZED_EVENT))
     }
 
     maintainSelectStepOverlay()

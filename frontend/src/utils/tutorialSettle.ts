@@ -473,9 +473,6 @@ const FRAME_SIZE_SELECTOR = [
   '.saved-selections-dropdown',
   '.results-section',
   '.provider-dropdown',
-  // Standalone pins the hero after the spotlight is measured. That push moves
-  // the provider list without resizing it, and the hole stayed on the old box.
-  '.hero-section',
 ].join(',')
 
 /**

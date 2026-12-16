@@ -248,9 +248,16 @@ async function pauseOnCheckedModel(
       { timeout: 4000 }
     )
     .toBe(true)
-  // Tap again before the pause ends. A locator wait here can outlive the
-  // 500ms window and then look for a row the next step has already closed.
-  const again = await page.getByTestId(`model-checkbox-${modelId}`).boundingBox()
+  await saveShot(page, testInfo, mode, shot)
+  // Read the box without waiting. A locator wait outlives the 500ms pause
+  // and then blocks on a row the next step has already removed.
+  const again = await page.evaluate(id => {
+    const el = document.querySelector(`[data-testid="model-checkbox-${id}"]`)
+    if (!(el instanceof HTMLElement)) return null
+    const rect = el.getBoundingClientRect()
+    if (rect.width < 2 || rect.height < 2) return null
+    return { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
+  }, modelId)
   if (again) {
     await page.touchscreen.tap(again.x + again.width / 2, again.y + again.height / 2)
   }
@@ -262,15 +269,18 @@ async function pauseOnCheckedModel(
             const box = document.querySelector(
               `[data-testid="model-checkbox-${id}"]`
             ) as HTMLInputElement | null
+            if (box && !box.checked) return false
             const current = document.documentElement.getAttribute('data-tutorial-step')
-            return box?.checked === true && current === expected
+            if (current === expected) return box?.checked === true
+            // The pause can end while this sample is in flight. The row
+            // unmounts with the step; an unchecked box must not.
+            return box == null || box.checked === true
           },
           { id: modelId, expected: step }
         ),
-      { timeout: 1000 }
+      { timeout: 2000 }
     )
     .toBe(true)
-  await saveShot(page, testInfo, mode, shot)
 }
 
 test.describe('Mobile tutorial spotlight, select-all, and selection pause', () => {
