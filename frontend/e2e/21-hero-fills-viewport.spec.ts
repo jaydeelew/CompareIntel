@@ -267,15 +267,16 @@ test.describe('Phone hero fills the visible viewport', () => {
     })
   })
 
-  test('browser-tab phone card centers the demo button with or without compaction', async ({
+  test('browser-tab phone card centers the copy with the demo button', async ({
     page,
   }, testInfo) => {
     test.setTimeout(120_000)
     // 412x730 is the shrunk stack from PR 466 (Chromium scale 0.8532).
     // 411x750 is Jack's browser tab. Headless Chromium still shrinks that
     // stack a little (scale about 0.95); the scale is removed at 770px.
-    // 411x780 is the scale-1 browser tab, where data-hero-compact is absent
-    // and data-hero-browser-card is what centers the button.
+    // 411x780 is the scale-1 browser tab. The title, body, and 36px button
+    // are one group on every phone browser tab: the same top-pinned gap
+    // showed up once the stack fit, so scale 1 uses the centered group too.
     const viewports = [
       { width: 411, height: 750, compact: null },
       { width: 412, height: 730, compact: true },
@@ -304,15 +305,24 @@ test.describe('Phone hero fills the visible viewport', () => {
           `${label} textToButton=${gaps.textToButton.toFixed(2)} buttonToInner=${gaps.buttonToInnerBottom.toFixed(2)} buttonH=${gaps.buttonHeight.toFixed(2)} font=${gaps.fontSize.toFixed(2)} scale=${gaps.gapScale} compact=${gaps.compact}`
         )
         expect(gaps.browserCard, label).toBe('true')
+        expect(gaps.justify, `${label}: copy group is centered`).toBe('center')
         expect(
-          Math.abs(gaps.textToButton - gaps.buttonToInnerBottom),
-          `${label}: text→button ${gaps.textToButton.toFixed(2)}px vs button→inner ${gaps.buttonToInnerBottom.toFixed(2)}px`
+          Math.abs(gaps.aboveText - gaps.buttonToInnerBottom),
+          `${label}: space above the copy ${gaps.aboveText.toFixed(2)}px vs below the button ${gaps.buttonToInnerBottom.toFixed(2)}px`
+        ).toBeLessThanOrEqual(1.5)
+        expect(
+          gaps.aboveText,
+          `${label}: copy sits inside the card (${gaps.aboveText.toFixed(2)}px above the title)`
+        ).toBeGreaterThan(4)
+        const rootFont = gaps.expectedFont / 0.95
+        expect(
+          Math.abs(gaps.textToButton - 0.85 * rootFont),
+          `${label}: copy sits 0.85rem above the button (${gaps.textToButton.toFixed(2)}px)`
         ).toBeLessThanOrEqual(1)
-        expect(gaps.textToButton, `${label}: gap above the button`).toBeGreaterThan(0)
-        expect(gaps.buttonToInnerBottom, `${label}: gap below the button`).toBeGreaterThan(0)
-        expect(gaps.paddingBottom, `${label}: face padding under the button`).toBeLessThanOrEqual(
-          0.5
-        )
+        expect(
+          Math.abs(gaps.paddingTop - gaps.paddingBottom),
+          `${label}: face padding top ${gaps.paddingTop.toFixed(2)}px vs bottom ${gaps.paddingBottom.toFixed(2)}px`
+        ).toBeLessThanOrEqual(1)
         expect(gaps.buttonHeight, `${label}: shorter button`).toBeGreaterThanOrEqual(35.5)
         expect(gaps.buttonHeight, `${label}: shorter button`).toBeLessThanOrEqual(36.5)
         expect(
@@ -348,6 +358,123 @@ test.describe('Phone hero fills the visible viewport', () => {
       undefined,
       { timeout: 5000 }
     )
+  })
+
+  test('short-phone carousel dots sit midway between the tiles and the heading', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000)
+    // Playwright iPhone 12 is 390×664, iPhone SE (2nd/3rd gen) is 375×667,
+    // Pixel 5 is 393×727. 390×844 already fits at scale 1, where -34px is
+    // already on that midpoint, so the offset must stay put.
+    const short = [
+      { width: 390, height: 664 },
+      { width: 375, height: 667 },
+      { width: 393, height: 727 },
+    ]
+    const DOT_CENTER_TOLERANCE_PX = 4
+
+    await prepare(page)
+
+    const readDots = () =>
+      page.evaluate(() => {
+        const hero = document.querySelector('.hero-section')
+        const heading = hero?.querySelector('.follow-up-header h2')
+        const tiles = hero
+          ? [...hero.querySelectorAll('.capability-tile')].filter(
+              el => el.getClientRects().length > 0 && !el.classList.contains('flipped')
+            )
+          : []
+        const circles = hero ? [...hero.querySelectorAll('.hero-view-toggle circle')] : []
+        const wrap = hero?.querySelector('.hero-view-toggle-wrap')
+        if (!hero || !heading || tiles.length === 0 || circles.length === 0 || !wrap) return null
+        const range = document.createRange()
+        range.selectNodeContents(heading)
+        const lineTop = range.getBoundingClientRect().top
+        range.detach()
+        const tileBottom = Math.max(...tiles.map(el => el.getBoundingClientRect().bottom))
+        const centers = circles.map(el => {
+          const box = el.getBoundingClientRect()
+          return box.top + box.height / 2
+        })
+        const dotsCenter = centers.reduce((sum, value) => sum + value, 0) / centers.length
+        const scaleRaw = getComputedStyle(document.documentElement)
+          .getPropertyValue('--hero-gap-scale')
+          .trim()
+        return {
+          heading: (heading.textContent ?? '').replace(/\s+/g, ' ').trim(),
+          delta: dotsCenter - (tileBottom + lineTop) / 2,
+          between: dotsCenter > tileBottom && dotsCenter < lineTop,
+          wrapTop: parseFloat(getComputedStyle(wrap).top),
+          scale: scaleRaw === '' ? 1 : Number.parseFloat(scaleRaw),
+        }
+      })
+
+    const expectCentered = async (label: string, heading: RegExp) => {
+      await settleHeroMotion(page)
+      const dots = await readDots()
+      expect(dots, `${label} dots should be measurable`).not.toBeNull()
+      expect(dots!.heading, label).toMatch(heading)
+      expect(dots!.between, `${label}: dots sit in the gap`).toBe(true)
+      expect(
+        Math.abs(dots!.delta),
+        `${label}: dot center is ${dots!.delta.toFixed(1)}px from the midpoint`
+      ).toBeLessThanOrEqual(DOT_CENTER_TOLERANCE_PX)
+      return dots!
+    }
+
+    for (const vp of short) {
+      await page.setViewportSize({ width: vp.width, height: vp.height })
+      await page.goto('/', { waitUntil: 'domcontentloaded' })
+      await page.evaluate(() => {
+        localStorage.removeItem('compareintel_starter_selection_opted_out')
+        localStorage.removeItem('compareintel_test_comparison_opted_out')
+      })
+      await page.reload({ waitUntil: 'domcontentloaded' })
+      await page.locator('.hero-section .hero-pricing-line').waitFor({ state: 'visible' })
+      await page.evaluate(() => document.fonts.ready)
+      await scrollPageTop(page)
+      await page.waitForFunction(
+        () => document.querySelectorAll('input.model-checkbox:checked').length >= 1
+      )
+      await expectCentered(`${vp.width}x${vp.height} Enter Your Prompt`, /Enter Your Prompt/)
+
+      await page.evaluate(() => {
+        localStorage.clear()
+        localStorage.setItem('compareintel_tutorial_completed', 'true')
+        localStorage.setItem('compareintel_welcome_dont_show_again', 'true')
+        localStorage.setItem('compareintel_starter_selection_opted_out', 'true')
+        localStorage.setItem('compareintel_test_comparison_opted_out', 'true')
+      })
+      await page.reload({ waitUntil: 'domcontentloaded' })
+      await page.locator('.hero-section .hero-pricing-line').waitFor({ state: 'visible' })
+      await scrollPageTop(page)
+      await expectCentered(
+        `${vp.width}x${vp.height} Help me choose models`,
+        /Help me choose models/
+      )
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    await page.evaluate(() => {
+      localStorage.removeItem('compareintel_starter_selection_opted_out')
+      localStorage.removeItem('compareintel_test_comparison_opted_out')
+    })
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await page.locator('.hero-section .hero-pricing-line').waitFor({ state: 'visible' })
+    await page.evaluate(() => document.fonts.ready)
+    await scrollPageTop(page)
+    await page.waitForFunction(
+      () => document.querySelectorAll('input.model-checkbox:checked').length >= 1
+    )
+    const tall = await expectCentered('390x844 Enter Your Prompt', /Enter Your Prompt/)
+    if (tall.scale >= 0.999) {
+      expect(
+        Math.abs(tall.wrapTop - -34),
+        `390x844 keeps the scale-1 dot offset (${tall.wrapTop.toFixed(2)}px)`
+      ).toBeLessThanOrEqual(0.6)
+    }
   })
 
   test('a rotation back from a hidden address bar can shrink the hero pin', async ({ page }) => {
@@ -623,8 +750,10 @@ async function readFlippedCopyFit(page: Page): Promise<FlippedCopyFit> {
 
 interface FlippedDemoGaps {
   tile: string | null
+  aboveText: number
   textToButton: number
   buttonToInnerBottom: number
+  paddingTop: number
   paddingBottom: number
   buttonHeight: number
   fontSize: number
@@ -684,7 +813,10 @@ async function readFlippedDemoGaps(page: Page): Promise<FlippedDemoGaps> {
     const faceStyle = getComputedStyle(face)
     const buttonStyle = getComputedStyle(button)
     const borderBottom = parseFloat(faceStyle.borderBottomWidth) || 0
-    const innerBottom = faceBox.bottom - borderBottom
+    const paddingTop = parseFloat(faceStyle.paddingTop) || 0
+    const paddingBottom = parseFloat(faceStyle.paddingBottom) || 0
+    const innerTop = faceBox.top + paddingTop
+    const innerBottom = faceBox.bottom - borderBottom - paddingBottom
     const range = document.createRange()
     range.selectNodeContents(button)
     const textBox = range.getBoundingClientRect()
@@ -694,9 +826,11 @@ async function readFlippedDemoGaps(page: Page): Promise<FlippedDemoGaps> {
     const rootFont = parseFloat(getComputedStyle(root).fontSize) || 16
     return {
       tile: face.getAttribute('data-tile'),
+      aboveText: copyBox.top - innerTop,
       textToButton: buttonBox.top - copyBox.bottom,
       buttonToInnerBottom: innerBottom - buttonBox.bottom,
-      paddingBottom: parseFloat(faceStyle.paddingBottom) || 0,
+      paddingTop,
+      paddingBottom,
       buttonHeight: buttonBox.height,
       fontSize: parseFloat(buttonStyle.fontSize) || 0,
       expectedFont: 0.95 * rootFont,
