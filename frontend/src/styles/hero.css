@@ -850,6 +850,18 @@
   pointer-events: none;
 }
 
+/* WebKit paints this rotateY(180deg) face through the transparent front:
+   backface-visibility does not cull while .capability-tile's own transform is
+   none, even though hit-testing still lands on the front. Follow-up mode
+   already hides the face (visibility), which is why those tiles look right.
+   Drop it from paint until .flipped. The guard does not match Chromium, so
+   Chromium keeps opacity 1 and the same flip. */
+@supports (-webkit-hyphens: auto) {
+  .capability-tile:not(.flipped) .capability-tile-back {
+    opacity: 0;
+  }
+}
+
 .capability-tile.flipped .capability-tile-front {
   pointer-events: none;
 }
