@@ -94,6 +94,12 @@ The documentation map covering architecture, API, feature, testing, and operatio
 | Agents working in this repo | [AGENTS.md](AGENTS.md) |
 | Documentation audit | [docs/DOCS_AUDIT.md](docs/DOCS_AUDIT.md) |
 
+## Acknowledgements
+
+This project is tested with BrowserStack.
+
+Cross-browser testing uses [BrowserStack](https://www.browserstack.com).
+
 ## License
 
 [GNU Affero General Public License v3.0 or later](LICENSE) (`AGPL-3.0-or-later`).
