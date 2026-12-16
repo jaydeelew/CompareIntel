@@ -1662,7 +1662,11 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       // sample records. The ring stays on the composer class.
       if (currentStep === 'follow-up' && followUpSeatFrozenRef.current) {
         getComposerElement()?.classList.add('mobile-tutorial-highlight')
-        publishFollowUpCutouts()
+        // The rings are position:absolute in the scroller, so a scroll moves
+        // them with the results. Rewriting top/left on every motion frame
+        // makes WebKit report a new box each sample, and step 7 never sits
+        // still. Paint again only when a ring has actually left its target.
+        if (!followUpRingsMatchLiveTargets()) publishFollowUpCutouts()
         return
       }
       // A React render on focus replaces className and drops the prompt glow.
