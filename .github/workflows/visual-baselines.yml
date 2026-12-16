@@ -91,7 +91,12 @@ jobs:
 
       - name: Regenerate visual baselines
         working-directory: frontend
-        run: npm run test:e2e:visual:update
+        run: |
+          # --update-snapshots leaves a matching PNG untouched, which would
+          # re-upload the checkout's local pixels. Delete first so every file
+          # in the artifact is written by this runner.
+          rm -f e2e/visual-regression.spec.ts-snapshots/*.png
+          npm run test:e2e:visual:update
 
       - name: Upload updated baselines
         if: always()
