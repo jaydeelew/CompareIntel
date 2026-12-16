@@ -1875,6 +1875,23 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       applyProviderPickerHighlight(layout.highlights, 'mobile-tutorial-highlight')
       const next = layout.highlights[0]
       if (next) setTargetElement(prev => (prev === next ? prev : next))
+      // A hero pin or safe-area settle can move the target after the hole was
+      // measured. The giant box-shadow used to stay put and dim the row until
+      // the next tap. Ask the overlay to measure the live box again.
+      if (spotlightSettledRef.current && layout.layoutRect) {
+        const target = layout.layoutRect
+        const cutout = document.querySelector('.mobile-tutorial-backdrop-cutout')
+        const hole = cutout instanceof HTMLElement ? cutout.getBoundingClientRect() : null
+        const covers =
+          hole != null &&
+          hole.width > 2 &&
+          hole.height > 2 &&
+          hole.left <= target.left + 4 &&
+          hole.top <= target.top + 4 &&
+          hole.right >= target.right - 4 &&
+          hole.bottom >= target.bottom - 4
+        if (!covers) window.dispatchEvent(new Event(TUTORIAL_FRAME_RESIZED_EVENT))
+      }
     }
 
     maintainSelectStepOverlay()
@@ -2773,11 +2790,30 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
           />
         ) : isStepTransitioning && !preserveComposerRing ? (
           <div className="mobile-tutorial-backdrop" />
-        ) : !isLoadingStreamingPhase && cutoutStyle ? (
-          <div
-            className={`mobile-tutorial-backdrop-cutout mobile-tutorial-backdrop-cutout--enter${fadeCutout ? ' mobile-tutorial-backdrop-cutout--transitioning' : ''}`}
-            style={cutoutStyle}
-          />
+        ) : !isLoadingStreamingPhase && cutoutStyle && cutoutPlaced && cutoutTarget ? (
+          <>
+            {/* The dim is a mask hole, not a 9999px box-shadow. That shadow is
+                painted in the tutorial layer above the row, and on a phone
+                (especially a standalone window) it fills the hole until the
+                next tap. The mask leaves the target's own pixels untouched. */}
+            <TutorialFollowUpDim
+              maskId="mobile-tutorial-spotlight-dim-mask"
+              color="rgba(0, 0, 0, 0.65)"
+              holes={[
+                {
+                  top: cutoutPlaced.top,
+                  left: cutoutPlaced.left,
+                  width: cutoutTarget.width + cutoutPadding * 2,
+                  height: cutoutTarget.height + cutoutPadding * 2,
+                  rx: Number.parseFloat(String(cutoutStyle.borderRadius)) || 16,
+                },
+              ]}
+            />
+            <div
+              className={`mobile-tutorial-backdrop-cutout mobile-tutorial-backdrop-cutout--enter${fadeCutout ? ' mobile-tutorial-backdrop-cutout--transitioning' : ''}`}
+              style={{ ...cutoutStyle, boxShadow: tutorialFrameShadow }}
+            />
+          </>
         ) : (
           <div className="mobile-tutorial-backdrop" />
         ))}

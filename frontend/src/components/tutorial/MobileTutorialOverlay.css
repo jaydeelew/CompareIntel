@@ -97,6 +97,18 @@ html[data-onboarding-tutorial-active] .mobile-composer-in-flow-wrapper .composer
   animation: none !important;
 }
 
+/* The select-all star and other info triggers live inside the highlighted
+   row. On a phone their tap opens a sheet instead of doing the step. Let the
+   tap fall through to the row while the tour is running. Desktop keeps them. */
+@media (hover: none), (pointer: coarse) {
+  html[data-onboarding-tutorial-active] .provider-select-all,
+  html[data-onboarding-tutorial-active] .indicator-tappable,
+  html[data-onboarding-tutorial-active] .model-knowledge-info-btn,
+  html[data-onboarding-tutorial-active] .thinking-model-icon-btn {
+    pointer-events: none;
+  }
+}
+
 /* Provider dropdown on mobile — same as desktop; cutout inset frame only */
 .provider-dropdown.mobile-tutorial-highlight {
   border-radius: var(--radius-xl) !important;
