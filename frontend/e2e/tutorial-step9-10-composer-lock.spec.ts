@@ -181,7 +181,7 @@ async function activateAt(page: Page, locator: Locator): Promise<void> {
       const x = Math.min(window.innerWidth - 2, Math.max(1, rawX))
       const y = Math.min(window.innerHeight - 2, Math.max(1, rawY))
       const hit = document.elementFromPoint(x, y)
-      if (!hit) continue
+      if (!hit || !el.contains(hit)) continue
       if (
         hit.closest(
           '#tutorial-portal-root, #mobile-tutorial-portal-root, .tutorial-tooltip, .mobile-tutorial-tooltip, .tutorial-close-button, .mobile-tutorial-close-button'
@@ -248,9 +248,7 @@ async function toggleSavedSelections(page: Page): Promise<void> {
   })
 }
 
-test('steps 9 and 10 block composer text and dropdown items', async ({
-  page,
-}, testInfo) => {
+test('steps 9 and 10 block composer text and dropdown items', async ({ page }, testInfo) => {
   test.setTimeout(240_000)
   test.skip(!projectAllowed(testInfo.project.name), 'desktop chromium and the two phone projects')
   const mobile = isMobileE2eProject(testInfo.project.name)
@@ -373,9 +371,7 @@ test('steps 9 and 10 block composer text and dropdown items', async ({
         inputType: 'insertText',
       })
     )
-    el.dispatchEvent(
-      new InputEvent('input', { bubbles: true, cancelable: true, data: 'claude' })
-    )
+    el.dispatchEvent(new InputEvent('input', { bubbles: true, cancelable: true, data: 'claude' }))
   })
   await expect(search).toHaveValue('')
   await expect(page.locator('.model-search-suggestion')).toHaveCount(0)
