@@ -118,6 +118,14 @@ async function readFill(page: Page): Promise<FillMetrics> {
   return metrics!
 }
 
+/**
+ * `--hero-gap-scale` is a computed fraction stored with toFixed(4).
+ * Three decimal places still separates 0.85 from 0.95 and from 1.
+ */
+function expectGapScale(actual: string, expected: string, label: string): void {
+  expect(Number(actual), `${label} (${actual} vs ${expected})`).toBeCloseTo(Number(expected), 3)
+}
+
 function expectHeroFillsViewport(metrics: FillMetrics, label: string): void {
   expect(
     Math.abs(metrics.headerH + metrics.heroH - metrics.innerHeight),
@@ -407,10 +415,11 @@ test.describe('Phone hero fills the visible viewport', () => {
       await page.waitForTimeout(500)
       const after = await readScale()
       const label = `${vp.width}x${vp.height} (${testInfo.project.name})`
-      expect(after, `${label} scale after rotation`).toBe(first)
+      // toFixed(4) can land 0.0001 on either side of a rounding boundary.
+      expectGapScale(after, first, `${label} scale after rotation`)
       if (testInfo.project.name === 'chromium') {
-        expect(first, `${label} first-load scale`).toBe(vp.scale)
-        expect(after, `${label} rotated scale`).toBe(vp.scale)
+        expectGapScale(first, vp.scale, `${label} first-load scale`)
+        expectGapScale(after, vp.scale, `${label} rotated scale`)
       }
     }
   })
