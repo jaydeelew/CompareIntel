@@ -635,6 +635,23 @@ async function settleHeroMotion(page: Page): Promise<void> {
       return timing == null || timing.iterations !== Infinity
     })
     await Promise.all(pending.map(animation => animation.finished.catch(() => undefined)))
+    // The phone card flips with rotateY. WebKit can report that transition
+    // finished while the compositor quad is still a few degrees off, and
+    // getBoundingClientRect is then taller than the 36px layout box. The
+    // layout box (offsetHeight) stays 36px the whole time. Wait until the
+    // quad matches it before a test reads the button.
+    const deadline = performance.now() + 1500
+    while (performance.now() < deadline) {
+      const button = document.querySelector(
+        '.hero-section .capability-tile.flipped .capability-tile-demo-btn'
+      )
+      if (!(button instanceof HTMLElement)) return
+      const rect = button.getBoundingClientRect().height
+      if (Math.abs(rect - button.offsetHeight) <= 0.5) return
+      await new Promise<void>(resolve => {
+        requestAnimationFrame(() => resolve())
+      })
+    }
   })
 }
 
