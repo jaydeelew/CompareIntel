@@ -260,9 +260,12 @@ export async function pinElementTop(page: Page, selector: string): Promise<void>
     ]
     for (let attempt = 0; attempt < 12; attempt += 1) {
       const top = target.getBoundingClientRect().top
-      // Mobile scrollports stop on a half pixel. Stay on the non-negative
-      // side of that pixel so attempts do not flip between +0.5 and -0.5.
-      if (top >= 0 && top < 1) return top
+      // A leftover under 1px still shifts every glyph by a pixel and fails
+      // the 1% threshold. Cancel it with a transform so the top edge is 0.
+      if (top >= 0 && top < 1) {
+        target.style.transform = `translateY(${-top}px)`
+        return target.getBoundingClientRect().top
+      }
       let moved = false
       const delta = top
       for (const el of scrollers) {
@@ -287,8 +290,7 @@ export async function pinElementTop(page: Page, selector: string): Promise<void>
     }
     return target.getBoundingClientRect().top
   }, selector)
-  expect(leftover, `${selector} pinned to the viewport top`).toBeGreaterThanOrEqual(0)
-  expect(leftover, `${selector} pinned to the viewport top`).toBeLessThan(1)
+  expect(Math.abs(leftover), `${selector} pinned to the viewport top`).toBeLessThan(0.25)
 }
 
 /** Viewport screenshot. Animations are disabled and nondeterministic chrome is masked. */
