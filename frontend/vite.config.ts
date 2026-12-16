@@ -283,7 +283,7 @@ export default defineConfig({
         screenshots: [
           {
             src: '/brand/screenshot-desktop.png',
-            sizes: '1280x720',
+            sizes: '1680x1050',
             type: 'image/png',
             form_factor: 'wide',
             label: 'CompareIntel - Compare AI models side-by-side on desktop',
