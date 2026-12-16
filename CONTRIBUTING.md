@@ -98,6 +98,8 @@ Install Playwright browsers once before `npm run test:e2e`:
 cd frontend && npx playwright install
 ```
 
+Visual baselines (`npm run test:e2e:visual` in `frontend/`) screenshot a few screens on desktop WebKit, Mobile Safari (iPhone 12), and Pixel 5. Regenerate them on Linux with the CI Playwright version, not from a WSL checkout. Steps: [frontend/e2e/VISUAL_REGRESSION.md](frontend/e2e/VISUAL_REGRESSION.md).
+
 Coverage gates in CI:
 
 - Backend: `python -m coverage report --fail-under=69.99` (`.github/workflows/ci.yml`)
