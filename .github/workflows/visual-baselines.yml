@@ -1,0 +1,98 @@
+name: Update visual baselines
+
+# Regenerates frontend/e2e/visual-regression.spec.ts-snapshots on the same
+# runner as CI (ubuntu-24.04, Playwright from frontend/package.json).
+# Download the visual-baselines artifact and commit the PNGs. This workflow
+# does not push. WSL and macOS pixels will not match. See
+# frontend/e2e/VISUAL_REGRESSION.md.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: visual-baselines-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '24'
+  PYTHON_VERSION: '3.11'
+
+jobs:
+  update-visual-baselines:
+    name: Update visual baselines
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      DATABASE_URL: sqlite:///./test-e2e.db
+      SECRET_KEY: test-secret-key-for-ci-only
+      ENVIRONMENT: development
+      SKIP_CONFIG_VALIDATION: true
+      CI: true
+      PLAYWRIGHT_BASE_URL: http://localhost:5173
+      BACKEND_URL: http://localhost:8000
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install backend dependencies
+        run: |
+          cd backend
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          if [ -f requirements-dev.txt ]; then
+            pip install -r requirements-dev.txt
+          fi
+
+      - name: Configure E2E credentials
+        uses: ./.github/actions/configure-e2e-env
+        with:
+          openrouter_api_key: ${{ secrets.TEST_OPENROUTER_API_KEY }}
+          test_free_email: ${{ secrets.TEST_FREE_EMAIL }}
+          test_free_password: ${{ secrets.TEST_FREE_PASSWORD }}
+          admin_email: ${{ secrets.TEST_ADMIN_EMAIL }}
+          admin_password: ${{ secrets.TEST_ADMIN_PASSWORD }}
+
+      - name: Install frontend dependencies
+        run: |
+          cd frontend
+          npm ci
+
+      - name: Install Playwright browsers
+        timeout-minutes: 40
+        uses: ./.github/actions/install-playwright-browsers
+        with:
+          working-directory: frontend
+          browsers: chromium webkit
+
+      - name: Initialize test database directory
+        run: |
+          cd backend
+          mkdir -p data
+          touch data/.gitkeep || true
+
+      - name: Regenerate visual baselines
+        working-directory: frontend
+        run: npm run test:e2e:visual:update
+
+      - name: Upload updated baselines
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-baselines
+          path: frontend/e2e/**/*-snapshots/**
+          retention-days: 14
+          if-no-files-found: error
