@@ -258,24 +258,37 @@ export async function pinElementTop(page: Page, selector: string): Promise<void>
     const scrollers = [
       ...new Set(nodes.filter((el): el is HTMLElement => el instanceof HTMLElement)),
     ]
-    for (let attempt = 0; attempt < 10; attempt += 1) {
+    for (let attempt = 0; attempt < 12; attempt += 1) {
       const top = target.getBoundingClientRect().top
-      if (Math.abs(top) < 0.5) return 0
+      // Mobile scrollports stop on a half pixel. Stay on the non-negative
+      // side of that pixel so attempts do not flip between +0.5 and -0.5.
+      if (top >= 0 && top < 1) return top
       let moved = false
+      const delta = top
       for (const el of scrollers) {
         if (el.scrollHeight <= el.clientHeight + 1) continue
         const before = el.scrollTop
-        el.scrollTop = Math.round(before + top)
-        if (Math.abs(el.scrollTop - before) > 0) moved = true
+        el.scrollTop = before + delta
+        if (Math.abs(el.scrollTop - before) > 0.01) moved = true
       }
-      if (!moved) window.scrollBy(0, top)
+      if (!moved) {
+        const step = top < 0 ? -1 : 1
+        for (const el of scrollers) {
+          if (el.scrollHeight <= el.clientHeight + 1) continue
+          const before = el.scrollTop
+          el.scrollTop = before + step
+          if (Math.abs(el.scrollTop - before) > 0.01) moved = true
+        }
+        if (!moved) window.scrollBy(0, step)
+      }
       await new Promise<void>(resolve => {
         requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
       })
     }
     return target.getBoundingClientRect().top
   }, selector)
-  expect(Math.abs(leftover), `${selector} pinned to the viewport top`).toBeLessThan(0.5)
+  expect(leftover, `${selector} pinned to the viewport top`).toBeGreaterThanOrEqual(0)
+  expect(leftover, `${selector} pinned to the viewport top`).toBeLessThan(1)
 }
 
 /** Viewport screenshot. Animations are disabled and nondeterministic chrome is masked. */
