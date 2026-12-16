@@ -37,7 +37,7 @@ The frontend sends `credentials: 'include'` (`frontend/src/services/api/intercep
 | Session check | `GET /api/auth/me` returns the user, or JSON `null` if there is no session |
 | Refresh | `POST /api/auth/refresh` reads the refresh cookie, or `refresh_token` in the body if the body is present. Issues a new pair and rewrites the cookies. The client refreshes on a 14-minute interval |
 | Logout | `POST /api/auth/logout` requires a user and clears the cookies. It does not record a server-side revocation list |
-| Delete account | `DELETE /api/auth/delete-account` requires a verified user. It returns 409 and does not delete while an active or trialing paid Stripe subscription, or overage billing, is on the account. Otherwise it deletes the account and clears the auth cookies |
+| Delete account | `DELETE /api/auth/delete-account` requires a verified user. An active or trialing paid Stripe subscription, or overage billing, is canceled immediately first (`prorate=false`, no refund or credit; pending metered overage is invoiced). Overage is turned off. If that Stripe cancel fails, the API returns 502 and does not delete the account. Otherwise it deletes the account and clears the auth cookies |
 
 ## Roles
 

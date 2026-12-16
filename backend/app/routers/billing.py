@@ -261,6 +261,121 @@ def _cancel_other_subscriptions_for_customer(
                 logger.warning("Subscription.delete(%s) failed: %s", sid, exc)
 
 
+ACCOUNT_DELETION_STRIPE_CANCEL_FAILED = (
+    "We could not cancel your Stripe subscription, so your account was not deleted. "
+    "You may still be charged. Please try again, or email support@compareintel.com."
+)
+
+
+def _stripe_subscription_already_gone(exc: BaseException) -> bool:
+    """True when Stripe says the subscription is already canceled or does not exist."""
+    code = getattr(exc, "code", None)
+    http_status = getattr(exc, "http_status", None)
+    message = str(exc).lower()
+    if code == "resource_missing" or http_status == 404 or "no such subscription" in message:
+        return True
+    canceled = "canceled" in message or "cancelled" in message
+    if not canceled:
+        return False
+    return any(
+        phrase in message
+        for phrase in (
+            "already",
+            "cannot cancel",
+            "can't cancel",
+            "can only update",
+            "incomplete_expired",
+        )
+    )
+
+
+def pending_metered_overage(user: User) -> bool:
+    """Uninvoiced overage credits already reported for this billing period.
+
+    ``overage_credits_used_this_period`` is what ``report_overage_credits`` sends to
+    the Stripe Billing Meter. ``allocate_monthly_credits`` clears it when that usage
+    has been invoiced, so a positive value is still owed.
+    """
+    try:
+        return int(user.overage_credits_used_this_period or 0) > 0
+    except (TypeError, ValueError):
+        return False
+
+
+def cancel_stripe_subscription_for_account_deletion(user: User) -> None:
+    """Cancel the live subscription immediately. No proration credit and no refund.
+
+    ``Subscription.cancel`` is Stripe's immediate cancel (DELETE /v1/subscriptions),
+    not ``cancel_at_period_end``. ``prorate=False`` does not credit unused time.
+    When metered overage is still uninvoiced, ``invoice_now=True`` bills that usage
+    on the final invoice so it is not discarded. A subscription Stripe reports as
+    already canceled or missing counts as success. Any other failure raises 502.
+    The caller must not delete the user when this raises.
+    """
+    subscription_id = (user.stripe_subscription_id or "").strip()
+    if not subscription_id:
+        return
+
+    try:
+        stripe_mod = _require_stripe()
+    except HTTPException as exc:
+        logger.error(
+            "Refusing account deletion for user %s: Stripe is not configured (sub %s)",
+            user.id,
+            subscription_id,
+        )
+        raise HTTPException(
+            status_code=502,
+            detail=ACCOUNT_DELETION_STRIPE_CANCEL_FAILED,
+        ) from exc
+
+    invoice_now = pending_metered_overage(user)
+    try:
+        stripe_mod.Subscription.cancel(
+            subscription_id,
+            prorate=False,
+            invoice_now=invoice_now,
+        )
+    except HTTPException:
+        raise
+    except StripeError as exc:
+        if _stripe_subscription_already_gone(exc):
+            logger.info(
+                "Stripe subscription %s for user %s is already canceled or missing; "
+                "continuing account deletion",
+                subscription_id,
+                user.id,
+            )
+            return
+        logger.exception(
+            "Stripe subscription cancel failed for user %s sub %s",
+            user.id,
+            subscription_id,
+        )
+        raise HTTPException(
+            status_code=502,
+            detail=ACCOUNT_DELETION_STRIPE_CANCEL_FAILED,
+        ) from exc
+    except Exception as exc:
+        logger.exception(
+            "Stripe subscription cancel failed for user %s sub %s",
+            user.id,
+            subscription_id,
+        )
+        raise HTTPException(
+            status_code=502,
+            detail=ACCOUNT_DELETION_STRIPE_CANCEL_FAILED,
+        ) from exc
+
+    logger.info(
+        "Canceled Stripe subscription %s for user %s immediately "
+        "(prorate=false, invoice_now=%s); no refund or credit",
+        subscription_id,
+        user.id,
+        invoice_now,
+    )
+
+
 @router.post("/billing/create-checkout-session")
 async def create_checkout_session(
     body: CheckoutSubscriptionBody,
@@ -735,6 +850,13 @@ async def stripe_webhook(request: Request, db: Session = Depends(get_db)) -> dic
                 logger.info(
                     "subscription.deleted: user %s downgraded to free tier (Stripe sub %s)",
                     user.id,
+                    obj.get("id"),
+                )
+            else:
+                # Account deletion cancels Stripe first, then removes the user, so this
+                # event often arrives after the row is gone. That is success, not an error.
+                logger.info(
+                    "subscription.deleted: no user for Stripe subscription %s; nothing to update",
                     obj.get("id"),
                 )
     except Exception as e:
