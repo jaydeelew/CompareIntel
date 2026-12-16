@@ -39,6 +39,8 @@ On a branch, after this workflow is on `master`, run **Update visual baselines**
 
 If a pull request fails on a missing or different snapshot, the cross-browser job uploads `frontend/test-results/` as `playwright-screenshots-<shard>-<project>`. Copy each `*-actual.png` onto the path Playwright prints (the `*-snapshots` file for that project and `linux`).
 
+The desktop WebKit and iPhone 12 `comparison-result` baselines were replaced from those CI actuals. A local Ubuntu checkout rasterized the results text about 5% differently; the two CI attempts matched within 0.02%.
+
 ## Not in this slice
 
 Desktop Chromium, Firefox, and the other device projects have no baselines. Light theme only. No safe-area, `100dvh`, or touch-gesture shots, and no real-device BrowserStack run. The entry bundle is unchanged.
