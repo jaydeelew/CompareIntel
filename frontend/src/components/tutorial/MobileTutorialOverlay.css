@@ -755,19 +755,15 @@ html.tutorial-spotlight-settling .textarea-icon-button.submit-button.mobile-tuto
   color: inherit;
 }
 
-/* Mobile tutorial: the provider list grows or shrinks under the highlight ring.
-   Duration is set from JS (--tutorial-provider-reveal-ms) so the step waits
-   for the same interval. 640ms matches TUTORIAL_PROVIDER_REVEAL_EXPAND_MS. */
+/* Mobile tutorial: the real provider list slides open under the highlight ring.
+   --tutorial-provider-open-height is the list's resting border-box height, so
+   the last animation frame matches the open dropdown the user then uses.
+   Duration is set from JS (--tutorial-provider-reveal-ms). 640ms matches
+   TUTORIAL_PROVIDER_REVEAL_EXPAND_MS. */
 .provider-dropdown.tutorial-provider-reveal > .provider-models {
-  display: grid;
-  grid-template-rows: 1fr;
+  box-sizing: border-box;
   overflow: hidden;
-  animation: tutorial-provider-models-expand var(--tutorial-provider-reveal-ms, 640ms) ease-in both;
-}
-
-.provider-dropdown.tutorial-provider-reveal > .provider-models > .model-option {
-  min-height: 0;
-  overflow: hidden;
+  animation: tutorial-provider-models-expand var(--tutorial-provider-reveal-ms, 640ms) ease both;
 }
 
 .provider-dropdown.tutorial-provider-reveal.tutorial-provider-reveal--collapse > .provider-models {
@@ -776,14 +772,14 @@ html.tutorial-spotlight-settling .textarea-icon-button.submit-button.mobile-tuto
 
 @keyframes tutorial-provider-models-expand {
   from {
-    grid-template-rows: 0fr;
+    height: 0;
     padding-top: 0;
     padding-bottom: 0;
     border-top-color: transparent;
     opacity: 0;
   }
   to {
-    grid-template-rows: 1fr;
+    height: var(--tutorial-provider-open-height);
     padding-top: 1rem;
     padding-bottom: 1rem;
     opacity: 1;
@@ -792,13 +788,13 @@ html.tutorial-spotlight-settling .textarea-icon-button.submit-button.mobile-tuto
 
 @keyframes tutorial-provider-models-collapse {
   from {
-    grid-template-rows: 1fr;
+    height: var(--tutorial-provider-open-height);
     padding-top: 1rem;
     padding-bottom: 1rem;
     opacity: 1;
   }
   to {
-    grid-template-rows: 0fr;
+    height: 0;
     padding-top: 0;
     padding-bottom: 0;
     border-top-color: transparent;
@@ -811,16 +807,11 @@ html.tutorial-spotlight-settling .textarea-icon-button.submit-button.mobile-tuto
   .provider-dropdown.tutorial-provider-reveal.tutorial-provider-reveal--collapse
     > .provider-models {
     animation: none;
-    grid-template-rows: 1fr;
+    height: auto;
     padding-top: 1rem;
     padding-bottom: 1rem;
     border-top-color: var(--border-color);
     opacity: 1;
-    overflow: visible;
-  }
-
-  .provider-dropdown.tutorial-provider-reveal > .provider-models > .model-option {
-    min-height: auto;
     overflow: visible;
   }
 }

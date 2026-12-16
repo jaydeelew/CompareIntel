@@ -131,9 +131,35 @@ function clearDropdownRevealNode(node: Element): void {
   node.removeAttribute('data-tutorial-reveal-spotlight')
   if (node instanceof HTMLElement) {
     node.style.removeProperty('--tutorial-provider-reveal-ms')
+    node.style.removeProperty('--tutorial-provider-open-height')
     node.classList.remove('tutorial-provider-reveal', 'tutorial-provider-reveal--collapse')
   }
   node.querySelector('.provider-header')?.removeAttribute('data-tutorial-reveal-spotlight')
+}
+
+/**
+ * The slide animates the real list to this height. Measuring while the
+ * animation is suppressed keeps the last frame equal to the resting open list,
+ * so removing the animation does not pop the card taller.
+ */
+function pinProviderOpenHeight(dropdown: HTMLElement): void {
+  if (dropdown.style.getPropertyValue('--tutorial-provider-open-height')) return
+  const models = dropdown.querySelector(':scope > .provider-models')
+  if (!(models instanceof HTMLElement)) return
+  models.style.animation = 'none'
+  models.style.height = 'auto'
+  models.style.boxSizing = 'border-box'
+  models.style.paddingTop = '1rem'
+  models.style.paddingBottom = '1rem'
+  const height = models.offsetHeight
+  models.style.animation = ''
+  models.style.height = ''
+  models.style.boxSizing = ''
+  models.style.paddingTop = ''
+  models.style.paddingBottom = ''
+  if (height > 1) {
+    dropdown.style.setProperty('--tutorial-provider-open-height', `${height}px`)
+  }
 }
 
 export function clearProviderRevealDom(): void {
@@ -179,6 +205,7 @@ export function applyProviderRevealDom(reveal: TutorialProviderReveal, expandMs:
 
   const animating = reveal.phase === 'expanding' || reveal.phase === 'collapsing'
   if (animating) {
+    pinProviderOpenHeight(dropdown)
     if (!dropdown.classList.contains('tutorial-provider-reveal')) {
       dropdown.classList.add('tutorial-provider-reveal')
     }

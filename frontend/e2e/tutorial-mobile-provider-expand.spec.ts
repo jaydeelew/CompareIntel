@@ -186,12 +186,52 @@ function readArmedProgress(page: Page): Promise<number> {
   return page.evaluate(() => (window as Window & { __midProgress?: number }).__midProgress ?? -2)
 }
 
-function resumePausedAnimations(page: Page): Promise<void> {
-  return page.evaluate(() => {
+function resumeAndWatchHandoff(page: Page, provider: string): Promise<void> {
+  return page.evaluate(name => {
+    const w = window as Window & {
+      __handoff?: { fullDim: boolean; tipHidden: boolean; jump: number }
+    }
+    w.__handoff = { fullDim: false, tipHidden: false, jump: 0 }
+    let lastAnimatedHeight = 0
+    let settled = false
+    let frames = 0
+    const tick = () => {
+      frames += 1
+      const models = document.querySelector(
+        `.provider-dropdown[data-provider-name="${name}"] .provider-models`
+      ) as HTMLElement | null
+      const height = models?.getBoundingClientRect().height ?? 0
+      const phase = document.documentElement.getAttribute('data-tutorial-provider-reveal')
+      const step = document.documentElement.getAttribute('data-tutorial-step') ?? ''
+      const cutout = document.querySelector('.mobile-tutorial-backdrop-cutout')
+      const backdrop = document.querySelector('.mobile-tutorial-backdrop')
+      const tip = document.querySelector('.mobile-tutorial-tooltip') as HTMLElement | null
+      const opacity = tip ? Number(getComputedStyle(tip).opacity) : 0
+      if (phase === 'expanding' && height > 0) lastAnimatedHeight = height
+      if (!settled && phase == null && step.startsWith('select') && lastAnimatedHeight > 0) {
+        settled = true
+        w.__handoff!.jump = Math.abs(height - lastAnimatedHeight)
+      }
+      if (backdrop && !cutout) w.__handoff!.fullDim = true
+      if (opacity <= 0.5) w.__handoff!.tipHidden = true
+      if (frames < 90) requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
     for (const anim of document.getAnimations()) {
       if (anim.playState === 'paused') anim.play()
     }
-  })
+  }, provider)
+}
+
+function readHandoff(page: Page): Promise<{ fullDim: boolean; tipHidden: boolean; jump: number }> {
+  return page.evaluate(
+    () =>
+      (
+        window as Window & {
+          __handoff?: { fullDim: boolean; tipHidden: boolean; jump: number }
+        }
+      ).__handoff ?? { fullDim: true, tipHidden: true, jump: 999 }
+  )
 }
 
 function saveShot(page: Page, testInfo: TestInfo, name: string): Promise<void> {
@@ -263,7 +303,7 @@ test.describe('Mobile tutorial provider expand reveal', () => {
     expect(mid.modelsHeight).toBeGreaterThan(8)
     expect(mid.animationProgress).toBeGreaterThanOrEqual(0.25)
     expect(mid.animationProgress).toBeLessThan(0.9)
-    await resumePausedAnimations(page)
+    await resumeAndWatchHandoff(page, first)
 
     await expect(tutorialTooltip(page)).toContainText('Step 2 of', { timeout: 8000 })
     await expect
@@ -276,6 +316,10 @@ test.describe('Mobile tutorial provider expand reveal', () => {
         tooltipVisible: true,
       })
     await saveShot(page, testInfo, 'tutorial-mobile-1-to-2-step2.png')
+    const firstHandoff = await readHandoff(page)
+    expect(firstHandoff.fullDim).toBe(false)
+    expect(firstHandoff.tipHidden).toBe(false)
+    expect(firstHandoff.jump).toBeLessThanOrEqual(2)
 
     await selectTutorialModelCheckbox(page, firstId!, first, testInfo)
     await expect(tutorialTooltip(page)).toContainText('Step 3 of', { timeout: 15000 })
@@ -313,7 +357,7 @@ test.describe('Mobile tutorial provider expand reveal', () => {
     expect(midSecond.modelsHeight).toBeGreaterThan(8)
     expect(midSecond.animationProgress).toBeGreaterThanOrEqual(0.25)
     expect(midSecond.animationProgress).toBeLessThan(0.9)
-    await resumePausedAnimations(page)
+    await resumeAndWatchHandoff(page, second)
 
     await expect(tutorialTooltip(page)).toContainText('Step 4 of', { timeout: 8000 })
     await expect
@@ -326,6 +370,10 @@ test.describe('Mobile tutorial provider expand reveal', () => {
         tooltipVisible: true,
       })
     await saveShot(page, testInfo, 'tutorial-mobile-3-to-4-step4.png')
+    const secondHandoff = await readHandoff(page)
+    expect(secondHandoff.fullDim).toBe(false)
+    expect(secondHandoff.tipHidden).toBe(false)
+    expect(secondHandoff.jump).toBeLessThanOrEqual(2)
     expect(secondId).toBeTruthy()
   })
 

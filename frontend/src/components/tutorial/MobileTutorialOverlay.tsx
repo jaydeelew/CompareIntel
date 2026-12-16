@@ -82,6 +82,18 @@ import {
 } from './tutorialUtils'
 import './MobileTutorialOverlay.css'
 
+/** Expand just finished on this open list. The select step uses that same card. */
+function isProviderExpandSettleHandoff(
+  from: TutorialStep | null | undefined,
+  to: TutorialStep | null | undefined
+): boolean {
+  if (!from || !to) return false
+  if (from === 'expand-provider' && (to === 'select-starter-model-1' || to === 'select-models')) {
+    return true
+  }
+  return from === 'expand-starter-provider-2' && to === 'select-starter-model-2'
+}
+
 function isComparisonSubmitButton(el: Element): boolean {
   return (
     el.classList.contains('submit-button') ||
@@ -453,6 +465,10 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
   // transition (or swapping in the full-screen dim) leaves Mobile Safari at a
   // partial opacity, so step 10's ring paints fainter than step 9's.
   const [preserveComposerRing, setPreserveComposerRing] = useState(false)
+  // Expand → select keeps the open dropdown and its ring. The usual step
+  // change would blank the spotlight, hide the card, and scroll the list.
+  const holdProviderExpandFrameRef = useRef(false)
+  const calculatePositionsRef = useRef<(() => void) | null>(null)
 
   // Reset dropdown opened flag when step changes
   useEffect(() => {
@@ -538,6 +554,17 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       spotlightSettledRef.current = false
       settledStepRef.current = null
       setTutorialSpotlightSettling(false)
+      return
+    }
+    if (isProviderExpandSettleHandoff(prev, step)) {
+      holdProviderExpandFrameRef.current = true
+      spotlightSettledRef.current = false
+      settledStepRef.current = null
+      isStepTransitioningRef.current = false
+      setIsStepTransitioning(false)
+      setTutorialSpotlightSettling(false)
+      setIsVisible(true)
+      calculatePositionsRef.current?.()
       return
     }
     if (settledStepRef.current === step && spotlightSettledRef.current) return
@@ -1197,6 +1224,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       return nextTooltip
     })
   }, [targetElement, step, tooltipEstimatedHeight, publishFollowUpCutouts])
+  calculatePositionsRef.current = calculatePositions
 
   // Update positions on mount, scroll, resize
   useEffect(() => {
@@ -1402,6 +1430,11 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     }
 
     const scrollAndReveal = async () => {
+      if (holdProviderExpandFrameRef.current) {
+        holdProviderExpandFrameRef.current = false
+        revealSettledStep()
+        return
+      }
       if (currentStep === 'view-follow-up-results') {
         const placeReview = () =>
           scrollReviewTooltipBesideResults({
