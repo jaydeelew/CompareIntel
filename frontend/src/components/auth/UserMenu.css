@@ -2267,6 +2267,14 @@
   line-height: 1.5;
 }
 
+.delete-account-billing-warning p {
+  margin: 0 0 0.5rem;
+}
+
+.delete-account-billing-warning p:last-of-type {
+  margin-bottom: 0;
+}
+
 .delete-account-manage-billing {
   margin-top: 0.75rem;
   width: 100%;

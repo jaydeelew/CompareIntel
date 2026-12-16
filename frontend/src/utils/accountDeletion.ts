@@ -9,12 +9,10 @@ export const ACCOUNT_DELETED_NOTICE_KEY = 'compareintel.account-deleted-notice'
 
 export const ACCOUNT_DELETED_NOTICE_MESSAGE = 'Your account has been deleted.'
 
-export const CANCEL_PAID_PLAN_MESSAGE = 'Cancel your paid plan before deleting your account.'
-
 /** Same paid tiers as backend ``spend_cap.PAID_TIERS`` / the upgrade UI. */
 const PAID_SUBSCRIPTION_TIERS = new Set(['starter', 'starter_plus', 'pro', 'pro_plus'])
 
-const BILLING_BLOCK_STATUSES = new Set(['active', 'trialing'])
+const BILLING_CANCEL_STATUSES = new Set(['active', 'trialing'])
 
 export interface AccountDeletionBilling {
   subscriptionTier?: string | null
@@ -24,10 +22,10 @@ export interface AccountDeletionBilling {
 }
 
 /**
- * Mirror of the delete-account billing guard. Used to warn before the request.
- * The backend remains the authority and answers 409 when this is true.
+ * Mirror of the delete-account billing check. When this is true, confirming
+ * deletion cancels Stripe immediately. The backend remains the authority.
  */
-export function isAccountDeletionBlockedByBilling(
+export function accountDeletionCancelsPaidBilling(
   billing: AccountDeletionBilling | null | undefined
 ): boolean {
   if (!billing) return false
@@ -35,7 +33,7 @@ export function isAccountDeletionBlockedByBilling(
   const subscriptionId = (billing.stripeSubscriptionId || '').trim()
   if (!subscriptionId) return false
   const subscriptionStatus = (billing.subscriptionStatus || '').trim().toLowerCase()
-  if (!BILLING_BLOCK_STATUSES.has(subscriptionStatus)) return false
+  if (!BILLING_CANCEL_STATUSES.has(subscriptionStatus)) return false
   const tier = (billing.subscriptionTier || 'free').trim().toLowerCase()
   return PAID_SUBSCRIPTION_TIERS.has(tier) || subscriptionStatus === 'trialing'
 }
@@ -71,9 +69,6 @@ export function deleteAccountErrorMessage(error: unknown): string {
     if (detail.includes('verif') || detail.includes('email verification')) {
       return VERIFY_EMAIL_MESSAGE
     }
-  }
-  if (error instanceof ApiError && error.status === 409) {
-    return error.message.trim() || CANCEL_PAID_PLAN_MESSAGE
   }
   if (error instanceof Error && error.message.trim()) {
     return error.message
