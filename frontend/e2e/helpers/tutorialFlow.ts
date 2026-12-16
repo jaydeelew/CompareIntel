@@ -678,6 +678,32 @@ export async function completeTutorialPromptInput(
     await commitPrompt()
   }
   await expect(doneButton).toBeEnabled({ timeout: 20_000 })
+  // Step 5 eases the page up to the composer and swallows taps until the
+  // card is measured. The button is already enabled during that travel, so a
+  // click then never reaches it and is not retried.
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(() => {
+          const root = document.documentElement
+          if (root.hasAttribute('data-tutorial-prompt-scrolling')) return false
+          if (root.classList.contains('tutorial-spotlight-settling')) return false
+          const tip = document.querySelector(
+            '.mobile-tutorial-tooltip, .tutorial-tooltip'
+          ) as HTMLElement | null
+          if (!tip) return false
+          if (
+            tip.classList.contains('mobile-tutorial-tooltip--transitioning') ||
+            tip.classList.contains('tutorial-tooltip--settling')
+          ) {
+            return false
+          }
+          const opacity = Number(getComputedStyle(tip).opacity)
+          return Number.isFinite(opacity) && opacity > 0.9
+        }),
+      { timeout: 15_000 }
+    )
+    .toBe(true)
   await dismissBlockingModals(page)
   if (isMobileE2eProject(testInfo.project.name)) {
     await doneButton.tap({ force: true }).catch(() => {})
