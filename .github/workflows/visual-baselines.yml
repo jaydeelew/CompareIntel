@@ -7,6 +7,10 @@ name: Update visual baselines
 # frontend/e2e/VISUAL_REGRESSION.md.
 on:
   workflow_dispatch:
+  # Temporary: regenerate snapshots on this push. Removed once they are committed.
+  push:
+    branches:
+      - cursor/visual-regression-webkit-154f
 
 concurrency:
   group: visual-baselines-${{ github.ref }}
