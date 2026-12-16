@@ -8,7 +8,7 @@ import {
 } from './tutorialPositioning'
 import { prefersReducedTutorialMotion } from './tutorialSettle'
 
-/** Visible travel from the model list up to the prompt. Inside 500–800ms. */
+/** Visible travel for step 1 (down to Select Models) and step 5 (up to the prompt). */
 export const TUTORIAL_PROMPT_SCROLL_MS = 680
 
 /** Set on `<html>` while that travel is running. Taps are swallowed until it clears. */

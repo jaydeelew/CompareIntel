@@ -49,6 +49,9 @@ interface ScrollSample {
   composerTop: number | null
   composerBottom: number | null
   composerHeight: number | null
+  providerTop: number | null
+  providerBottom: number | null
+  providerHeight: number | null
   viewH: number
 }
 
@@ -111,6 +114,10 @@ async function installSampler(page: Page): Promise<void> {
         '.composer:not(.composer-placeholder)'
       ) as HTMLElement | null
       const box = composer?.getBoundingClientRect()
+      const provider = document.querySelector(
+        '.provider-dropdown .provider-header'
+      ) as HTMLElement | null
+      const providerBox = provider?.getBoundingClientRect()
       const cutout = document.querySelector(
         '.mobile-tutorial-backdrop-cutout, .tutorial-backdrop-cutout'
       ) as HTMLElement | null
@@ -136,6 +143,9 @@ async function installSampler(page: Page): Promise<void> {
         composerTop: box ? Math.round(box.top) : null,
         composerBottom: box ? Math.round(box.bottom) : null,
         composerHeight: box ? Math.round(box.height) : null,
+        providerTop: providerBox ? Math.round(providerBox.top) : null,
+        providerBottom: providerBox ? Math.round(providerBox.bottom) : null,
+        providerHeight: providerBox ? Math.round(providerBox.height) : null,
         viewH: window.innerHeight,
       }
       w.__promptScrollSamples?.push(sample)
@@ -217,6 +227,17 @@ async function waitForRecordedPrompt(page: Page): Promise<void> {
     .toBe(true)
 }
 
+function boxInView(
+  top: number | null,
+  bottom: number | null,
+  height: number | null,
+  viewH: number
+): boolean {
+  if (top == null || bottom == null || height == null) return false
+  const visible = Math.min(bottom, viewH) - Math.max(top, 0)
+  return height > 20 && visible >= Math.min(height, viewH) * 0.45
+}
+
 function composerInView(sample: ScrollSample): boolean {
   if (
     sample.composerTop == null ||
@@ -225,10 +246,55 @@ function composerInView(sample: ScrollSample): boolean {
   ) {
     return false
   }
-  const visible = Math.min(sample.composerBottom, sample.viewH) - Math.max(sample.composerTop, 0)
-  return (
-    sample.composerHeight > 20 && visible >= Math.min(sample.composerHeight, sample.viewH) * 0.45
-  )
+  return boxInView(sample.composerTop, sample.composerBottom, sample.composerHeight, sample.viewH)
+}
+
+function providerInView(sample: ScrollSample): boolean {
+  return boxInView(sample.providerTop, sample.providerBottom, sample.providerHeight, sample.viewH)
+}
+
+async function waitForRecordedExpand(page: Page): Promise<void> {
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(() => {
+          const w = window as Window & { __promptScrollSamples?: ScrollSample[] }
+          const samples = w.__promptScrollSamples ?? []
+          for (let i = samples.length - 1; i >= 0; i -= 1) {
+            const sample = samples[i]
+            if (!sample || sample.step !== 'expand-provider') continue
+            if (!sample.title.includes('Expand')) continue
+            if (!/Step 1 of/.test(sample.header)) continue
+            if (sample.transitioning || sample.settling || sample.locking) continue
+            if (sample.opacity < 0.9) continue
+            if (
+              sample.providerTop == null ||
+              sample.providerBottom == null ||
+              sample.providerHeight == null
+            ) {
+              continue
+            }
+            const visible =
+              Math.min(sample.providerBottom, sample.viewH) - Math.max(sample.providerTop, 0)
+            if (
+              sample.providerHeight > 20 &&
+              visible >= Math.min(sample.providerHeight, sample.viewH) * 0.45
+            ) {
+              return true
+            }
+          }
+          return false
+        }),
+      { timeout: 20_000 }
+    )
+    .toBe(true)
+}
+
+async function openTutorialFromHero(page: Page): Promise<void> {
+  await page.route('**/api/models', route => route.fulfill({ json: MOCK_MODELS_RESPONSE }))
+  await page.goto('/')
+  await installSampler(page)
+  await page.getByRole('button', { name: 'Start Tutorial' }).click()
 }
 
 async function reachSecondModelStep(page: Page, testInfo: TestInfo): Promise<void> {
@@ -412,4 +478,134 @@ test('desktop step 5 still appears without the mobile scroll lock', async ({ pag
   const dir = '/opt/cursor/artifacts/tutorial-prompt-scroll'
   mkdirSync(dir, { recursive: true })
   await page.screenshot({ path: `${dir}/desktop-step5.png` })
+})
+
+test.describe('mobile step 1 scrolls from the hero down to Select Models', () => {
+  test.beforeEach(async ({ page: _page }, testInfo) => {
+    test.skip(!phoneProject(testInfo.project.name), 'Pixel 5 and iPhone 12 only')
+  })
+
+  for (const standalone of [false, true]) {
+    test(`step 1 appears after the scroll (${standalone ? 'standalone' : 'browser tab'})`, async ({
+      page,
+    }) => {
+      test.setTimeout(120_000)
+      if (standalone) await stubStandalone(page)
+      await openTutorialFromHero(page)
+      if (standalone) {
+        expect(
+          await page.evaluate(() => window.matchMedia('(display-mode: standalone)').matches)
+        ).toBe(true)
+      }
+      await waitForRecordedExpand(page)
+
+      const { samples, probe } = await stopSampler(page)
+      const expand = samples.filter(sample => sample.step === 'expand-provider')
+      const opaqueAt = expand.findIndex(
+        sample =>
+          sample.opacity > 0.9 &&
+          !sample.transitioning &&
+          !sample.settling &&
+          !sample.locking &&
+          sample.title.includes('Expand')
+      )
+      expect(opaqueAt, 'step 1 tooltip became visible').toBeGreaterThan(-1)
+      const revealed = expand[opaqueAt]!
+      expect(revealed.header).toMatch(/Step 1 of/)
+      expect(providerInView(revealed), 'the first provider should be in view').toBe(true)
+
+      const before = expand.slice(0, opaqueAt)
+      const locking = before.filter(sample => sample.locking)
+      expect(locking.length, 'the scroll lock should be on while the page moves').toBeGreaterThan(2)
+      const streak = [locking[0]!]
+      for (const sample of locking.slice(1)) {
+        if (sample.t - streak[streak.length - 1]!.t > 140) break
+        streak.push(sample)
+      }
+      const start = streak[0]!
+      const end = streak[streak.length - 1]!
+      const travelPx = end.scroll - start.scroll
+      const trace = streak.map(sample => `${sample.t}:${sample.scroll}`).join(' ')
+      expect(
+        travelPx,
+        `scroll should move down toward Select Models (${start.scroll} → ${end.scroll}) [${trace}]`
+      ).toBeGreaterThan(40)
+      const between = streak.filter(
+        sample =>
+          Math.abs(sample.scroll - start.scroll) > 8 && Math.abs(sample.scroll - end.scroll) > 8
+      )
+      expect(between.length, 'scroll should pass through intermediate positions').toBeGreaterThan(2)
+      expect(end.t - start.t, `scroll lasted ${end.t - start.t}ms`).toBeGreaterThanOrEqual(450)
+      expect(end.t - start.t, `scroll lasted ${end.t - start.t}ms`).toBeLessThanOrEqual(900)
+
+      const earlyCard = before.filter(
+        sample =>
+          sample.opacity > 0.5 && !sample.transitioning && Math.abs(sample.scroll - end.scroll) > 24
+      )
+      expect(earlyCard, 'tooltip should stay hidden until the scroll settles').toHaveLength(0)
+      expect(
+        locking.filter(sample => sample.cutout),
+        'spotlight cutout should stay hidden during the scroll'
+      ).toHaveLength(0)
+
+      let previous = start.scroll
+      for (const sample of streak) {
+        expect(
+          sample.scroll,
+          'scroll should keep moving toward Select Models'
+        ).toBeGreaterThanOrEqual(previous - 8)
+        previous = sample.scroll
+      }
+
+      expect(probe, 'a tap should be attempted while the scroll is running').not.toBeNull()
+      expect(probe?.defaultPrevented, 'the tap should be cancelled').toBe(true)
+      if (probe?.before != null) expect(probe.after).toBe(probe.before)
+    })
+  }
+
+  test('reduced motion jumps to Select Models without the eased scroll', async ({ page }) => {
+    test.setTimeout(120_000)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await openTutorialFromHero(page)
+    await waitForRecordedExpand(page)
+
+    const { samples } = await stopSampler(page)
+    expect(samples.some(sample => sample.locking)).toBe(false)
+    const expand = samples.filter(sample => sample.step === 'expand-provider')
+    const opaqueAt = expand.findIndex(
+      sample =>
+        sample.opacity > 0.9 &&
+        !sample.transitioning &&
+        !sample.settling &&
+        sample.title.includes('Expand')
+    )
+    expect(opaqueAt).toBeGreaterThan(-1)
+    const revealed = expand[opaqueAt]!
+    expect(providerInView(revealed)).toBe(true)
+    const start = expand[0]!
+    const between = expand
+      .slice(0, opaqueAt)
+      .filter(
+        sample =>
+          Math.abs(sample.scroll - start.scroll) > 8 &&
+          Math.abs(sample.scroll - revealed.scroll) > 8
+      )
+    expect(
+      between.length,
+      'reduced motion should not ease through the distance'
+    ).toBeLessThanOrEqual(1)
+  })
+})
+
+test('desktop step 1 still appears without the mobile scroll lock', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'chromium', 'desktop chromium only')
+  test.setTimeout(120_000)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openTutorialFromHero(page)
+  await waitForRecordedExpand(page)
+  const { samples } = await stopSampler(page)
+  expect(samples.some(sample => sample.locking)).toBe(false)
+  expect(samples.some(sample => sample.step === 'expand-provider' && sample.opacity > 0.9)).toBe(
+    true
+  )
 })

@@ -1236,10 +1236,10 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
 
     let cancelled = false
     let cancelPromptScroll = () => {}
-    // Instant scroll for every step except the first prompt. A browser smooth
-    // scroll plus a timer to fade in is clamped on Mobile Safari, so the card
-    // stays transparent until the sample window is almost over. The prompt step
-    // drives scrollTop itself and only then measures the spotlight.
+    // Instant scroll except step 1 (hero → Select Models) and step 5 (models →
+    // composer). A browser smooth scroll plus a fade timer is clamped on Mobile
+    // Safari, so those two steps drive scrollTop themselves and only then
+    // measure the spotlight.
     const behavior: ScrollBehavior = 'auto'
 
     const scrollByDelta = (delta: number, scrollBehavior: ScrollBehavior = behavior) => {
@@ -1618,23 +1618,25 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
         await new Promise<void>(resolve => window.setTimeout(resolve, 80))
         rect = liveSpotlight()
       }
-      // Step 5 (enter-prompt): the model list is on screen. Ease the real
-      // scroller up to the composer, and keep the spotlight hidden until the
-      // target has been measured at the end of that travel.
-      if (currentStep === 'enter-prompt') {
-        const fittedView = readVisualViewportBox()
-        const tooltipHeight =
-          overlayRef.current?.getBoundingClientRect().height || tooltipEstimatedHeight
-        const destination = enterPromptScrollTarget({
-          rect,
-          tooltipHeight: tooltipHeight > 1 ? tooltipHeight : tooltipEstimatedHeight,
-          arrowSize: MOBILE_TUTORIAL_ARROW_PX,
-          viewportHeight: fittedView.top + fittedView.height,
-          preferred: preferredSide(),
-        })
-        await runPromptScroll(destination)
+      // Step 1 scrolls down from the hero to the first provider. Step 5 scrolls
+      // up from the model list to the composer. The spotlight stays a full dim
+      // until the scroller has arrived and the target has been measured.
+      if (currentStep === 'expand-provider' || currentStep === 'enter-prompt') {
+        const seatTarget = (box: { top: number; bottom: number; height: number }) => {
+          const view = readVisualViewportBox()
+          const tooltipHeight =
+            overlayRef.current?.getBoundingClientRect().height || tooltipEstimatedHeight
+          return enterPromptScrollTarget({
+            rect: box,
+            tooltipHeight: tooltipHeight > 1 ? tooltipHeight : tooltipEstimatedHeight,
+            arrowSize: MOBILE_TUTORIAL_ARROW_PX,
+            viewportHeight: view.top + view.height,
+            preferred: preferredSide(),
+          })
+        }
+        await runPromptScroll(seatTarget(rect))
         if (cancelled || stepRef.current !== currentStep) return
-        focusTutorialPromptTextarea()
+        if (currentStep === 'enter-prompt') focusTutorialPromptTextarea()
         await waitForTutorialLayoutSettle({ timeoutMs: 240, quietMs: 48 })
         if (cancelled || stepRef.current !== currentStep) return
         await waitForRectStable(liveSpotlight, { timeoutMs: 200, quietMs: 48 })
@@ -1644,16 +1646,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
           revealSettledStep()
           return
         }
-        const seatedView = readVisualViewportBox()
-        const seatedHeight =
-          overlayRef.current?.getBoundingClientRect().height || tooltipEstimatedHeight
-        const corrected = enterPromptScrollTarget({
-          rect: seated,
-          tooltipHeight: seatedHeight > 1 ? seatedHeight : tooltipEstimatedHeight,
-          arrowSize: MOBILE_TUTORIAL_ARROW_PX,
-          viewportHeight: seatedView.top + seatedView.height,
-          preferred: preferredSide(),
-        })
+        const corrected = seatTarget(seated)
         if (Math.abs(corrected - getTutorialScrollRoot().getScrollTop()) > 12) {
           await runPromptScroll(corrected)
           if (cancelled || stepRef.current !== currentStep) return
