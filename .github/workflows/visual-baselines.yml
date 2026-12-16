@@ -7,11 +7,6 @@ name: Update visual baselines
 # frontend/e2e/VISUAL_REGRESSION.md.
 on:
   workflow_dispatch:
-  # Temporary: one push regenerates snapshots on the CI runner. Removed once
-  # those PNGs are committed. workflow_dispatch stays the lasting trigger.
-  push:
-    branches:
-      - cursor/visual-regression-webkit-154f
 
 concurrency:
   group: visual-baselines-${{ github.ref }}

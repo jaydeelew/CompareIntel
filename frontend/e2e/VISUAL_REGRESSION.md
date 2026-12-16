@@ -23,7 +23,9 @@ The comparison shot pins `.results-section` to the top of the viewport after tha
 
 A separate helper, `e2e/helpers/flipFace.ts`, checks that a flip card shows the intended face: `elementFromPoint` at the tile center (both faces forced to `pointer-events: auto`) lands in that face, and the face’s ancestor-chain transform faces the camera and is upright. The hero tiles use it on every visual project, unflipped (front) and flipped (back).
 
-#499 hides the unflipped back face on WebKit (`opacity: 0` until `.flipped`). Hit-testing already reported the front, so `flipFace.ts` stayed green through the bug. The desktop WebKit and iPhone 12 `hero-unflipped` baselines, and the desktop WebKit `hero-flipped` baseline, were replaced with the GitHub runner’s screenshots after that merge. Those shots show upright icon fronts. The iPhone flipped shot did not change, because the other tiles are not on screen once one card is open.
+#499 hides the unflipped back face on WebKit (`opacity: 0` until `.flipped`). Hit-testing already reported the front, so `flipFace.ts` stayed green through the bug. The unflipped WebKit and iPhone 12 hero shots show upright icon fronts.
+
+Every PNG in `visual-regression.spec.ts-snapshots/` was written by the GitHub runner (Update visual baselines, run 49871459256). That job deletes the snapshot directory first, then runs `--update-snapshots`, so a file that already matches is still re-encoded on the runner. Desktop WebKit hero shots came out byte-identical to the post-#499 CI actuals. The three `comparison-result` shots were rewritten after the pin; two consecutive runner captures of those shots differed by under 0.1%.
 
 ## Updating baselines
 
@@ -37,11 +39,11 @@ npm run test:e2e:visual:update
 
 That writes `frontend/e2e/visual-regression.spec.ts-snapshots/` and passes `--retries=0`. Commit the PNGs with the spec change.
 
-On a branch, after this workflow is on `master`, run **Update visual baselines** (`.github/workflows/visual-baselines.yml`) against that branch. It uses the CI runner, Node, Python, and Playwright install, passes `--update-snapshots`, and uploads `visual-baselines`. Download the artifact, replace `frontend/e2e/visual-regression.spec.ts-snapshots/`, and commit. The workflow does not push.
+On a branch, after this workflow is on `master`, run **Update visual baselines** (`.github/workflows/visual-baselines.yml`) against that branch. It uses the CI runner, Node, Python, and Playwright install, deletes the existing snapshot PNGs, passes `--update-snapshots`, and uploads `visual-baselines`. Download the artifact, replace `frontend/e2e/visual-regression.spec.ts-snapshots/`, and commit. The workflow does not push. Deleting first matters: `--update-snapshots` would otherwise leave a matching local PNG in place.
 
 If a pull request fails on a missing or different snapshot, the cross-browser job uploads `frontend/test-results/` as `playwright-screenshots-<shard>-<project>`. Copy each `*-actual.png` onto the path Playwright prints (the `*-snapshots` file for that project and `linux`).
 
-The desktop WebKit and iPhone 12 `comparison-result` baselines were replaced from those CI actuals. A local Ubuntu checkout rasterized the results text about 5% differently; the two CI attempts matched within 0.02%.
+A local Ubuntu checkout rasterized comparison text about 5% differently from the runner. Use the runner artifact or the CI `*-actual.png` files, not a local `--update-snapshots`.
 
 ## Not in this slice
 
