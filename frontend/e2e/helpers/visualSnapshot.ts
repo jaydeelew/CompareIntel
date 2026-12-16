@@ -90,6 +90,11 @@ const FREEZE_CSS = `
 }
 html, body, .app {
   scroll-behavior: auto !important;
+  overflow-anchor: none !important;
+}
+.results-section {
+  scroll-margin: 0 !important;
+  transition: none !important;
 }
 html {
   -webkit-font-smoothing: antialiased;
@@ -234,9 +239,53 @@ function visualMasks(page: Page): Locator[] {
   ]
 }
 
+/**
+ * Put `selector` at the top of the viewport. scrollIntoView lands a few pixels
+ * off when it runs before fonts and the freeze stylesheet, which moved the
+ * Pixel 5 comparison shot by 4px between attempts.
+ */
+export async function pinElementTop(page: Page, selector: string): Promise<void> {
+  const leftover = await page.evaluate(async sel => {
+    const target = document.querySelector(sel)
+    if (!(target instanceof HTMLElement)) {
+      throw new Error(`missing ${sel}`)
+    }
+    const nodes = [
+      document.scrollingElement,
+      document.querySelector('.app'),
+      document.documentElement,
+    ]
+    const scrollers = [
+      ...new Set(nodes.filter((el): el is HTMLElement => el instanceof HTMLElement)),
+    ]
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const top = target.getBoundingClientRect().top
+      if (Math.abs(top) < 0.5) return 0
+      let moved = false
+      for (const el of scrollers) {
+        if (el.scrollHeight <= el.clientHeight + 1) continue
+        const before = el.scrollTop
+        el.scrollTop = Math.round(before + top)
+        if (Math.abs(el.scrollTop - before) > 0) moved = true
+      }
+      if (!moved) window.scrollBy(0, top)
+      await new Promise<void>(resolve => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      })
+    }
+    return target.getBoundingClientRect().top
+  }, selector)
+  expect(Math.abs(leftover), `${selector} pinned to the viewport top`).toBeLessThan(0.5)
+}
+
 /** Viewport screenshot. Animations are disabled and nondeterministic chrome is masked. */
-export async function expectVisualScreenshot(page: Page, name: string): Promise<void> {
+export async function expectVisualScreenshot(
+  page: Page,
+  name: string,
+  options?: { pinSelector?: string }
+): Promise<void> {
   await settleForScreenshot(page)
+  if (options?.pinSelector) await pinElementTop(page, options.pinSelector)
   await expect(page).toHaveScreenshot(name, {
     animations: 'disabled',
     caret: 'hide',

@@ -19,6 +19,8 @@ Screens:
 
 Shots use `animations: 'disabled'`, `caret: 'hide'`, `scale: 'css'`, and `maxDiffPixelRatio: 0.01` (also the config default). Before the shot the test freezes the randomized hero mesh, waits for Plus Jakarta Sans and Sora, pauses tile videos on the poster frame, and masks credits, message times, the swipe hint, and the install prompt. Desktop shots force the navbar collapsed so its 5s fold timer cannot shift the page. Phones keep the bar. Locale is `en-US` and the timezone is `UTC`.
 
+The comparison shot pins `.results-section` to the top of the viewport after that freeze. `scrollIntoView` before the fonts and freeze stylesheet shifted the Pixel 5 comparison by about 4px between attempts (about 6% of the viewport). The two attempts of a single run otherwise differed only on a few pixels at the edge of a masked timestamp. The threshold stays `0.01`.
+
 A separate helper, `e2e/helpers/flipFace.ts`, checks that a flip card shows the intended face: `elementFromPoint` at the tile center (both faces forced to `pointer-events: auto`) lands in that face, and the face’s ancestor-chain transform faces the camera and is upright. The hero tiles use it on every visual project, unflipped (front) and flipped (back).
 
 #499 hides the unflipped back face on WebKit (`opacity: 0` until `.flipped`). Hit-testing already reported the front, so `flipFace.ts` stayed green through the bug. The desktop WebKit and iPhone 12 `hero-unflipped` baselines, and the desktop WebKit `hero-flipped` baseline, were replaced with the GitHub runner’s screenshots after that merge. Those shots show upright icon fronts. The iPhone flipped shot did not change, because the other tiles are not on screen once one card is open.

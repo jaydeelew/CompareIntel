@@ -110,11 +110,10 @@ test.describe('Visual regression baselines', () => {
     await expect(page.locator('.loading-section')).toHaveCount(0)
     await dismissMobileBlockers(page)
     await collapseDesktopNavbar(page)
-    const results = page.locator('.results-section').first()
-    await results.evaluate(el =>
-      el.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' })
-    )
-    await expectVisualScreenshot(page, 'comparison-result.png')
+    await expect(page.locator('.results-section').first()).toBeVisible()
+    await expectVisualScreenshot(page, 'comparison-result.png', {
+      pinSelector: '.results-section',
+    })
   })
 
   test('unflipped capability tiles show the front face', async ({ page }) => {
