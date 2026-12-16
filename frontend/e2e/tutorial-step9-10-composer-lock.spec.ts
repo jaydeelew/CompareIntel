@@ -167,38 +167,17 @@ async function seedHistoryConversation(page: Page): Promise<void> {
   }, SEEDED_HISTORY_PROMPT)
 }
 
-/** Pointer or touch on a visible part of the control that is not the tutorial card. */
+/**
+ * Fire pointer and click events on the control itself.
+ *
+ * A coordinate tap is not safe here. Step 10 scrolls the results composer
+ * while these checks run. Measuring a point and tapping it on the next
+ * round trip uses coordinates from before that scroll, so the tap lands
+ * outside the open menu and dismisses it. The controls are also `inert`,
+ * so hit-testing does not return the control. Events dispatched on the
+ * element still go through the tutorial's capture listener.
+ */
 async function activateAt(page: Page, locator: Locator): Promise<void> {
-  const point = await locator.evaluate(el => {
-    const rect = el.getBoundingClientRect()
-    if (rect.width < 2 || rect.height < 2) return null
-    const candidates = [
-      [rect.left + rect.width / 2, rect.top + Math.min(Math.max(rect.height / 2, 4), 18)],
-      [rect.left + Math.min(10, rect.width / 2), rect.top + Math.min(10, rect.height / 2)],
-      [rect.right - Math.min(10, rect.width / 2), rect.bottom - Math.min(10, rect.height / 2)],
-    ]
-    for (const [rawX, rawY] of candidates) {
-      const x = Math.min(window.innerWidth - 2, Math.max(1, rawX))
-      const y = Math.min(window.innerHeight - 2, Math.max(1, rawY))
-      const hit = document.elementFromPoint(x, y)
-      if (!hit || !el.contains(hit)) continue
-      if (
-        hit.closest(
-          '#tutorial-portal-root, #mobile-tutorial-portal-root, .tutorial-tooltip, .mobile-tutorial-tooltip, .tutorial-close-button, .mobile-tutorial-close-button'
-        )
-      ) {
-        continue
-      }
-      return { x, y }
-    }
-    return null
-  })
-  if (point) {
-    const hasTouch = await page.evaluate(() => navigator.maxTouchPoints > 0)
-    if (hasTouch) await page.touchscreen.tap(point.x, point.y)
-    else await page.mouse.click(point.x, point.y)
-    return
-  }
   await locator.evaluate(el => {
     el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }))
     el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
