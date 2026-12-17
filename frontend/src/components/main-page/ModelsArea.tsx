@@ -272,7 +272,10 @@ export function ModelsArea({
 
   return (
     <ErrorBoundary>
-      <section className="models-section" ref={modelsSectionRef}>
+      <section
+        className={`models-section${isTutorialActive ? ' tutorial-provider-pinned' : ''}`}
+        ref={modelsSectionRef}
+      >
         <ModelsSectionHeader
           selectedModels={selectedModels}
           maxModelsLimit={maxModelsLimit}

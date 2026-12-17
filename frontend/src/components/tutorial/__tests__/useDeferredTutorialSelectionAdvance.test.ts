@@ -16,8 +16,10 @@ describe('useDeferredTutorialSelectionAdvance', () => {
     vi.useRealTimers()
   })
 
-  it('uses one half-second pause for every select step', () => {
-    expect(TUTORIAL_SELECTION_ACK_MS).toBe(500)
+  it('uses one pause under a second for every select step', () => {
+    expect(TUTORIAL_SELECTION_ACK_MS).toBe(750)
+    expect(TUTORIAL_SELECTION_ACK_MS).toBeGreaterThan(600)
+    expect(TUTORIAL_SELECTION_ACK_MS).toBeLessThan(1000)
   })
 
   it('advances once after the pause and ignores an uncheck while the check is showing', () => {
