@@ -238,6 +238,25 @@ describe('readFollowUpComposerCue', () => {
     expect(cue.element).toBe(bottomComposer)
   })
 
+  it('leaves the document alone when follow-up tracking was never armed', () => {
+    const events: string[] = []
+    const onSeat = () => events.push('seat')
+    window.addEventListener('data-tutorial-follow-up-seat', onSeat)
+    resetFollowUpComposerTracking()
+    window.removeEventListener('data-tutorial-follow-up-seat', onSeat)
+    expect(events).toEqual([])
+    expect(document.documentElement.hasAttribute('data-tutorial-follow-up-seat')).toBe(false)
+  })
+
+  it('clears a latched hero seat when tracking resets', () => {
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 })
+    mount(80, 1400)
+    armFollowUpComposerTracking(900)
+    expect(readFollowUpComposerCue(40).seat).toBe('top')
+    resetFollowUpComposerTracking()
+    expect(document.documentElement.hasAttribute('data-tutorial-follow-up-seat')).toBe(false)
+  })
+
   it('hides the spotlight cue when the reader is between the two composers', () => {
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 })
     mount(-700, 1500)

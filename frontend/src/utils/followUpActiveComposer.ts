@@ -58,9 +58,14 @@ export function armFollowUpComposerTracking(scrollTop: number): void {
 }
 
 export function resetFollowUpComposerTracking(): void {
+  const latched = armed || seatedScrollTop != null || getActiveFollowUpComposerSeat() !== 'bottom'
   armed = false
   seatedScrollTop = null
   visibleSticky = true
+  // Steps 2–6 call this on every change. Writing the seat attribute when
+  // nothing was latched retriggers the interaction lock and can freeze the
+  // selection pause before the checkbox hole is open.
+  if (!latched) return
   publishFollowUpComposerSeat('bottom')
   clearFollowUpComposerSeatAttribute()
 }

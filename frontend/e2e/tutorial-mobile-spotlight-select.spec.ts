@@ -235,7 +235,11 @@ type AckSample = {
 
 async function armSelectionSampler(page: Page, modelId: string): Promise<void> {
   await page.evaluate(id => {
-    const w = window as Window & { __ackSamples?: unknown[]; __ackTimer?: number; __ackStart?: number }
+    const w = window as Window & {
+      __ackSamples?: unknown[]
+      __ackTimer?: number
+      __ackStart?: number
+    }
     if (w.__ackTimer) window.clearInterval(w.__ackTimer)
     w.__ackStart = performance.now()
     const read = () => {
@@ -357,7 +361,9 @@ function assertSelectionHold(samples: AckSample[], step: string, requireSpotligh
       expect(sample.scrollY).toBe(firstChecked?.scrollY)
       expect(sample.appScroll).toBe(firstChecked?.appScroll)
       if (sample.y != null && originY != null) {
-        expect(Math.abs(sample.y - originY), 'checkbox jumped out of the spotlight').toBeLessThan(12)
+        expect(Math.abs(sample.y - originY), 'checkbox jumped out of the spotlight').toBeLessThan(
+          12
+        )
       }
       expect(sample.checked).toBe(true)
     }
@@ -366,7 +372,11 @@ function assertSelectionHold(samples: AckSample[], step: string, requireSpotligh
   }
 }
 
-async function tapPoint(page: Page, point: { x: number; y: number }, mouse: boolean): Promise<void> {
+async function tapPoint(
+  page: Page,
+  point: { x: number; y: number },
+  mouse: boolean
+): Promise<void> {
   if (mouse) await page.mouse.click(point.x, point.y)
   else await page.touchscreen.tap(point.x, point.y)
 }
@@ -420,7 +430,10 @@ async function expectCheckedPixels(
   const width = Math.max(2, Math.round(rect.width * scale))
   const height = Math.max(2, Math.round(rect.height * scale))
   expect(
-    left >= 0 && top >= 0 && left + width <= (meta.width ?? 0) && top + height <= (meta.height ?? 0),
+    left >= 0 &&
+      top >= 0 &&
+      left + width <= (meta.width ?? 0) &&
+      top + height <= (meta.height ?? 0),
     `checkbox crop ${left},${top} ${width}x${height} inside ${meta.width}x${meta.height}`
   ).toBe(true)
   const { data, info } = await image
@@ -504,7 +517,32 @@ async function pauseOnCheckedModel(
       )
       .toBe(true)
   } else {
-    await expect(page.getByTestId(`model-checkbox-${modelId}`)).toBeVisible({ timeout: 8000 })
+    // Desktop does not require the bright-pixel hold, but the click still has
+    // to land after the hole is open. Freezing the clock while the spotlight
+    // is settling swallows the tap, and the hole only appears once the clock
+    // is advanced.
+    await expect
+      .poll(
+        async () =>
+          page.evaluate(id => {
+            const box = document.querySelector(
+              `[data-testid="model-checkbox-${id}"]`
+            ) as HTMLElement | null
+            const row = box?.closest('.model-option')
+            const rect = box?.getBoundingClientRect()
+            const settling = document.documentElement.classList.contains(
+              'tutorial-spotlight-settling'
+            )
+            if (!rect || settling || rect.width < 2 || rect.height < 2 || !row) return false
+            const el = document.elementFromPoint(
+              rect.left + rect.width / 2,
+              rect.top + rect.height / 2
+            )
+            return el === row || row.contains(el)
+          }, modelId),
+        { timeout: 8000 }
+      )
+      .toBe(true)
   }
   // The ack timer is a page timeout. Freeze it so the screenshot cannot eat the
   // pause, then advance it in known steps. Measure the tap after the freeze so
@@ -665,7 +703,8 @@ test.describe('Mobile tutorial spotlight, select-all, and selection pause', () =
               const tip = document.querySelector('.mobile-tutorial-tooltip') as HTMLElement | null
               if (!(field instanceof HTMLElement)) return 'waiting'
               const rect = field.getBoundingClientRect()
-              const onScreen = rect.height > 8 && rect.bottom > 48 && rect.top < window.innerHeight - 48
+              const onScreen =
+                rect.height > 8 && rect.bottom > 48 && rect.top < window.innerHeight - 48
               if (!onScreen) return 'waiting'
               const fading =
                 !tip ||
@@ -715,9 +754,13 @@ test.describe('Desktop tutorial selection pause', () => {
     await page
       .locator(`.provider-dropdown[data-provider-name="${firstProvider}"] .provider-header`)
       .click()
-    await expect(stepAttribute(page)).toHaveAttribute('data-tutorial-step', 'select-starter-model-1', {
-      timeout: 12000,
-    })
+    await expect(stepAttribute(page)).toHaveAttribute(
+      'data-tutorial-step',
+      'select-starter-model-1',
+      {
+        timeout: 12000,
+      }
+    )
     await pauseOnCheckedModel(
       page,
       testInfo,
@@ -738,9 +781,13 @@ test.describe('Desktop tutorial selection pause', () => {
     await page
       .locator(`.provider-dropdown[data-provider-name="${secondProvider}"] .provider-header`)
       .click()
-    await expect(stepAttribute(page)).toHaveAttribute('data-tutorial-step', 'select-starter-model-2', {
-      timeout: 12000,
-    })
+    await expect(stepAttribute(page)).toHaveAttribute(
+      'data-tutorial-step',
+      'select-starter-model-2',
+      {
+        timeout: 12000,
+      }
+    )
     await pauseOnCheckedModel(
       page,
       testInfo,
