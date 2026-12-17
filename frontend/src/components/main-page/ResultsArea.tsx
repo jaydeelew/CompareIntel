@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { isVerdictPanelEnabled } from '../../config/featureFlags'
 import type { ExportFormat } from '../../hooks/useExport'
+import type { TutorialStep } from '../../hooks/useTutorial'
 import { useVerdictPersistence } from '../../hooks/useVerdictPersistence'
 import type { Model, ActiveResultTabs, MessageType, ResultTab } from '../../types'
 import type { ModelConversation } from '../../types/conversation'
@@ -49,6 +50,8 @@ export interface ResultsAreaProps {
   isMobileLayout: boolean
   /** When true, disables all result action buttons (not model tabs or formatted/raw tabs) */
   isTutorialActive?: boolean
+  /** Current guided-tutorial step. Limits the mobile swipe pill to reply-reading steps. */
+  tutorialStep?: TutorialStep | null
 
   // Refs
   exportMenuRef: React.RefObject<HTMLDivElement>
@@ -114,6 +117,7 @@ export function ResultsArea({
   showExportMenu,
   isMobileLayout,
   isTutorialActive = false,
+  tutorialStep = null,
 
   // Refs
   exportMenuRef,
@@ -258,6 +262,7 @@ export function ResultsArea({
               onHideOthers={onHideOthers}
               onCopyMessage={onCopyMessage}
               isTutorialActive={isTutorialActive}
+              tutorialStep={tutorialStep}
               streamingReasoningByModel={streamingReasoningByModel}
               streamAnswerStartedByModel={streamAnswerStartedByModel}
               highlightMobileCapabilityDemoModelTabs={highlightMobileCapabilityDemoModelTabs}

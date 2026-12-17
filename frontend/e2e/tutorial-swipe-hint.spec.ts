@@ -10,15 +10,18 @@ import {
 import { test as fixtureTest } from './fixtures'
 import { submitAndAwaitCompareStream } from './helpers/comparisonStream'
 import { isMobileChromeProject, touchSwipe } from './helpers/harnessTouchScroll'
-import { buildMockComparisonStream } from './helpers/mockModels'
+import { buildMockComparisonStream, mockComparisonStream } from './helpers/mockModels'
 import {
   dismissMobileBlockers,
   isMobileE2eProject,
   toggleModelCheckbox,
 } from './helpers/modelCheckbox'
 import {
+  clickTutorialDoneButton,
   completeTutorialPromptInput,
   expandTutorialProvider,
+  expectTutorialStepNumber,
+  expectTutorialStepTitle,
   runTutorialComparison,
   selectTutorialModelCheckbox,
   tutorialTooltip,
@@ -255,6 +258,92 @@ base.describe('tutorial swipe hint placement', () => {
         await expectHintOutsideResponse(page)
         await shot(page, testInfo, width)
       }
+    }
+  )
+
+  base(
+    'swipe pill stays on reply steps and is gone on history and save',
+    async ({ page }, testInfo) => {
+      base.skip(!isMobileE2eProject(testInfo.project.name), 'phone projects only')
+
+      await page.route('**/api/models', route => route.fulfill({ json: MOCK_MODELS_RESPONSE }))
+      await mockComparisonStream(page)
+      await page.goto('/')
+      await page.evaluate(() => {
+        localStorage.removeItem('compareintel_tutorial_completed')
+        localStorage.removeItem('compareintel_tutorial_progress')
+      })
+      await page.reload()
+      await page.getByRole('button', { name: 'Start Tutorial' }).click()
+      await tutorialTooltip(page).first().waitFor({ state: 'visible', timeout: 20_000 })
+      await dismissMobileBlockers(page)
+
+      const first = TUTORIAL_PROVIDERS[0]!
+      const second = TUTORIAL_PROVIDERS[1]!
+      await expandTutorialProvider(page, first, testInfo)
+      await selectTutorialModelCheckbox(page, TUTORIAL_MODEL_IDS[0]!, first, testInfo)
+      await expandTutorialProvider(page, second, testInfo)
+      await selectTutorialModelCheckbox(page, TUTORIAL_MODEL_IDS[1]!, second, testInfo, {
+        requireMinSelected: 2,
+      })
+      await completeTutorialPromptInput(page, 'Hello from the swipe-pill step test.', testInfo)
+      await runTutorialComparison(page, testInfo, 30_000, 'Hello from the swipe-pill step test.')
+
+      await expectTutorialStepTitle(page, 'Continue the Conversation')
+      await expectTutorialStepNumber(page, 7, 10)
+      const hint = page.getByTestId('results-tab-swipe-hint')
+      await expect(hint).toBeVisible()
+      await expect(hint).toContainText('Swipe to switch models')
+
+      await runTutorialComparison(page, testInfo, 30_000, 'Follow-up for the swipe-pill step test.')
+      await expectTutorialStepTitle(page, 'Review the New Responses', 60_000)
+      await expectTutorialStepNumber(page, 8, 10)
+      await expect(hint).toBeVisible()
+
+      await clickTutorialDoneButton(page, testInfo)
+      await expectTutorialStepTitle(page, 'Access Your History', 30_000)
+      await expectTutorialStepNumber(page, 9, 10)
+      await expect(hint).toHaveCount(0)
+
+      await page.evaluate(() => {
+        const section = document.querySelector('.results-section')
+        const header = document.querySelector('.app-header-shell')
+        const app = document.querySelector('.app') as HTMLElement | null
+        const scroller =
+          app && app.scrollHeight > app.clientHeight + 1
+            ? app
+            : ((document.scrollingElement as HTMLElement | null) ?? document.documentElement)
+        if (!(section instanceof HTMLElement)) return
+        const headerBottom =
+          header instanceof HTMLElement ? header.getBoundingClientRect().bottom : 0
+        scroller.scrollTop += section.getBoundingClientRect().top - (headerBottom - 160)
+      })
+      await expect(hint).toHaveCount(0)
+      await page.evaluate(() => {
+        const app = document.querySelector('.app') as HTMLElement | null
+        const scroller =
+          app && app.scrollHeight > app.clientHeight + 1
+            ? app
+            : ((document.scrollingElement as HTMLElement | null) ?? document.documentElement)
+        scroller.scrollTop = 0
+      })
+      await expect(hint).toHaveCount(0)
+      await expectTutorialStepTitle(page, 'Access Your History')
+
+      await page.evaluate(() => {
+        const slotted = document.querySelector(
+          '[data-after-results-composer-slot] .history-toggle-button'
+        ) as HTMLButtonElement | null
+        const fallback = document.querySelector(
+          '.history-toggle-button'
+        ) as HTMLButtonElement | null
+        ;(slotted ?? fallback)?.click()
+      })
+      await expect(page.locator('.history-inline-list').first()).toBeVisible({ timeout: 15_000 })
+      await clickTutorialDoneButton(page, testInfo)
+      await expectTutorialStepTitle(page, 'Save Model Selections')
+      await expectTutorialStepNumber(page, 10, 10)
+      await expect(hint).toHaveCount(0)
     }
   )
 })

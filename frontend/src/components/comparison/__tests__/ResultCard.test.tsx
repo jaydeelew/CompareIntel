@@ -141,6 +141,30 @@ describe('ResultCard', () => {
       expect(hint.compareDocumentPosition(body!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
 
+    it('drops the swipe hint before paint when the tutorial step changes', () => {
+      const hint = <div data-testid="results-tab-swipe-hint">Swipe to switch models</div>
+      const { rerender } = render(
+        <ResultCard
+          modelId={mockModel.id}
+          model={mockModel}
+          messages={mockMessages}
+          swipeHint={hint}
+        />
+      )
+      expect(screen.getByTestId('results-tab-swipe-hint')).toBeInTheDocument()
+      rerender(
+        <ResultCard
+          modelId={mockModel.id}
+          model={mockModel}
+          messages={mockMessages}
+          swipeHint={null}
+          hideSwipeHintImmediately
+        />
+      )
+      expect(screen.queryByTestId('results-tab-swipe-hint')).not.toBeInTheDocument()
+      expect(document.querySelector('.results-tab-swipe-hint-slot')).toBeNull()
+    })
+
     it('keeps the swipe hint out of the response body', () => {
       render(
         <ResultCard
