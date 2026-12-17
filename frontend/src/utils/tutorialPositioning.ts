@@ -3,6 +3,7 @@ import { isSingleProviderSpotlightStep } from '../data/tutorialStepPlan'
 import type { StepConfig } from '../data/tutorialSteps'
 import type { TutorialStep } from '../hooks/useTutorial'
 
+import { followUpTooltipLocksBelow, readFollowUpComposerCue } from './followUpActiveComposer'
 import { isFollowUpComposerReady } from './followUpComposerReady'
 import { waitForRectStable } from './tutorialSettle'
 
@@ -679,12 +680,10 @@ export function readTutorialSpotlightRect(
     step === 'save-selection'
   ) {
     if (step === 'follow-up') {
-      const portaled = document.querySelector(
-        '[data-after-results-composer-slot] .composer:not(.composer-placeholder)'
-      ) as HTMLElement | null
-      if (!portaled) return null
-      const portaledRect = portaled.getBoundingClientRect()
-      return portaledRect.width > 1 && portaledRect.height > 1 ? portaledRect : null
+      const composer = readFollowUpComposerCue(getTutorialScrollRoot().getScrollTop()).element
+      if (!composer) return null
+      const composerRect = composer.getBoundingClientRect()
+      return composerRect.width > 1 && composerRect.height > 1 ? composerRect : null
     }
     const composer = getComposerElement()
     if (!composer) return null
@@ -1434,14 +1433,17 @@ export function computeTooltipPosition(
     }
     return { top: placed.top, left, effectivePosition: 'bottom' }
   }
-  const lockBelow = tutorialTooltipPrefersBelow(_step)
+  const followUpStep = tutorialTooltipPrefersBelow(_step)
+  // The bottom composer keeps the card underneath the field. The hero mirror
+  // prefers that side too, and flips above when below would leave the viewport.
+  const lockBelow = followUpStep && followUpTooltipLocksBelow()
   const placed = placeTooltipBoxAgainstFrame({
     frameTop,
     frameBottom,
     tooltipHeight: estimatedTooltipHeight,
     arrowSize: DESKTOP_TUTORIAL_ARROW_PX,
     viewportHeight: window.innerHeight,
-    preferred: lockBelow || config.position === 'bottom' ? 'below' : 'above',
+    preferred: followUpStep || config.position === 'bottom' ? 'below' : 'above',
     lockSide: lockBelow,
   })
   if (placed.arrowDirection === 'down') {
@@ -1714,8 +1716,9 @@ export function desktopTooltipClearOfProcessingPanel(
   if (!panel) {
     return { ...computeTooltipPosition(anchorRequested, step, config), hideArrow: false }
   }
-  const lockBelow = tutorialTooltipPrefersBelow(step)
-  const preferred = lockBelow || config.position === 'bottom' ? 'below' : 'above'
+  const followUpStep = tutorialTooltipPrefersBelow(step)
+  const lockBelow = followUpStep && followUpTooltipLocksBelow()
+  const preferred = followUpStep || config.position === 'bottom' ? 'below' : 'above'
   const decision = readTooltipAnchorAvoidingProcessingPanel({
     requested: anchorRequested,
     step,

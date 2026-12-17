@@ -16,6 +16,11 @@ import {
 } from '../../data/tutorialSteps'
 import type { TutorialStep } from '../../hooks/useTutorial'
 import {
+  armFollowUpComposerTracking,
+  readFollowUpComposerCue,
+  resetFollowUpComposerTracking,
+} from '../../utils/followUpActiveComposer'
+import {
   isFollowUpComposerReady,
   isFollowUpComposerUnavailable,
 } from '../../utils/followUpComposerReady'
@@ -161,6 +166,9 @@ export function useTutorialOverlay(
   const initialScrollCompleteRef = useRef<boolean>(false)
   /** True only after this step's single scroll and viewport settle have been measured. */
   const spotlightSettledRef = useRef(false)
+  // The cue module publishes the seat as soon as anything measures it. The
+  // tooltip only moves when this ref still holds the seat we last painted.
+  const followUpPositionedSeatRef = useRef<'top' | 'bottom'>('bottom')
   const settledStepRef = useRef<TutorialStep | null>(null)
   /** Target rect captured when the fade-in starts. Later drift hides the tooltip before a remeasure. */
   const placedAnchorRef = useRef<{ top: number; left: number } | null>(null)
@@ -979,6 +987,10 @@ export function useTutorialOverlay(
         }
       }
       initialScrollCompleteRef.current = true
+      if (step === 'follow-up') {
+        armFollowUpComposerTracking(getTutorialScrollRoot().getScrollTop())
+        followUpPositionedSeatRef.current = 'bottom'
+      }
       spotlightSettledRef.current = true
       settledStepRef.current = step
       freezeScrollOnCleanup = false
@@ -1105,6 +1117,13 @@ export function useTutorialOverlay(
         // The page stays where the user put it. Only the card moves, from
         // above the results to below them once the top edge leaves the view.
         updatePosition()
+      } else if (step === 'follow-up') {
+        const cue = readFollowUpComposerCue(getTutorialScrollRoot().getScrollTop())
+        if (cue.seat !== followUpPositionedSeatRef.current) {
+          followUpPositionedSeatRef.current = cue.seat
+          updatePosition()
+          window.dispatchEvent(new Event(TUTORIAL_FRAME_RESIZED_EVENT))
+        }
       }
     }
 
@@ -1387,8 +1406,13 @@ export function useTutorialOverlay(
         // Step 7 anchors the card on the composer, so that composer gets the
         // same ring as the results frame. Step 8 leaves the composer dimmed.
         if (step === 'follow-up') {
-          const composerElement = getComposerElement()
-          if (composerElement) elementsToHighlight.push(composerElement)
+          const activeComposer =
+            readFollowUpComposerCue(getTutorialScrollRoot().getScrollTop()).element ??
+            getComposerElement()
+          if (activeComposer) elementsToHighlight.push(activeComposer)
+          for (const node of [getComposerElement(), getHeroMirrorComposerIfPresent()]) {
+            if (node && node !== activeComposer) node.classList.remove('tutorial-highlight')
+          }
         }
       } else if (step === 'submit-comparison' || step === 'submit-comparison-2') {
         const composerElement = getComposerElement()
@@ -1786,20 +1810,26 @@ export function useTutorialOverlay(
           resultsSection.style.pointerEvents = 'auto'
           resultsSection.style.position = 'relative'
         }
-        const composerElement = getComposerElement()
-        if (composerElement) {
-          composerElement.classList.add('tutorial-textarea-active')
-          composerElement.classList.add('tutorial-highlight')
-          composerElement.style.pointerEvents = 'auto'
-          composerElement.style.position = 'relative'
-          const mirrorComposer = getHeroMirrorComposerIfPresent()
-          if (mirrorComposer && mirrorComposer !== composerElement) {
-            mirrorComposer.classList.add('tutorial-highlight')
-            mirrorComposer.style.position = 'relative'
+        const activeComposer =
+          readFollowUpComposerCue(getTutorialScrollRoot().getScrollTop()).element ??
+          getComposerElement()
+        for (const node of [getComposerElement(), getHeroMirrorComposerIfPresent()]) {
+          if (!node) continue
+          const active = node === activeComposer
+          if (active) {
+            node.classList.add('tutorial-textarea-active')
+            node.classList.add('tutorial-highlight')
+            node.style.pointerEvents = 'auto'
+            node.style.position = 'relative'
+          } else {
+            node.classList.remove('tutorial-highlight')
+            node.classList.remove('tutorial-textarea-active')
+            node.style.pointerEvents = ''
+            node.style.position = ''
           }
-          // Backdrop holes and tooltip position are owned by the settle scroll effect.
-          // Do not call setTargetElement(composer) here — remounts retriggered the scroll effect.
         }
+        // Backdrop holes and tooltip position are owned by the settle scroll effect.
+        // Do not call setTargetElement(composer) here — remounts retriggered the scroll effect.
         return
       }
 
@@ -2468,6 +2498,12 @@ export function useTutorialOverlay(
     }
   }, [step])
 
+  useEffect(() => {
+    if (step === 'follow-up') return
+    followUpPositionedSeatRef.current = 'bottom'
+    resetFollowUpComposerTracking()
+  }, [step])
+
   // Step 7 keeps the results and composer holes in lockstep. Step 8 keeps only
   // the results hole, so the composer stays under the page dim.
   useEffect(() => {
@@ -2478,7 +2514,11 @@ export function useTutorialOverlay(
       const current = stepRef.current
       if (current !== 'follow-up' && current !== 'view-follow-up-results') return
       const resultsSection = document.querySelector('.results-section') as HTMLElement | null
-      const composerElement = current === 'follow-up' ? getComposerElement() : null
+      const composerElement =
+        current === 'follow-up'
+          ? (readFollowUpComposerCue(getTutorialScrollRoot().getScrollTop()).element ??
+            getComposerElement())
+          : null
 
       const targetCut = resultsSection != null ? computeTargetCutout([resultsSection], 8, 24) : null
 

@@ -24,6 +24,7 @@ describe('tutorial interaction lock', () => {
     document.body.replaceChildren()
     delete (window as Window & { __TUTORIAL_CURRENT_STEP__?: string }).__TUTORIAL_CURRENT_STEP__
     document.documentElement.removeAttribute('data-tutorial-step')
+    document.documentElement.removeAttribute('data-tutorial-follow-up-seat')
   })
 
   it('blocks controls outside the highlight and restores them', async () => {
@@ -218,6 +219,37 @@ describe('tutorial interaction lock', () => {
     const stop = syncTutorialInteractionLock()
     expect(textarea.closest('[inert]')).toBeNull()
     expect(file.inert).toBe(true)
+    stop()
+  })
+
+  it('opens the hero composer hole on follow-up when that seat is active', () => {
+    const w = window as Window & { __TUTORIAL_CURRENT_STEP__?: string }
+    w.__TUTORIAL_CURRENT_STEP__ = 'follow-up'
+    document.documentElement.setAttribute('data-tutorial-follow-up-seat', 'top')
+    const results = document.createElement('section')
+    results.className = 'results-section tutorial-highlight'
+    results.getBoundingClientRect = () => rect(200, 16, 340, 240)
+    const mirror = document.createElement('div')
+    mirror.className = 'composer-hero-mirror'
+    const hero = document.createElement('div')
+    hero.className = 'composer tutorial-highlight'
+    hero.getBoundingClientRect = () => rect(40, 16, 340, 120)
+    mirror.append(hero)
+    const slot = document.createElement('div')
+    slot.setAttribute('data-after-results-composer-slot', '')
+    const bottom = document.createElement('div')
+    bottom.className = 'composer'
+    bottom.getBoundingClientRect = () => rect(700, 16, 340, 120)
+    slot.append(bottom)
+    document.body.append(results, mirror, slot)
+
+    const stop = syncTutorialInteractionLock()
+    const path = document
+      .getElementById('tutorial-interaction-shield')
+      ?.querySelector('path')
+      ?.getAttribute('d')
+    expect(path).toContain('M8,32')
+    expect(path).not.toContain('M8,692')
     stop()
   })
 
