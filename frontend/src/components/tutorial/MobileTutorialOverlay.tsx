@@ -38,7 +38,6 @@ import {
   readTutorialSpotlightRect,
   readTooltipAnchorAvoidingProcessingPanel,
   floatTooltipClearOfProcessingPanel,
-  followUpTooltipNeedsAnchor,
   readVisualViewportBox,
   scrollDeltaToFitTooltip,
   scrollBackDirectionForTarget,
@@ -787,53 +786,41 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
   // Glue it back. Skip a pure scroll: the absolute layer already moves with
   // the field, and rewriting an unchanged top is the travel Mobile Safari records.
   const syncFollowUpTooltipAnchor = useCallback(() => {
-    if (stepRef.current !== 'follow-up' || !followUpRingsRevealedRef.current) return
-    if (!followUpSeatFrozenRef.current || !spotlightSettledRef.current) return
-    if (isStepTransitioningRef.current || followUpStreamingRoundRef.current) return
-    const composer = getComposerElement()
-    if (!composer) return
-    const rect = composer.getBoundingClientRect()
-    if (rect.width < 2 || rect.height < 2) return
-    const origin = readTutorialContentOrigin()
-    const stored = tooltipPositionRef.current
-    if (!stored || stored.useFullscreen) return
-    const content = scrollContentOffset(stored)
-    const nextContentTop = followUpTooltipNeedsAnchor({
-      frameBottom: rect.bottom + TUTORIAL_FRAME_OUTSET_PX,
-      originY: origin.y,
-      contentTop: content.top,
-    })
-    if (nextContentTop == null) {
-      followUpAnchorCommandRef.current = null
-      return
-    }
     if (
-      followUpAnchorCommandRef.current != null &&
-      Math.abs(followUpAnchorCommandRef.current - nextContentTop) < 2
+      stepRef.current !== 'follow-up' ||
+      !followUpRingsRevealedRef.current ||
+      !followUpSeatFrozenRef.current ||
+      !spotlightSettledRef.current ||
+      isStepTransitioningRef.current ||
+      followUpStreamingRoundRef.current
     ) {
       return
     }
-    followUpAnchorCommandRef.current = nextContentTop
-    const originX = origin.x
-    const originY = origin.y
-    tooltipPositionRef.current = {
-      ...stored,
-      top: nextContentTop + originY,
-      left: content.left + originX,
-      anchorX: originX,
-      anchorY: originY,
-      arrowDirection: 'up',
+    const rect = getComposerElement()?.getBoundingClientRect()
+    const stored = tooltipPositionRef.current
+    if (!rect || rect.width < 2 || rect.height < 2 || !stored || stored.useFullscreen) return
+    const origin = readTutorialContentOrigin()
+    const content = scrollContentOffset(stored)
+    // Same content-top rule as followUpTooltipNeedsAnchor.
+    const next = rect.bottom + TUTORIAL_FRAME_OUTSET_PX + MOBILE_TUTORIAL_ARROW_PX - origin.y
+    if (Math.abs(content.top - next) < 2) {
+      followUpAnchorCommandRef.current = null
+      return
     }
+    if (followUpAnchorCommandRef.current != null && Math.abs(followUpAnchorCommandRef.current - next) < 2) {
+      return
+    }
+    followUpAnchorCommandRef.current = next
     setTooltipPosition(prev => {
       if (!prev || prev.useFullscreen) return prev
       const live = scrollContentOffset(prev)
-      if (Math.abs(live.top - nextContentTop) < 2 && prev.arrowDirection === 'up') return prev
+      if (Math.abs(live.top - next) < 2 && prev.arrowDirection === 'up') return prev
       return {
         ...prev,
-        top: nextContentTop + originY,
-        left: live.left + originX,
-        anchorX: originX,
-        anchorY: originY,
+        top: next + origin.y,
+        left: live.left + origin.x,
+        anchorX: origin.x,
+        anchorY: origin.y,
         arrowDirection: 'up',
       }
     })
