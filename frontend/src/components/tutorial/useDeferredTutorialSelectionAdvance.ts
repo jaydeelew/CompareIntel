@@ -3,8 +3,12 @@ import { useEffect, useRef } from 'react'
 /**
  * How long a tutorial model check stays on screen before the select step advances.
  * Steps 2 and 4 share this so the pause cannot drift between them.
+ *
+ * 750ms is long enough to see the check land in the spotlight, and still
+ * under a second. 500ms included the layout jump out of the hole, so the
+ * bright checked box was only on screen for the tail of the pause.
  */
-export const TUTORIAL_SELECTION_ACK_MS = 500
+export const TUTORIAL_SELECTION_ACK_MS = 750
 
 const lockedModelIds = new Set<string>()
 
