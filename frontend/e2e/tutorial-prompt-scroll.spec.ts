@@ -61,6 +61,32 @@ interface ScrollProbe {
   after: boolean | null
 }
 
+/**
+ * Longest stretch where the scroll lock stayed on. A stalled sampler leaves a
+ * gap with no sample, and that gap is still one ease: the slow start of the
+ * 680ms curve is only a few pixels, so cutting there looks like a 14px scroll.
+ * A later correction is a new run only after a sample shows the lock off.
+ */
+function longestLockingRun(samples: ScrollSample[]): ScrollSample[] {
+  const runs: ScrollSample[][] = []
+  let run: ScrollSample[] = []
+  let sawUnlock = false
+  for (const sample of samples) {
+    if (sample.locking) {
+      if (sawUnlock && run.length > 0) {
+        runs.push(run)
+        run = []
+      }
+      sawUnlock = false
+      run.push(sample)
+    } else if (run.length > 0) {
+      sawUnlock = true
+    }
+  }
+  if (run.length > 0) runs.push(run)
+  return runs.reduce<ScrollSample[]>((best, next) => (next.length > best.length ? next : best), [])
+}
+
 function phoneProject(project: string): 'pixel' | 'iphone' | null {
   if (project === 'Mobile Chrome - Pixel 5') return 'pixel'
   if (project === 'Mobile Safari - iPhone 12') return 'iphone'
@@ -361,14 +387,9 @@ test.describe('mobile step 5 scrolls from the model list to the prompt', () => {
       const before = enter.slice(0, opaqueAt)
       const locking = before.filter(sample => sample.locking)
       expect(locking.length, 'the scroll lock should be on while the page moves').toBeGreaterThan(2)
-      // One late sample must not split the ease. A later correction, if the
-      // keyboard moves the composer, starts only after the lock has been off
-      // through the layout settle, so it stays a separate run.
-      const streak = [locking[0]!]
-      for (const sample of locking.slice(1)) {
-        if (sample.t - streak[streak.length - 1]!.t > 140) break
-        streak.push(sample)
-      }
+      // A later correction, if the keyboard moves the composer, starts only
+      // after a sample shows the lock off. A timer stall is not that.
+      const streak = longestLockingRun(before)
       const start = streak[0]!
       const end = streak[streak.length - 1]!
       const travelPx = start.scroll - end.scroll
@@ -517,11 +538,7 @@ test.describe('mobile step 1 scrolls from the hero down to Select Models', () =>
       const before = expand.slice(0, opaqueAt)
       const locking = before.filter(sample => sample.locking)
       expect(locking.length, 'the scroll lock should be on while the page moves').toBeGreaterThan(2)
-      const streak = [locking[0]!]
-      for (const sample of locking.slice(1)) {
-        if (sample.t - streak[streak.length - 1]!.t > 140) break
-        streak.push(sample)
-      }
+      const streak = longestLockingRun(before)
       const start = streak[0]!
       const end = streak[streak.length - 1]!
       const travelPx = end.scroll - start.scroll
