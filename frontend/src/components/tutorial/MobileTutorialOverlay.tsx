@@ -807,7 +807,10 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       followUpAnchorCommandRef.current = null
       return
     }
-    if (followUpAnchorCommandRef.current != null && Math.abs(followUpAnchorCommandRef.current - next) < 2) {
+    if (
+      followUpAnchorCommandRef.current != null &&
+      Math.abs(followUpAnchorCommandRef.current - next) < 2
+    ) {
       return
     }
     followUpAnchorCommandRef.current = next
