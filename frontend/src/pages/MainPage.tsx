@@ -17,6 +17,10 @@ import { Navigation, MockModeBanner } from '../components/layout'
 import { ComparisonPageContent, ModalManager } from '../components/main-page'
 import { DoneSelectingCard } from '../components/shared'
 import {
+  isTutorialSelectionAckLocked,
+  lockTutorialSelectionAck,
+} from '../components/tutorial/useDeferredTutorialSelectionAdvance'
+import {
   getCreditAllocation,
   getDailyCreditLimit,
   OVERAGE_USD_PER_CREDIT,
@@ -3266,6 +3270,9 @@ export function MainPage() {
             },
             onToggleModel: modelId => {
               const wouldAdd = !selectedModels.includes(modelId)
+              // The select-step pause keeps the check visible. A second tap
+              // would toggle it off and must be ignored until the step advances.
+              if (!wouldAdd && isTutorialSelectionAckLocked(modelId)) return
               if (
                 wouldAdd &&
                 hasAttachedImages &&
@@ -3293,6 +3300,13 @@ export function MainPage() {
                   return
                 }
               }
+              const step = tutorialState.currentStep
+              const ackTarget =
+                tutorialState.isActive &&
+                wouldAdd &&
+                ((step === 'select-starter-model-1' && modelId === tutorialModelIds[0]) ||
+                  (step === 'select-starter-model-2' && modelId === tutorialModelIds[1]))
+              if (ackTarget) lockTutorialSelectionAck(modelId)
               handleModelToggle(modelId)
               if (wouldAdd) {
                 const isImageGen = modelSupportsImageGeneration(modelId, modelsByProvider)

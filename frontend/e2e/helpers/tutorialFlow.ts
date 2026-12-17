@@ -126,6 +126,13 @@ export async function selectTutorialModelCheckbox(
   await dismissMobileBlockers(page)
   await dismissBlockingModals(page)
 
+  // Steps 2 and 4 hold the check on screen before the tour moves. A checked
+  // box is not the end of those steps.
+  const stepBeforeSelect = await readTutorialCurrentStep(page)
+  const waitsForAdvance =
+    stepBeforeSelect === 'select-starter-model-1' ||
+    stepBeforeSelect === 'select-starter-model-2'
+
   const pollTimeout = isMobileE2eProject(testInfo.project.name) ? 45_000 : 12_000
 
   if (isMobileE2eProject(testInfo.project.name)) {
@@ -152,6 +159,11 @@ export async function selectTutorialModelCheckbox(
   await expect
     .poll(
       async () => {
+        const step = await readTutorialCurrentStep(page)
+        if (waitsForAdvance) {
+          return step != null && step !== stepBeforeSelect
+        }
+
         if (await isModelCheckedInDom(page, modelId)) {
           return true
         }
@@ -162,7 +174,6 @@ export async function selectTutorialModelCheckbox(
         }
 
         const header = await readTutorialHeaderText(page)
-        const step = await readTutorialCurrentStep(page)
         if (splitFlowAdvancedPastFirstModel(header, step)) {
           return true
         }

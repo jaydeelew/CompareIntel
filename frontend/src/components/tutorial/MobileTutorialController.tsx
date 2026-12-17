@@ -6,6 +6,7 @@ import { isFollowUpComposerReady } from '../../utils/followUpComposerReady'
 
 import MobileTutorialOverlay from './MobileTutorialOverlay'
 import { useAdvanceSubmitWhenFollowUpComposerReady } from './useAdvanceSubmitWhenFollowUpComposerReady'
+import { useDeferredTutorialSelectionAdvance } from './useDeferredTutorialSelectionAdvance'
 
 interface MobileTutorialControllerProps {
   tutorialState: TutorialState
@@ -26,6 +27,7 @@ interface MobileTutorialControllerProps {
   streamAnswerStarted?: boolean
   followUpSubmitStarted?: boolean
   tutorialProviderNames?: readonly string[]
+  tutorialModelIds?: readonly string[]
   tutorialVisibleStepOrder?: readonly TutorialStep[]
   tutorialStarterEntries?: readonly StarterModelEntry[]
   tutorialSplitModelSteps?: boolean
@@ -58,6 +60,7 @@ export const MobileTutorialController: React.FC<MobileTutorialControllerProps> =
   streamAnswerStarted,
   followUpSubmitStarted = false,
   tutorialProviderNames = [],
+  tutorialModelIds = [],
   tutorialVisibleStepOrder = [],
   tutorialStarterEntries = [],
   tutorialSplitModelSteps = false,
@@ -73,6 +76,35 @@ export const MobileTutorialController: React.FC<MobileTutorialControllerProps> =
   // That clear is not visible until the next render, so the selection still looks chosen
   // on entry. Completing here would skip the step before the user picks a model.
   const selectionClearedOnStepRef = useRef(false)
+
+  // The check has to paint before the tour moves on. Both select steps share
+  // one pause so step 2 and step 4 do not drift apart.
+  useDeferredTutorialSelectionAdvance({
+    enabled:
+      tutorialState.isActive &&
+      tutorialState.currentStep === 'select-starter-model-1' &&
+      Boolean(firstModelSelected) &&
+      selectionClearedOnStepRef.current &&
+      !tutorialState.completedSteps.has('select-starter-model-1'),
+    modelId: tutorialModelIds[0] ?? null,
+    onAdvance: () => {
+      completeStep('select-starter-model-1')
+      onModelsSelected?.()
+    },
+  })
+  useDeferredTutorialSelectionAdvance({
+    enabled:
+      tutorialState.isActive &&
+      tutorialState.currentStep === 'select-starter-model-2' &&
+      Boolean(firstModelSelected) &&
+      Boolean(secondModelSelected) &&
+      !tutorialState.completedSteps.has('select-starter-model-2'),
+    modelId: tutorialModelIds[1] ?? null,
+    onAdvance: () => {
+      completeStep('select-starter-model-2')
+      onModelsSelected?.()
+    },
+  })
 
   useEffect(() => {
     const currentStep = tutorialState.currentStep
@@ -133,26 +165,6 @@ export const MobileTutorialController: React.FC<MobileTutorialControllerProps> =
       (currentStep === 'select-models' && !bothModelsSelected)
     ) {
       selectionClearedOnStepRef.current = true
-    }
-
-    if (
-      currentStep === 'select-starter-model-1' &&
-      firstModelSelected &&
-      selectionClearedOnStepRef.current &&
-      !completed.has('select-starter-model-1')
-    ) {
-      completeStep('select-starter-model-1')
-      onModelsSelected?.()
-    }
-
-    if (
-      currentStep === 'select-starter-model-2' &&
-      secondModelSelected &&
-      firstModelSelected &&
-      !completed.has('select-starter-model-2')
-    ) {
-      completeStep('select-starter-model-2')
-      onModelsSelected?.()
     }
 
     if (

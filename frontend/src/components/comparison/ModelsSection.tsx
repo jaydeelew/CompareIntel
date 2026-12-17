@@ -8,6 +8,7 @@ import { isThinkingModel } from '../../utils/thinkingModels'
 import { filterToVisionModels } from '../../utils/visionModels'
 import { ProviderIcon } from '../layout/ProviderCarousel'
 import { StyledTooltip } from '../shared'
+import { isTutorialSelectionAckLocked } from '../tutorial/useDeferredTutorialSelectionAdvance'
 
 import { ModelDetailsInfoModal } from './ModelDetailsInfoModal'
 import { ModelInfoPanelContent } from './ModelInfoPanelContent'
@@ -669,6 +670,10 @@ export const ModelsSection: React.FC<ModelsSectionProps> = ({
                         className={`provider-select-all ${isDisabled ? 'disabled' : ''} ${allProviderModelsSelected ? 'all-selected' : ''}`}
                         onMouseDown={e => e.preventDefault()}
                         onClick={e => {
+                          // The provider header is the tutorial tap target. On a
+                          // phone the select-all control sits inside that header,
+                          // and its sheet used to open on top of the spotlight.
+                          if (hideModelInfoTooltips && useModalForTooltips) return
                           e.stopPropagation()
                           if (useModalForTooltips) {
                             if (getTooltipModalSuppressed('select-all')) {
@@ -761,6 +766,7 @@ export const ModelsSection: React.FC<ModelsSectionProps> = ({
                         }
                         return
                       }
+                      if (isSelected && isTutorialSelectionAckLocked(model.id)) return
                       if (!isDisabled) {
                         onToggleModel(model.id)
                       }
@@ -893,6 +899,7 @@ export const ModelsSection: React.FC<ModelsSectionProps> = ({
                                   className="web-search-indicator indicator-tappable"
                                   style={commonStyle}
                                   onClick={e => {
+                                    if (hideModelInfoTooltips) return
                                     e.preventDefault()
                                     e.stopPropagation()
                                     setShowWebSearchInfoModal(true)
@@ -974,6 +981,7 @@ export const ModelsSection: React.FC<ModelsSectionProps> = ({
                               cursor: 'pointer',
                             }}
                             onClick={e => {
+                              if (hideModelInfoTooltips) return
                               e.preventDefault()
                               e.stopPropagation()
                               setShowWebSearchInfoModal(true)
@@ -1021,7 +1029,10 @@ export const ModelsSection: React.FC<ModelsSectionProps> = ({
                       <button
                         type="button"
                         className="remove-model-btn"
-                        onClick={() => onToggleModel(modelId)}
+                        onClick={() => {
+                          if (isTutorialSelectionAckLocked(modelId)) return
+                          onToggleModel(modelId)
+                        }}
                         onMouseDown={e => e.preventDefault()}
                         aria-label={`Remove ${model.name}`}
                       >
@@ -1057,6 +1068,7 @@ export const ModelsSection: React.FC<ModelsSectionProps> = ({
       />
 
       {selectAllModalProvider &&
+        !hideModelInfoTooltips &&
         (() => {
           const models = modelsByProvider[selectAllModalProvider] || []
           let visibleModels = getVisibleModelsAfterTierFilter(
