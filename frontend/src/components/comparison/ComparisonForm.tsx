@@ -22,10 +22,7 @@ import type { User, ModelConversation } from '../../types'
 import type { ModelsByProvider } from '../../types/models'
 import { getFirstFileFromClipboard } from '../../utils/clipboardFiles'
 import { showNotification } from '../../utils/error'
-import {
-  followUpHeroSeatActive,
-  subscribeFollowUpHeroSeat,
-} from '../../utils/tutorialPositioning'
+import { followUpHeroSeatActive, subscribeFollowUpHeroSeat } from '../../utils/tutorialPositioning'
 import { StyledTooltip } from '../shared'
 
 import { ActionButtonTooltipModal, type ComposerTooltipButtonId } from './ActionButtonTooltipModal'
@@ -204,10 +201,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
     lockReviewComposerRef.current = lockReviewComposer
     lockComposerTextRef.current = lockComposerText
 
-    const followUpHeroSeat = useSyncExternalStore(
-      subscribeFollowUpHeroSeat,
-      followUpHeroSeatActive
-    )
+    const followUpHeroSeat = useSyncExternalStore(subscribeFollowUpHeroSeat, followUpHeroSeatActive)
     const heroMirrorFollowUpLive =
       tutorialIsActive && tutorialStep === 'follow-up' && followUpHeroSeat
     const allowHeroMirrorTutorialPointer =
@@ -874,9 +868,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
       // render strip it restarts the floating composer's 20px entrance.
       const mirrorFollowUpEditable = mirror && heroMirrorFollowUpLive
       const followUpComposerSpotlight =
-        tutorialIsActive &&
-        tutorialStep === 'follow-up' &&
-        mirror === followUpHeroSeat
+        tutorialIsActive && tutorialStep === 'follow-up' && mirror === followUpHeroSeat
       const historyToggleSpotlight =
         !mirror && tutorialIsActive && tutorialStep === 'history-dropdown'
       const saveButtonSpotlight = !mirror && tutorialIsActive && tutorialStep === 'save-selection'

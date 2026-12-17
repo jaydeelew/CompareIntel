@@ -24,12 +24,12 @@ import {
   isFollowUpComposerReady,
   isFollowUpComposerUnavailable,
 } from '../../utils/followUpComposerReady'
+import { advanceFollowUpStreamingRound } from '../../utils/followUpStreamingRound'
 import logger from '../../utils/logger'
 import {
   getComposerElement,
   computeTextareaCutout,
   computeButtonCutout,
-  advanceFollowUpStreamingRound,
   applyStreamingComparisonHighlight,
   centerTutorialStepRect,
   clearTutorialScrollTail,
