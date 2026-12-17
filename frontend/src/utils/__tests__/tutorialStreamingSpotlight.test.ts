@@ -3,8 +3,10 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { TUTORIAL_STEPS_CONFIG } from '../../data/tutorialSteps'
 import {
   advanceFollowUpStreamingRound,
-  applyStreamingComparisonHighlight,
   mobileFollowUpRequestOwnsSpotlight,
+} from '../followUpStreamingRound'
+import {
+  applyStreamingComparisonHighlight,
   computeTooltipPosition,
   desktopResultsTooltipMinTop,
   readStreamingComparisonSpotlight,

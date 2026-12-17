@@ -1,4 +1,8 @@
-import { getComposerCutoutRects, getComposerElement } from '../components/tutorial/tutorialUtils'
+import {
+  getComposerCutoutRects,
+  getComposerElement,
+  getHeroMirrorComposerIfPresent,
+} from '../components/tutorial/tutorialUtils'
 import { isSingleProviderSpotlightStep } from '../data/tutorialStepPlan'
 import type { StepConfig } from '../data/tutorialSteps'
 import type { TutorialStep } from '../hooks/useTutorial'
@@ -310,6 +314,20 @@ export function streamingResultsTopInViewport(): number {
  * Instant scroll: the tooltip stays hidden until this finishes, and a smooth scroll
  * plus the fade timer is clamped on Mobile Safari.
  */
+
+const FOLLOW_UP_COMPOSER_SEAT_ATTR = 'data-tutorial-follow-up-seat'
+
+/** True while the follow-up spotlight is on the hero mirror above the results. */
+export function followUpHeroSeatActive(): boolean {
+  return document.documentElement.getAttribute(FOLLOW_UP_COMPOSER_SEAT_ATTR) === 'top'
+}
+
+/** The hero mirror reads this attribute; the tutorial overlay is the writer. */
+export function subscribeFollowUpHeroSeat(onStoreChange: () => void): () => void {
+  window.addEventListener(FOLLOW_UP_COMPOSER_SEAT_ATTR, onStoreChange)
+  return () => window.removeEventListener(FOLLOW_UP_COMPOSER_SEAT_ATTR, onStoreChange)
+}
+
 /** The follow-up card stays under the composer. Step 8 seats beside the results instead. */
 export function tutorialTooltipPrefersBelow(step: TutorialStep): boolean {
   return step === 'follow-up'
@@ -639,58 +657,6 @@ export function applyStreamingComparisonHighlight(
 }
 
 /**
- * Step 7's follow-up request uses the same processing-then-results spotlight as
- * the first comparison. The first comparison can still be loading when step 7
- * opens; that tail is not this round. Once a new request starts, the round
- * stays active until the step changes so the results pin survives the first token.
- */
-export function advanceFollowUpStreamingRound(state: {
-  step: string | null
-  loading: boolean
-  followUpSubmitStarted: boolean
-  streamAnswerStarted: boolean
-  sawIdle: boolean
-  round: boolean
-}): { sawIdle: boolean; round: boolean; startedRound: boolean } {
-  if (state.step !== 'follow-up') {
-    return { sawIdle: false, round: false, startedRound: false }
-  }
-  const sawIdle = state.sawIdle || (!state.loading && !state.followUpSubmitStarted)
-  // A new request clears streamAnswerStarted before its processing panel mounts.
-  // The first comparison's finished stream leaves that flag set. A loading blip
-  // while it is still set is not a new round: latching one pins the results for
-  // the rest of step 7 and scrolls the page under the finger.
-  const rising =
-    state.loading && (state.followUpSubmitStarted || (sawIdle && !state.streamAnswerStarted))
-  // Cancel before any token: release the round so the composer can seat again.
-  // A finished stream keeps streamAnswerStarted, so the results pin stays up
-  // until the step changes.
-  const round = (state.round || rising) && (state.loading || state.streamAnswerStarted || rising)
-  return {
-    sawIdle,
-    round,
-    startedRound: rising && !state.round,
-  }
-}
-
-/**
- * Mobile step 7 keeps the results ring and the composer ring after the card
- * is revealed, so a flicker of the streaming flag does not remount them.
- * That hold has to yield once this step's own request is in the shared
- * processing/results spotlight. Otherwise the processing card stays in the dim.
- */
-export function mobileFollowUpRequestOwnsSpotlight(args: {
-  step: string | null
-  ringsRevealed: boolean
-  hasStreamingRect: boolean
-  followUpRound: boolean
-}): boolean {
-  return Boolean(
-    args.step === 'follow-up' && args.ringsRevealed && args.hasStreamingRect && args.followUpRound
-  )
-}
-
-/**
  * The element box the blue frame is drawn around. Tooltip placement and scroll
  * centering both use this so the arrow meets the highlight the user sees.
  */
@@ -718,15 +684,10 @@ export function readTutorialSpotlightRect(
     step === 'history-dropdown' ||
     step === 'save-selection'
   ) {
-    if (step === 'follow-up') {
-      const portaled = document.querySelector(
-        '[data-after-results-composer-slot] .composer:not(.composer-placeholder)'
-      ) as HTMLElement | null
-      if (!portaled) return null
-      const portaledRect = portaled.getBoundingClientRect()
-      return portaledRect.width > 1 && portaledRect.height > 1 ? portaledRect : null
-    }
-    const composer = getComposerElement()
+    const composer =
+      step === 'follow-up' && followUpHeroSeatActive()
+        ? getHeroMirrorComposerIfPresent()
+        : getComposerElement()
     if (!composer) return null
     const parts = getComposerCutoutRects(composer)
     // History and saved selections share one composer frame, so the arrow meets
@@ -1474,14 +1435,17 @@ export function computeTooltipPosition(
     }
     return { top: placed.top, left, effectivePosition: 'bottom' }
   }
-  const lockBelow = tutorialTooltipPrefersBelow(_step)
+  const followUpStep = tutorialTooltipPrefersBelow(_step)
+  // The bottom composer keeps the card underneath the field. The hero mirror
+  // prefers that side too, and flips above when below would leave the viewport.
+  const lockBelow = followUpStep && !followUpHeroSeatActive()
   const placed = placeTooltipBoxAgainstFrame({
     frameTop,
     frameBottom,
     tooltipHeight: estimatedTooltipHeight,
     arrowSize: DESKTOP_TUTORIAL_ARROW_PX,
     viewportHeight: window.innerHeight,
-    preferred: lockBelow || config.position === 'bottom' ? 'below' : 'above',
+    preferred: followUpStep || config.position === 'bottom' ? 'below' : 'above',
     lockSide: lockBelow,
   })
   if (placed.arrowDirection === 'down') {
@@ -1754,8 +1718,9 @@ export function desktopTooltipClearOfProcessingPanel(
   if (!panel) {
     return { ...computeTooltipPosition(anchorRequested, step, config), hideArrow: false }
   }
-  const lockBelow = tutorialTooltipPrefersBelow(step)
-  const preferred = lockBelow || config.position === 'bottom' ? 'below' : 'above'
+  const followUpStep = tutorialTooltipPrefersBelow(step)
+  const lockBelow = followUpStep && !followUpHeroSeatActive()
+  const preferred = followUpStep || config.position === 'bottom' ? 'below' : 'above'
   const decision = readTooltipAnchorAvoidingProcessingPanel({
     requested: anchorRequested,
     step,

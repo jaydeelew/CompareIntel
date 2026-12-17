@@ -6,6 +6,7 @@ import React, {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type Dispatch,
   type SetStateAction,
 } from 'react'
@@ -21,6 +22,7 @@ import type { User, ModelConversation } from '../../types'
 import type { ModelsByProvider } from '../../types/models'
 import { getFirstFileFromClipboard } from '../../utils/clipboardFiles'
 import { showNotification } from '../../utils/error'
+import { followUpHeroSeatActive, subscribeFollowUpHeroSeat } from '../../utils/tutorialPositioning'
 import { StyledTooltip } from '../shared'
 
 import { ActionButtonTooltipModal, type ComposerTooltipButtonId } from './ActionButtonTooltipModal'
@@ -199,8 +201,12 @@ export const ComparisonForm = memo<ComparisonFormProps>(
     lockReviewComposerRef.current = lockReviewComposer
     lockComposerTextRef.current = lockComposerText
 
+    const followUpHeroSeat = useSyncExternalStore(subscribeFollowUpHeroSeat, followUpHeroSeatActive)
+    const heroMirrorFollowUpLive =
+      tutorialIsActive && tutorialStep === 'follow-up' && followUpHeroSeat
     const allowHeroMirrorTutorialPointer =
       tutorialIsActive && (tutorialStep === 'history-dropdown' || tutorialStep === 'save-selection')
+    const heroMirrorInteractive = allowHeroMirrorTutorialPointer || heroMirrorFollowUpLive
 
     const { showHistoryDropdown, setShowHistoryDropdown } = historyProps
     const [savedSelectionsCloseRequest, setSavedSelectionsCloseRequest] = useState(0)
@@ -860,8 +866,9 @@ export const ComparisonForm = memo<ComparisonFormProps>(
         (tutorialStep === 'history-dropdown' || tutorialStep === 'save-selection')
       // React owns this class. Adding it with classList and letting the next
       // render strip it restarts the floating composer's 20px entrance.
+      const mirrorFollowUpEditable = mirror && heroMirrorFollowUpLive
       const followUpComposerSpotlight =
-        !mirror && tutorialIsActive && isMobileLayout && tutorialStep === 'follow-up'
+        tutorialIsActive && tutorialStep === 'follow-up' && mirror === followUpHeroSeat
       const historyToggleSpotlight =
         !mirror && tutorialIsActive && tutorialStep === 'history-dropdown'
       const saveButtonSpotlight = !mirror && tutorialIsActive && tutorialStep === 'save-selection'
@@ -916,18 +923,22 @@ export const ComparisonForm = memo<ComparisonFormProps>(
                 mirror ? mirrorTextareaRef : (textareaRef as React.RefObject<HTMLTextAreaElement>)
               }
               value={input}
-              onChange={mirror || lockComposerInput ? undefined : e => setInput(e.target.value)}
+              onChange={
+                (mirror && !mirrorFollowUpEditable) || lockComposerInput
+                  ? undefined
+                  : e => setInput(e.target.value)
+              }
               onBeforeInput={lockComposerInput ? event => event.preventDefault() : undefined}
               onPaste={lockComposerInput ? event => event.preventDefault() : undefined}
               onPointerDown={lockComposerInput ? event => event.preventDefault() : undefined}
               onFocus={lockComposerInput ? event => event.currentTarget.blur() : undefined}
-              readOnly={mirror || lockComposerInput}
+              readOnly={(mirror && !mirrorFollowUpEditable) || lockComposerInput}
               disabled={!mirror && followUpUnavailable}
-              tabIndex={mirror || lockComposerInput ? -1 : undefined}
+              tabIndex={(mirror && !mirrorFollowUpEditable) || lockComposerInput ? -1 : undefined}
               inputMode={lockComposerInput ? 'none' : undefined}
               aria-readonly={lockComposerInput || undefined}
               onKeyDown={
-                mirror
+                mirror && !mirrorFollowUpEditable
                   ? undefined
                   : e => {
                       if (lockComposerInput) {
@@ -1528,8 +1539,8 @@ export const ComparisonForm = memo<ComparisonFormProps>(
                   ? 'composer-hero-mirror composer-hero-mirror--tutorial-pointer'
                   : 'composer-hero-mirror'
               }
-              inert={allowHeroMirrorTutorialPointer ? undefined : ''}
-              aria-hidden={!allowHeroMirrorTutorialPointer}
+              inert={heroMirrorInteractive ? undefined : ''}
+              aria-hidden={!heroMirrorInteractive}
             >
               {heroMirrorUnit}
             </div>

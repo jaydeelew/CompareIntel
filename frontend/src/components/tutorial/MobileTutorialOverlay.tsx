@@ -17,13 +17,21 @@ import {
 } from '../../data/tutorialSteps'
 import type { TutorialStep } from '../../hooks/useTutorial'
 import {
+  armFollowUpComposerTracking,
+  readFollowUpComposerCue,
+  resetFollowUpComposerTracking,
+  getActiveFollowUpComposerSeat,
+} from '../../utils/followUpActiveComposer'
+import {
   isFollowUpComposerReady,
   isFollowUpComposerUnavailable,
 } from '../../utils/followUpComposerReady'
 import {
   advanceFollowUpStreamingRound,
-  applyProviderPickerHighlight,
   mobileFollowUpRequestOwnsSpotlight,
+} from '../../utils/followUpStreamingRound'
+import {
+  applyProviderPickerHighlight,
   clearProviderPickerHighlight,
   clampTooltipTop,
   deferScroll,
@@ -81,6 +89,7 @@ import {
   getBelowResultsSavedSelectionsButton,
   getComposerElement,
   getHeroComposerForDropdownSteps,
+  getHeroMirrorComposerIfPresent,
   getPortaledHistoryList,
 } from './tutorialUtils'
 import './MobileTutorialOverlay.css'
@@ -234,9 +243,30 @@ function followUpRingMatchesTarget(target: DOMRect, ring: DOMRect): boolean {
   )
 }
 
+function followUpComposerTarget(): HTMLElement | null {
+  return (
+    readFollowUpComposerCue(getTutorialScrollRoot().getScrollTop()).element ?? getComposerElement()
+  )
+}
+
+/** Scroll-back direction while neither follow-up composer is meaningfully in view. */
+function followUpScrollHint(scrollTop: number): 'up' | 'down' | null {
+  const cue = readFollowUpComposerCue(scrollTop)
+  return cue.visible ? null : cue.scrollBack
+}
+
+function syncMobileFollowUpComposerHighlight(): void {
+  const cue = readFollowUpComposerCue(getTutorialScrollRoot().getScrollTop())
+  for (const node of [cue.top, cue.bottom]) {
+    if (!node) continue
+    if (node === cue.element) node.classList.add('mobile-tutorial-highlight')
+    else node.classList.remove('mobile-tutorial-highlight')
+  }
+}
+
 function followUpRingsMatchLiveTargets(): boolean {
   const results = document.querySelector('.results-section')
-  const composer = getComposerElement()
+  const composer = followUpComposerTarget()
   const resultsRing = document.querySelector('.mobile-tutorial-backdrop-follow-up-results-ring')
   const composerRing = document.querySelector('.mobile-tutorial-backdrop-follow-up-composer-ring')
   if (
@@ -474,6 +504,9 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
   // Set once the last pre-reveal seat scroll has run. Later interval scrolls
   // would move the card after it is opaque.
   const followUpSeatFrozenRef = useRef(false)
+  // Other scroll listeners publish the seat before this one runs. Compare
+  // against the seat the card was last painted for.
+  const followUpPositionedSeatRef = useRef<'top' | 'bottom'>('bottom')
   // Step 7's two rings stay mounted after the reveal. Swapping the backdrop
   // branch remounts them, and tutorial-frame-in starts again at opacity 0.2.
   const followUpRingsRevealedRef = useRef(false)
@@ -764,7 +797,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     } else if (!keepMounted) {
       setBackdropRect(null)
     }
-    const composer = getComposerElement()
+    const composer = followUpComposerTarget()
     if (composer) {
       const r = composer.getBoundingClientRect()
       paintFollowUpRing('.mobile-tutorial-backdrop-follow-up-composer-ring', r)
@@ -796,13 +829,18 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     ) {
       return
     }
-    const rect = getComposerElement()?.getBoundingClientRect()
+    const rect = followUpComposerTarget()?.getBoundingClientRect()
     const stored = tooltipPositionRef.current
     if (!rect || rect.width < 2 || rect.height < 2 || !stored || stored.useFullscreen) return
     const origin = readTutorialContentOrigin()
     const content = scrollContentOffset(stored)
-    // Same content-top rule as followUpTooltipNeedsAnchor.
-    const next = rect.bottom + TUTORIAL_FRAME_OUTSET_PX + MOBILE_TUTORIAL_ARROW_PX - origin.y
+    // The bottom composer keeps the card under the frame. The hero seat uses
+    // that same caret when the card is below, and the top edge when it flipped.
+    const placeBelow = getActiveFollowUpComposerSeat() !== 'top' || stored.arrowDirection !== 'down'
+    const tooltipHeight = overlayRef.current?.getBoundingClientRect().height ?? 0
+    const next = placeBelow
+      ? rect.bottom + TUTORIAL_FRAME_OUTSET_PX + MOBILE_TUTORIAL_ARROW_PX - origin.y
+      : rect.top - TUTORIAL_FRAME_OUTSET_PX - tooltipHeight - MOBILE_TUTORIAL_ARROW_PX - origin.y
     if (Math.abs(content.top - next) < 2) {
       followUpAnchorCommandRef.current = null
       return
@@ -817,14 +855,15 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     setTooltipPosition(prev => {
       if (!prev || prev.useFullscreen) return prev
       const live = scrollContentOffset(prev)
-      if (Math.abs(live.top - next) < 2 && prev.arrowDirection === 'up') return prev
+      const arrowDirection = placeBelow ? 'up' : 'down'
+      if (Math.abs(live.top - next) < 2 && prev.arrowDirection === arrowDirection) return prev
       return {
         ...prev,
         top: next + origin.y,
         left: live.left + origin.x,
         anchorX: origin.x,
         anchorY: origin.y,
-        arrowDirection: 'up',
+        arrowDirection,
       }
     })
   }, [])
@@ -837,7 +876,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     if (followUpStreamingRoundRef.current) return
     syncFollowUpTooltipAnchor()
     const results = document.querySelector('.results-section')
-    const composer = getComposerElement()
+    const composer = followUpComposerTarget()
     if (!(results instanceof HTMLElement) || !(composer instanceof HTMLElement)) return
     const origin = readTutorialContentOrigin()
     const keyFor = (el: HTMLElement) => {
@@ -1068,10 +1107,26 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     // Enter-prompt also waits until the tooltip has left, because that card can
     // hang below a composer that has only just cleared the top. Follow-up shows
     // as soon as the composer is fully out, so the card cannot sit over results.
-    if (tutorialStepFollowsComposer(step)) {
+    if (step === 'follow-up') {
       const scrollTop = getTutorialScrollRoot().getScrollTop()
-      const composerRect =
-        step === 'follow-up' ? (getComposerElement()?.getBoundingClientRect() ?? rect) : rect
+      const followUpHint = followUpScrollHint(scrollTop)
+      if (!followUpHint) {
+        promptScrollBaselineRef.current = scrollTop
+        if (scrollBackActiveRef.current) {
+          scrollBackActiveRef.current = false
+          setScrollBackDirection(null)
+        }
+      } else {
+        const scrolledAway =
+          promptScrollBaselineRef.current != null &&
+          Math.abs(scrollTop - promptScrollBaselineRef.current) > 24
+        const nextScrollBack = scrolledAway ? followUpHint : null
+        scrollBackActiveRef.current = nextScrollBack != null
+        setScrollBackDirection(prev => (prev === nextScrollBack ? prev : nextScrollBack))
+      }
+    } else if (tutorialStepFollowsComposer(step)) {
+      const scrollTop = getTutorialScrollRoot().getScrollTop()
+      const composerRect = rect
       const composerOff = scrollBackDirectionForTarget(composerRect, null, true)
       if (!composerOff) {
         // Remember the last offset where the composer was still on screen,
@@ -1085,12 +1140,11 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
         const scrolledAway =
           promptScrollBaselineRef.current != null &&
           Math.abs(scrollTop - promptScrollBaselineRef.current) > 24
-        const followUpLeft = step === 'follow-up'
         const nextScrollBack = scrolledAway
           ? scrollBackDirectionForTarget(
               composerRect,
-              followUpLeft ? null : (overlayRef.current?.getBoundingClientRect() ?? null),
-              followUpLeft ? true : scrollBackActiveRef.current
+              overlayRef.current?.getBoundingClientRect() ?? null,
+              scrollBackActiveRef.current
             )
           : null
         scrollBackActiveRef.current = nextScrollBack != null
@@ -1157,7 +1211,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
           viewportHeight,
           padding,
           preferred: preferredPosition === 'bottom' ? 'below' : 'above',
-          lockSide: tutorialTooltipPrefersBelow(step),
+          lockSide: tutorialTooltipPrefersBelow(step) && getActiveFollowUpComposerSeat() !== 'top',
         })
 
     // Composer steps must keep the card glued to the field, including while it
@@ -1242,7 +1296,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
         viewportTop: visualViewport.top,
         viewportHeight: visualViewport.height,
         preferred: preferredPosition === 'bottom' ? 'below' : 'above',
-        lockSide: tutorialTooltipPrefersBelow(step),
+        lockSide: tutorialTooltipPrefersBelow(step) && getActiveFollowUpComposerSeat() !== 'top',
         padding,
       })
       const anchorMoved =
@@ -1279,7 +1333,8 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
               viewportHeight,
               padding,
               preferred: preferredPosition === 'bottom' ? 'below' : 'above',
-              lockSide: tutorialTooltipPrefersBelow(step),
+              lockSide:
+                tutorialTooltipPrefersBelow(step) && getActiveFollowUpComposerSeat() !== 'top',
             })
         tooltipTop = clampTooltip
           ? clampTooltipTop({
@@ -1548,6 +1603,8 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
               }
               followUpRingsRevealedRef.current = true
               publishFollowUpCutouts()
+              armFollowUpComposerTracking(getTutorialScrollRoot().getScrollTop())
+              followUpPositionedSeatRef.current = 'bottom'
               setFollowUpRingsRevealed(true)
               spotlightSettledRef.current = true
               settledStepRef.current = currentStep
@@ -1869,7 +1926,15 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       // Writing it again after the card is opaque is the travel the transition
       // sample records. The ring stays on the composer class.
       if (currentStep === 'follow-up' && followUpSeatFrozenRef.current) {
-        getComposerElement()?.classList.add('mobile-tutorial-highlight')
+        const cue = readFollowUpComposerCue(getTutorialScrollRoot().getScrollTop())
+        syncMobileFollowUpComposerHighlight()
+        // A seat change is the one time the hidden card is allowed to move.
+        // Scrolling with the same seat leaves the absolute rings alone.
+        if (cue.seat !== followUpPositionedSeatRef.current) {
+          followUpPositionedSeatRef.current = cue.seat
+          calculatePositions()
+          return
+        }
         // The rings are position:absolute in the scroller, so a scroll moves
         // them with the results. Rewriting top/left on every motion frame
         // makes WebKit report a new box each sample, and step 7 never sits
@@ -1936,9 +2001,16 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       }
       if (!spotlightSettledRef.current || settledStepRef.current !== stepNow) return
       if (isStepTransitioningRef.current) return
-      if (stepNow === 'follow-up') {
-        // Rings track a content-box move on their own interval. A scroll that
-        // shrinks the hero or the results has to pull the frozen card with them.
+      // A seat change rewrites the card onto the composer in view. Same-seat
+      // motion only pulls the frozen card when that composer's content box moved.
+      if (stepNow === 'follow-up' && followUpSeatFrozenRef.current) {
+        const cue = readFollowUpComposerCue(getTutorialScrollRoot().getScrollTop())
+        syncMobileFollowUpComposerHighlight()
+        if (cue.seat !== followUpPositionedSeatRef.current) {
+          followUpPositionedSeatRef.current = cue.seat
+          calculatePositions()
+          return
+        }
         syncFollowUpTooltipAnchor()
       }
       if (stepNow === 'view-follow-up-results' && reviewScrollSeatedRef.current) {
@@ -1965,10 +2037,25 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
         return
       }
       const scrollTop = getTutorialScrollRoot().getScrollTop()
-      const composerRect =
-        stepNow === 'follow-up'
-          ? (getComposerElement()?.getBoundingClientRect() ?? spotlight)
-          : spotlight
+      if (stepNow === 'follow-up') {
+        const followUpHint = followUpScrollHint(scrollTop)
+        if (!followUpHint) {
+          promptScrollBaselineRef.current = scrollTop
+          if (scrollBackActiveRef.current) {
+            scrollBackActiveRef.current = false
+            setScrollBackDirection(null)
+          }
+          return
+        }
+        const scrolledAway =
+          promptScrollBaselineRef.current != null &&
+          Math.abs(scrollTop - promptScrollBaselineRef.current) > 24
+        const nextScrollBack = scrolledAway ? followUpHint : null
+        scrollBackActiveRef.current = nextScrollBack != null
+        setScrollBackDirection(prev => (prev === nextScrollBack ? prev : nextScrollBack))
+        return
+      }
+      const composerRect = spotlight
       if (!composerRect) return
       const composerOff = scrollBackDirectionForTarget(composerRect, null, true)
       if (!composerOff) {
@@ -1982,12 +2069,11 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       const scrolledAway =
         promptScrollBaselineRef.current != null &&
         Math.abs(scrollTop - promptScrollBaselineRef.current) > 24
-      const followUpLeft = stepNow === 'follow-up'
       const nextScrollBack = scrolledAway
         ? scrollBackDirectionForTarget(
             composerRect,
-            followUpLeft ? null : (overlayRef.current?.getBoundingClientRect() ?? null),
-            followUpLeft ? true : scrollBackActiveRef.current
+            overlayRef.current?.getBoundingClientRect() ?? null,
+            scrollBackActiveRef.current
           )
         : null
       scrollBackActiveRef.current = nextScrollBack != null
@@ -2169,10 +2255,9 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     }
 
     // Submit and follow-up highlight the composer. Step 8 leaves it dimmed.
-    if (
-      (step === 'submit-comparison' || step === 'submit-comparison-2' || step === 'follow-up') &&
-      (step !== 'follow-up' || isFollowUpComposerReady())
-    ) {
+    if (step === 'follow-up' && isFollowUpComposerReady()) {
+      syncMobileFollowUpComposerHighlight()
+    } else if (step === 'submit-comparison' || step === 'submit-comparison-2') {
       const composer = getComposerElement()
       if (composer) {
         composer.classList.add('mobile-tutorial-highlight')
@@ -2238,15 +2323,23 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     }
   }, [targetElement, step])
 
+  // Drop the follow-up seat latch once that step is no longer showing.
+  // Cleanup while the step is still follow-up would clear it under StrictMode.
+  useEffect(() => {
+    if (step === 'follow-up') return
+    followUpPositionedSeatRef.current = 'bottom'
+    resetFollowUpComposerTracking()
+  }, [step])
+
   // Step 7 leaves the composer ring on. Step 8 does not use the field, so take
   // the ring off and let the page dim cover it. The field stays read-only.
   useEffect(() => {
     if (step !== 'view-follow-up-results') return
     const clear = () => {
       if (stepRef.current !== 'view-follow-up-results') return
-      const composer = getComposerElement()
-      composer?.classList.remove('mobile-tutorial-highlight', 'tutorial-textarea-active')
-      if (composer) {
+      for (const composer of [getComposerElement(), getHeroMirrorComposerIfPresent()]) {
+        composer?.classList.remove('mobile-tutorial-highlight', 'tutorial-textarea-active')
+        if (!composer) continue
         composer.style.pointerEvents = ''
         composer.style.position = ''
       }
@@ -3060,6 +3153,12 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
         <div
           className={`mobile-tutorial-scroll-indicator scroll-${scrollHintDirection}`}
           onClick={() => {
+            if (step === 'follow-up') {
+              const cue = readFollowUpComposerCue(getTutorialScrollRoot().getScrollTop())
+              const target = cue.scrollBack === 'up' ? cue.top : cue.bottom
+              ;(target ?? cue.element)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+              return
+            }
             const composer = tutorialStepFollowsComposer(step)
               ? getComposerElement()
               : targetElement

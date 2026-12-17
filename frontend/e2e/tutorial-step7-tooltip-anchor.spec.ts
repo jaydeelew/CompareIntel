@@ -171,10 +171,7 @@ async function readAnchor(page: Page, label: string): Promise<AnchorSample> {
     const arrowBox = arrow?.getBoundingClientRect() ?? null
     const vh = window.innerHeight
     const composerInView = Boolean(
-      composerBox &&
-      composerBox.height > 20 &&
-      composerBox.bottom > 8 &&
-      composerBox.top < vh - 8
+      composerBox && composerBox.height > 20 && composerBox.bottom > 8 && composerBox.top < vh - 8
     )
     const style = tip ? getComputedStyle(tip) : null
     const opacity = style ? Number(style.opacity) : 0
@@ -198,7 +195,7 @@ async function readAnchor(page: Page, label: string): Promise<AnchorSample> {
       tipBottom: tipBox && tipBox.height > 2 ? Math.round(tipBox.bottom) : null,
       arrowTop: arrowBox && arrowBox.height > 1 ? Math.round(arrowBox.top) : null,
       arrowDirection: arrow
-        ? Array.from(arrow.classList).find(name => name.includes('arrow-')) ?? null
+        ? (Array.from(arrow.classList).find(name => name.includes('arrow-')) ?? null)
         : null,
       tipPosition: style?.position ?? null,
       layerPosition: layer ? getComputedStyle(layer).position : null,
@@ -212,6 +209,49 @@ async function readAnchor(page: Page, label: string): Promise<AnchorSample> {
       innerHeight: vh,
     }
   }, label)
+}
+
+async function heroComposerInView(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const hero = document.querySelector(
+      '.composer-hero-mirror .composer:not(.composer-placeholder)'
+    ) as HTMLElement | null
+    if (!hero) return false
+    const box = hero.getBoundingClientRect()
+    return box.height > 20 && box.bottom > 8 && box.top < window.innerHeight - 8
+  })
+}
+
+async function readHeroAnchor(page: Page): Promise<{
+  anchored: boolean
+  ringOnHero: boolean
+  belowGap: number | null
+  aboveGap: number | null
+}> {
+  return page.evaluate(() => {
+    const hero = document.querySelector(
+      '.composer-hero-mirror .composer:not(.composer-placeholder)'
+    ) as HTMLElement | null
+    const ring = document.querySelector(
+      '.mobile-tutorial-backdrop-follow-up-composer-ring, .tutorial-backdrop-follow-up-composer-ring'
+    ) as HTMLElement | null
+    const tip = document.querySelector(
+      '.mobile-tutorial-tooltip, .tutorial-tooltip'
+    ) as HTMLElement | null
+    if (!hero || !ring || !tip) {
+      return { anchored: false, ringOnHero: false, belowGap: null, aboveGap: null }
+    }
+    const heroBox = hero.getBoundingClientRect()
+    const ringBox = ring.getBoundingClientRect()
+    const tipBox = tip.getBoundingClientRect()
+    const ringOnHero =
+      Math.abs(ringBox.top - heroBox.top) < 24 && Math.abs(ringBox.bottom - heroBox.bottom) < 24
+    const belowGap = Math.round(tipBox.top - ringBox.bottom)
+    const aboveGap = Math.round(ringBox.top - tipBox.bottom)
+    const anchored =
+      ringOnHero && ((belowGap >= 0 && belowGap <= 16) || (aboveGap >= 0 && aboveGap <= 16))
+    return { anchored, ringOnHero, belowGap, aboveGap }
+  })
 }
 
 function anchorFailure(sample: AnchorSample): string | null {
@@ -343,18 +383,27 @@ test.describe('step 7 tooltip stays on the composer while scrolling', () => {
       expect(anchorFailure(afterUp), JSON.stringify(afterUp)).toBeNull()
 
       const down = await scrollPageBy(page, 160)
-      expect(down, 'partial scroll down should move the composer up in the viewport').toBeGreaterThan(
-        40
-      )
+      expect(
+        down,
+        'partial scroll down should move the composer up in the viewport'
+      ).toBeGreaterThan(40)
       const afterDown = await record('partial-down', true)
       expect(anchorFailure(afterDown), JSON.stringify(afterDown)).toBeNull()
       expect(afterDown.composerInView, JSON.stringify(afterDown)).toBe(true)
 
       await scrollPageBy(page, -4000)
       const atTop = await record('scrolled-to-responses')
-      if (!atTop.composerInView) {
+      const heroInView = await heroComposerInView(page)
+      if (!atTop.composerInView && !heroInView) {
         expect(atTop.hint ?? '', JSON.stringify(atTop)).toContain('Scroll back')
         expect(tutorialTooltip(page)).toHaveCount(0)
+      } else if (!atTop.composerInView && heroInView) {
+        // Scrolling to the top of the page puts the hero composer in view.
+        // The card follows that composer instead of asking the reader to scroll back.
+        expect(atTop.hint, JSON.stringify(atTop)).toBeNull()
+        expect(atTop.opacity, JSON.stringify(atTop)).toBeGreaterThan(0.9)
+        const heroAnchor = await readHeroAnchor(page)
+        expect(heroAnchor.anchored, JSON.stringify(heroAnchor)).toBe(true)
       } else {
         expect(anchorFailure(atTop), JSON.stringify(atTop)).toBeNull()
       }
@@ -387,9 +436,10 @@ test.describe('step 7 tooltip stays on the composer while scrolling', () => {
         hero.style.height = `${next}px`
         return Math.round(height - next)
       })
-      expect(heroShift, 'hero shrink should move the composer in content coordinates').toBeGreaterThan(
-        60
-      )
+      expect(
+        heroShift,
+        'hero shrink should move the composer in content coordinates'
+      ).toBeGreaterThan(60)
       const afterShrink = await record('after-hero-shrink', true)
       expect(anchorFailure(afterShrink), JSON.stringify(afterShrink)).toBeNull()
 
@@ -413,7 +463,10 @@ test.describe('step 7 tooltip stays on the composer while scrolling', () => {
         const before = scroller.scrollTop
         const rect = composer.getBoundingClientRect()
         const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight)
-        scroller.scrollTop = Math.max(0, Math.min(before + (rect.top - window.innerHeight - 24), max))
+        scroller.scrollTop = Math.max(
+          0,
+          Math.min(before + (rect.top - window.innerHeight - 24), max)
+        )
         const after = composer.getBoundingClientRect()
         return {
           direction: after.top >= window.innerHeight - 1 ? 'down' : 'visible',
