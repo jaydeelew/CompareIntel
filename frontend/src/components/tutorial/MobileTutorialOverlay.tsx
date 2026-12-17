@@ -369,6 +369,8 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
   const [followUpComposerHoleRect, setFollowUpComposerHoleRect] = useState<TargetRect | null>(null)
   const [dropdownRect, setDropdownRect] = useState<TargetRect | null>(null)
   const [tooltipPosition, setTooltipPosition] = useState<TooltipPosition | null>(null)
+  const tooltipPositionRef = useRef<TooltipPosition | null>(null)
+  tooltipPositionRef.current = tooltipPosition
   const [isVisible, setIsVisible] = useState(false)
   const [isTargetOffScreen, setIsTargetOffScreen] = useState<'up' | 'down' | null>(null)
   /** Prompt step: composer and tooltip are both fully outside the layout viewport. */
@@ -479,6 +481,9 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
   // viewport box every time top/left is rewritten, so a 48ms retry that
   // paints the same target never lets the highlight sit still.
   const followUpPaintKeyRef = useRef('')
+  // Last content top commanded for the frozen step 7 card. A second sample
+  // before paint must not apply the same pixel gap again.
+  const followUpAnchorCommandRef = useRef<number | null>(null)
   const [followUpRingsRevealed, setFollowUpRingsRevealed] = useState(false)
   // History → save keeps the composer cutout mounted. Replaying its opacity
   // transition (or swapping in the full-screen dim) leaves Mobile Safari at a
@@ -501,6 +506,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     reviewScrollSeatedRef.current = false
     followUpScrollSeatedRef.current = false
     followUpSeatFrozenRef.current = false
+    followUpAnchorCommandRef.current = null
     if (step !== 'follow-up') {
       followUpRingsRevealedRef.current = false
       setFollowUpRingsRevealed(false)
@@ -775,11 +781,61 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     }
   }, [])
 
+  // The rings follow a content-box move. The card was committed once, while it
+  // was hidden, so the same move leaves the caret floating under the composer.
+  // Glue it back. Skip a pure scroll: the absolute layer already moves with
+  // the field, and rewriting an unchanged top is the travel Mobile Safari records.
+  const syncFollowUpTooltipAnchor = useCallback(() => {
+    if (
+      stepRef.current !== 'follow-up' ||
+      !followUpRingsRevealedRef.current ||
+      !followUpSeatFrozenRef.current ||
+      !spotlightSettledRef.current ||
+      isStepTransitioningRef.current ||
+      followUpStreamingRoundRef.current
+    ) {
+      return
+    }
+    const rect = getComposerElement()?.getBoundingClientRect()
+    const stored = tooltipPositionRef.current
+    if (!rect || rect.width < 2 || rect.height < 2 || !stored || stored.useFullscreen) return
+    const origin = readTutorialContentOrigin()
+    const content = scrollContentOffset(stored)
+    // Same content-top rule as followUpTooltipNeedsAnchor.
+    const next = rect.bottom + TUTORIAL_FRAME_OUTSET_PX + MOBILE_TUTORIAL_ARROW_PX - origin.y
+    if (Math.abs(content.top - next) < 2) {
+      followUpAnchorCommandRef.current = null
+      return
+    }
+    if (
+      followUpAnchorCommandRef.current != null &&
+      Math.abs(followUpAnchorCommandRef.current - next) < 2
+    ) {
+      return
+    }
+    followUpAnchorCommandRef.current = next
+    setTooltipPosition(prev => {
+      if (!prev || prev.useFullscreen) return prev
+      const live = scrollContentOffset(prev)
+      if (Math.abs(live.top - next) < 2 && prev.arrowDirection === 'up') return prev
+      return {
+        ...prev,
+        top: next + origin.y,
+        left: live.left + origin.x,
+        anchorX: origin.x,
+        anchorY: origin.y,
+        arrowDirection: 'up',
+      }
+    })
+  }, [])
+
   const publishFollowUpCutoutsIfDrifted = useCallback(() => {
     if (stepRef.current !== 'follow-up' || !followUpRingsRevealedRef.current) return
     // The follow-up request owns the single processing hole. Rewriting the
-    // composer rings while that hole is up would fight the frame.
+    // composer rings while that hole is up would fight the frame. The tooltip
+    // re-anchor has the same guard, so skip both until that hole is gone.
     if (followUpStreamingRoundRef.current) return
+    syncFollowUpTooltipAnchor()
     const results = document.querySelector('.results-section')
     const composer = getComposerElement()
     if (!(results instanceof HTMLElement) || !(composer instanceof HTMLElement)) return
@@ -813,7 +869,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     }
     publishFollowUpCutouts()
     followUpPaintKeyRef.current = key
-  }, [publishFollowUpCutouts])
+  }, [publishFollowUpCutouts, syncFollowUpTooltipAnchor])
 
   // The results section can grow after the first placement. ResizeObserver
   // misses a move that does not change the border box. Repaint when that
@@ -1880,6 +1936,11 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       }
       if (!spotlightSettledRef.current || settledStepRef.current !== stepNow) return
       if (isStepTransitioningRef.current) return
+      if (stepNow === 'follow-up') {
+        // Rings track a content-box move on their own interval. A scroll that
+        // shrinks the hero or the results has to pull the frozen card with them.
+        syncFollowUpTooltipAnchor()
+      }
       if (stepNow === 'view-follow-up-results' && reviewScrollSeatedRef.current) {
         // Scroll and resize pick the visible edge. The seat already ran, so
         // this only moves the card.
@@ -1942,7 +2003,8 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     const detachFrameWatch = watchTutorialFrameSize(onFrameSized)
     const detachLayoutWatch = watchTutorialLayout(onFrameSized)
     window.addEventListener(TUTORIAL_FRAME_RESIZED_EVENT, onFrameSized)
-    // Scroll only toggles the hint and the history freeze. Coordinates stay put.
+    // Scroll toggles the hint and the history freeze. Step 7 also re-anchors
+    // its card when the composer content box has moved; a pure scroll is a no-op.
     const stopMotion = trackTutorialMotion(syncScrollChrome)
 
     return () => {
@@ -1986,6 +2048,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     publishHistoryComposerFrame,
     publishFollowUpCutouts,
     publishFollowUpCutoutsIfDrifted,
+    syncFollowUpTooltipAnchor,
   ])
 
   useEffect(() => {
