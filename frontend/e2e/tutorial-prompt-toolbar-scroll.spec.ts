@@ -10,6 +10,7 @@ import {
   expandTutorialProvider,
   selectTutorialModelCheckbox,
   tutorialTooltip,
+  waitForTutorialPromptCard,
 } from './helpers/tutorialFlow'
 
 const mockModel = (id: string, name: string, provider: string) => ({
@@ -66,9 +67,9 @@ async function reachEnterPrompt(page: Page, testInfo: TestInfo): Promise<void> {
   await selectTutorialModelCheckbox(page, TUTORIAL_MODEL_IDS[1]!, second, testInfo, {
     requireMinSelected: 2,
   })
-  await expect(tutorialTooltip(page).first()).toContainText('Enter Your Prompt', {
-    timeout: 15_000,
-  })
+  // The title is in the DOM while the card is still hidden and the hero is
+  // still inert from step 4. Read the toolbar only after the scroll seats.
+  await waitForTutorialPromptCard(page, { title: 'Enter Your Prompt' })
 }
 
 async function openAddFileModal(page: Page): Promise<void> {
