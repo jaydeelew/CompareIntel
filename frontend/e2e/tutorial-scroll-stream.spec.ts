@@ -386,23 +386,38 @@ test.describe('tutorial scroll-back and streaming highlight', () => {
     const size = page.viewportSize()
     expect(size).not.toBeNull()
     await page.setViewportSize({ width: size!.width, height: Math.min(size!.height, 520) })
-    await expect(tutorialTooltip(page).first()).toContainText('Enter Your Prompt', {
-      timeout: 8_000,
-    })
     const hint = page.locator('.mobile-tutorial-scroll-indicator')
     await expect(hint).toHaveCount(0)
-    // A viewport change re-seats the spotlight. Wait until that scroll has stopped
-    // so the later scroll is the user's, not the tutorial's.
+    // Shrinking the viewport restarts the seat. The card's title is already
+    // "Enter Your Prompt" while that ease is still driving scrollTop, and a
+    // scroll then is overwritten. Wait until the lock is gone and the card is
+    // opaque so the next scroll is the user's.
     await expect
       .poll(
         async () =>
-          page.evaluate(() =>
-            Math.round(document.querySelector('.composer')?.getBoundingClientRect().top ?? -1)
-          ),
-        { timeout: 5_000 }
+          page.evaluate(() => {
+            const root = document.documentElement
+            if (root.hasAttribute('data-tutorial-prompt-scrolling')) return 'scrolling'
+            const tip = document.querySelector(
+              '.mobile-tutorial-tooltip, .tutorial-tooltip'
+            ) as HTMLElement | null
+            if (!tip) return 'no-tip'
+            if (
+              tip.classList.contains('mobile-tutorial-tooltip--transitioning') ||
+              tip.classList.contains('tutorial-tooltip--settling')
+            ) {
+              return 'transitioning'
+            }
+            const opacity = Number(getComputedStyle(tip).opacity)
+            if (!Number.isFinite(opacity) || opacity < 0.9) return 'faded'
+            const title = tip.textContent ?? ''
+            if (!title.includes('Enter Your Prompt')) return 'wrong-step'
+            const top = document.querySelector('.composer')?.getBoundingClientRect().top ?? -1
+            return top > 0 ? 'ready' : 'composer-off'
+          }),
+        { timeout: 15_000 }
       )
-      .toBeGreaterThan(0)
-    await page.waitForTimeout(400)
+      .toBe('ready')
 
     const scrolled = await page.evaluate(() => {
       const composer = document.querySelector('.composer') as HTMLElement | null

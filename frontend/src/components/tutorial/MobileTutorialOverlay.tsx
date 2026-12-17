@@ -60,6 +60,7 @@ import {
   withScrollAnchor,
   type TutorialProviderLayoutStep,
 } from '../../utils/tutorialPositioning'
+import { animateTutorialScrollTop, enterPromptScrollTarget } from '../../utils/tutorialPromptScroll'
 import {
   TUTORIAL_FRAME_RESIZED_EVENT,
   focusTutorialPromptTextarea,
@@ -1275,15 +1276,27 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     const alreadySettled = spotlightSettledRef.current && settledStepRef.current === currentStep
 
     let cancelled = false
-    // Instant scroll. A smooth scroll plus a timer to fade in is clamped to about
-    // a second on Mobile Safari during the test wait, so the card stays transparent
-    // until the sample window is almost over.
+    let cancelPromptScroll = () => {}
+    // Instant scroll except step 1 (hero → Select Models) and step 5 (models →
+    // composer). A browser smooth scroll plus a fade timer is clamped on Mobile
+    // Safari, so those two steps drive scrollTop themselves and only then
+    // measure the spotlight.
     const behavior: ScrollBehavior = 'auto'
 
     const scrollByDelta = (delta: number, scrollBehavior: ScrollBehavior = behavior) => {
       if (Math.abs(delta) < 1) return
       const root = getTutorialScrollRoot()
       root.scrollToTop(Math.max(0, root.getScrollTop() + delta), scrollBehavior)
+    }
+
+    const runPromptScroll = async (targetTop: number) => {
+      const motion = animateTutorialScrollTop(targetTop)
+      cancelPromptScroll = motion.cancel
+      try {
+        await motion.done
+      } finally {
+        if (cancelPromptScroll === motion.cancel) cancelPromptScroll = () => {}
+      }
     }
 
     const liveSpotlight = () =>
@@ -1646,6 +1659,44 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
         await new Promise<void>(resolve => window.setTimeout(resolve, 80))
         rect = liveSpotlight()
       }
+      // Step 1 scrolls down from the hero to the first provider. Step 5 scrolls
+      // up from the model list to the composer. The spotlight stays a full dim
+      // until the scroller has arrived and the target has been measured.
+      if (currentStep === 'expand-provider' || currentStep === 'enter-prompt') {
+        const seatTarget = (box: { top: number; bottom: number; height: number }) => {
+          const view = readVisualViewportBox()
+          const tooltipHeight =
+            overlayRef.current?.getBoundingClientRect().height || tooltipEstimatedHeight
+          return enterPromptScrollTarget({
+            rect: box,
+            tooltipHeight: tooltipHeight > 1 ? tooltipHeight : tooltipEstimatedHeight,
+            arrowSize: MOBILE_TUTORIAL_ARROW_PX,
+            viewportHeight: view.top + view.height,
+            preferred: preferredSide(),
+          })
+        }
+        await runPromptScroll(seatTarget(rect))
+        if (cancelled || stepRef.current !== currentStep) return
+        if (currentStep === 'enter-prompt') focusTutorialPromptTextarea()
+        await waitForTutorialLayoutSettle({ timeoutMs: 240, quietMs: 48 })
+        if (cancelled || stepRef.current !== currentStep) return
+        await waitForRectStable(liveSpotlight, { timeoutMs: 200, quietMs: 48 })
+        if (cancelled || stepRef.current !== currentStep) return
+        const seated = liveSpotlight()
+        if (!seated) {
+          revealSettledStep()
+          return
+        }
+        const corrected = seatTarget(seated)
+        if (Math.abs(corrected - getTutorialScrollRoot().getScrollTop()) > 12) {
+          await runPromptScroll(corrected)
+          if (cancelled || stepRef.current !== currentStep) return
+          await waitForRectStable(liveSpotlight, { timeoutMs: 160, quietMs: 48 })
+          if (cancelled || stepRef.current !== currentStep) return
+        }
+        revealSettledStep()
+        return
+      }
       centerTutorialStepRect(currentStep, rect)
       if (TEXTAREA_STEPS.includes(currentStep)) focusTutorialPromptTextarea()
       await waitForTutorialLayoutSettle({ timeoutMs: 240, quietMs: 48 })
@@ -1870,6 +1921,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
 
     return () => {
       cancelled = true
+      cancelPromptScroll()
       detachFrameWatch()
       detachLayoutWatch()
       window.removeEventListener(TUTORIAL_FRAME_RESIZED_EVENT, onFrameSized)
