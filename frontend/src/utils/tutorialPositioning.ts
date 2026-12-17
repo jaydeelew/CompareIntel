@@ -674,6 +674,23 @@ export function advanceFollowUpStreamingRound(state: {
 }
 
 /**
+ * Mobile step 7 keeps the results ring and the composer ring after the card
+ * is revealed, so a flicker of the streaming flag does not remount them.
+ * That hold has to yield once this step's own request is in the shared
+ * processing/results spotlight. Otherwise the processing card stays in the dim.
+ */
+export function mobileFollowUpRequestOwnsSpotlight(args: {
+  step: string | null
+  ringsRevealed: boolean
+  hasStreamingRect: boolean
+  followUpRound: boolean
+}): boolean {
+  return Boolean(
+    args.step === 'follow-up' && args.ringsRevealed && args.hasStreamingRect && args.followUpRound
+  )
+}
+
+/**
  * The element box the blue frame is drawn around. Tooltip placement and scroll
  * centering both use this so the arrow meets the highlight the user sees.
  */

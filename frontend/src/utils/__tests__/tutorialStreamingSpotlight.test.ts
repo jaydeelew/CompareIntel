@@ -4,6 +4,7 @@ import { TUTORIAL_STEPS_CONFIG } from '../../data/tutorialSteps'
 import {
   advanceFollowUpStreamingRound,
   applyStreamingComparisonHighlight,
+  mobileFollowUpRequestOwnsSpotlight,
   computeTooltipPosition,
   desktopResultsTooltipMinTop,
   readStreamingComparisonSpotlight,
@@ -100,6 +101,49 @@ describe('streaming comparison spotlight', () => {
       round: true,
     })
     expect(cancelled.round).toBe(false)
+  })
+
+  it('gives a revealed follow-up round the processing spotlight and leaves the composer rings alone before that', () => {
+    expect(
+      mobileFollowUpRequestOwnsSpotlight({
+        step: 'follow-up',
+        ringsRevealed: true,
+        hasStreamingRect: true,
+        followUpRound: true,
+      })
+    ).toBe(true)
+    expect(
+      mobileFollowUpRequestOwnsSpotlight({
+        step: 'follow-up',
+        ringsRevealed: true,
+        hasStreamingRect: true,
+        followUpRound: false,
+      })
+    ).toBe(false)
+    expect(
+      mobileFollowUpRequestOwnsSpotlight({
+        step: 'follow-up',
+        ringsRevealed: false,
+        hasStreamingRect: true,
+        followUpRound: true,
+      })
+    ).toBe(false)
+    expect(
+      mobileFollowUpRequestOwnsSpotlight({
+        step: 'submit-comparison',
+        ringsRevealed: true,
+        hasStreamingRect: true,
+        followUpRound: true,
+      })
+    ).toBe(false)
+    expect(
+      mobileFollowUpRequestOwnsSpotlight({
+        step: 'follow-up',
+        ringsRevealed: true,
+        hasStreamingRect: false,
+        followUpRound: true,
+      })
+    ).toBe(false)
   })
 
   it('keeps the processing panel until the first streamed token, then the results card', () => {

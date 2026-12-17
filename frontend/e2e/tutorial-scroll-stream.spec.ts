@@ -364,6 +364,94 @@ async function readStreamingHandoff(page: Page): Promise<string> {
   })
 }
 
+/** Processing card sits inside the bright framed hole, not the follow-up rings. */
+async function readProcessingSpotlightHole(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const loading = document.querySelector('.loading-section') as HTMLElement | null
+    if (!loading) return 'no-loading'
+    const text = loading.textContent ?? ''
+    if (!/Processing responses from 2 AI models/.test(text)) return 'wrong-text'
+    if (
+      !loading.classList.contains('mobile-tutorial-highlight') &&
+      !loading.classList.contains('tutorial-highlight')
+    ) {
+      return 'no-highlight'
+    }
+    const rect = loading.getBoundingClientRect()
+    const visual = window.visualViewport
+    const viewTop = visual?.offsetTop ?? 0
+    const viewBottom = viewTop + (visual?.height ?? window.innerHeight)
+    if (rect.height < 20) return 'short'
+    if (rect.top < viewTop - 4 || rect.bottom > viewBottom + 4) {
+      return `offscreen ${Math.round(rect.top)}`
+    }
+    if (
+      document.querySelector(
+        '.mobile-tutorial-backdrop-follow-up-results-ring, .mobile-tutorial-backdrop-follow-up-composer-ring, .tutorial-backdrop-follow-up-results-ring, .tutorial-backdrop-follow-up-composer-ring'
+      )
+    ) {
+      return 'dual-rings'
+    }
+    const hole = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        '.tutorial-backdrop-cutout, .mobile-tutorial-backdrop-cutout'
+      )
+    ).find(cutout => {
+      const box = cutout.getBoundingClientRect()
+      const style = getComputedStyle(cutout)
+      if (style.visibility === 'hidden' || Number(style.opacity) < 0.95 || box.height < 20) {
+        return false
+      }
+      if (!style.boxShadow.includes('inset')) return false
+      const pad = 8
+      const framesCard =
+        Math.abs(box.top - (rect.top - pad)) < 20 &&
+        Math.abs(box.left - (rect.left - pad)) < 20 &&
+        Math.abs(box.width - (rect.width + pad * 2)) < 28 &&
+        Math.abs(box.height - (rect.height + pad * 2)) < 36
+      const cardInside =
+        rect.top >= box.top - 1 &&
+        rect.left >= box.left - 1 &&
+        rect.right <= box.right + 1 &&
+        rect.bottom <= box.bottom + 1
+      return framesCard && cardInside
+    })
+    return hole ? 'ok' : 'no-hole'
+  })
+}
+
+async function emulateInstalledApp(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const original = window.matchMedia.bind(window)
+    window.matchMedia = (query: string) => {
+      if (query.includes('display-mode')) {
+        const matches = query.includes('standalone')
+        return {
+          matches,
+          media: query,
+          onchange: null,
+          addListener: () => {},
+          removeListener: () => {},
+          addEventListener: () => {},
+          removeEventListener: () => {},
+          dispatchEvent: () => false,
+        } as unknown as MediaQueryList
+      }
+      return original(query)
+    }
+    Object.defineProperty(navigator, 'standalone', { configurable: true, get: () => true })
+  })
+  try {
+    const client = await page.context().newCDPSession(page)
+    await client.send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'display-mode', value: 'standalone' }],
+    })
+  } catch {
+    // WebKit has no CDP session. The matchMedia override still drives the
+    // installed-app viewport pin.
+  }
+}
+
 test.describe('tutorial scroll-back and streaming highlight', () => {
   test.beforeEach(async ({ page }, testInfo) => {
     test.skip(
@@ -703,6 +791,129 @@ test.describe('tutorial scroll-back and streaming highlight', () => {
       ;(window as Window & { __tutorialStreamPhase?: string }).__tutorialStreamPhase = 'rest'
     })
   })
+
+  for (const mode of ['browser', 'standalone'] as const) {
+    test(`follow-up processing card is inside the spotlight hole (${mode})`, async ({
+      page,
+    }, testInfo) => {
+      test.skip(!isMobileE2eProject(testInfo.project.name), 'Pixel 5 and iPhone 12')
+      test.setTimeout(180_000)
+      const device = testInfo.project.name.includes('iPhone') ? 'iphone12' : 'pixel5'
+      const shotDir = `/opt/cursor/artifacts/tutorial-followup-processing/${device}-${mode}`
+      if (mode === 'standalone') await emulateInstalledApp(page)
+
+      await installHeldComparisonStream(page)
+      await reachPromptStep(page, testInfo)
+      await completeTutorialPromptInput(page, 'Sqrt 3?', testInfo)
+      await expect(tutorialTooltip(page).first()).toContainText('Run Your Comparison', {
+        timeout: 20_000,
+      })
+
+      const submitComparison = async () => {
+        const submit = page
+          .getByTestId('comparison-submit-button')
+          .filter({ visible: true })
+          .first()
+        await expect(submit).toBeEnabled({ timeout: 20_000 })
+        await submit.tap({ force: true }).catch(() => submit.click({ force: true }))
+      }
+
+      await submitComparison()
+      await expect
+        .poll(() => readProcessingFrame(page), { timeout: 15_000, intervals: [100] })
+        .toBe('ok')
+      await page.evaluate(() => {
+        ;(window as Window & { __tutorialStreamPhase?: string }).__tutorialStreamPhase = 'first'
+      })
+      await expect
+        .poll(() => readStreamingHandoff(page), { timeout: 15_000, intervals: [100] })
+        .toBe('ok')
+      await page.evaluate(() => {
+        ;(window as Window & { __tutorialStreamPhase?: string }).__tutorialStreamPhase = 'rest'
+      })
+
+      await expect(tutorialTooltip(page).first()).toContainText('Continue the Conversation', {
+        timeout: 25_000,
+      })
+      await page.evaluate(() => {
+        ;(window as Window & { __tutorialStreamPhase?: string }).__tutorialStreamPhase = 'hold'
+      })
+
+      const followUp = page
+        .getByTestId('comparison-input-textarea')
+        .filter({ visible: true })
+        .first()
+      await followUp.fill('Follow-up while the models are processing')
+      if (
+        !(await page
+          .getByTestId('comparison-submit-button')
+          .filter({ visible: true })
+          .first()
+          .isEnabled()
+          .catch(() => false))
+      ) {
+        await followUp.evaluate(el => {
+          const setter = Object.getOwnPropertyDescriptor(
+            HTMLTextAreaElement.prototype,
+            'value'
+          )?.set
+          setter?.call(el, 'Follow-up while the models are processing')
+          el.dispatchEvent(new Event('input', { bubbles: true }))
+        })
+      }
+      await submitComparison()
+
+      await expect
+        .poll(() => readProcessingSpotlightHole(page), { timeout: 15_000, intervals: [100] })
+        .toBe('ok')
+      await expect
+        .poll(async () =>
+          page.evaluate(() => {
+            const tips = Array.from(
+              document.querySelectorAll<HTMLElement>('.tutorial-tooltip, .mobile-tutorial-tooltip')
+            )
+            return tips.some(tip => {
+              const style = getComputedStyle(tip)
+              const box = tip.getBoundingClientRect()
+              return (
+                box.width > 2 &&
+                box.height > 2 &&
+                style.visibility !== 'hidden' &&
+                Number(style.opacity) > 0.05
+              )
+            })
+              ? 'visible'
+              : 'hidden'
+          })
+        )
+        .toBe('hidden')
+      await dismissMobileBlockers(page)
+      fs.mkdirSync(shotDir, { recursive: true })
+      await page.screenshot({ path: `${shotDir}/processing.png` })
+
+      await page.evaluate(() => {
+        ;(window as Window & { __tutorialStreamPhase?: string }).__tutorialStreamPhase = 'first'
+      })
+      await expect
+        .poll(() => readStreamingHandoff(page), { timeout: 15_000, intervals: [100] })
+        .toBe('ok')
+      await dismissMobileBlockers(page)
+      await page.screenshot({ path: `${shotDir}/streaming.png` })
+
+      await page.evaluate(() => {
+        ;(window as Window & { __tutorialStreamPhase?: string }).__tutorialStreamPhase = 'rest'
+      })
+      await expect(tutorialTooltip(page).first()).toContainText('Review the New Responses', {
+        timeout: 25_000,
+      })
+      await expect
+        .poll(async () => (await readResultsFrame(page)).ok, { timeout: 15_000, intervals: [100] })
+        .toBe(true)
+      await expect(page.locator('.loading-section')).toHaveCount(0)
+      await dismissMobileBlockers(page)
+      await page.screenshot({ path: `${shotDir}/review.png` })
+    })
+  }
 
   test('expand OpenAI keeps the model selected earlier in the blue rail', async ({
     page,
