@@ -396,6 +396,15 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
   const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null)
   const stepRef = useRef<TutorialStep | null>(null)
   stepRef.current = step
+  const targetElementRef = useRef<HTMLElement | null>(null)
+  targetElementRef.current = targetElement
+  // The entrance ease lives outside one effect run. A measurement re-render
+  // used to clean that effect up and cancel the ease after a few pixels.
+  const activePromptScrollRef = useRef<{
+    step: TutorialStep
+    cancel: () => void
+    done: Promise<void>
+  } | null>(null)
   const isLoadingRef = useRef(isLoading)
   isLoadingRef.current = isLoading
   const streamAnswerStartedRef = useRef(streamAnswerStarted)
@@ -1290,11 +1299,24 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     }
 
     const runPromptScroll = async (targetTop: number) => {
+      const active = activePromptScrollRef.current
+      if (active && active.step === currentStep) {
+        cancelPromptScroll = active.cancel
+        try {
+          await active.done
+        } finally {
+          if (cancelPromptScroll === active.cancel) cancelPromptScroll = () => {}
+        }
+        return
+      }
       const motion = animateTutorialScrollTop(targetTop)
+      const record = { step: currentStep, cancel: motion.cancel, done: motion.done }
+      activePromptScrollRef.current = record
       cancelPromptScroll = motion.cancel
       try {
         await motion.done
       } finally {
+        if (activePromptScrollRef.current === record) activePromptScrollRef.current = null
         if (cancelPromptScroll === motion.cancel) cancelPromptScroll = () => {}
       }
     }
@@ -1921,7 +1943,20 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
 
     return () => {
       cancelled = true
-      cancelPromptScroll()
+      // Same step, target still mounted: a new target element or tooltip
+      // height re-ran this effect. Leave the ease running so the next run
+      // can finish the seat. A step change still stops it.
+      const keepPromptScroll =
+        stepRef.current === currentStep &&
+        targetElementRef.current != null &&
+        activePromptScrollRef.current?.step === currentStep
+      if (!keepPromptScroll) {
+        cancelPromptScroll()
+        if (activePromptScrollRef.current?.step === currentStep) {
+          activePromptScrollRef.current.cancel()
+          activePromptScrollRef.current = null
+        }
+      }
       detachFrameWatch()
       detachLayoutWatch()
       window.removeEventListener(TUTORIAL_FRAME_RESIZED_EVENT, onFrameSized)
@@ -1930,7 +1965,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       if (trackRaf !== 0) cancelAnimationFrame(trackRaf)
       if (trackTimer != null) window.clearTimeout(trackTimer)
       if (settledFollowUp != null) window.clearTimeout(settledFollowUp)
-      if (!spotlightSettledRef.current) {
+      if (!spotlightSettledRef.current && !keepPromptScroll) {
         try {
           const root = getTutorialScrollRoot()
           root.scrollToTop(root.getScrollTop(), 'auto')

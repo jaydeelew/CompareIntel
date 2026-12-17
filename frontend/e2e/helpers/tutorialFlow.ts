@@ -130,8 +130,7 @@ export async function selectTutorialModelCheckbox(
   // box is not the end of those steps.
   const stepBeforeSelect = await readTutorialCurrentStep(page)
   const waitsForAdvance =
-    stepBeforeSelect === 'select-starter-model-1' ||
-    stepBeforeSelect === 'select-starter-model-2'
+    stepBeforeSelect === 'select-starter-model-1' || stepBeforeSelect === 'select-starter-model-2'
 
   const pollTimeout = isMobileE2eProject(testInfo.project.name) ? 45_000 : 12_000
 
@@ -518,6 +517,45 @@ export async function expectTutorialStepTitle(
     .toBe(true)
 }
 
+/**
+ * Step 5 writes "Enter Your Prompt" into the card as soon as the step changes.
+ * On a phone that card stays at opacity 0 while the page eases up to the
+ * composer, and the previous step's inert mark stays on the hero until the
+ * interaction lock reapplies. Callers that read the composer have to wait
+ * until the scroll lock is gone and the card is opaque.
+ */
+export async function waitForTutorialPromptCard(
+  page: Page,
+  options?: { title?: string; timeout?: number }
+): Promise<void> {
+  const timeout = options?.timeout ?? 15_000
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(expectedTitle => {
+          const root = document.documentElement
+          if (root.hasAttribute('data-tutorial-prompt-scrolling')) return 'scrolling'
+          if (root.classList.contains('tutorial-spotlight-settling')) return 'settling'
+          const tip = document.querySelector(
+            '.mobile-tutorial-tooltip, .tutorial-tooltip'
+          ) as HTMLElement | null
+          if (!tip) return 'missing'
+          if (
+            tip.classList.contains('mobile-tutorial-tooltip--transitioning') ||
+            tip.classList.contains('tutorial-tooltip--settling')
+          ) {
+            return 'transitioning'
+          }
+          const opacity = Number(getComputedStyle(tip).opacity)
+          if (!Number.isFinite(opacity) || opacity <= 0.9) return 'faded'
+          if (expectedTitle && !(tip.textContent ?? '').includes(expectedTitle)) return 'title'
+          return 'ready'
+        }, options?.title ?? null),
+      { timeout, message: 'tutorial prompt card should be seated' }
+    )
+    .toBe('ready')
+}
+
 /** DOM click on the tutorial-highlighted submit (Firefox/WebKit pointer clicks can miss overlays). */
 async function clickTutorialCompareSubmitButton(page: Page, testInfo: TestInfo): Promise<void> {
   // The mobile submit control scales forever, so Playwright stability checks and
@@ -692,29 +730,7 @@ export async function completeTutorialPromptInput(
   // Step 5 eases the page up to the composer and swallows taps until the
   // card is measured. The button is already enabled during that travel, so a
   // click then never reaches it and is not retried.
-  await expect
-    .poll(
-      async () =>
-        page.evaluate(() => {
-          const root = document.documentElement
-          if (root.hasAttribute('data-tutorial-prompt-scrolling')) return false
-          if (root.classList.contains('tutorial-spotlight-settling')) return false
-          const tip = document.querySelector(
-            '.mobile-tutorial-tooltip, .tutorial-tooltip'
-          ) as HTMLElement | null
-          if (!tip) return false
-          if (
-            tip.classList.contains('mobile-tutorial-tooltip--transitioning') ||
-            tip.classList.contains('tutorial-tooltip--settling')
-          ) {
-            return false
-          }
-          const opacity = Number(getComputedStyle(tip).opacity)
-          return Number.isFinite(opacity) && opacity > 0.9
-        }),
-      { timeout: 15_000 }
-    )
-    .toBe(true)
+  await waitForTutorialPromptCard(page)
   await dismissBlockingModals(page)
   if (isMobileE2eProject(testInfo.project.name)) {
     await doneButton.tap({ force: true }).catch(() => {})

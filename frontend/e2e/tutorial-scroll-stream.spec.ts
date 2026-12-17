@@ -15,6 +15,7 @@ import {
   runTutorialComparison,
   selectTutorialModelCheckbox,
   tutorialTooltip,
+  waitForTutorialPromptCard,
 } from './helpers/tutorialFlow'
 
 const mockModel = (id: string, name: string, provider: string) => ({
@@ -392,27 +393,15 @@ test.describe('tutorial scroll-back and streaming highlight', () => {
     // "Enter Your Prompt" while that ease is still driving scrollTop, and a
     // scroll then is overwritten. Wait until the lock is gone and the card is
     // opaque so the next scroll is the user's.
+    await waitForTutorialPromptCard(page, { title: 'Enter Your Prompt' })
     await expect
       .poll(
         async () =>
           page.evaluate(() => {
-            const root = document.documentElement
-            if (root.hasAttribute('data-tutorial-prompt-scrolling')) return 'scrolling'
-            const tip = document.querySelector(
-              '.mobile-tutorial-tooltip, .tutorial-tooltip'
-            ) as HTMLElement | null
-            if (!tip) return 'no-tip'
-            if (
-              tip.classList.contains('mobile-tutorial-tooltip--transitioning') ||
-              tip.classList.contains('tutorial-tooltip--settling')
-            ) {
-              return 'transitioning'
-            }
-            const opacity = Number(getComputedStyle(tip).opacity)
-            if (!Number.isFinite(opacity) || opacity < 0.9) return 'faded'
-            const title = tip.textContent ?? ''
-            if (!title.includes('Enter Your Prompt')) return 'wrong-step'
-            const top = document.querySelector('.composer')?.getBoundingClientRect().top ?? -1
+            const top =
+              document
+                .querySelector('.composer:not(.composer-placeholder)')
+                ?.getBoundingClientRect().top ?? -1
             return top > 0 ? 'ready' : 'composer-off'
           }),
         { timeout: 15_000 }
