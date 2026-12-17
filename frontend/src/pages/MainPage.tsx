@@ -3406,6 +3406,7 @@ export function MainPage() {
             showExportMenu,
             isMobileLayout,
             isTutorialActive: tutorialState.isActive,
+            tutorialStep: tutorialState.currentStep,
             exportMenuRef,
             onToggleScrollLock: () => setIsScrollLocked(!isScrollLocked),
             onToggleExportMenu: () => setShowExportMenu(!showExportMenu),
