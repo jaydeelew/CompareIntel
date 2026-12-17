@@ -212,6 +212,20 @@ describe('readFollowUpComposerCue', () => {
     expect(document.documentElement.getAttribute('data-tutorial-follow-up-seat')).toBe('top')
   })
 
+  it('tells the hero mirror when the seat changes', () => {
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 })
+    const seats: string[] = []
+    const onSeat = () => {
+      seats.push(document.documentElement.getAttribute('data-tutorial-follow-up-seat') ?? '')
+    }
+    window.addEventListener('data-tutorial-follow-up-seat', onSeat)
+    mount(80, 1400)
+    armFollowUpComposerTracking(900)
+    readFollowUpComposerCue(40)
+    window.removeEventListener('data-tutorial-follow-up-seat', onSeat)
+    expect(seats).toContain('top')
+  })
+
   it('returns to the bottom composer when the reader scrolls back down', () => {
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 })
     mount(80, 1400)

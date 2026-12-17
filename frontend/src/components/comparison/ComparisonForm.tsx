@@ -23,9 +23,9 @@ import type { ModelsByProvider } from '../../types/models'
 import { getFirstFileFromClipboard } from '../../utils/clipboardFiles'
 import { showNotification } from '../../utils/error'
 import {
-  getActiveFollowUpComposerSeat,
-  subscribeFollowUpComposerSeat,
-} from '../../utils/followUpActiveComposer'
+  followUpHeroSeatActive,
+  subscribeFollowUpHeroSeat,
+} from '../../utils/tutorialPositioning'
 import { StyledTooltip } from '../shared'
 
 import { ActionButtonTooltipModal, type ComposerTooltipButtonId } from './ActionButtonTooltipModal'
@@ -204,13 +204,12 @@ export const ComparisonForm = memo<ComparisonFormProps>(
     lockReviewComposerRef.current = lockReviewComposer
     lockComposerTextRef.current = lockComposerText
 
-    const activeFollowUpSeat = useSyncExternalStore(
-      subscribeFollowUpComposerSeat,
-      getActiveFollowUpComposerSeat,
-      getActiveFollowUpComposerSeat
+    const followUpHeroSeat = useSyncExternalStore(
+      subscribeFollowUpHeroSeat,
+      followUpHeroSeatActive
     )
     const heroMirrorFollowUpLive =
-      tutorialIsActive && tutorialStep === 'follow-up' && activeFollowUpSeat === 'top'
+      tutorialIsActive && tutorialStep === 'follow-up' && followUpHeroSeat
     const allowHeroMirrorTutorialPointer =
       tutorialIsActive && (tutorialStep === 'history-dropdown' || tutorialStep === 'save-selection')
     const heroMirrorInteractive = allowHeroMirrorTutorialPointer || heroMirrorFollowUpLive
@@ -877,7 +876,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
       const followUpComposerSpotlight =
         tutorialIsActive &&
         tutorialStep === 'follow-up' &&
-        (mirror ? activeFollowUpSeat === 'top' : activeFollowUpSeat !== 'top')
+        mirror === followUpHeroSeat
       const historyToggleSpotlight =
         !mirror && tutorialIsActive && tutorialStep === 'history-dropdown'
       const saveButtonSpotlight = !mirror && tutorialIsActive && tutorialStep === 'save-selection'
@@ -987,7 +986,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
               }
               className={`hero-input-textarea ${isDraggingOver && !mirror ? 'drag-over' : ''}`}
               rows={1}
-              data-testid={mirror ? 'comparison-input-textarea-hero' : 'comparison-input-textarea'}
+              data-testid={mirror ? undefined : 'comparison-input-textarea'}
             />
           </div>
 
@@ -1307,9 +1306,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
                       ? 'submit-blocked-image-config'
                       : ''
                   } ${hardSubmitDisabled && isTouchDevice ? 'touch-disabled' : ''}`}
-                  data-testid={
-                    mirror ? 'comparison-submit-button-hero' : 'comparison-submit-button'
-                  }
+                  data-testid={mirror ? undefined : 'comparison-submit-button'}
                   aria-label={submitButtonAriaLabel}
                   aria-disabled={
                     hardSubmitDisabled || submitImageConfigBlocked || lockReviewComposer
@@ -1360,9 +1357,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
                           ? 'submit-blocked-image-config'
                           : ''
                       } ${hardSubmitDisabled && isTouchDevice ? 'touch-disabled' : ''}`}
-                      data-testid={
-                        mirror ? 'comparison-submit-button-hero' : 'comparison-submit-button'
-                      }
+                      data-testid={mirror ? undefined : 'comparison-submit-button'}
                       aria-label={submitButtonAriaLabel}
                       aria-disabled={
                         hardSubmitDisabled || submitImageConfigBlocked || lockReviewComposer

@@ -1,9 +1,12 @@
-import { getComposerCutoutRects, getComposerElement } from '../components/tutorial/tutorialUtils'
+import {
+  getComposerCutoutRects,
+  getComposerElement,
+  getHeroMirrorComposerIfPresent,
+} from '../components/tutorial/tutorialUtils'
 import { isSingleProviderSpotlightStep } from '../data/tutorialStepPlan'
 import type { StepConfig } from '../data/tutorialSteps'
 import type { TutorialStep } from '../hooks/useTutorial'
 
-import { followUpTooltipLocksBelow, readFollowUpComposerCue } from './followUpActiveComposer'
 import { isFollowUpComposerReady } from './followUpComposerReady'
 import { waitForRectStable } from './tutorialSettle'
 
@@ -311,6 +314,20 @@ export function streamingResultsTopInViewport(): number {
  * Instant scroll: the tooltip stays hidden until this finishes, and a smooth scroll
  * plus the fade timer is clamped on Mobile Safari.
  */
+
+const FOLLOW_UP_COMPOSER_SEAT_ATTR = 'data-tutorial-follow-up-seat'
+
+/** True while the follow-up spotlight is on the hero mirror above the results. */
+export function followUpHeroSeatActive(): boolean {
+  return document.documentElement.getAttribute(FOLLOW_UP_COMPOSER_SEAT_ATTR) === 'top'
+}
+
+/** The hero mirror reads this attribute; the tutorial overlay is the writer. */
+export function subscribeFollowUpHeroSeat(onStoreChange: () => void): () => void {
+  window.addEventListener(FOLLOW_UP_COMPOSER_SEAT_ATTR, onStoreChange)
+  return () => window.removeEventListener(FOLLOW_UP_COMPOSER_SEAT_ATTR, onStoreChange)
+}
+
 /** The follow-up card stays under the composer. Step 8 seats beside the results instead. */
 export function tutorialTooltipPrefersBelow(step: TutorialStep): boolean {
   return step === 'follow-up'
@@ -679,13 +696,10 @@ export function readTutorialSpotlightRect(
     step === 'history-dropdown' ||
     step === 'save-selection'
   ) {
-    if (step === 'follow-up') {
-      const composer = readFollowUpComposerCue(getTutorialScrollRoot().getScrollTop()).element
-      if (!composer) return null
-      const composerRect = composer.getBoundingClientRect()
-      return composerRect.width > 1 && composerRect.height > 1 ? composerRect : null
-    }
-    const composer = getComposerElement()
+    const composer =
+      step === 'follow-up' && followUpHeroSeatActive()
+        ? getHeroMirrorComposerIfPresent()
+        : getComposerElement()
     if (!composer) return null
     const parts = getComposerCutoutRects(composer)
     // History and saved selections share one composer frame, so the arrow meets
@@ -1436,7 +1450,7 @@ export function computeTooltipPosition(
   const followUpStep = tutorialTooltipPrefersBelow(_step)
   // The bottom composer keeps the card underneath the field. The hero mirror
   // prefers that side too, and flips above when below would leave the viewport.
-  const lockBelow = followUpStep && followUpTooltipLocksBelow()
+  const lockBelow = followUpStep && !followUpHeroSeatActive()
   const placed = placeTooltipBoxAgainstFrame({
     frameTop,
     frameBottom,
@@ -1717,7 +1731,7 @@ export function desktopTooltipClearOfProcessingPanel(
     return { ...computeTooltipPosition(anchorRequested, step, config), hideArrow: false }
   }
   const followUpStep = tutorialTooltipPrefersBelow(step)
-  const lockBelow = followUpStep && followUpTooltipLocksBelow()
+  const lockBelow = followUpStep && !followUpHeroSeatActive()
   const preferred = followUpStep || config.position === 'bottom' ? 'below' : 'above'
   const decision = readTooltipAnchorAvoidingProcessingPanel({
     requested: anchorRequested,

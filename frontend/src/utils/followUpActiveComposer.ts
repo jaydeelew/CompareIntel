@@ -8,7 +8,16 @@
  * a small lead is required to switch so a boundary scroll does not flicker.
  */
 
-export type FollowUpComposerSeat = 'top' | 'bottom'
+import {
+  clearFollowUpComposerSeatAttribute,
+  getActiveFollowUpComposerSeat,
+  publishFollowUpComposerSeat,
+  subscribeFollowUpComposerSeat,
+  type FollowUpComposerSeat,
+} from './followUpComposerSeat'
+
+export type { FollowUpComposerSeat }
+export { getActiveFollowUpComposerSeat, subscribeFollowUpComposerSeat }
 
 export interface ComposerViewportBox {
   top: number
@@ -33,23 +42,10 @@ export const FOLLOW_UP_COMPOSER_SEAT_SCROLL_PX = 24
 
 const HERO_COMPOSER = '.composer-hero-mirror .composer:not(.composer-placeholder)'
 const PORTALED_COMPOSER = '[data-after-results-composer-slot] .composer:not(.composer-placeholder)'
-const SEAT_ATTR = 'data-tutorial-follow-up-seat'
 
-const listeners = new Set<() => void>()
-
-let snapshot: FollowUpComposerSeat = 'bottom'
 let armed = false
 let seatedScrollTop: number | null = null
 let visibleSticky = true
-
-export function subscribeFollowUpComposerSeat(listener: () => void): () => void {
-  listeners.add(listener)
-  return () => listeners.delete(listener)
-}
-
-export function getActiveFollowUpComposerSeat(): FollowUpComposerSeat {
-  return snapshot
-}
 
 /** True once the follow-up step has finished seating the bottom composer. */
 export function isFollowUpComposerTrackingArmed(): boolean {
@@ -65,22 +61,8 @@ export function resetFollowUpComposerTracking(): void {
   armed = false
   seatedScrollTop = null
   visibleSticky = true
-  publishSeat('bottom')
-  if (typeof document !== 'undefined') {
-    document.documentElement.removeAttribute(SEAT_ATTR)
-  }
-}
-
-function publishSeat(seat: FollowUpComposerSeat): void {
-  const changed = seat !== snapshot
-  snapshot = seat
-  if (typeof document !== 'undefined') {
-    const root = document.documentElement
-    if (root.getAttribute(SEAT_ATTR) !== seat) root.setAttribute(SEAT_ATTR, seat)
-  }
-  if (changed) {
-    for (const listener of listeners) listener()
-  }
+  publishFollowUpComposerSeat('bottom')
+  clearFollowUpComposerSeatAttribute()
 }
 
 export function composerBoxFromClientRect(
@@ -225,6 +207,7 @@ export function readFollowUpComposerCue(scrollTop = 0): FollowUpComposerCue {
   const viewportHeight = typeof window === 'undefined' ? 0 : window.innerHeight
   const topBox = elementBox(top)
   const bottomBox = elementBox(bottom)
+  const snapshot = getActiveFollowUpComposerSeat()
   const heldAtSeat =
     !armed ||
     (snapshot === 'bottom' &&
@@ -254,7 +237,7 @@ export function readFollowUpComposerCue(scrollTop = 0): FollowUpComposerCue {
     visible = true
   }
   visibleSticky = visible
-  publishSeat(seat)
+  publishFollowUpComposerSeat(seat)
   const element = seat === 'top' ? top : bottom
   return {
     seat,
@@ -274,5 +257,5 @@ export function readFollowUpComposerCue(scrollTop = 0): FollowUpComposerCue {
 
 /** Tooltip stays locked under the bottom composer. The hero mirror may flip. */
 export function followUpTooltipLocksBelow(): boolean {
-  return snapshot !== 'top'
+  return getActiveFollowUpComposerSeat() !== 'top'
 }
