@@ -24,7 +24,7 @@ function rect(partial: Partial<DOMRect>): DOMRect {
   } as DOMRect
 }
 
-function mountCard(): HTMLElement {
+function mountCard(withButton = false): HTMLElement {
   const outer = document.createElement('section')
   outer.className = 'results-section'
   const inner = document.createElement('section')
@@ -37,18 +37,26 @@ function mountCard(): HTMLElement {
   pager.className = 'results-model-pager'
   conversation.appendChild(message)
   inner.append(conversation, pager)
+  if (withButton) {
+    const button = document.createElement('button')
+    button.className = 'best-response-button'
+    button.getBoundingClientRect = () => rect({ top: 160, bottom: 190, height: 30 })
+    inner.appendChild(button)
+  }
   outer.appendChild(inner)
   document.body.appendChild(outer)
 
   const pad = () => Number.parseFloat(inner.style.paddingBottom) || 0
+  // The bubble sits above the scrollport. Its height still grows after a
+  // padding write, which is the WebKit chase the cache has to ignore.
   message.getBoundingClientRect = () => {
     const grown = pad() > 0
     return rect({
       height: grown ? 44 : 40,
-      bottom: grown ? 130 : 100,
+      bottom: 40,
     })
   }
-  conversation.getBoundingClientRect = () => rect({ height: 200, bottom: 5000 })
+  conversation.getBoundingClientRect = () => rect({ height: 200, bottom: 100 })
   pager.getBoundingClientRect = () => rect({ top: 200, bottom: 240, height: 40 })
   outer.getBoundingClientRect = () => rect({ top: 0, bottom: 260, height: 260 })
   return inner
@@ -63,10 +71,19 @@ describe('equalizeMobilePagerGap', () => {
     const inner = mountCard()
 
     equalizeMobilePagerGap(inner)
+    // Gap is the scrollport edge (100) to the pager (200), not the bubble (40).
+    // Anchoring on the bubble would write 140px and leave it under the buttons.
     expect(inner.style.paddingBottom).toBe('80px')
 
     equalizeMobilePagerGap(inner)
     expect(inner.style.paddingBottom).toBe('80px')
+  })
+
+  it('keeps the gap at the Best Response control when that control is showing', () => {
+    const inner = mountCard(true)
+
+    equalizeMobilePagerGap(inner)
+    expect(inner.style.paddingBottom).toBe('')
   })
 
   it('does not move padding once the follow-up rings are committed', () => {

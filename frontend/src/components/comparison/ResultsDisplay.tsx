@@ -750,7 +750,6 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
       void fontsReady
       mutation.disconnect()
       observer.disconnect()
-      clearMobilePagerGap(inner)
     }
   }, [isMobileLayout, useTabbedMultiModelResults, activeTabIndex])
 

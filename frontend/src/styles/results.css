@@ -616,8 +616,10 @@ html[data-onboarding-tutorial-active] .results-tab-swipe-hint-slot {
  * section's bottom padding, and the outer results card's bottom padding.
  * Drop the shell margin and the outer rim. ResultsDisplay then sets the inner
  * section's bottom padding so the pager sits halfway between the visible card
- * bottom (the Best Response button when it is showing, otherwise the response
- * box) and the card edge. Desktop keeps the section padding.
+ * bottom (the Best Response button when it is showing, otherwise the reply
+ * scrollport) and the card edge. Empty space inside the scrollport, including
+ * follow-up prompt-align padding, is not copied under the buttons. Desktop
+ * keeps the section padding.
  */
 @media (max-width: 768px) {
   .results-section-tabbed .results-tabs-container:has(.results-model-pager) {
