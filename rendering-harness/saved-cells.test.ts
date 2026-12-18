@@ -34,7 +34,8 @@ test('unique coverage uses the complete rerun, not the empty original', async ()
   // and meta/muse-ember-1.1:free (18 saved replies; Muse prompt 06 incomplete from a one-call re-run).
   // The :free id left the registry on 2026-12-18; those reply files stay archived and are not coverage
   // for the paid id meta/muse-ember-1.1.
-  expect(cells).toHaveLength(659)
+  // runs/2026-12-18-pr515 adds the six PR 515 replies for meta/muse-ember-1.1.
+  expect(cells).toHaveLength(665)
   // Two 2026-11-18 replies are reasoning-only (finish_reason=length, no visible text). A third
   // (hy4-flash 06) is empty too, but the complete 2026-11-17 reply for that cell stays in the unique set.
   expect(
@@ -44,6 +45,10 @@ test('unique coverage uses the complete rerun, not the empty original', async ()
     'deepseek/deepseek-v4.1-flash-1214:05-complex-scenarios',
     'google/gemini-2.5-pro:08-casual-prose',
     'google/gemini-4-carbon:08-casual-prose',
+    'meta/muse-ember-1.1:01-math-basics',
+    'meta/muse-ember-1.1:03-code-blocks',
+    'meta/muse-ember-1.1:05-complex-scenarios',
+    'meta/muse-ember-1.1:06-edge-cases-boundaries',
     'meta/muse-ember-1.1:free:03-code-blocks',
     'openai/gpt-5-nano:08-casual-prose',
     'stepfun/step-5:05-complex-scenarios',
