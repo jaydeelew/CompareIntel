@@ -32,6 +32,8 @@ test('unique coverage uses the complete rerun, not the empty original', async ()
   // qwen/qwen4-35b-a3b, z-ai/glm-5.4, and fresh deepseek/deepseek-v4.1-flash attempts).
   // runs/2026-12-14-pr482 adds PR 482 cells for openai/gpt-6.3-astra, deepseek/deepseek-v4.1-flash-1214,
   // and meta/muse-ember-1.1:free (18 saved replies; Muse prompt 06 incomplete from a one-call re-run).
+  // The :free id left the registry on 2026-12-18; those reply files stay archived and are not coverage
+  // for the paid id meta/muse-ember-1.1.
   expect(cells).toHaveLength(659)
   // Two 2026-11-18 replies are reasoning-only (finish_reason=length, no visible text). A third
   // (hy4-flash 06) is empty too, but the complete 2026-11-17 reply for that cell stays in the unique set.
