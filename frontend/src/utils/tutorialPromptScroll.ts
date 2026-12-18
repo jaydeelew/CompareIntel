@@ -11,6 +11,14 @@ import { prefersReducedTutorialMotion } from './tutorialSettle'
 /** Visible travel for step 1 (down to Select Models) and step 5 (up to the prompt). */
 export const TUTORIAL_PROMPT_SCROLL_MS = 680
 
+/**
+ * Step 1 eases from the hero down to the first provider. Step 5 eases from the
+ * model list up to the composer. Phone and desktop share this; other steps jump.
+ */
+export function tutorialStepEasesScroll(step: string | null | undefined): boolean {
+  return step === 'expand-provider' || step === 'enter-prompt'
+}
+
 /** Set on `<html>` while that travel is running. Taps are swallowed until it clears. */
 export const TUTORIAL_PROMPT_SCROLL_ATTR = 'data-tutorial-prompt-scrolling'
 

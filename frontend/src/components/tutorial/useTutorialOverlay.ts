@@ -63,6 +63,11 @@ import {
   type TutorialProviderLayoutStep,
 } from '../../utils/tutorialPositioning'
 import {
+  animateTutorialScrollTop,
+  enterPromptScrollTarget,
+  tutorialStepEasesScroll,
+} from '../../utils/tutorialPromptScroll'
+import {
   focusTutorialPromptTextarea,
   setTutorialSpotlightSettling,
   TUTORIAL_FRAME_RESIZED_EVENT,
@@ -174,6 +179,12 @@ export function useTutorialOverlay(
   const placedAnchorRef = useRef<{ top: number; left: number } | null>(null)
   /** Scroll captured when steps 9 and 10 finish centering. Dropdown resize must not move it. */
   const frozenPairScrollRef = useRef<{ step: TutorialStep; scrollTop: number } | null>(null)
+  /** Step 1 and step 5 ease. A new target must not restart travel that is already running. */
+  const activePromptScrollRef = useRef<{
+    step: TutorialStep
+    cancel: () => void
+    done: Promise<void>
+  } | null>(null)
   const [spotlightSettling, setSpotlightSettling] = useState(true)
   const spotlightSettlingRef = useRef(spotlightSettling)
   spotlightSettlingRef.current = spotlightSettling
@@ -527,16 +538,15 @@ export function useTutorialOverlay(
       const originalPaddingTop = computedStyle.paddingTop
       const originalPaddingBottom = computedStyle.paddingBottom
 
-      // Lock height and padding
+      // Publish the measured height before the lock class. The class rule uses
+      // contain:size, and an unset --hero-locked-height would collapse the hero.
+      document.documentElement.style.setProperty('--hero-locked-height', `${originalHeight}px`)
       heroSection.classList.add('tutorial-height-locked')
       heroSection.style.height = `${originalHeight}px`
       heroSection.style.maxHeight = `${originalHeight}px`
       heroSection.style.minHeight = `${originalHeight}px`
       heroSection.style.paddingTop = originalPaddingTop
       heroSection.style.paddingBottom = originalPaddingBottom
-
-      // Set CSS custom property
-      document.documentElement.style.setProperty('--hero-locked-height', `${originalHeight}px`)
 
       heroHeightLockedRef.current = true
 
@@ -953,6 +963,30 @@ export function useTutorialOverlay(
     }
 
     const scrollRoot = getTutorialScrollRoot()
+    let cancelPromptScroll = () => {}
+
+    const runPromptScroll = async (targetTop: number) => {
+      const active = activePromptScrollRef.current
+      if (active && active.step === step) {
+        cancelPromptScroll = active.cancel
+        try {
+          await active.done
+        } finally {
+          if (cancelPromptScroll === active.cancel) cancelPromptScroll = () => {}
+        }
+        return
+      }
+      const motion = animateTutorialScrollTop(targetTop)
+      const record = { step, cancel: motion.cancel, done: motion.done }
+      activePromptScrollRef.current = record
+      cancelPromptScroll = motion.cancel
+      try {
+        await motion.done
+      } finally {
+        if (activePromptScrollRef.current === record) activePromptScrollRef.current = null
+        if (cancelPromptScroll === motion.cancel) cancelPromptScroll = () => {}
+      }
+    }
 
     const scrollOnce = () => {
       const el = layoutTarget()
@@ -1044,6 +1078,57 @@ export function useTutorialOverlay(
             )
             if (cancelled || stepRef.current !== step) return
             if (seated) revealSettledStep()
+            return
+          }
+          // Step 1 eases from the hero to the first provider. Step 5 eases from
+          // the model list up to the composer. The spotlight stays a full dim
+          // until the scroller has arrived. Desktop uses the layout viewport:
+          // a phone keyboard shrinks the visual viewport, and this layout does not.
+          if (tutorialStepEasesScroll(step)) {
+            const liveSpotlight = () => layoutRectForStep()
+            let rect = liveSpotlight()
+            for (let attempt = 0; !rect || rect.width < 2 || rect.height < 2; attempt += 1) {
+              if (attempt >= 20 || cancelled || stepRef.current !== step) {
+                if (!cancelled && stepRef.current === step) revealSettledStep()
+                return
+              }
+              await new Promise<void>(resolve => window.setTimeout(resolve, 80))
+              rect = liveSpotlight()
+            }
+            const preferred = config.position === 'bottom' ? ('below' as const) : ('above' as const)
+            const tooltipHeight = () => {
+              const measured = overlayRef.current?.getBoundingClientRect().height ?? 0
+              if (measured > 1) return measured
+              return window.innerHeight < 700 ? 160 : 210
+            }
+            const seatTarget = (box: { top: number; bottom: number; height: number }) =>
+              enterPromptScrollTarget({
+                rect: box,
+                tooltipHeight: tooltipHeight(),
+                arrowSize: DESKTOP_TUTORIAL_ARROW_PX,
+                viewportHeight: window.innerHeight,
+                preferred,
+              })
+            await runPromptScroll(seatTarget(rect))
+            if (cancelled || stepRef.current !== step) return
+            if (step === 'enter-prompt') focusTutorialPromptTextarea()
+            await waitForTutorialLayoutSettle({ timeoutMs: 240, quietMs: 48 })
+            if (cancelled || stepRef.current !== step) return
+            await waitForRectStable(liveSpotlight, { timeoutMs: 200, quietMs: 48 })
+            if (cancelled || stepRef.current !== step) return
+            const seatedRect = liveSpotlight()
+            if (!seatedRect) {
+              revealSettledStep()
+              return
+            }
+            const corrected = seatTarget(seatedRect)
+            if (Math.abs(corrected - getTutorialScrollRoot().getScrollTop()) > 12) {
+              await runPromptScroll(corrected)
+              if (cancelled || stepRef.current !== step) return
+              await waitForRectStable(liveSpotlight, { timeoutMs: 160, quietMs: 48 })
+              if (cancelled || stepRef.current !== step) return
+            }
+            revealSettledStep()
             return
           }
           scrollOnce()
@@ -1139,7 +1224,18 @@ export function useTutorialOverlay(
       if (trackRaf !== 0) cancelAnimationFrame(trackRaf)
       if (trackTimer != null) window.clearTimeout(trackTimer)
       if (scrollDelayTimer !== null) clearTimeout(scrollDelayTimer)
-      if (freezeScrollOnCleanup) {
+      // Same step, target still mounted: a new target element re-ran this
+      // effect. Leave the ease running so the next run can finish the seat.
+      const keepPromptScroll =
+        stepRef.current === step && activePromptScrollRef.current?.step === step
+      if (!keepPromptScroll) {
+        cancelPromptScroll()
+        if (activePromptScrollRef.current?.step === step) {
+          activePromptScrollRef.current.cancel()
+          activePromptScrollRef.current = null
+        }
+      }
+      if (freezeScrollOnCleanup && !keepPromptScroll) {
         try {
           scrollRoot.scrollToTop(scrollRoot.getScrollTop(), 'auto')
         } catch {

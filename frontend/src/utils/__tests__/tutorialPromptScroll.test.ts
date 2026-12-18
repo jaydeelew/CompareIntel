@@ -5,6 +5,7 @@ import {
   TUTORIAL_PROMPT_SCROLL_MS,
   animateTutorialScrollTop,
   enterPromptScrollTarget,
+  tutorialStepEasesScroll,
 } from '../tutorialPromptScroll'
 
 describe('tutorial prompt scroll', () => {
@@ -37,6 +38,14 @@ describe('tutorial prompt scroll', () => {
   it('keeps the visible travel inside 500–800ms', () => {
     expect(TUTORIAL_PROMPT_SCROLL_MS).toBeGreaterThanOrEqual(500)
     expect(TUTORIAL_PROMPT_SCROLL_MS).toBeLessThanOrEqual(800)
+  })
+
+  it('eases only the hero-to-provider step and the step up to the composer', () => {
+    expect(tutorialStepEasesScroll('expand-provider')).toBe(true)
+    expect(tutorialStepEasesScroll('enter-prompt')).toBe(true)
+    expect(tutorialStepEasesScroll('expand-starter-provider-2')).toBe(false)
+    expect(tutorialStepEasesScroll('enter-prompt-2')).toBe(false)
+    expect(tutorialStepEasesScroll(null)).toBe(false)
   })
 
   it('aims the prompt step above the model list', () => {

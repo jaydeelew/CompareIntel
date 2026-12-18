@@ -62,7 +62,9 @@ async function readReveal(page: Page, provider: string): Promise<RevealSnapshot>
     ) as HTMLElement | null
     const header = dropdown?.querySelector('.provider-header') as HTMLElement | null
     const models = dropdown?.querySelector('.provider-models') as HTMLElement | null
-    const cutout = document.querySelector('.mobile-tutorial-backdrop-cutout') as HTMLElement | null
+    const cutout = document.querySelector(
+      '.mobile-tutorial-backdrop-cutout, .tutorial-backdrop-cutout'
+    ) as HTMLElement | null
     const headerRect = header?.getBoundingClientRect()
     const cutoutRect = cutout?.getBoundingClientRect()
     const dropdownRect = dropdown?.getBoundingClientRect()
@@ -74,7 +76,9 @@ async function readReveal(page: Page, provider: string): Promise<RevealSnapshot>
         Math.min(target.bottom, cutoutRect.bottom) - Math.max(target.top, cutoutRect.top)
       return overlapW > target.width * 0.5 && overlapH > target.height * 0.45
     }
-    const tip = document.querySelector('.mobile-tutorial-tooltip') as HTMLElement | null
+    const tip = document.querySelector(
+      '.mobile-tutorial-tooltip, .tutorial-tooltip'
+    ) as HTMLElement | null
     const tipRect = tip?.getBoundingClientRect()
     const tipOpaque = tip ? Number(getComputedStyle(tip).opacity) > 0.5 : false
     const overlapsTip =
@@ -99,7 +103,10 @@ async function readReveal(page: Page, provider: string): Promise<RevealSnapshot>
       phase: document.documentElement.getAttribute('data-tutorial-provider-reveal'),
       step: document.documentElement.getAttribute('data-tutorial-step'),
       expanded: header?.getAttribute('aria-expanded') === 'true',
-      highlighted: Boolean(dropdown?.classList.contains('mobile-tutorial-highlight')),
+      highlighted: Boolean(
+        dropdown?.classList.contains('mobile-tutorial-highlight') ||
+        dropdown?.classList.contains('tutorial-highlight')
+      ),
       headerSpotlight: header?.getAttribute('data-tutorial-reveal-spotlight') === 'header',
       cutoutOnHeader: covers(headerRect),
       cutoutTallerThanHeader: Boolean(
@@ -481,5 +488,153 @@ test.describe('Mobile tutorial provider expand reveal', () => {
       .poll(async () => readReveal(page, first), { timeout: 5000 })
       .toMatchObject({ phase: null, expanded: true, step: 'select-starter-model-1' })
     expect(await motion.jsonValue()).toBe('none')
+  })
+})
+
+const DESKTOP_SHOT_DIR = '/opt/cursor/artifacts/desktop-tutorial-transitions'
+
+async function saveDesktopShot(page: Page, name: string): Promise<void> {
+  fs.mkdirSync(DESKTOP_SHOT_DIR, { recursive: true })
+  await page.screenshot({ path: path.join(DESKTOP_SHOT_DIR, `${name}.png`) })
+}
+
+/** DOM click. Playwright's locator click retries while the reveal scroll moves the header and misses the 420ms closed beat. */
+async function clickDesktopProviderHeader(page: Page, provider: string): Promise<void> {
+  await page
+    .locator(`.provider-dropdown[data-provider-name="${provider}"] .provider-header`)
+    .evaluate(el => {
+      const rect = el.getBoundingClientRect()
+      const inView = rect.height > 2 && rect.top >= 0 && rect.bottom <= window.innerHeight
+      // Recentering a header that is already on screen moves the spotlight anchor
+      // and the desktop tooltip hides until it settles, so the closed beat is missed.
+      if (!inView) el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
+      if (el instanceof HTMLElement) el.click()
+    })
+}
+
+async function resumePausedAnimations(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    for (const anim of document.getAnimations()) {
+      if (anim.playState === 'paused') anim.play()
+    }
+  })
+}
+
+test.describe('Desktop tutorial provider expand reveal', () => {
+  test.beforeEach(async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'Desktop Chromium provider expand reveal')
+    await page.setViewportSize({ width: 1440, height: 900 })
+  })
+
+  test('slides both provider lists open so each tutorial model is shown', async ({
+    page,
+  }, testInfo) => {
+    test.setTimeout(90_000)
+    await page.route('**/api/models', route =>
+      route.fulfill({
+        json: { models: Object.values(MOCK_MODELS).flat(), models_by_provider: MOCK_MODELS },
+      })
+    )
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Start Tutorial' }).click()
+    await expect(tutorialTooltip(page)).toBeVisible({ timeout: 15000 })
+    await expect(tutorialTooltip(page)).toContainText('Step 1 of')
+
+    const first = TUTORIAL_PROVIDERS[0] ?? 'Anthropic'
+    const second = TUTORIAL_PROVIDERS[1] ?? 'OpenAI'
+    const [firstId, secondId] = TUTORIAL_MODEL_IDS
+
+    await clickDesktopProviderHeader(page, first)
+    await expect
+      .poll(async () => readReveal(page, first), { timeout: 4000 })
+      .toMatchObject({
+        phase: 'closed',
+        expanded: false,
+        highlighted: true,
+        headerSpotlight: true,
+        cutoutOnHeader: true,
+        headerVisible: true,
+        tooltipVisible: true,
+        step: 'expand-provider',
+      })
+    // Start the mid-expand watch before the screenshot write finishes. The
+    // slide is 640ms, and waiting on the file used to miss it.
+    const firstClosedShot = saveDesktopShot(page, '03-provider-1-closed')
+    await armExpandPause(page, first)
+    await firstClosedShot
+    await expect.poll(() => readArmedProgress(page), { timeout: 2500 }).toBeGreaterThanOrEqual(0.3)
+    const firstMid = await readReveal(page, first)
+    expect(firstMid.phase).toBe('expanding')
+    expect(firstMid.step).toBe('expand-provider')
+    expect(firstMid.expanded).toBe(true)
+    expect(firstMid.modelsMounted).toBe(true)
+    expect(firstMid.modelsHeight).toBeGreaterThan(8)
+    expect(firstMid.tooltipVisible).toBe(true)
+    expect(firstMid.headerVisible).toBe(true)
+    await saveDesktopShot(page, '03-provider-1-expanding')
+    await resumePausedAnimations(page)
+
+    await expect(tutorialTooltip(page)).toContainText('Step 2 of', { timeout: 8000 })
+    await expect(page.getByTestId(`model-checkbox-${firstId}`)).toBeVisible()
+    await saveDesktopShot(page, '03-provider-1-model')
+
+    await selectTutorialModelCheckbox(page, firstId!, first, testInfo)
+    await expect(tutorialTooltip(page)).toContainText('Step 3 of', { timeout: 15000 })
+
+    await clickDesktopProviderHeader(page, second)
+    await expect
+      .poll(async () => readReveal(page, second), { timeout: 4000 })
+      .toMatchObject({
+        phase: 'closed',
+        expanded: false,
+        highlighted: true,
+        headerSpotlight: true,
+        step: 'expand-starter-provider-2',
+      })
+    const secondClosedShot = saveDesktopShot(page, '04-provider-2-closed')
+    await armExpandPause(page, second)
+    await secondClosedShot
+    await expect.poll(() => readArmedProgress(page), { timeout: 2500 }).toBeGreaterThanOrEqual(0.3)
+    const secondMid = await readReveal(page, second)
+    expect(secondMid.phase).toBe('expanding')
+    expect(secondMid.step).toBe('expand-starter-provider-2')
+    expect(secondMid.modelsMounted).toBe(true)
+    expect(secondMid.modelsHeight).toBeGreaterThan(8)
+    expect(secondMid.tooltipVisible).toBe(true)
+    await saveDesktopShot(page, '04-provider-2-expanding')
+    await resumePausedAnimations(page)
+
+    await expect(tutorialTooltip(page)).toContainText('Step 4 of', { timeout: 8000 })
+    await expect(page.getByTestId(`model-checkbox-${secondId}`)).toBeVisible()
+    await saveDesktopShot(page, '04-provider-2-model')
+  })
+
+  test('reduced motion still highlights the closed dropdown before it opens', async ({ page }) => {
+    test.setTimeout(60_000)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.route('**/api/models', route =>
+      route.fulfill({
+        json: { models: Object.values(MOCK_MODELS).flat(), models_by_provider: MOCK_MODELS },
+      })
+    )
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Start Tutorial' }).click()
+    await expect(tutorialTooltip(page)).toBeVisible({ timeout: 15000 })
+
+    const first = TUTORIAL_PROVIDERS[0] ?? 'Anthropic'
+    await clickDesktopProviderHeader(page, first)
+    await expect
+      .poll(async () => readReveal(page, first), { timeout: 3000 })
+      .toMatchObject({
+        phase: 'closed',
+        expanded: false,
+        highlighted: true,
+        headerSpotlight: true,
+        step: 'expand-provider',
+      })
+    await expect(tutorialTooltip(page)).toContainText('Step 2 of', { timeout: 8000 })
+    await expect
+      .poll(async () => readReveal(page, first), { timeout: 5000 })
+      .toMatchObject({ phase: null, expanded: true, step: 'select-starter-model-1' })
   })
 })

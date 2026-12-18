@@ -12,8 +12,8 @@ export interface TutorialProviderRevealBridgeState {
 type BridgeOptions = Parameters<typeof useTutorialProviderExpandReveal>[0]
 
 /**
- * The reveal hook stays out of the initial bundle. MainPage mounts this only
- * while the mobile tour is running.
+ * The reveal hook stays out of the initial bundle. MainPage mounts this while
+ * either the phone or the desktop tour is running.
  */
 export function MobileTutorialProviderRevealBridge({
   onChange,
