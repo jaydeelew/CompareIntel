@@ -6,7 +6,7 @@ Compare answers from many AI models, side by side, in real time.
 
 Type a prompt once and read streaming replies from several language and image models together. CompareIntel is for checking writing, code, math, and generated images on the same question, without opening a separate chat for each model.
 
-![CompareIntel home screen with Help me choose, the prompt box, voice and web search, and image creation](frontend/public/brand/screenshot-desktop.png)
+![CompareIntel home screen with the AI model carousel, the prompt box, voice and web search, and starter selection](frontend/public/brand/screenshot-desktop.png)
 
 ## Features
 
