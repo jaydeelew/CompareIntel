@@ -3,29 +3,6 @@ const pagerGapSize = new WeakMap<
   { message: number; conversation: number; anchor: number }
 >()
 
-/**
- * Bottom of the response box the reader can see, ignoring transforms that
- * are still running. `.conversation-message` fades in with translateY, and
- * that moves the box toward the pager for 0.3s without a resize event.
- * A tall reply also scrolls inside `.conversation-content`, so the message
- * border can sit below that clip.
- */
-function visibleResponseBottom(message: HTMLElement, boundary: HTMLElement): number {
-  let bottom = message.getBoundingClientRect().bottom
-  let node: HTMLElement | null = message
-  while (node) {
-    const transform = getComputedStyle(node).transform
-    if (transform && transform !== 'none') {
-      bottom -= new DOMMatrixReadOnly(transform).m42
-    }
-    if (node === boundary) break
-    node = node.parentElement
-  }
-  const conversation = message.closest('.conversation-content')
-  if (!(conversation instanceof HTMLElement)) return bottom
-  return Math.min(bottom, conversation.getBoundingClientRect().bottom)
-}
-
 function anchorSize(anchor: { message: number; conversation: number; anchor: number }): {
   message: number
   conversation: number
@@ -57,13 +34,14 @@ export function clearMobilePagerGap(inner: HTMLElement): void {
 }
 
 /**
- * Bottom of whatever the reader sees directly above the pager.
+ * Bottom of whatever sits directly above the pager.
  *
  * The Best Response control sits under the reply, outside `.message-content`.
  * Measuring from the bubble counts that control as empty space and copies it
  * below the pager. Once the control is on screen, the gap starts at the
- * button. Before it mounts (still streaming, or no pick control), the gap
- * starts at the reply box.
+ * button. Before it mounts, the gap starts at the scrollport's border.
+ * A short follow-up leaves prompt-align padding inside that border. Measuring
+ * the bubble copies the padding under the model buttons.
  */
 function pagerGapAnchor(inner: HTMLElement): {
   bottom: number
@@ -75,9 +53,10 @@ function pagerGapAnchor(inner: HTMLElement): {
   const message = messages[messages.length - 1]
   if (!(message instanceof HTMLElement)) return null
   const conversation = message.closest('.conversation-content')
+  const conversationBox =
+    conversation instanceof HTMLElement ? conversation.getBoundingClientRect() : null
   const messageHeight = message.getBoundingClientRect().height
-  const conversationHeight =
-    conversation instanceof HTMLElement ? conversation.getBoundingClientRect().height : 0
+  const conversationHeight = conversationBox?.height ?? 0
   const button = inner.querySelector('.best-response-button')
   if (button instanceof HTMLElement) {
     const rect = button.getBoundingClientRect()
@@ -89,7 +68,7 @@ function pagerGapAnchor(inner: HTMLElement): {
     }
   }
   return {
-    bottom: visibleResponseBottom(message, inner),
+    bottom: conversationBox?.bottom ?? message.getBoundingClientRect().bottom,
     message: messageHeight,
     conversation: conversationHeight,
     anchor: 0,
