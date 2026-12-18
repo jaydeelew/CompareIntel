@@ -1,4 +1,11 @@
-import React, { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react'
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useCallback,
+  useSyncExternalStore,
+} from 'react'
 import { createPortal } from 'react-dom'
 
 import {
@@ -21,6 +28,7 @@ import {
   readFollowUpComposerCue,
   resetFollowUpComposerTracking,
   getActiveFollowUpComposerSeat,
+  subscribeFollowUpComposerSeat,
 } from '../../utils/followUpActiveComposer'
 import {
   isFollowUpComposerReady,
@@ -30,6 +38,10 @@ import {
   advanceFollowUpStreamingRound,
   mobileFollowUpRequestOwnsSpotlight,
 } from '../../utils/followUpStreamingRound'
+import {
+  FOLLOW_UP_MOBILE_DESCRIPTION,
+  tutorialTooltipDescription,
+} from '../../utils/followUpTooltipCopy'
 import {
   applyProviderPickerHighlight,
   clearProviderPickerHighlight,
@@ -363,8 +375,7 @@ const MOBILE_STEP_OVERRIDES: Partial<
   },
   'follow-up': {
     position: 'bottom', // Tooltip below the composer so results stay visible (mobile step 5)
-    description:
-      'Review the responses from both models above by selecting their tabs or swiping to the next model. Then, type a follow-up.',
+    description: FOLLOW_UP_MOBILE_DESCRIPTION,
   },
   'view-follow-up-results': {
     description:
@@ -2808,6 +2819,11 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
   }, [step, isLoading, streamAnswerStarted, followUpSubmitStarted])
 
   useTutorialInteractionLock(Boolean(step))
+  const followUpComposerSeat = useSyncExternalStore(
+    subscribeFollowUpComposerSeat,
+    getActiveFollowUpComposerSeat,
+    getActiveFollowUpComposerSeat
+  )
 
   if (
     !step ||
@@ -2899,9 +2915,14 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
 
   const buttonText = getButtonText()
 
-  // Get description - use mobile override if available, otherwise config
+  // Get description - use mobile override if available, otherwise config.
+  // Step 7 swaps above/below to match the composer the card is anchored to.
   const getDescription = (): string =>
-    MOBILE_STEP_OVERRIDES[step]?.description ?? config.mobileDescription ?? config.description
+    tutorialTooltipDescription(
+      step,
+      MOBILE_STEP_OVERRIDES[step]?.description ?? config.mobileDescription ?? config.description,
+      followUpComposerSeat
+    )
 
   // Check if we're in loading/streaming phase on submit-comparison step
   // This needs to be calculated before early returns so we can skip them during loading/streaming
