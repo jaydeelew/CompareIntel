@@ -5150,7 +5150,7 @@
     }
   },
   {
-    "modelId": "meta/muse-ember-1.1:free",
+    "modelId": "meta/muse-ember-1.1",
     "version": "1.0.0",
     "displayMathDelimiters": [
       {
@@ -5209,7 +5209,7 @@
       "restoreAfterProcessing": true
     },
     "metadata": {
-      "createdAt": "2026-12-14T15:28:00.000000+00:00Z",
+      "createdAt": "2026-12-18T14:15:00.000000+00:00Z",
       "needsManualReview": true
     }
   }

@@ -500,7 +500,6 @@ class TestCatalogLineup:
         added = (
             "openai/gpt-6.3-astra",
             "deepseek/deepseek-v4.1-flash-1214",
-            "meta/muse-ember-1.1:free",
         )
         kept = (
             "openai/gpt-6.2-astra",
@@ -512,12 +511,10 @@ class TestCatalogLineup:
             assert model_id in ids
         data = registry.load_registry()
         assert "deepseek/deepseek-v4.1-flash-1214" in data["unregistered_tier_models"]
-        assert "meta/muse-ember-1.1:free" in data["unregistered_tier_models"]
         assert "nvidia/nemotron-3-ultra-550b-a55b:free" in data["unregistered_tier_models"]
         for model_id in (
             "openai/gpt-6.3-astra",
             "deepseek/deepseek-v4.1-flash-1214",
-            "meta/muse-ember-1.1:free",
         ):
             assert model_id not in data["free_tier_additional_models"]
             assert model_id not in data["image_free_tier_additional_models"]
@@ -545,14 +542,6 @@ class TestCatalogLineup:
         assert flash["name"] == "DeepSeek V4.1 Flash 1214"
         assert predecessor["id"] in ids
         assert flash["is_thinking_model"] is True
-        ember = next(
-            model
-            for model in data["models_by_provider"]["Meta"]
-            if model["id"] == "meta/muse-ember-1.1:free"
-        )
-        assert ember["name"] == "Muse Ember 1.1:Free"
-        assert ember["provider"] == "Meta"
-        assert ember["is_thinking_model"] is True
         assert registry.is_model_available_for_tier("openai/gpt-6.3-astra", "unregistered") is False
         assert (
             registry.is_model_available_for_tier(
@@ -560,9 +549,46 @@ class TestCatalogLineup:
             )
             is True
         )
-        assert (
-            registry.is_model_available_for_tier("meta/muse-ember-1.1:free", "unregistered") is True
+
+    def test_december_18_replaces_unavailable_muse_ember_free(self):
+        """Paid meta/muse-ember-1.1 replaces the delisted :free id. Count stays 102."""
+        from app.routers.admin.lineup_parity import model_id_to_slug
+        from app.routers.admin.models_management import calculate_average_cost_per_million_tokens
+
+        removed = "meta/muse-ember-1.1:free"
+        added = "meta/muse-ember-1.1"
+        ids = registry.get_registry_model_ids()
+        assert len(ids) == 102
+        assert removed not in ids
+        assert added in ids
+        data = registry.load_registry()
+        assert added in data["unregistered_tier_models"]
+        assert removed not in data["unregistered_tier_models"]
+        for model_id in (removed, added):
+            assert model_id not in data["free_tier_additional_models"]
+            assert model_id not in data["image_free_tier_additional_models"]
+            assert model_id not in data["image_unregistered_tier_models"]
+        ember = next(model for model in data["models_by_provider"]["Meta"] if model["id"] == added)
+        assert ember["name"] == "Muse Ember 1.1"
+        assert ember["provider"] == "Meta"
+        assert ember["category"] == "Language"
+        assert ember["is_thinking_model"] is True
+        assert ember["supports_image_generation"] is False
+        assert ember["knowledge_cutoff"] is None
+        assert "supports_vision_probed" not in ember
+        assert registry.is_model_available_for_tier(added, "unregistered") is True
+        assert registry.is_model_available_for_tier(removed, "unregistered") is False
+        slug = model_id_to_slug(added)
+        assert slug == "muse-ember-1-1"
+        assert model_id_to_slug(removed) == slug
+        slugs = [model_id_to_slug(model_id) for model_id in ids]
+        assert slugs.count(slug) == 1
+        average = calculate_average_cost_per_million_tokens(
+            {"pricing": {"prompt": "0.00000007", "completion": "0.00000035"}}
         )
+        assert average is not None
+        assert average < 0.5
+        assert average == pytest.approx(0.21)
 
     def test_verified_knowledge_cutoffs_fill_only_published_dates(self):
         """Published Month YYYY cutoffs replace null. Unpublished dates stay null."""
@@ -601,7 +627,7 @@ class TestCatalogLineup:
             "deepseek/deepseek-v4.1-flash",
             "deepseek/deepseek-v4.1-flash-1017",
             "deepseek/deepseek-v4.1-flash-1214",
-            "meta/muse-ember-1.1:free",
+            "meta/muse-ember-1.1",
             "meta/muse-spark-1.3",
             "openai/gpt-6.3-astra",
             "minimax/minimax-m3.1-flash",

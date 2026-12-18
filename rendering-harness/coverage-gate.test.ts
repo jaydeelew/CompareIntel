@@ -287,7 +287,7 @@ test('the current repo coverage gate passes', () => {
     'google/gemini-4-neon',
     'google/gemma-4-31b-it',
     'meta-llama/llama-4-scout',
-    'meta/muse-ember-1.1:free',
+    'meta/muse-ember-1.1',
     'mistralai/mistral-large-4-0',
     'openai/gpt-5-nano',
     'openai/gpt-6.3-astra',

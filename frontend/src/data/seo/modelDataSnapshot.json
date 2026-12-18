@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-14",
+  "generated": "2026-12-18",
   "sources": {
     "registry": "backend/data/models_registry.json (master)",
     "renderer": "frontend/src/config/model_renderer_configs.json",
@@ -3192,9 +3192,9 @@
       "in_openrouter": true
     },
 {
-      "id": "meta/muse-ember-1.1:free",
+      "id": "meta/muse-ember-1.1",
       "slug": "muse-ember-1-1",
-      "name": "Muse Ember 1.1:Free",
+      "name": "Muse Ember 1.1",
       "provider": "Meta",
       "category": "Language",
       "description_registry": "Muse Ember 1.1 is a lightweight execution model from Meta and the successor to [Muse Ember](/meta/muse-ember).",
@@ -3206,7 +3206,7 @@
       "is_thinking_model": true,
       "available": null,
       "context_length": 1048576,
-      "max_completion_tokens": 524288,
+      "max_completion_tokens": 943718,
       "input_modalities": [
         "text",
         "image",
@@ -3217,11 +3217,11 @@
       "output_modalities": [
         "text"
       ],
-      "price_input_usd_per_mtok": 0.0,
-      "price_output_usd_per_mtok": 0.0,
+      "price_input_usd_per_mtok": 0.07,
+      "price_output_usd_per_mtok": 0.35,
       "price_per_image_usd": null,
       "openrouter_created": "2026-12-08",
-      "openrouter_url": "https://openrouter.ai/meta/muse-ember-1.1:free",
+      "openrouter_url": "https://openrouter.ai/meta/muse-ember-1.1",
       "has_renderer_config": true,
       "openrouter_rankings_position": null,
       "in_openrouter": true

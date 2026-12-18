@@ -85,8 +85,8 @@
       "reason": "Six replies collected 2026-12-14 (PR 482). Renderer config is copied from deepseek/deepseek-v4.1-flash-1017, which stays registered. 01-04 pass. 05 is incomplete (empty visible reply; all 2048 completion tokens went to reasoning). 06 is incomplete (truncated at the 2048 cap inside an unterminated mermaid fence; everything before the fence matches the reference). 07 and 08 were not collected."
     },
     {
-      "modelId": "meta/muse-ember-1.1:free",
-      "reason": "Six replies collected 2026-12-14 (PR 482); the id keeps the :free suffix and the renderer config is copied from meta/muse-spark-1.3. 04 and 05 pass. 01 is incomplete (truncated at the 2048 cap inside an unterminated $$ pmatrix). 02 is incomplete (truncated at the 2048 cap). 03 is incomplete (empty visible reply; all 2048 completion tokens went to reasoning). 06 is incomplete (collected in a separate one-call re-run after the first call was interrupted; truncated at the 2048 cap with 1805 of 2104 completion tokens spent on reasoning; the visible reply stops inside the code-blocks section and matches the reference up to the cut). 07 and 08 were not collected."
+      "modelId": "meta/muse-ember-1.1",
+      "reason": "Six replies collected 2026-12-18 (PR 515) for the paid id, which replaces meta/muse-ember-1.1:free. Renderer config is copied from the retired :free id, which was copied from meta/muse-spark-1.3. 02 and 04 pass. 01, 03, 05 and 06 are incomplete (empty visible reply; the harness saved no reply text for these calls). 07 and 08 were not collected. reasoning.mandatory is true."
     }
   ]
 }

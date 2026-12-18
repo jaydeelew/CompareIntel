@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-14",
+  "generatedAt": "2026-12-18",
   "sources": {
     "registry": "backend/data/models_registry.json",
     "snapshot": "frontend/src/data/seo/modelDataSnapshot.json",
-    "snapshotDate": "2026-12-14"
+    "snapshotDate": "2026-12-18"
   },
   "skipIds": [
     "qwen/qwen3-next-80b-a3b-thinking",
@@ -127,7 +127,7 @@
       ],
       "source": {
         "registry": true,
-        "openrouterSnapshot": "2026-12-14",
+        "openrouterSnapshot": "2026-12-18",
         "openrouterUrl": "https://openrouter.ai/anthropic/claude-opus-5"
       }
     },
@@ -232,7 +232,7 @@
       ],
       "source": {
         "registry": true,
-        "openrouterSnapshot": "2026-12-14",
+        "openrouterSnapshot": "2026-12-18",
         "openrouterUrl": "https://openrouter.ai/openai/gpt-5.5"
       }
     },
@@ -337,7 +337,7 @@
       ],
       "source": {
         "registry": true,
-        "openrouterSnapshot": "2026-12-14",
+        "openrouterSnapshot": "2026-12-18",
         "openrouterUrl": "https://openrouter.ai/google/gemini-4-argon"
       }
     },
@@ -442,7 +442,7 @@
       ],
       "source": {
         "registry": true,
-        "openrouterSnapshot": "2026-12-14",
+        "openrouterSnapshot": "2026-12-18",
         "openrouterUrl": "https://openrouter.ai/anthropic/claude-sonnet-4.6"
       }
     },
@@ -537,7 +537,7 @@
       ],
       "source": {
         "registry": true,
-        "openrouterSnapshot": "2026-12-14",
+        "openrouterSnapshot": "2026-12-18",
         "openrouterUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash"
       }
     },
@@ -637,7 +637,7 @@
       ],
       "source": {
         "registry": true,
-        "openrouterSnapshot": "2026-12-14",
+        "openrouterSnapshot": "2026-12-18",
         "openrouterUrl": "https://openrouter.ai/moonshotai/kimi-k3"
       }
     },
@@ -737,7 +737,7 @@
       ],
       "source": {
         "registry": true,
-        "openrouterSnapshot": "2026-12-14",
+        "openrouterSnapshot": "2026-12-18",
         "openrouterUrl": "https://openrouter.ai/x-ai/grok-4.5"
       }
     },
@@ -837,7 +837,7 @@
       ],
       "source": {
         "registry": true,
-        "openrouterSnapshot": "2026-12-14",
+        "openrouterSnapshot": "2026-12-18",
         "openrouterUrl": "https://openrouter.ai/openai/gpt-5.4"
       }
     }
