@@ -81,7 +81,11 @@ import {
   withScrollAnchor,
   type TutorialProviderLayoutStep,
 } from '../../utils/tutorialPositioning'
-import { animateTutorialScrollTop, enterPromptScrollTarget } from '../../utils/tutorialPromptScroll'
+import {
+  animateTutorialScrollTop,
+  enterPromptScrollTarget,
+  tutorialStepEasesScroll,
+} from '../../utils/tutorialPromptScroll'
 import {
   TUTORIAL_FRAME_RESIZED_EVENT,
   focusTutorialPromptTextarea,
@@ -1812,7 +1816,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       // Step 1 scrolls down from the hero to the first provider. Step 5 scrolls
       // up from the model list to the composer. The spotlight stays a full dim
       // until the scroller has arrived and the target has been measured.
-      if (currentStep === 'expand-provider' || currentStep === 'enter-prompt') {
+      if (tutorialStepEasesScroll(currentStep)) {
         const seatTarget = (box: { top: number; bottom: number; height: number }) => {
           const view = readVisualViewportBox()
           const tooltipHeight =

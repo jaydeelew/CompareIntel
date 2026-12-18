@@ -188,7 +188,10 @@ export function TutorialManager({
       )}
 
       {currentView === 'main' && !isMobileLayout && (
-        <TutorialController {...sharedControllerProps} />
+        <TutorialController
+          {...sharedControllerProps}
+          deferProviderExpandCompletion={deferProviderExpandCompletion}
+        />
       )}
 
       {currentView === 'main' && isMobileLayout && (

@@ -48,6 +48,8 @@ interface TutorialControllerProps {
   streamAnswerStarted?: boolean
   /** Set once the user has submitted a follow-up on step 5. */
   followUpSubmitStarted?: boolean
+  /** Slide-open is still playing; opening the list must not advance the step. */
+  deferProviderExpandCompletion?: boolean
   // Callbacks for when user performs actions
   onProviderExpanded?: () => void
   onModelsSelected?: () => void
@@ -81,6 +83,7 @@ export const TutorialController: React.FC<TutorialControllerProps> = ({
   isLoading,
   streamAnswerStarted,
   followUpSubmitStarted,
+  deferProviderExpandCompletion = false,
   tutorialProviderNames = [],
   onProviderExpanded,
   onModelsSelected,
@@ -165,6 +168,7 @@ export const TutorialController: React.FC<TutorialControllerProps> = ({
     const currentStep = tutorialState.currentStep
 
     if (
+      !deferProviderExpandCompletion &&
       currentStep === 'expand-provider' &&
       firstStarterProviderExpanded &&
       !previousStateRef.current.firstStarterProviderExpanded
@@ -174,6 +178,7 @@ export const TutorialController: React.FC<TutorialControllerProps> = ({
     }
 
     if (
+      !deferProviderExpandCompletion &&
       currentStep === 'expand-starter-provider-2' &&
       secondStarterProviderExpanded &&
       !previousStateRef.current.secondStarterProviderExpanded
@@ -270,6 +275,7 @@ export const TutorialController: React.FC<TutorialControllerProps> = ({
     tutorialState.completedSteps,
     firstStarterProviderExpanded,
     secondStarterProviderExpanded,
+    deferProviderExpandCompletion,
     firstModelSelected,
     secondModelSelected,
     bothModelsSelected,

@@ -767,7 +767,7 @@ html.tutorial-spotlight-settling .textarea-icon-button.submit-button.mobile-tuto
   color: inherit;
 }
 
-/* Mobile tutorial: the real provider list slides open under the highlight ring.
+/* Phone and desktop: the real provider list slides open under the highlight ring.
    --tutorial-provider-open-height is the list's resting border-box height, so
    the last animation frame matches the open dropdown the user then uses.
    Duration is set from JS (--tutorial-provider-reveal-ms). 640ms matches

@@ -24,7 +24,7 @@ import { TUTORIAL_FRAME_RESIZED_EVENT } from '../utils/tutorialSettle'
 import type { TutorialStep } from './useTutorial'
 
 interface UseTutorialProviderExpandRevealOptions {
-  /** Mobile tutorial only. Desktop keeps the instant open. */
+  /** Phone and desktop. While false, the provider opens instantly. */
   enabled: boolean
   isActive: boolean
   step: TutorialStep | null

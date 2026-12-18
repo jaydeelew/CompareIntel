@@ -1200,9 +1200,8 @@ export function MainPage() {
   const tutorialProviderReveal = providerRevealBridge.reveal
   const interceptProviderToggle = providerRevealBridge.interceptProviderToggle
   useEffect(() => {
-    if (!isMobileLayout) return
     void import('../components/tutorial/MobileTutorialProviderRevealBridge')
-  }, [isMobileLayout])
+  }, [])
 
   const prevTutorialStepForDropdownRef = useRef<TutorialStep | null>(null)
   useEffect(() => {
@@ -1212,7 +1211,6 @@ export function MainPage() {
     if (!tutorialState.isActive) return
 
     if (
-      isMobileLayout &&
       isReverseProviderExpandHandoff(
         prevStep,
         step,
@@ -1279,7 +1277,6 @@ export function MainPage() {
     tutorialProviderNames,
     tutorialStarterEntries,
     setOpenDropdowns,
-    isMobileLayout,
   ])
 
   const allModels = Object.values(displayModelsByProvider).flat()
@@ -3442,7 +3439,7 @@ export function MainPage() {
           }}
         />
 
-        {isMobileLayout && tutorialState.isActive ? (
+        {tutorialState.isActive ? (
           <Suspense fallback={null}>
             <MobileTutorialProviderRevealBridge
               enabled
