@@ -68,7 +68,7 @@ ANONYMOUS_MODEL_LIMIT: int = 3  # Maximum models per comparison for unregistered
 
 # History cap per tier; oldest unsaved conversations are trimmed first.
 HISTORY_ENTRY_LIMITS: dict[str, int] = {
-    "unregistered": 10,
+    "unregistered": 3,
     "free": 3,
     "starter": 10,
     "starter_plus": 20,
