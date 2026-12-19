@@ -59,7 +59,7 @@ describe('Pricing signed-out auth flow', () => {
     const freeCard = screen.getByRole('heading', { name: 'Free' }).closest('.pricing-tier')
     expect(freeCard).toHaveTextContent('$0/month')
     expect(freeCard).toHaveTextContent('100 credits per day')
-    expect(freeCard).toHaveTextContent('Basic comparison features')
+    expect(freeCard).toHaveTextContent('All comparison features')
   })
 
   it('Get Started Free opens the signup modal on the home page', async () => {
