@@ -12,8 +12,6 @@ User-facing mail that includes `support@compareintel.com` in the footer:
 
 - `verification_email.html`
 - `password_reset_email.html`
-- `subscription_confirmation.html`
-- `usage_limit_warning.html`
 - `trial_expired.html`
 - `new_models_added.html`
 
