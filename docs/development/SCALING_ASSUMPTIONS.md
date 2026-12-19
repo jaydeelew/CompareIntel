@@ -56,7 +56,7 @@ Load, concurrency, and retention expectations for CompareIntel infrastructure an
 
 | Tier | History cap |
 |------|-------------|
-| Unregistered | 10 |
+| Unregistered | 3 |
 | Free | 3 |
 | Starter | 10 |
 | Starter+ | 20 |

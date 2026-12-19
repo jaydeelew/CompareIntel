@@ -32,7 +32,7 @@ export const MODEL_LIMITS = {
 // History cap per tier; must match backend HISTORY_ENTRY_LIMITS. Oldest unsaved are trimmed first.
 
 export const HISTORY_ENTRY_LIMITS = {
-  unregistered: 10,
+  unregistered: 3,
   free: 3,
   starter: 10,
   starter_plus: 20,

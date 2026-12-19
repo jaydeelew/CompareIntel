@@ -147,7 +147,7 @@ Deleting a user anonymizes `comparison_verdicts` rows in a `before_delete` hook 
 | `created_at` | DateTime | Creation time, indexed |
 | `updated_at` | DateTime | Last update |
 
-Signed-in history length is `HISTORY_ENTRY_LIMITS` in `config/constants.py` (free 3, starter 10, starter+ 20, pro 40, pro+ 80). Oldest unsaved rows are removed. Unregistered history is not in this table. It stays in the browser, cap 10.
+Signed-in history length is `HISTORY_ENTRY_LIMITS` in `config/constants.py` (free 3, starter 10, starter+ 20, pro 40, pro+ 80). Oldest unsaved rows are removed. Unregistered history is not in this table. It stays in the browser, cap 3.
 
 ## ConversationMessage
 

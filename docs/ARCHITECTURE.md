@@ -17,7 +17,7 @@ The same FastAPI routers are mounted at `/api` and `/api/v1`.
 | Streaming compare | `POST /api/compare-stream` → `services/comparison_stream.py` → `llm/streaming.py` |
 | Credits | `config/constants.py`, `credit_manager.py`, `rate_limiting.py` |
 | Auth | HTTP-only cookies (`utils/cookies.py`), JWT in `auth.py`. See [AUTH.md](architecture/AUTH.md) |
-| History | Anonymous: `localStorage`, cap 10. Signed-in: Postgres, tier caps below |
+| History | Anonymous: `localStorage`, cap 3. Signed-in: Postgres, tier caps below |
 | Share links | `POST /api/shares`, public page `GET /c/{slug}` |
 | Help me choose | `frontend/src/components/comparison/HelpMeChoose.tsx` |
 | Image generation | Same compare stream, with `image_config` and image models |
@@ -98,7 +98,7 @@ Numbers are `backend/app/config/constants.py` (mirrored in `frontend/src/config/
 
 | Tier | Pool | Models per compare | Saved history entries |
 |------|------|--------------------|------------------------|
-| Unregistered | 50 credits / day | 3 | 10 (browser only) |
+| Unregistered | 50 credits / day | 3 | 3 (browser only) |
 | Free | 100 credits / day | 3 | 3 |
 | Starter ($9) | 720 / month | 6 | 10 |
 | Starter+ ($19) | 1,600 / month | 6 | 20 |

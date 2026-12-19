@@ -199,6 +199,7 @@ class TestConfigHelpers:
         """Unknown tier names fall back to unregistered history cap."""
         from app.config.helpers import get_history_entry_limit
 
+        assert get_history_entry_limit("unregistered") == 3
         assert get_history_entry_limit("unknown") == get_history_entry_limit("unregistered")
 
 
