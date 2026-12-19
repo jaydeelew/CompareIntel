@@ -62,7 +62,7 @@ describe('user-facing pages', () => {
     ).toBeInTheDocument()
     expect(screen.getByText(/copies a public link/i)).toBeInTheDocument()
     expect(screen.queryByText(/doesn't currently have a direct/i)).not.toBeInTheDocument()
-    expect(screen.getByText(/can keep 10 conversations in this browser/i)).toBeInTheDocument()
+    expect(screen.getByText(/can keep 3 conversations in this browser/i)).toBeInTheDocument()
     expect(screen.queryByText(/2 conversations/i)).not.toBeInTheDocument()
     expect(screen.getByText(/There is no separate extended mode/i)).toBeInTheDocument()
     expect(screen.queryByText(/4,000 tokens/i)).not.toBeInTheDocument()

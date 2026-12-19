@@ -66,7 +66,7 @@ Checked in code, not copied from the docs:
 - Web search is `enable_web_search`. Voice input uses the Web Speech API (`useSpeechRecognition.ts`). Attachments cover images (including HEIC) plus PDF, Word, text, and code (`FileUpload.tsx`).
 - Share is `POST /api/shares` and the page `/c/:shareSlug`.
 - Help me choose is in the product and has `/help-me-choose-methodology`. The verdict panel and `/verdict-methodology` render when `isVerdictPanelEnabled()` is true (Vite dev, or the `verdict-e2e` mode). Production builds hide them (`frontend/src/config/featureFlags.ts`).
-- Plans in `backend/app/config/constants.py` and `frontend/src/config/constants.ts`: unregistered 50 credits/day, free 100/day, then Starter $9 / 720, Starter+ $19 / 1,600, Pro $39 / 3,300, Pro+ $79 / 6,700. Models per comparison: 3, 3, 6, 6, 9, 12. History caps: unregistered **10**, free 3, starter 10, starter+ 20, pro 40, pro+ 80. Overage is $0.013 per credit. The comment in `constants.py` says extended-tier tracking was removed.
+- Plans in `backend/app/config/constants.py` and `frontend/src/config/constants.ts`: unregistered 50 credits/day, free 100/day, then Starter $9 / 720, Starter+ $19 / 1,600, Pro $39 / 3,300, Pro+ $79 / 6,700. Models per comparison: 3, 3, 6, 6, 9, 12. History caps: unregistered **3**, free 3, starter 10, starter+ 20, pro 40, pro+ 80. Overage is $0.013 per credit. The comment in `constants.py` says extended-tier tracking was removed.
 - Auth is email and password plus HTTP-only cookies. The Stripe webhook is `POST /api/billing/webhooks/stripe`.
 - Local default database is SQLite (`backend/app/config/settings.py`). Startup calls `Base.metadata.create_all`. Alembic runs from `backend/entrypoint.sh` when `ENVIRONMENT` is not `development`. Dev commands: `pip install -r requirements-dev.txt`, `uvicorn app.main:app --reload --host 127.0.0.1 --port 8000`, `npm run dev` (Vite on port 5173, proxying `/api`). Node in `.nvmrc` and CI is **24**.
 - UI styling is project CSS. `frontend/package.json` has React 18, Vite 6, React Router **7.18.7**. No Tailwind dependency.
@@ -227,7 +227,7 @@ Audience is **user** (people on the site or the store listing) or **internal** (
 This is the copy people trust, and several answers contradict the app.
 
 - **Share.** The `share-comparisons` answer says CompareIntel "doesn't currently have a direct share link feature." The app copies a public link (`ResultsSectionHeader.tsx`) and serves it at `/c/:shareSlug`.
-- **History.** `subscription-tiers` and `conversation-history-limits` say anonymous users get **2** saved conversations. `HISTORY_ENTRY_LIMITS["unregistered"]` is **10**. Free is 3, which the FAQ has right.
+- **History.** `subscription-tiers` and `conversation-history-limits` say anonymous users get **2** saved conversations. `HISTORY_ENTRY_LIMITS["unregistered"]` is **3**. Free is 3, which the FAQ has right.
 - **Extended mode.** `extended-mode` still describes Standard (5,000 characters / 4,000 output tokens) and Extended (15,000 / 8,192). `constants.py` says extended-tier tracking was removed. The composer cap in the client is far above 5,000 characters (`MAX_INPUT_DATA_CHARS` is 280,000). `response-cut-off` still frames output as those two modes; the product uses per-model max output tokens.
 - **Credits vs tokens.** `what-are-tokens` still says output tokens are weighted more heavily. `credits-system` in the same file correctly describes cost-based credits (`CREDITS_PER_DOLLAR`).
 - **Wording.** `credit-reset` sends people to an "account dashboard." The control is the account menu. Saved-selection copy says "Save Selection"; the button's accessible name is "Save current model selection."
@@ -251,7 +251,7 @@ Key features overlap Features, How it works, and the FAQ (streaming, LaTeX, web 
 
 ### `frontend/src/components/pages/Pricing.tsx` (user)
 
-Dollar amounts, monthly credits, and model counts match `constants.py`. The page does not mention the unregistered tier (50 credits/day, 3 models, local history) or per-tier history and saved-selection caps. "Basic comparison features" versus "all comparison features" does not say that the practical difference is premium models and higher limits. The footer never links here, so the page is easy to miss. `PricingTeaser.tsx` does link to it.
+Dollar amounts, monthly credits, and model counts match `constants.py`. The page does not mention the unregistered tier (50 credits/day, 3 models, local history) or per-tier history and saved-selection caps. Every tier lists "All comparison features," which does not say that the practical difference is premium models and higher limits. The footer never links here, so the page is easy to miss. `PricingTeaser.tsx` does link to it.
 
 ### `frontend/src/components/pages/ImageGeneration.tsx` (user)
 
@@ -301,7 +301,7 @@ CONTRIBUTING and WORKFLOW tell people to use `feature/` and `fix/` branches. The
 ### `docs/ARCHITECTURE.md` (internal)
 
 - Tree still shows a flat `routers/api.py`. The package is `backend/app/routers/api/` (`core.py`, `conversations.py`, and the rest). The key-files table repeats `backend/app/routers/api.py`.
-- Anonymous history "2 conversations" and localStorage key `compareintel_conversations`. The key in `useConversationHistory.ts` is `compareintel_conversation_history`, and the cap is 10.
+- Anonymous history "2 conversations" and localStorage key `compareintel_conversations`. The key in `useConversationHistory.ts` is `compareintel_conversation_history`, and the cap is 3.
 - "SameSite=Strict." `backend/app/utils/cookies.py` defaults to `lax`, and `docs/architecture/AUTH.md` already says lax.
 - Overview table skips image generation, share, Help me choose, and the extension.
 
@@ -373,7 +373,7 @@ Do these one slice per pull request. Each slice should fix links in the files it
 
 ### Slice 2 — User-facing copy
 
-Rewrite the FAQ answers that are wrong (share, anonymous history 10, drop extended mode, align the token answer with cost-based credits, say that unverified accounts cannot compare). Then make Features, About, and How it works link to the FAQ or How it works instead of restating limits. Correct Features (device-local saved selections, no push notifications). Adjust the image-generation page so signed-out access matches the unregistered tier. Put a fixed "Last Updated" date on privacy and terms. Ask Jack which terms clause wins against the work FAQ. Add `/pricing` to the footer. Update `frontend/src/components/tutorial/README.md` for the mobile tour. Leave the tour script short unless a step is wrong.
+Rewrite the FAQ answers that are wrong (share, anonymous history 3, drop extended mode, align the token answer with cost-based credits, say that unverified accounts cannot compare). Then make Features, About, and How it works link to the FAQ or How it works instead of restating limits. Correct Features (device-local saved selections, no push notifications). Adjust the image-generation page so signed-out access matches the unregistered tier. Put a fixed "Last Updated" date on privacy and terms. Ask Jack which terms clause wins against the work FAQ. Add `/pricing` to the footer. Update `frontend/src/components/tutorial/README.md` for the mobile tour. Leave the tour script short unless a step is wrong.
 
 ### Slice 3 — Contributor front door
 
@@ -381,7 +381,7 @@ Fix `AGENTS.md` (Router 7, CSS, `backend/app/routers/`, `frontend/e2e/`, Stripe 
 
 ### Slice 4 — Architecture and API
 
-Update `docs/ARCHITECTURE.md` (package layout, history cap 10, SameSite lax, links to image, share, Help me choose, extension). Rewrite the rate-limit and auth chapters of `docs/architecture/API.md`, remove the production `/docs` URL until Swagger is actually served, and drop the `EventSource` POST sample. Fix the anonymous line in `AUTH.md`. Rebuild `docs/user-interface/UI.md` from `MainPage` / `ComparisonPageContent` and add the missing components. State in `DATABASE.md` that production schema changes go through Alembic and that local SQLite also calls `create_all`. Fix the unregistered history row in `SCALING_ASSUMPTIONS.md`.
+Update `docs/ARCHITECTURE.md` (package layout, history cap 3, SameSite lax, links to image, share, Help me choose, extension). Rewrite the rate-limit and auth chapters of `docs/architecture/API.md`, remove the production `/docs` URL until Swagger is actually served, and drop the `EventSource` POST sample. Fix the anonymous line in `AUTH.md`. Rebuild `docs/user-interface/UI.md` from `MainPage` / `ComparisonPageContent` and add the missing components. State in `DATABASE.md` that production schema changes go through Alembic and that local SQLite also calls `create_all`. Fix the unregistered history row in `SCALING_ASSUMPTIONS.md`.
 
 ### Slice 5 — Feature memos
 
