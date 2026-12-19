@@ -9,7 +9,7 @@ import {
 
 import { chatTitleFromPrompt } from '../../shared/chatTitle'
 import {
-  MAX_RECENT_CHATS,
+  MAX_STORED_RECENT_CHATS,
   mergeRecentHistory,
   type MergedRecentHistoryItem,
 } from '../../shared/recentChatLimits'
@@ -29,6 +29,8 @@ import { formatClientSource, loadServerConversationState } from '../utils/server
 
 interface RecentChatsSectionProps {
   user: User | null
+  /** Null while auth is still loading, so storage is not trimmed to the signed-out cap. */
+  recentChatLimit: number | null
   activeChatId?: string | null
   activeConversationId?: number | null
   onSelectChat: (chatId: string) => void
@@ -128,6 +130,7 @@ function RecentChatOpenButton({
 
 export function RecentChatsSection({
   user,
+  recentChatLimit,
   activeChatId,
   activeConversationId,
   onSelectChat,
@@ -141,12 +144,13 @@ export function RecentChatsSection({
   const [serverHistory, setServerHistory] = useState<ConversationSummary[]>([])
   const [savedServerIds, setSavedServerIds] = useState<number[]>([])
   const [loading, setLoading] = useState(true)
+  const recentChatCap = recentChatLimit ?? MAX_STORED_RECENT_CHATS
 
   useEffect(() => {
     let cancelled = false
     if (localChats.length === 0 && serverHistory.length === 0) setLoading(true)
 
-    const loadLocal = listRecentChatSummaries().catch(() => [] as RecentChatSummary[])
+    const loadLocal = listRecentChatSummaries(recentChatCap).catch(() => [] as RecentChatSummary[])
     const loadServer =
       user != null
         ? fetchConversations(apiClient).catch(() => [] as ConversationSummary[])
@@ -160,7 +164,7 @@ export function RecentChatsSection({
         if (user != null && server.length > 0) {
           const linked = await linkRecentChatsToServer(server)
           if (cancelled) return
-          if (linked) nextLocal = await listRecentChatSummaries().catch(() => local)
+          if (linked) nextLocal = await listRecentChatSummaries(recentChatCap).catch(() => local)
         }
         if (cancelled) return
         setLocalChats(nextLocal)
@@ -174,7 +178,7 @@ export function RecentChatsSection({
     return () => {
       cancelled = true
     }
-  }, [refreshToken, user])
+  }, [recentChatCap, refreshToken, user])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -190,14 +194,14 @@ export function RecentChatsSection({
         localChats,
         serverHistory: user != null ? serverHistory : [],
         savedServerIds,
-        max: MAX_RECENT_CHATS,
+        max: recentChatCap,
       }),
-    [localChats, savedServerIds, serverHistory, user]
+    [localChats, recentChatCap, savedServerIds, serverHistory, user]
   )
 
   const applyHistory = async () => {
     const [local, server, savedIds] = await Promise.all([
-      listRecentChatSummaries().catch(() => [] as RecentChatSummary[]),
+      listRecentChatSummaries(recentChatCap).catch(() => [] as RecentChatSummary[]),
       user != null
         ? fetchConversations(apiClient).catch(() => [] as ConversationSummary[])
         : Promise.resolve([] as ConversationSummary[]),
@@ -206,7 +210,7 @@ export function RecentChatsSection({
     let nextLocal = local
     if (user != null && server.length > 0) {
       const linked = await linkRecentChatsToServer(server)
-      if (linked) nextLocal = await listRecentChatSummaries().catch(() => local)
+      if (linked) nextLocal = await listRecentChatSummaries(recentChatCap).catch(() => local)
     }
     return { local: nextLocal, server, savedIds }
   }
@@ -297,7 +301,7 @@ export function RecentChatsSection({
           await setRecentChatSaved(item.chat.id, saved)
           await persistSaved(conversationId, saved)
           const [local, savedIds] = await Promise.all([
-            listRecentChatSummaries(),
+            listRecentChatSummaries(recentChatCap),
             listSavedServerConversationIds(),
           ])
           setLocalChats(local)

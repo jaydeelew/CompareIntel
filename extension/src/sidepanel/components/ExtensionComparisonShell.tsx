@@ -88,6 +88,8 @@ const LatexRenderer = lazy(() => import('@frontend/components/LatexRenderer'))
 
 interface ExtensionComparisonShellProps {
   user: User | null
+  /** Null while auth is still loading, so a save does not trim stored chats to the signed-out cap. */
+  recentChatLimit: number | null
   browserFingerprint?: string
   onComparisonFinished?: () => void
   persistedState?: ExtensionShellPersistedState
@@ -128,6 +130,7 @@ function isModelTurnInHistory(
 
 export function ExtensionComparisonShell({
   user,
+  recentChatLimit,
   browserFingerprint,
   onComparisonFinished,
   persistedState,
@@ -407,6 +410,7 @@ export function ExtensionComparisonShell({
       sourceTabId,
       sourceTabTitle,
       sourceTabUrl,
+      ...(recentChatLimit != null ? { max: recentChatLimit } : {}),
     })
     setActiveRecentChatId(saved.id)
     onActiveRecentChatChange?.(saved.id)
@@ -414,6 +418,7 @@ export function ExtensionComparisonShell({
   }, [
     activeRecentChatId,
     capturePersistedState,
+    recentChatLimit,
     comparison.conversationHistory.length,
     comparison.results.length,
     onActiveRecentChatChange,

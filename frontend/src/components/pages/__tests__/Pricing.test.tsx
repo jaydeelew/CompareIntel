@@ -53,6 +53,15 @@ describe('Pricing signed-out auth flow', () => {
     authState.isLoading = false
   })
 
+  it('shows the free plan as $0/month and keeps daily credits in the feature list', () => {
+    renderApp()
+
+    const freeCard = screen.getByRole('heading', { name: 'Free' }).closest('.pricing-tier')
+    expect(freeCard).toHaveTextContent('$0/month')
+    expect(freeCard).toHaveTextContent('100 credits per day')
+    expect(freeCard).toHaveTextContent('Basic comparison features')
+  })
+
   it('Get Started Free opens the signup modal on the home page', async () => {
     renderApp()
 

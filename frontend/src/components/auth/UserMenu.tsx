@@ -78,6 +78,12 @@ function billingCycleEndIso(balance: CreditBalance | null, u: User | null): stri
   return balance?.billing_period_end ?? u.billing_period_end ?? null
 }
 
+/** Free and unregistered allowances reset daily. Paid pools reset monthly. */
+function formatTierCreditAllowance(tier: string, allocated: number): string {
+  const period = getDailyCreditLimit(tier) > 0 ? 'day' : 'month'
+  return `${allocated} credits/${period}`
+}
+
 function formatOverageCapSummary(balance: CreditBalance): string {
   if (!balance.overage_enabled) return 'Off'
   if (balance.overage_limit_credits == null) return 'On · No cap'
@@ -665,11 +671,12 @@ export const UserMenu: React.FC = () => {
               {getTierDisplay(user.subscription_tier)}
             </div>
             <div className="daily-limit-info">
-              {trustedCreditBalance
-                ? `${trustedCreditBalance.credits_allocated} ${trustedCreditBalance.period_type === 'monthly' ? 'credits/month' : 'credits/day'}`
-                : user.monthly_credits_allocated
-                  ? `${user.monthly_credits_allocated} credits/month`
-                  : `${getCreditAllocation(user.subscription_tier)} credits/${getDailyCreditLimit(user.subscription_tier) > 0 ? 'day' : 'month'}`}
+              {formatTierCreditAllowance(
+                user.subscription_tier,
+                trustedCreditBalance
+                  ? trustedCreditBalance.credits_allocated
+                  : user.monthly_credits_allocated || getCreditAllocation(user.subscription_tier)
+              )}
             </div>
           </div>
         </div>
@@ -2051,11 +2058,13 @@ export const UserMenu: React.FC = () => {
                   >
                     You currently have:{' '}
                     <strong>
-                      {trustedCreditBalance
-                        ? `${trustedCreditBalance.credits_allocated} ${trustedCreditBalance.period_type === 'monthly' ? 'credits/month' : 'credits/day'}`
-                        : user.monthly_credits_allocated
-                          ? `${user.monthly_credits_allocated} credits/month`
-                          : `${getCreditAllocation(user.subscription_tier)} credits/${getDailyCreditLimit(user.subscription_tier) > 0 ? 'day' : 'month'}`}
+                      {formatTierCreditAllowance(
+                        user.subscription_tier,
+                        trustedCreditBalance
+                          ? trustedCreditBalance.credits_allocated
+                          : user.monthly_credits_allocated ||
+                              getCreditAllocation(user.subscription_tier)
+                      )}
                     </strong>{' '}
                     • <strong>{getModelLimit(user.subscription_tier)} models max</strong> per
                     comparison
@@ -2103,10 +2112,6 @@ export const UserMenu: React.FC = () => {
                         <span className="feature-text">
                           Pay-as-you-go overages (${OVERAGE_USD_PER_CREDIT}/credit)
                         </span>
-                      </div>
-                      <div className="feature-item">
-                        <span className="feature-icon">✓</span>
-                        <span className="feature-text">Email support</span>
                       </div>
                       <div className="feature-item">
                         <span className="feature-icon">✓</span>
@@ -2193,10 +2198,6 @@ export const UserMenu: React.FC = () => {
                         <span className="feature-text">
                           Pay-as-you-go overages (${OVERAGE_USD_PER_CREDIT}/credit)
                         </span>
-                      </div>
-                      <div className="feature-item">
-                        <span className="feature-icon">✓</span>
-                        <span className="feature-text">Email support</span>
                       </div>
                       <div className="feature-item">
                         <span className="feature-icon">✓</span>
@@ -2288,10 +2289,6 @@ export const UserMenu: React.FC = () => {
                       </div>
                       <div className="feature-item">
                         <span className="feature-icon">✓</span>
-                        <span className="feature-text">Priority email support</span>
-                      </div>
-                      <div className="feature-item">
-                        <span className="feature-icon">✓</span>
                         <span className="feature-text">
                           <strong>40 conversations</strong> saved
                         </span>
@@ -2376,10 +2373,6 @@ export const UserMenu: React.FC = () => {
                         <span className="feature-text">
                           Pay-as-you-go overages (${OVERAGE_USD_PER_CREDIT}/credit)
                         </span>
-                      </div>
-                      <div className="feature-item">
-                        <span className="feature-icon">✓</span>
-                        <span className="feature-text">Priority email support</span>
                       </div>
                       <div className="feature-item">
                         <span className="feature-icon">✓</span>

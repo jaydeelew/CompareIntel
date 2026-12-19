@@ -10,8 +10,9 @@ import {
   getFontSizes,
   type FontSizes,
 } from '../shared/extensionSettings'
-import { getRecentChat } from '../shared/recentChats'
 import { importExtensionChatsToAccount } from '../shared/importLocalHistory'
+import { getRecentChatLimit } from '../shared/recentChatLimits'
+import { getRecentChat } from '../shared/recentChats'
 import { apiClient, loadCreditBalance } from './api'
 import { ExtensionComparisonShell } from './components/ExtensionComparisonShell'
 import { RecentChatsSection } from './components/RecentChatsSection'
@@ -211,6 +212,9 @@ export function App() {
   }
 
   const tier = user?.subscription_tier ?? creditBalance?.subscription_tier ?? 'unregistered'
+  const recentChatLimit = authLoading
+    ? null
+    : getRecentChatLimit(user?.subscription_tier ?? 'unregistered')
   const creditsRemaining = getDisplayCreditsRemaining(creditBalance, tier)
   const creditsText =
     creditsRemaining === null
@@ -297,6 +301,7 @@ export function App() {
       {showRecentChats && (
         <RecentChatsSection
           user={user}
+          recentChatLimit={recentChatLimit}
           activeChatId={activeRecentChatId}
           activeConversationId={persistedState?.conversationId ?? null}
           onSelectChat={(chatId) => void handleSelectRecentChat(chatId)}
@@ -316,6 +321,7 @@ export function App() {
       <ExtensionComparisonShell
         key={`${shellKey}-${shellSessionKey}`}
         user={user}
+        recentChatLimit={recentChatLimit}
         browserFingerprint={fingerprint}
         onComparisonFinished={refreshCredits}
         persistedState={persistedState}

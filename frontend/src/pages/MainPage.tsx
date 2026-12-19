@@ -96,6 +96,7 @@ import {
 } from '../utils/alignLatestUserPrompt'
 import { removePlaceholderFromInput } from '../utils/attachmentInputUtils'
 import { BILLING_UPDATED_EVENT } from '../utils/billingSync'
+import { UNVERIFIED_EMAIL_COMPARISON_ERROR } from '../utils/comparisonValidation'
 import { loadLocalConversationRecord } from '../utils/conversationAttachmentStore'
 import { isErrorMessage } from '../utils/error'
 import {
@@ -2742,9 +2743,7 @@ export function MainPage() {
     setIsAnimatingTextarea(false)
 
     if (user && !user.is_verified) {
-      setError(
-        'Please verify your email address before making comparisons. Check your inbox for a verification link from CompareIntel.'
-      )
+      setError(UNVERIFIED_EMAIL_COMPARISON_ERROR)
       window.scrollTo({ top: 0, behavior: 'smooth' })
       return
     }

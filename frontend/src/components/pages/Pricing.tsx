@@ -86,7 +86,7 @@ export function Pricing() {
       name: 'Free',
       price: TIER_PRICING.free,
       credits: DAILY_CREDIT_LIMITS.free,
-      period: 'day',
+      period: 'month',
       models: MODEL_LIMITS.free,
       description: 'Perfect for trying out CompareIntel',
       features: [
