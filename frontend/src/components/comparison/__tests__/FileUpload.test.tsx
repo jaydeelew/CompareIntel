@@ -189,7 +189,11 @@ describe('FileUpload', () => {
 
   it('rejects unsupported file types', async () => {
     const ref = renderFileUpload('')
-    const file = new File(['x'], 'bad.exe', { type: 'application/x-msdownload' })
+    // Binary bytes, not ASCII text: jsdom 29 implements Blob.arrayBuffer(), so a
+    // printable payload would be treated as a text file by the upload heuristic.
+    const file = new File([new Uint8Array([0, 1, 2, 3, 250, 251, 252, 253])], 'bad.exe', {
+      type: 'application/x-msdownload',
+    })
 
     const result = await ref.current!.processFile(file)
 

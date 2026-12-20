@@ -26,6 +26,7 @@
   },
   "overrides": {
     "dompurify": "3.5.0",
+    "jsdom": "29.1.1",
     "react-router": "7.18.7",
     "vitest@^4": {
       "std-env": "^4.1.0"
