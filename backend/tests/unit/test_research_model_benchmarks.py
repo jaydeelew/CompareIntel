@@ -1259,6 +1259,11 @@ class TestStrictVersionAliases:
             match_lineup_name("DeepSeek-V4.1-Flash-20261017 (Max)", names)
             == "deepseek/deepseek-v4.1-flash-1017"
         )
+        assert match_lineup_name("DeepSeek V4.1 Flash", names) == "deepseek/deepseek-v4.1-flash"
+        assert (
+            match_lineup_name("DeepSeek-V4.1-Flash-20261017 (Max)", names)
+            != "deepseek/deepseek-v4.1-flash"
+        )
         assert (
             match_lineup_name("claude-opus-4-6 (thinking)*", names) == "anthropic/claude-opus-4.6"
         )
@@ -1535,8 +1540,16 @@ class TestPhase2CategorySources:
         for cat_id in ("product-comparison", "web-research", "general"):
             assert cat_id in by_id
             assert len(by_id[cat_id]["models"]) >= 2
-        assert by_id["product-comparison"]["source_note"]
-        assert "no dedicated" in by_id["product-comparison"]["source_note"].lower()
+        assert by_id["product-comparison"]["source_note"] == (
+            "Product Comparison has no dedicated public leaderboard and uses the same "
+            "LMArena hard-prompts board as Best for reasoning."
+        )
+        assert by_id["product-comparison"]["source_name"] == "LMArena hard prompts"
+        assert by_id["reasoning"]["source_name"] == "LMArena hard prompts"
+        assert by_id["long-context"]["source_name"] == ("LMArena Document Arena + Longer queries")
+        assert by_id["legal"]["source_name"] == "VALS LegalBench + LMArena legal prompts"
+        assert by_id["long-context"]["models"][0]["source_name"].startswith("Longer queries")
+        assert "Legal and government" in by_id["legal"]["models"][0]["source_name"]
         assert cats[-1]["id"] == "general"
         for cat in cats:
             assert cat["source_type"] == "rating_site"

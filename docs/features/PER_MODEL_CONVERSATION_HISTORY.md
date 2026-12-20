@@ -39,7 +39,9 @@ This created several issues:
 
 ### Implementation Details
 
-#### Frontend Changes (`App.tsx`)
+#### Frontend (`frontend/src/utils/conversationPreparer.ts`)
+
+`useComparisonStreaming` calls this before `POST /api/compare-stream`. `App.tsx` is only the router.
 
 ```typescript
 // Build conversation history with model_id tags
@@ -70,7 +72,9 @@ const apiConversationHistory = isFollowUpMode && conversations.length > 0
   : []
 ```
 
-#### Backend Changes (`api.py`)
+#### Backend (`backend/app/services/comparison_stream.py`)
+
+The compare handler is `backend/app/routers/api/core.py`. There is no `api.py` module next to that package. The per-model filter runs inside the stream service:
 
 ```python
 # Filter conversation history for this specific model
@@ -97,7 +101,9 @@ gen = call_openrouter_streaming(
 
 #### API Schema Updates
 
-**Backend (`ConversationMessage`):**
+**Compare request (`ConversationMessage` in `backend/app/routers/api/core.py`):**
+
+This is the streaming request body. It is not the database `ConversationMessage` in `backend/app/schemas.py` (that response model has ids, images, and token fields).
 ```python
 class ConversationMessage(BaseModel):
     role: str  # "user" or "assistant"
@@ -187,7 +193,8 @@ User: "How does it relate to cryptography?"
 
 ## Related Documentation
 
-- [API Documentation](../architecture/API.md) - Request/response formats
-- [Database Schema](../architecture/DATABASE.md) - Message storage structure
-- [Token Tracking Fix](./TOKEN_TRACKING_FIX.md) - Token calculation for follow-ups
+- [API documentation](../architecture/API.md) — request and response formats
+- [Database schema](../architecture/DATABASE.md) — message storage
+- [Context window management](./CONTEXT_MANAGEMENT_IMPLEMENTATION.md) — token estimates for follow-ups
+- [File attachments](./FILE_ATTACHMENT_IMPLEMENTATION.md) — how follow-up history is expanded before this filter
 

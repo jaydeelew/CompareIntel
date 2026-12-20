@@ -10,13 +10,15 @@ import {
   getFontSizes,
   type FontSizes,
 } from '../shared/extensionSettings'
-import { getRecentChat } from '../shared/recentChats'
 import { importExtensionChatsToAccount } from '../shared/importLocalHistory'
+import { getRecentChatLimit } from '../shared/recentChatLimits'
+import { getRecentChat } from '../shared/recentChats'
 import { apiClient, loadCreditBalance } from './api'
 import { ExtensionComparisonShell } from './components/ExtensionComparisonShell'
 import { RecentChatsSection } from './components/RecentChatsSection'
 import { SettingsModal } from './components/SettingsModal'
 import { sendTabContextMessage } from './messaging'
+import { subscribeToOpenedTab } from './subscribeToOpenedTab'
 import { subscribeToTabChanges } from './subscribeToTabChanges'
 import { fetchPanelScope } from './settingsMessaging'
 import type { ExtensionShellPersistedState } from './types/shellState'
@@ -109,9 +111,16 @@ export function App() {
     }
 
     refreshActiveTab().catch(() => undefined)
-    return subscribeToTabChanges(() => {
+    const unsubscribeTabs = subscribeToTabChanges(() => {
       void refreshActiveTab().catch(() => undefined)
     })
+    const unsubscribeOpen = subscribeToOpenedTab(() => {
+      void refreshActiveTab().catch(() => undefined)
+    })
+    return () => {
+      unsubscribeTabs()
+      unsubscribeOpen()
+    }
   }, [panelScope])
 
   const refreshCredits = useCallback(() => {
@@ -203,6 +212,9 @@ export function App() {
   }
 
   const tier = user?.subscription_tier ?? creditBalance?.subscription_tier ?? 'unregistered'
+  const recentChatLimit = authLoading
+    ? null
+    : getRecentChatLimit(user?.subscription_tier ?? 'unregistered')
   const creditsRemaining = getDisplayCreditsRemaining(creditBalance, tier)
   const creditsText =
     creditsRemaining === null
@@ -289,6 +301,7 @@ export function App() {
       {showRecentChats && (
         <RecentChatsSection
           user={user}
+          recentChatLimit={recentChatLimit}
           activeChatId={activeRecentChatId}
           activeConversationId={persistedState?.conversationId ?? null}
           onSelectChat={(chatId) => void handleSelectRecentChat(chatId)}
@@ -308,6 +321,7 @@ export function App() {
       <ExtensionComparisonShell
         key={`${shellKey}-${shellSessionKey}`}
         user={user}
+        recentChatLimit={recentChatLimit}
         browserFingerprint={fingerprint}
         onComparisonFinished={refreshCredits}
         persistedState={persistedState}

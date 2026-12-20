@@ -62,7 +62,7 @@ async function ensureFirstProviderExpanded(page: Page): Promise<void> {
 }
 
 test.describe('Link preview cards', () => {
-  test('shows inline preview after link block when web search enabled', async ({ page }, testInfo) => {
+  test('shows inline preview cards with web search left off', async ({ page }, testInfo) => {
     await page.route('**/api/auth/me', async route => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: 'null' })
     })
@@ -157,18 +157,8 @@ test.describe('Link preview cards', () => {
     await expect(modelCheckbox).toBeVisible({ timeout: 15000 })
     await toggleModelCheckbox(modelCheckbox, testInfo.project.name)
 
-    const webSearchButton = page.locator('button.web-search-button').first()
-    await expect(webSearchButton).toHaveAttribute('aria-disabled', 'false', { timeout: 15_000 })
-    await webSearchButton.scrollIntoViewIfNeeded().catch(() => {})
-    try {
-      await webSearchButton.tap({ timeout: 3000 })
-    } catch {
-      await webSearchButton.click()
-    }
-    const confirmTooltip = page.getByTestId('action-tooltip-modal-confirm')
-    if (await confirmTooltip.isVisible({ timeout: 2500 }).catch(() => false)) {
-      await confirmTooltip.click()
-    }
+    const webSearchButton = page.getByTestId('web-search-button')
+    await expect(webSearchButton).not.toHaveClass(/\bactive\b/)
 
     await submitAndAwaitCompareStream(page)
 

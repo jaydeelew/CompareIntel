@@ -18,8 +18,6 @@ export type {
 
 export { ComparisonView } from './ComparisonView'
 
-export { PremiumModelsToggleInfoModal } from './PremiumModelsToggleInfoModal'
-
 export { DisabledButtonInfoModal } from './DisabledButtonInfoModal'
 
 export { DisabledModelInfoModal } from './DisabledModelInfoModal'

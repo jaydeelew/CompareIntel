@@ -3,11 +3,36 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import type { ModelsByProvider, User } from '../types'
 import {
   createEmptyPerModeSelectionCache,
+  getModelIdsInMode,
   type ModelMode,
   type PerModeSelectionCache,
   sanitizeModeSelection,
   sanitizePerModeCache,
 } from '../utils/perModeModelSelection'
+
+/**
+ * True when this render's selection was applied together with the mode change
+ * and every id belongs to the mode being entered.
+ *
+ * A plain tab toggle leaves `selectedModels` equal to the previous mode's cache.
+ * The image-creation demo (and any other caller) sets the new mode's models in
+ * the same update as `setModelMode`. Those ids must not be stored on the old
+ * mode and then replaced by the new mode's empty cache.
+ */
+function selectionWasSetForIncomingMode(
+  selectedModels: string[],
+  cachedPrevious: string[],
+  incomingMode: ModelMode,
+  modelsByProvider: ModelsByProvider
+): boolean {
+  if (selectedModels.length === 0) return false
+  const sameAsPreviousCache =
+    selectedModels.length === cachedPrevious.length &&
+    selectedModels.every((id, i) => id === cachedPrevious[i])
+  if (sameAsPreviousCache) return false
+  const allowed = getModelIdsInMode(incomingMode, modelsByProvider)
+  return selectedModels.every(id => allowed.has(String(id)))
+}
 
 export interface UsePerModeModelSelectionOptions {
   modelMode: ModelMode
@@ -96,6 +121,40 @@ export function usePerModeModelSelection({
     if (prevMode === modelMode) return
     if (!modelsLoaded) {
       prevModeRef.current = modelMode
+      return
+    }
+
+    // Selection and mode changed together (capability demo). Keep this selection
+    // on the mode being entered. The previous mode's cache already holds what
+    // was selected there.
+    if (
+      selectionWasSetForIncomingMode(
+        selectedModels,
+        selectionCacheRef.current[prevMode],
+        modelMode,
+        modelsByProvider
+      )
+    ) {
+      const sanitized = sanitizeModeSelection({
+        modelIds: selectedModels,
+        modelMode,
+        modelsByProvider,
+        isAuthenticated,
+        user,
+        maxModelsLimit,
+      })
+      selectionCacheRef.current[modelMode] = sanitized
+      prevModeRef.current = modelMode
+      const unchanged =
+        sanitized.length === selectedModels.length &&
+        sanitized.every((id, i) => id === selectedModels[i])
+      if (!unchanged) {
+        isRestoringFromModeSwitchRef.current = true
+        setSelectedModels(sanitized)
+        queueMicrotask(() => {
+          isRestoringFromModeSwitchRef.current = false
+        })
+      }
       return
     }
 

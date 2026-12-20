@@ -1,0 +1,39 @@
+{
+  "modelId": "qwen/qwen4-35b-a3b",
+  "modelName": "Qwen: Qwen4 35B A3B",
+  "promptName": "04-mixed-markdown-latex",
+  "promptText": "# Test Prompt: Mixed Markdown and LaTeX\n\nGenerate a response that mixes markdown formatting with mathematical expressions:\n\n## Problem Statement\n**Exercise 1**: Given the function $f(x) = x^2 + 2x + 1$, find:\n\n1. The *derivative* $f'(x)$\n2. The **integral** $\\int f(x) dx$\n\n### Solution\nThe derivative is:\n$$f'(x) = 2x + 2$$\n\nThe integral is:\n$$\\int f(x) dx = \\frac{x^3}{3} + x^2 + x + C$$\n\n## Linear Algebra with Lists\nProperties of the matrix $A = \\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}$:\n- Determinant: $\\det(A) = ad - bc$\n- Trace: $\\text{tr}(A) = a + d$\n- Inverse (if exists):\n  $$A^{-1} = \\frac{1}{ad - bc}\\begin{pmatrix} d & -b \\\\ -c & a \\end{pmatrix}$$\n\n## Real World Context\n> **Note**: In economics, the cost function $C(q) = 100 + 5q$ means fixed costs are $100 and variable costs are $5 per unit.\n\nMoney context: If you buy 10 units, that's $100 fixed plus $50 variable = $150 total.\n",
+  "response": "# Mixed Markdown + LaTeX Demonstration\n\n## Part I \u2014 Differentiation & Integration\n\n**Exercise 1.** Given $f(x) = x^2 + 2x + 1$, find $f'(x)$ and $\\int f(x)\\,dx$.\n\n### Step 0: Factor first (optional but elegant)\n\nNotice that $f$ is a perfect square:\n\n$$f(x) = x^2 + 2x + 1 = (x+1)^2$$\n\n### Step 1: The *derivative*\n\nUsing the power rule $\\frac{d}{dx}x^n = nx^{n-1}$ term by term:\n\n$$f'(x) = 2x + 2 = 2(x+1)$$\n\n**Check:** the chain rule on $(x+1)^2$ gives $2(x+1)\\cdot 1 = 2x+2$. \u2713\n\n### Step 2: The **integral**\n\n$$\\int f(x)\\,dx = \\int (x^2 + 2x + 1)\\,dx = \\frac{x^3}{3} + x^2 + x + C$$\n\n**Check by differentiating:**\n\n$$\\frac{d}{dx}\\left[\\frac{x^3}{3} + x^2 + x + C\\right] = x^2 + 2x + 1 = f(x) \\quad \u2713$$\n\n### Step 3: A definite integral, for good measure\n\n$$\\int_0^2 f(x)\\,dx = \\left[\\frac{x^3}{3} + x^2 + x\\right]_0^2 = \\frac{8}{3} + 4 + 2 = \\frac{26}{3} \\approx 8.6\\overline{6}$$\n\n> **Note:** $f(x) = (x+1)^2 \\geq 0$ for all $x$, so the definite integral over *any* interval is non-negative \u2014 a useful sanity check on the sign of your answer.\n\n---\n\n## Part II \u2014 Linear Algebra with Lists\n\nLet\n\n$$A = \\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}$$\n\n**Basic invariants:**\n\n- **Determinant:** $\\det(A) = ad - bc$\n- **Trace:** $\\operatorname{tr}(A) = a + d$\n- **Transpose:** $A^{\\mathsf{T}} = \\begin{pmatrix} a & c \\\\ b & d \\end{pmatrix}$\n\n**Inverse (exists iff $\\det(A) \\neq 0$):**\n\n$$A^{-1} = \\frac{1}{ad-bc}\\begin{pmatrix} d & -b \\\\ -c & a \\end{pmatrix}$$\n\n**Eigenvalues** come from the characteristic polynomial $\\lambda^2 - \\operatorname{tr}(A)\\,\\lambda + \\det(A) = 0$:\n\n$$\\lambda_{\\pm} = \\frac{(a+d) \\pm \\sqrt{(a+d)^2 - 4(ad-bc)}}{2}$$\n\n**Cayley\u2013Hamilton theorem** says $A$ satisfies its own characteristic equation:\n\n$$A^2 - \\operatorname{tr}(A)\\,A + \\det(A)\\,I = 0$$\n\n### Worked numerical example\n\n$$A = \\begin{pmatrix} 3 & 1 \\\\ 2 & 4 \\end{pmatrix}, \\quad \\det(A) = 3\\cdot 4 - 1\\cdot 2 = 10 \\neq 0$$\n\n$$A^{-1} = \\frac{1}{10}\\begin{pmatrix} 4 & -1 \\\\ -2 & 3 \\end{pmatrix}$$\n\nEigenvalues: $\\lambda^2 - 7\\lambda + 10 = 0 \\Rightarrow \\lambda = 5,\\ 2$. (Sanity check: $5 + 2 = 7 = \\operatorname{tr}(A)$ and $5 \\cdot 2 = 10 = \\det(A)$. \u2713)\n\n---\n\n## Part III \u2014 Real-World Context: Cost Economics\n\n> **Note**: In economics, the cost function $C(q) = 100 + 5q$ means fixed costs are **100** and variable costs are **5 per unit**.\n\n| Quantity | Formula | At $q = 10$ |\n|---|---|---|\n| Total cost | $C(q) = 100 + 5q$ | $C(10) = 100 + 50 = 150$ |\n| Marginal cost | $C'(q) = 5$ | $5$ |\n| Average cost | $\\overline{C}(q) = \\dfrac{100}{q} + 5$ | $\\overline{C}(10) = 15$ |\n| Fixed cost | $C(0)$ | $100$ |\n\nMoney context: buying 10 units costs 100 (fixed) plus 50 (variable), for **150 total**.\n\nTwo structural observations:\n\n1. **Constant marginal cost.** Since $C'(q) = 5$ for all $q$, there are no economies or diseconomies of scale \u2014 each extra unit costs the same.\n2. **Average cost decreases without bound:**\n\n$$\\lim_{q \\to \\infty} \\overline{C}(q) = \\lim_{q \\to \\infty}\\left(\\frac{100}{q} + 5\\right) = 5$$\n\nThe fixed cost gets spread over infinitely many units, so $\\overline{C}(q) \\to 5$ from above but never reaches it: $\\overline{C}(q) > 5$ for every finite $q$.\n\nIf the market price is $p = 12$ per unit, profit is\n\n$$\\pi(q) = pq - C(q) = 12q - (100 + ",
+  "usage": {
+    "prompt_tokens": 342,
+    "completion_tokens": 2048,
+    "total_tokens": 2390,
+    "cost": 0.0007578,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.0007578,
+      "upstream_inference_prompt_cost": 2.052e-05,
+      "upstream_inference_completions_cost": 0.00073728
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 725,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "cost": 0.0007578,
+  "actualCost": 0.0007578,
+  "timestamp": "2026-12-07T16:16:34.714Z",
+  "finishReason": "length",
+  "nativeFinishReason": "length",
+  "error": null,
+  "promptHash": "9f65cdc348965fefa46da51dd5ea67c2129606375f647fde8ba98e0f5265877f",
+  "truncated": true,
+  "emptyVisible": false
+}

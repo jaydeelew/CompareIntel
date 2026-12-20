@@ -155,7 +155,7 @@ CATEGORY_SOURCE_META: dict[str, dict[str, str]] = {
     },
     "long-context": {
         "source_type": "rating_site",
-        "source_name": "LMArena Document Arena",
+        "source_name": "LMArena Document Arena + Longer queries",
     },
     "multilingual": {
         "source_type": "rating_site",
@@ -163,7 +163,7 @@ CATEGORY_SOURCE_META: dict[str, dict[str, str]] = {
     },
     "legal": {
         "source_type": "rating_site",
-        "source_name": "VALS LegalBench",
+        "source_name": "VALS LegalBench + LMArena legal prompts",
     },
     "medical": {
         "source_type": "rating_site",
@@ -173,8 +173,8 @@ CATEGORY_SOURCE_META: dict[str, dict[str, str]] = {
         "source_type": "rating_site",
         "source_name": "LMArena hard prompts",
         "source_note": (
-            "No dedicated product benchmark. This is the LMArena hard-prompts board, "
-            "the same public rating as Best for reasoning."
+            "Product Comparison has no dedicated public leaderboard and uses the same "
+            "LMArena hard-prompts board as Best for reasoning."
         ),
     },
     "web-research": {
@@ -554,7 +554,6 @@ def get_model_id_to_name_map() -> dict[str, str]:
 # llmdb slug -> registry model_id. Only same-generation aliases — never map
 # Gemini 2.0 → 2.5 or o1 → o3 (that produced fake 2.0% MATH scores).
 MATH_SLUG_TO_MODEL_ID: dict[str, str] = {
-    "o3": "openai/o3",
     "gpt-oss-120b": "openai/gpt-oss-120b",
 }
 
@@ -1181,6 +1180,8 @@ TEXT_TO_IMAGE_NAME_TO_MODEL_ID: dict[str, str] = {
     "gpt-image-2.6-sunburst": "openai/gpt-image-2.6-sunburst",
     "nano-banana-2.1": "google/gemini-nano-banana-2.1",
     "gemini-nano-banana-2.1": "google/gemini-nano-banana-2.1",
+    "nano-banana-3": "google/gemini-nano-banana-3",
+    "gemini-nano-banana-3": "google/gemini-nano-banana-3",
     "gemini-3-pro-image": "google/gemini-3-pro-image",
     "gemini-3.1-flash-image": "google/gemini-3.1-flash-image",
     "riverflow-v2-standard-preview": "sourceful/riverflow-v2-standard-preview",
@@ -1189,6 +1190,7 @@ TEXT_TO_IMAGE_NAME_TO_MODEL_ID: dict[str, str] = {
     "gpt-image-2.6-flare": "openai/gpt-image-2.6-flare",
     "gpt-image-2.6 sunburst": "openai/gpt-image-2.6-sunburst",
     "gemini nano banana 2.1": "google/gemini-nano-banana-2.1",
+    "gemini nano banana 3": "google/gemini-nano-banana-3",
     "gemini 3.1 flash image": "google/gemini-3.1-flash-image",
     "gemini 3 pro image": "google/gemini-3-pro-image",
     "gpt image 2.6 flare": "openai/gpt-image-2.6-flare",

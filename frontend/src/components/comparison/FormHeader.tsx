@@ -73,7 +73,15 @@ export function FormHeader({
     >
       {isFollowUpMode ? (
         <>
-          <h2 style={{ margin: 0 }}>Start over ➜</h2>
+          <h2 style={{ margin: 0 }}>
+            <button
+              type="button"
+              className="select-models-heading-link"
+              onClick={interactive ? onNewInquiryClick : undefined}
+            >
+              Start over ➜
+            </button>
+          </h2>
           <button
             type="button"
             onClick={interactive ? onNewInquiryClick : undefined}

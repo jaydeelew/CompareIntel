@@ -41,13 +41,21 @@ from ...llm.registry import (
 )
 from ...llm.tokens import OPENROUTER_MODELS_LIST_PARAMS
 from ...llm.vision_probe import VisionProbeResult, probe_supports_vision_input
-from ...model_runner import (
-    client,
-    refresh_model_token_limits,
-)
+from ...model_runner import client
 from ...models import User
 from .delete_model_test_cleanup import strip_deleted_model_from_tests
 from .helpers import log_admin_action
+from .lineup_parity import (
+    EndpointStatus,
+    FileJournal,
+    LineupCheckError,
+    apply_model_tier_lists,
+    build_change_summary,
+    fetch_endpoint_status,
+    lineup_watch_paths,
+    run_lineup_steps,
+    strip_deleted_model_from_lineup,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -256,6 +264,38 @@ def commit_added_model(
     return rollback
 
 
+def _watch_lineup_files(project_root: Path) -> FileJournal:
+    journal = FileJournal()
+    for path in lineup_watch_paths(project_root):
+        journal.watch(path)
+    return journal
+
+
+def _registry_model_count(registry: dict[str, Any]) -> int:
+    return sum(
+        len(models)
+        for models in registry.get("models_by_provider", {}).values()
+        if isinstance(models, list)
+    )
+
+
+def _rollback_add_attempt(journal: FileJournal, rollback: Any, setup_stdout: str) -> None:
+    """Restore every file this add wrote, including the catalog commit."""
+    _rollback_failed_coverage(rollback, setup_stdout)
+    journal.rollback()
+    reload_registry()
+
+
+async def _endpoint_gate(model_id: str) -> str | None:
+    """Refuse a delisted model. An uncertain endpoints response is a warning."""
+    status, detail = await fetch_endpoint_status(model_id)
+    if status is EndpointStatus.DELISTED:
+        raise HTTPException(status_code=400, detail=detail)
+    if status is EndpointStatus.UNKNOWN:
+        return detail
+    return None
+
+
 def _rollback_failed_coverage(rollback: Any, setup_stdout: str) -> None:
     from scripts.harness_replies import discard_attempt_files
 
@@ -402,6 +442,8 @@ async def validate_model(
             status_code=404, detail=f"Model {model_id} not found in OpenRouter's model list"
         )
 
+    endpoint_warning = await _endpoint_gate(model_id)
+
     try:
         loop = asyncio.get_event_loop()
         await loop.run_in_executor(
@@ -424,10 +466,14 @@ async def validate_model(
             request=request,
         )
 
+        message = f"Model {model_id} exists in OpenRouter and is callable"
+        if endpoint_warning:
+            message = f"{message}. {endpoint_warning}"
         return {
             "valid": True,
             "model_id": model_id,
-            "message": f"Model {model_id} exists in OpenRouter and is callable",
+            "message": message,
+            "endpoint_warning": endpoint_warning,
         }
 
     except HTTPException:
@@ -547,6 +593,7 @@ async def add_model(
             raise HTTPException(
                 status_code=400, detail=f"Model {model_id} already exists in {provider_name}"
             )
+        previous_registry_count = _registry_model_count(registry)
         mbp[provider_name].append(new_model)
 
         mbp[provider_name] = sort_models_by_tier_and_version(
@@ -554,24 +601,21 @@ async def add_model(
             tier_overrides={model_id: tier_classification},
         )
 
-        unregistered = list(registry["unregistered_tier_models"])
-        free_additional = list(registry["free_tier_additional_models"])
-
-        if tier_classification == "unregistered" and model_id not in unregistered:
-            unregistered.append(model_id)
-            unregistered.sort()
-        elif tier_classification == "free" and model_id not in free_additional:
-            free_additional.append(model_id)
-            free_additional.sort()
-
-        registry["unregistered_tier_models"] = unregistered
-        registry["free_tier_additional_models"] = free_additional
+        apply_model_tier_lists(
+            registry,
+            model_id,
+            tier_classification,
+            is_image=is_image_model,
+        )
         # Sort providers alphabetically so new providers appear in order in the model dropdown
         registry["models_by_provider"] = _sort_providers_alphabetically(
             registry["models_by_provider"]
         )
 
         backend_dir = Path(__file__).parent.parent.parent.parent
+        project_root = backend_dir.parent
+        journal = _watch_lineup_files(project_root)
+        endpoint_warning = await _endpoint_gate(model_id)
         if is_image_model:
             # Test image config capabilities and store in registry
             cap_script = backend_dir / "scripts" / "test_image_config_aspect_ratio.py"
@@ -675,27 +719,32 @@ async def add_model(
                         f"{detail}"
                     ),
                 )
-        _upsert_openrouter_snapshot_for_added_model(model_data)
-
-        refresh_model_token_limits(model_id)
-
-        benchmark_script = backend_dir / "scripts" / "research_model_benchmarks.py"
-        if benchmark_script.exists():
-            try:
-                bench_result = subprocess.run(
-                    [sys.executable, str(benchmark_script), model_id],
-                    capture_output=True,
-                    text=True,
-                    timeout=120,
-                    cwd=str(backend_dir),
-                )
-                if bench_result.returncode != 0:
-                    logger.warning(
-                        f"Help Me Choose benchmark research failed for {model_id}: "
-                        f"{bench_result.stderr[:200] if bench_result.stderr else 'Unknown error'}"
-                    )
-            except Exception as e:
-                logger.warning(f"Help Me Choose benchmark research error for {model_id}: {e}")
+        lineup_result: dict[str, Any] | None = None
+        try:
+            for event in run_lineup_steps(
+                model_id=model_id,
+                model_data=model_data,
+                new_model=new_model,
+                tier=tier_classification,
+                is_image_model=is_image_model,
+                project_root=project_root,
+                journal=journal,
+                previous_registry_count=previous_registry_count,
+                endpoint_warning=endpoint_warning,
+            ):
+                if event.get("type") == "result":
+                    lineup_result = event
+        except LineupCheckError as exc:
+            _rollback_add_attempt(journal, rollback, setup_stdout)
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+        except Exception as exc:
+            _rollback_add_attempt(journal, rollback, setup_stdout)
+            raise HTTPException(
+                status_code=500, detail=f"Error finishing model add: {exc}"
+            ) from exc
+        if lineup_result is None:
+            _rollback_add_attempt(journal, rollback, setup_stdout)
+            raise HTTPException(status_code=500, detail="Model add did not finish.")
 
         from ...cache import invalidate_models_cache
 
@@ -707,13 +756,20 @@ async def add_model(
             action_type="add_model",
             action_description=f"Added model {model_id} to system",
             target_user_id=None,
-            details={"model_id": model_id, "provider": provider_name},
+            details={
+                "model_id": model_id,
+                "provider": provider_name,
+                "files_changed": lineup_result["files"],
+            },
             request=request,
         )
 
-        message = f"Model {model_id} added successfully"
-        if harness_note:
-            message = f"{message}. {harness_note}"
+        message = build_change_summary(
+            title=f"Model {model_id} added successfully.",
+            files=lineup_result["files"],
+            warnings=lineup_result["warnings"],
+            extra=harness_note,
+        )
         return {
             "success": True,
             "model_id": model_id,
@@ -721,6 +777,8 @@ async def add_model(
             "supports_web_search": supports_web_search,
             "message": message,
             "harness": harness_note or None,
+            "files_changed": lineup_result["files"],
+            "warnings": lineup_result["warnings"],
         }
 
     except HTTPException:
@@ -766,6 +824,13 @@ async def add_model_stream(
         process = None
         proposal_path: Path | None = None
         catalog_rollback = None
+        journal: FileJournal | None = None
+        endpoint_warning: str | None = None
+        previous_registry_count = 0
+        harness_stdout_lines: list[str] = []
+        # Set once catalog checks pass. A later disconnect (including the
+        # dev server reloading after tokens.py) must not restore those files.
+        lineup_sealed = False
 
         disconnect_exceptions = (
             BrokenPipeError,
@@ -781,6 +846,7 @@ async def add_model_stream(
         )
 
         try:
+            journal = _watch_lineup_files(project_root)
             registry_backup = load_registry()
             with open(backup_registry_path, "w", encoding="utf-8") as f:
                 json.dump(registry_backup, f, indent=2, ensure_ascii=False)
@@ -822,6 +888,24 @@ async def add_model_stream(
 
             model_name = model_id.split("/")[-1]
             model_name = model_name.replace("-", " ").replace("_", " ").title()
+
+            try:
+                yield f"data: {json.dumps({'type': 'progress', 'stage': 'endpoints', 'message': 'Checking OpenRouter endpoints...', 'progress': 8})}\n\n"
+            except disconnect_exceptions:
+                raise
+            try:
+                endpoint_warning = await _endpoint_gate(model_id)
+            except HTTPException as endpoint_error:
+                try:
+                    yield f"data: {json.dumps({'type': 'error', 'message': endpoint_error.detail})}\n\n"
+                except disconnect_exceptions:
+                    raise
+                return
+            if endpoint_warning:
+                try:
+                    yield f"data: {json.dumps({'type': 'progress', 'stage': 'endpoints', 'message': endpoint_warning, 'progress': 8})}\n\n"
+                except disconnect_exceptions:
+                    raise
 
             try:
                 yield f"data: {json.dumps({'type': 'progress', 'stage': 'fetching', 'message': 'Fetching model description from OpenRouter...', 'progress': 10})}\n\n"
@@ -899,6 +983,7 @@ async def add_model_stream(
 
             if provider_name not in mbp:
                 mbp[provider_name] = []
+            previous_registry_count = _registry_model_count(registry)
             mbp[provider_name].append(new_model)
 
             mbp[provider_name] = sort_models_by_tier_and_version(
@@ -906,16 +991,12 @@ async def add_model_stream(
                 tier_overrides={model_id: tier_classification},
             )
 
-            unregistered = list(registry["unregistered_tier_models"])
-            free_additional = list(registry["free_tier_additional_models"])
-            if tier_classification == "unregistered" and model_id not in unregistered:
-                unregistered.append(model_id)
-                unregistered.sort()
-            elif tier_classification == "free" and model_id not in free_additional:
-                free_additional.append(model_id)
-                free_additional.sort()
-            registry["unregistered_tier_models"] = unregistered
-            registry["free_tier_additional_models"] = free_additional
+            apply_model_tier_lists(
+                registry,
+                model_id,
+                tier_classification,
+                is_image=is_image_model,
+            )
             # Sort providers alphabetically so new providers appear in order in the model dropdown
             registry["models_by_provider"] = _sort_providers_alphabetically(
                 registry["models_by_provider"]
@@ -981,7 +1062,7 @@ async def add_model_stream(
             except disconnect_exceptions:
                 raise
 
-            harness_stdout_lines: list[str] = []
+            harness_stdout_lines = []
             if is_image_model:
                 try:
                     yield f"data: {json.dumps({'type': 'progress', 'stage': 'setup', 'message': 'Image model: skipping renderer setup', 'progress': 90})}\n\n"
@@ -1125,45 +1206,53 @@ async def add_model_stream(
                         raise
                     return
 
-            _upsert_openrouter_snapshot_for_added_model(model_data)
-
+            if journal is None:
+                raise RuntimeError("lineup journal was not started")
+            lineup_result: dict[str, Any] | None = None
+            setup_stdout = "\n".join(harness_stdout_lines)
             try:
-                yield f"data: {json.dumps({'type': 'progress', 'stage': 'benchmarks', 'message': 'Researching benchmarks for Help Me Choose...', 'progress': 92})}\n\n"
-            except disconnect_exceptions:
-                raise
-            benchmark_script = backend_dir / "scripts" / "research_model_benchmarks.py"
-            if benchmark_script.exists():
+                for event in run_lineup_steps(
+                    model_id=model_id,
+                    model_data=model_data,
+                    new_model=new_model,
+                    tier=tier_classification,
+                    is_image_model=is_image_model,
+                    project_root=project_root,
+                    journal=journal,
+                    previous_registry_count=previous_registry_count,
+                    endpoint_warning=endpoint_warning,
+                ):
+                    if event.get("type") == "result":
+                        lineup_result = event
+                        continue
+                    if event.get("stage") == "checks_passed":
+                        lineup_sealed = True
+                    try:
+                        yield f"data: {json.dumps(event)}\n\n"
+                    except disconnect_exceptions:
+                        raise
+            except LineupCheckError as exc:
+                _rollback_add_attempt(journal, catalog_rollback, setup_stdout)
                 try:
-                    bench_process = await asyncio.create_subprocess_exec(
-                        sys.executable,
-                        str(benchmark_script),
-                        model_id,
-                        stdout=asyncio.subprocess.PIPE,
-                        stderr=asyncio.subprocess.PIPE,
-                        cwd=str(backend_dir),
-                    )
-                    bench_stdout, bench_stderr = await asyncio.wait_for(
-                        bench_process.communicate(), timeout=120
-                    )
-                    if bench_process.returncode != 0:
-                        logger.warning(
-                            f"Help Me Choose benchmark research failed for {model_id}: "
-                            f"{bench_stderr.decode()[:200] if bench_stderr else 'Unknown'}"
-                        )
-                    else:
-                        try:
-                            yield f"data: {json.dumps({'type': 'progress', 'stage': 'benchmarks', 'message': 'Help Me Choose recommendations updated.', 'progress': 94})}\n\n"
-                        except disconnect_exceptions:
-                            raise
-                except TimeoutError:
-                    logger.warning(f"Benchmark research timed out for {model_id}")
-                except Exception as e:
-                    logger.warning(f"Benchmark research error for {model_id}: {e}")
-
-            try:
-                yield f"data: {json.dumps({'type': 'progress', 'stage': 'finalizing', 'message': 'Finalizing model addition...', 'progress': 95})}\n\n"
-            except disconnect_exceptions:
-                raise
+                    yield f"data: {json.dumps({'type': 'error', 'message': str(exc)})}\n\n"
+                except disconnect_exceptions:
+                    raise
+                return
+            except Exception as exc:
+                if journal is not None:
+                    _rollback_add_attempt(journal, catalog_rollback, setup_stdout)
+                try:
+                    yield f"data: {json.dumps({'type': 'error', 'message': f'Error finishing model add: {exc}'})}\n\n"
+                except disconnect_exceptions:
+                    raise
+                return
+            if lineup_result is None:
+                _rollback_add_attempt(journal, catalog_rollback, setup_stdout)
+                try:
+                    yield f"data: {json.dumps({'type': 'error', 'message': 'Model add did not finish.'})}\n\n"
+                except disconnect_exceptions:
+                    raise
+                return
 
             from ...cache import invalidate_models_cache
 
@@ -1175,16 +1264,23 @@ async def add_model_stream(
                 action_type="add_model",
                 action_description=f"Added model {model_id} to system",
                 target_user_id=None,
-                details={"model_id": model_id, "provider": provider_name},
+                details={
+                    "model_id": model_id,
+                    "provider": provider_name,
+                    "files_changed": lineup_result["files"],
+                },
                 request=request,
             )
 
             try:
-                harness_note = harness_summary_from_output("\n".join(harness_stdout_lines))
-                success_message = f"Model {model_id} added successfully"
-                if harness_note:
-                    success_message = f"{success_message}. {harness_note}"
-                yield f"data: {json.dumps({'type': 'success', 'message': success_message, 'model_id': model_id, 'provider': provider_name, 'supports_web_search': supports_web_search, 'harness': harness_note or None, 'progress': 100})}\n\n"
+                harness_note = harness_summary_from_output(setup_stdout)
+                success_message = build_change_summary(
+                    title=f"Model {model_id} added successfully.",
+                    files=lineup_result["files"],
+                    warnings=lineup_result["warnings"],
+                    extra=harness_note,
+                )
+                yield f"data: {json.dumps({'type': 'success', 'message': success_message, 'model_id': model_id, 'provider': provider_name, 'supports_web_search': supports_web_search, 'harness': harness_note or None, 'files_changed': lineup_result['files'], 'warnings': lineup_result['warnings'], 'progress': 100})}\n\n"
             except disconnect_exceptions:
                 raise
 
@@ -1205,7 +1301,18 @@ async def add_model_stream(
                     except Exception:
                         pass
 
-                if registry_backup is not None and backup_registry_path.exists():
+                if journal is not None and not lineup_sealed:
+                    try:
+                        journal.rollback()
+                        reload_registry()
+                    except Exception as restore_error:
+                        print(f"Error restoring lineup files: {restore_error}", file=sys.stderr)
+
+                if (
+                    not lineup_sealed
+                    and registry_backup is not None
+                    and backup_registry_path.exists()
+                ):
                     try:
                         save_registry(registry_backup)
                         reload_registry()
@@ -1213,11 +1320,11 @@ async def add_model_stream(
                     except Exception as restore_error:
                         print(f"Error restoring registry backup: {restore_error}", file=sys.stderr)
 
-                if config_backup and backup_config_path.exists():
+                if not lineup_sealed and config_backup and backup_config_path.exists():
                     with open(config_path, "w", encoding="utf-8") as f:
                         f.write(config_backup)
                     backup_config_path.unlink()
-                else:
+                elif not lineup_sealed:
                     if config_path.exists():
                         try:
                             with open(config_path, encoding="utf-8") as f:
@@ -1250,7 +1357,21 @@ async def add_model_stream(
                         except Exception:
                             pass
 
-                    if backup_registry_path.exists() and registry_backup is not None:
+                    if journal is not None and not lineup_sealed:
+                        try:
+                            journal.rollback()
+                            reload_registry()
+                        except Exception as restore_error:
+                            print(
+                                f"Error restoring lineup files: {restore_error}",
+                                file=sys.stderr,
+                            )
+
+                    if (
+                        not lineup_sealed
+                        and backup_registry_path.exists()
+                        and registry_backup is not None
+                    ):
                         try:
                             save_registry(registry_backup)
                             reload_registry()
@@ -1261,7 +1382,7 @@ async def add_model_stream(
                                 file=sys.stderr,
                             )
 
-                    if backup_config_path.exists() and config_backup:
+                    if not lineup_sealed and backup_config_path.exists() and config_backup:
                         with open(config_path, "w", encoding="utf-8") as f:
                             f.write(config_backup)
                         backup_config_path.unlink()
@@ -1485,6 +1606,7 @@ async def delete_model(
             if tier_key in registry and isinstance(registry[tier_key], list):
                 registry[tier_key] = [x for x in registry[tier_key] if x != model_id]
 
+        journal = _watch_lineup_files(project_root)
         save_registry(registry)
         reload_registry()
 
@@ -1527,6 +1649,12 @@ async def delete_model(
 
         _strip_model_from_vision_models_ts(model_id, project_root)
         _sync_openrouter_snapshot_to_registry(backend_dir)
+        previous_registry_count = _registry_model_count(registry) + 1
+        lineup_warnings = strip_deleted_model_from_lineup(
+            model_id,
+            project_root,
+            previous_registry_count=previous_registry_count,
+        )
 
         from ...cache import invalidate_models_cache
 
@@ -1550,10 +1678,21 @@ async def delete_model(
             request=request,
         )
 
+        changed = sorted(
+            set(journal.changed_files(project_root)) | set(test_cleanup.modified_files)
+        )
+        warnings = [*test_cleanup.warnings, *lineup_warnings]
+        message = build_change_summary(
+            title=f"Model {model_id} deleted successfully.",
+            files=changed,
+            warnings=warnings,
+        )
         return {
             "success": True,
             "model_id": model_id,
-            "message": f"Model {model_id} deleted successfully",
+            "message": message,
+            "files_changed": changed,
+            "warnings": warnings,
             "test_cleanup": {
                 "modified_files": test_cleanup.modified_files,
                 "warnings": test_cleanup.warnings,

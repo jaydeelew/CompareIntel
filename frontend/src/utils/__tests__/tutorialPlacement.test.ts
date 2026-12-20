@@ -5,6 +5,7 @@ import {
   clampTooltipTop,
   deferScroll,
   followUpScrollDelta,
+  followUpTooltipNeedsAnchor,
   historyPairScrollDelta,
   placeReviewTooltip,
   placeTooltipBoxAgainstFrame,
@@ -53,6 +54,38 @@ describe('clampTooltipTop', () => {
         padding: 12,
       })
     ).toBe(120)
+  })
+})
+
+describe('followUpTooltipNeedsAnchor', () => {
+  it('leaves a card whose caret already meets the composer frame', () => {
+    expect(
+      followUpTooltipNeedsAnchor({
+        frameBottom: 400,
+        originY: -1200,
+        contentTop: 1610,
+      })
+    ).toBeNull()
+  })
+
+  it('drops the card onto the composer after the content box moves up', () => {
+    expect(
+      followUpTooltipNeedsAnchor({
+        frameBottom: 328,
+        originY: -1200,
+        contentTop: 1610,
+      })
+    ).toBe(1538)
+  })
+
+  it('ignores a subpixel content flip', () => {
+    expect(
+      followUpTooltipNeedsAnchor({
+        frameBottom: 400,
+        originY: -1200,
+        contentTop: 1610.8,
+      })
+    ).toBeNull()
   })
 })
 

@@ -1,7 +1,12 @@
-import React from 'react'
+import React, { useSyncExternalStore } from 'react'
 
 import type { StepConfig } from '../../data/tutorialSteps'
 import type { TutorialStep } from '../../hooks/useTutorial'
+import {
+  getActiveFollowUpComposerSeat,
+  subscribeFollowUpComposerSeat,
+} from '../../utils/followUpComposerSeat'
+import { tutorialTooltipDescription } from '../../utils/followUpTooltipCopy'
 import { scrollContentOffset } from '../../utils/tutorialPositioning'
 
 const STEPS_WITH_DYNAMIC_POSITION: TutorialStep[] = [
@@ -55,6 +60,11 @@ export const TutorialTooltip: React.FC<TutorialTooltipProps> = ({
   positionStabilized,
   settling = false,
 }) => {
+  const followUpSeat = useSyncExternalStore(
+    subscribeFollowUpComposerSeat,
+    getActiveFollowUpComposerSeat,
+    getActiveFollowUpComposerSeat
+  )
   const positionClass =
     STEPS_WITH_DYNAMIC_POSITION.includes(step) && effectivePosition
       ? effectivePosition
@@ -89,7 +99,9 @@ export const TutorialTooltip: React.FC<TutorialTooltipProps> = ({
           </button>
         </div>
         <h3 className="tutorial-tooltip-title">{config.title}</h3>
-        <p className="tutorial-tooltip-description">{config.description}</p>
+        <p className="tutorial-tooltip-description">
+          {tutorialTooltipDescription(step, config.description, followUpSeat)}
+        </p>
         <div className="tutorial-tooltip-actions">
           {(step === 'enter-prompt' || step === 'enter-prompt-2') && (
             <button

@@ -103,7 +103,8 @@ class User(Base):
     )  # When credits reset (daily for free/anonymous, monthly for paid)
 
     # Timestamps
-    created_at = Column(DateTime, default=func.now())
+    # Indexed for the ops-stats signup window counts (ix_users_created_at).
+    created_at = Column(DateTime, default=func.now(), index=True)
     updated_at = Column(DateTime, default=func.now(), onupdate=func.now())
     last_access = Column(DateTime)  # Last time user accessed the website
 

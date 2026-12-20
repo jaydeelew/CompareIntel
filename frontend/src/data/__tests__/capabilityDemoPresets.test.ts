@@ -1,3 +1,7 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
 import { describe, it, expect } from 'vitest'
 
 import type { ModelsByProvider, User } from '../../types'
@@ -40,6 +44,9 @@ const FIXTURE: ModelsByProvider = {
   xAI: [m('x-ai/grok-4.20', 'xAI')],
   DeepSeek: [m('deepseek/deepseek-v4.1-flash-1017', 'DeepSeek')],
   OpenAI: [m('openai/gpt-oss-120b', 'OpenAI')],
+  Meta: [m('meta-llama/llama-4-scout', 'Meta')],
+  Microsoft: [m('microsoft/phi-4', 'Microsoft')],
+  Qwen: [m('qwen/qwen3-coder-next', 'Qwen')],
 }
 
 describe('CAPABILITY_DEMO_PRESETS', () => {
@@ -88,6 +95,34 @@ describe('pickTwoDemoModels', () => {
     const preferred = new Set(preset.preferredModelIds)
     const matchCount = result!.filter(id => preferred.has(id)).length
     expect(matchCount).toBeGreaterThanOrEqual(1)
+  })
+
+  it('pins the three text demos to selectable unregistered models', () => {
+    expect(CAPABILITY_DEMO_PRESETS['natural-language'].preferredModelIds).toEqual([
+      'meta-llama/llama-4-scout',
+      'microsoft/phi-4',
+    ])
+    expect(CAPABILITY_DEMO_PRESETS['code-generation'].preferredModelIds).toEqual([
+      'qwen/qwen3-coder-next',
+      'meta-llama/llama-4-scout',
+    ])
+    expect(CAPABILITY_DEMO_PRESETS['formatted-math'].preferredModelIds).toEqual([
+      'meta-llama/llama-4-scout',
+      'qwen/qwen3-coder-next',
+    ])
+    expect(CAPABILITY_DEMO_PRESETS['formatted-math'].prompt).not.toMatch(/[$\\]/)
+    expect(pickTwoDemoModels('natural-language', FIXTURE, false, null)).toEqual([
+      'meta-llama/llama-4-scout',
+      'microsoft/phi-4',
+    ])
+    expect(pickTwoDemoModels('code-generation', FIXTURE, false, null)).toEqual([
+      'qwen/qwen3-coder-next',
+      'meta-llama/llama-4-scout',
+    ])
+    expect(pickTwoDemoModels('formatted-math', FIXTURE, false, null)).toEqual([
+      'meta-llama/llama-4-scout',
+      'qwen/qwen3-coder-next',
+    ])
   })
 
   it('returns null when fewer than 2 selectable models', () => {
@@ -216,6 +251,65 @@ describe('pickTwoDemoModels', () => {
     const result = pickTwoDemoModels('natural-language', withThinking, false, null)
     expect(result).not.toBeNull()
     expect(result).not.toContain('qwen/qwen3.8-max-0902')
+  })
+
+  it('text demos stay on non-thinking anonymous lineup models', () => {
+    const here = dirname(fileURLToPath(import.meta.url))
+    const registryPath = [
+      join(here, '../../../../backend/data/models_registry.json'),
+      '/data/models_registry.json',
+    ].find(candidate => existsSync(candidate))
+    expect(registryPath, 'models_registry.json').toBeTruthy()
+    const registry = JSON.parse(readFileSync(registryPath!, 'utf-8')) as {
+      models_by_provider: Record<
+        string,
+        Array<{
+          id: string
+          is_thinking_model?: boolean
+          supports_image_generation?: boolean
+          available?: boolean
+        }>
+      >
+      unregistered_tier_models: string[]
+      image_unregistered_tier_models: string[]
+      free_tier_additional_models: string[]
+    }
+    const anonymous = new Set([
+      ...registry.unregistered_tier_models,
+      ...registry.image_unregistered_tier_models,
+    ])
+    const free = new Set(registry.free_tier_additional_models)
+    const byId = new Map<string, { is_thinking_model?: boolean }>()
+    const catalog: ModelsByProvider = {}
+    for (const [provider, models] of Object.entries(registry.models_by_provider)) {
+      catalog[provider] = models.map(model => {
+        byId.set(model.id, model)
+        const tier_access = anonymous.has(model.id)
+          ? 'unregistered'
+          : free.has(model.id)
+            ? 'free'
+            : 'paid'
+        return { ...model, provider, tier_access, available: model.available ?? true }
+      })
+    }
+
+    expect(byId.get('qwen/qwen4-35b-a3b')?.is_thinking_model).toBe(true)
+    expect(anonymous.has('qwen/qwen4-35b-a3b')).toBe(true)
+
+    for (const [tileId, preset] of Object.entries(CAPABILITY_DEMO_PRESETS)) {
+      if ((preset.mode ?? 'text') === 'image') continue
+      for (const id of preset.preferredModelIds) {
+        expect(anonymous.has(id), `${tileId} ${id}`).toBe(true)
+        expect(byId.get(id)?.is_thinking_model, `${tileId} ${id}`).not.toBe(true)
+      }
+      const pair = pickTwoDemoModels(tileId, catalog, false, null)
+      expect(pair, tileId).not.toBeNull()
+      for (const id of pair!) {
+        expect(anonymous.has(id), `${tileId} picked ${id}`).toBe(true)
+        expect(byId.get(id)?.is_thinking_model, `${tileId} picked ${id}`).not.toBe(true)
+      }
+      expect(pair).not.toContain('qwen/qwen4-35b-a3b')
+    }
   })
 
   it('falls back to same-provider pair when only one provider available', () => {

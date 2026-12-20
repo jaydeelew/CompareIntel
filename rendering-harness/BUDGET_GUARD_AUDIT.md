@@ -25,7 +25,7 @@ Unknown/pending records **are** global and block every batch ID until explicit r
 
 Global state: `rendering-harness/guard-global-state.json` (not per-batch).
 
-- Two historical unknowns remain `actualCost: null` and `resolution: null`: Grok 4.3 prompt 03 (502) and Tencent HY4 prompt 06 (timeout). They are not $0, not estimated, and not acknowledged.
+- Two historical unknowns remain `actualCost: null` with owner `accepted-as-zero` resolution (2026-12-14): Grok 4.3 prompt 03 (502) and Tencent HY4 prompt 06 (timeout). Provider cost was never observed; acceptance is ledger-only, not falsified `actualCost`.
 - `observe` / `markUnknown` **persist that record before throw**. A caught error, restart, or new batch ID still fail-closed.
 - `beginRequest` persists pending intent under an exclusive lock **before** any completion POST. An interrupted pending request blocks all batch IDs until explicitly reconciled.
 - Atomic write: exclusive temp file, write, fsync(file), rename, fsync(directory).

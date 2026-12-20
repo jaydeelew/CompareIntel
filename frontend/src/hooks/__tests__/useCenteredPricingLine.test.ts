@@ -69,6 +69,17 @@ describe('useCenteredPricingLine', () => {
       toJSON: () => {},
     })
 
+    Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true })
+    Object.defineProperty(window, 'visualViewport', {
+      value: {
+        offsetTop: 0,
+        height: 800,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      },
+      configurable: true,
+    })
+
     // Mock offsetParent
     Object.defineProperty(mockElement, 'offsetParent', {
       get: () => mockContainer,
@@ -87,16 +98,15 @@ describe('useCenteredPricingLine', () => {
     vi.restoreAllMocks()
   })
 
-  it('should set top position when enabled', () => {
+  it('leaves the line to CSS instead of writing an inline top', () => {
     const ref: RefObject<HTMLDivElement> = { current: mockElement }
 
     renderHook(() => useCenteredPricingLine(ref, true))
 
-    // Allow requestAnimationFrame to execute
     return new Promise<void>(resolve => {
       setTimeout(() => {
-        expect(mockElement.style.top).toBeTruthy()
-        expect(mockElement.style.bottom).toBe('auto')
+        expect(mockElement.style.top).toBe('')
+        expect(mockElement.style.bottom).toBe('')
         resolve()
       }, 50)
     })
@@ -123,21 +133,17 @@ describe('useCenteredPricingLine', () => {
     }).not.toThrow()
   })
 
-  it('should calculate centered position between credits and hero bottom', () => {
+  it('clears a stale inline pin so the hero anchor can apply', () => {
+    mockElement.style.top = '120px'
+    mockElement.style.bottom = 'auto'
     const ref: RefObject<HTMLDivElement> = { current: mockElement }
 
     renderHook(() => useCenteredPricingLine(ref, true))
 
     return new Promise<void>(resolve => {
       setTimeout(() => {
-        // Credits bottom: 100px
-        // Hero bottom: 500px
-        // Line height: 20px
-        // Available space: 500 - 100 = 400px
-        // Center position: 100 + (400 - 20) / 2 = 100 + 190 = 290px
-        // Relative to container (top 50): 290 - 50 = 240px
-        expect(mockElement.style.top).toBe('240px')
-        expect(mockElement.style.bottom).toBe('auto')
+        expect(mockElement.style.top).toBe('')
+        expect(mockElement.style.bottom).toBe('')
         resolve()
       }, 50)
     })

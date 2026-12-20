@@ -12,6 +12,8 @@ export const VERDICT_FASTEST_PILL = 'Fastest here'
 export const VERDICT_YOUR_VERDICT = 'Your verdict'
 export const VERDICT_PICK_FAVORITE = 'Pick a best response'
 export const VERDICT_POPULAR_RATING = 'Popular rating sites'
+export const VERDICT_COMMUNITY_VOTES = 'CompareIntel users'
+export const VERDICT_COMMUNITY_SOURCE = 'CompareIntel users'
 
 export const VERDICT_COST_TOOLTIP =
   'USD billed for this CompareIntel run as reported by OpenRouter. Not model quality and not a platform-independent price.'

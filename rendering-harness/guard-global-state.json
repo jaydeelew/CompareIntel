@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "revision": 0,
+  "revision": 1,
   "knownActualUsd": 4.8008560956,
-  "knownCostBasis": "Actual provider usage.cost through 20c; 2 unknown explicitly excluded",
+  "knownCostBasis": "Actual provider usage.cost through 20c; 2 historical unknowns owner-accepted as $0 without falsifying actualCost",
   "unknownCharges": [
     {
       "batch": "09",
@@ -13,8 +13,14 @@
       "callId": "historical-unknown-1",
       "reason": "provider_unavailable 502",
       "actualCost": null,
-      "resolution": null,
-      "source": "Not acknowledged/resolved. Do not treat as $0."
+      "resolution": {
+        "status": "accepted-as-zero",
+        "acceptedUsd": 0,
+        "acceptedBy": "Jack Lewis",
+        "acceptedAt": "2026-12-14T10:23:00-06:00",
+        "note": "No provider cost or generation id; owner accepted as $0."
+      },
+      "source": "Owner accepted as $0 (2026-12-14); actualCost remains null (no provider figure)."
     },
     {
       "batch": "11-reruns",
@@ -25,12 +31,18 @@
       "callId": "historical-unknown-2",
       "reason": "Transport timeout; no generation",
       "actualCost": null,
-      "resolution": null,
-      "source": "Not acknowledged/resolved. Do not treat as $0."
+      "resolution": {
+        "status": "accepted-as-zero",
+        "acceptedUsd": 0,
+        "acceptedBy": "Jack Lewis",
+        "acceptedAt": "2026-12-14T10:23:00-06:00",
+        "note": "No provider cost or generation id; owner accepted as $0."
+      },
+      "source": "Owner accepted as $0 (2026-12-14); actualCost remains null (no provider figure)."
     }
   ],
   "pendingRequests": [],
   "batches": {},
   "observedRates": {},
-  "policy": "Unknown/pending globally block all batch IDs. No automatic resolution API. No estimated actual or zero assumption. Resumption requires explicit Jack approval recorded on each unknown without falsifying actualCost."
+  "policy": "Unresolved unknown/pending globally block all batch IDs. No automatic resolution API. No estimated actual or implicit zero. Owner may record explicit accepted-as-zero resolution on each unknown without falsifying actualCost."
 }

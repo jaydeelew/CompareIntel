@@ -1,6 +1,33 @@
 import { promptDedupeKey } from './chatTitle'
 
-export const MAX_RECENT_CHATS = 10
+/**
+ * Recent-chat caps, matching HISTORY_ENTRY_LIMITS.
+ * Keep in sync with backend/app/config/constants.py and frontend/src/config/constants.ts.
+ * Unregistered is 3, the same history cap as a free account.
+ */
+export const RECENT_CHAT_LIMITS = {
+  unregistered: 3,
+  free: 3,
+  starter: 10,
+  starter_plus: 20,
+  pro: 40,
+  pro_plus: 80,
+} as const
+
+export type RecentChatTier = keyof typeof RECENT_CHAT_LIMITS
+
+export function getRecentChatLimit(tier: string | null | undefined): number {
+  if (tier && Object.prototype.hasOwnProperty.call(RECENT_CHAT_LIMITS, tier)) {
+    return RECENT_CHAT_LIMITS[tier as RecentChatTier]
+  }
+  return RECENT_CHAT_LIMITS.unregistered
+}
+
+/**
+ * Ceiling used when the signed-in tier is not known yet.
+ * A background write must not drop chats a higher tier is allowed to keep.
+ */
+export const MAX_STORED_RECENT_CHATS = Math.max(...Object.values(RECENT_CHAT_LIMITS))
 
 export interface RecentHistoryLocalChat {
   id: string
@@ -29,7 +56,7 @@ function isSaved(item: { saved?: boolean }): boolean {
 
 export function trimRecentChats<T extends { updatedAt: number; saved?: boolean }>(
   items: T[],
-  max = MAX_RECENT_CHATS
+  max = getRecentChatLimit('unregistered')
 ): T[] {
   const sorted = [...items].sort((a, b) => b.updatedAt - a.updatedAt)
   const saved = sorted.filter(isSaved)

@@ -161,9 +161,10 @@ Crawlers and legacy browsers request `/favicon.ico`. The build script copies `br
 2. Open DevTools → Application → Cache Storage
 3. Verify caches are created:
    - `workbox-precache-*` - Precached static assets
-   - `api-cache` - API responses (after making requests)
-   - `image-cache` - Cached images
-   - `font-cache` - Cached fonts
+   - `image-cache` - Cached images (Cache First, 30 days, max 50 entries)
+   - `font-cache` - Cached fonts (Cache First, 1 year, max 20 entries)
+
+`runtimeCaching` in `frontend/vite.config.ts` has no `/api/*` rule. API responses are left uncached.
 
 ### Testing Auto-Update
 
@@ -188,8 +189,8 @@ Crawlers and legacy browsers request `/favicon.ico`. The build script copies `br
 
 ### Offline Page Not Showing
 
-- Check that `offline.html` exists in `public/`
-- Verify `navigateFallback` is set correctly in config
+- Check that `frontend/public/offline.html` exists (it is in the precache via `globPatterns`)
+- `navigateFallback` is `/index.html` so client routes keep working. The comment in `frontend/vite.config.ts` says `offline.html` is shown when the app detects it is offline
 - Ensure service worker is activated
 
 ### Cache Not Updating
@@ -205,9 +206,11 @@ Crawlers and legacy browsers request `/favicon.ico`. The build script copies `br
 3. **Manifest URL**: The plugin generates `/manifest.webmanifest`
 4. **Service Worker Scope**: Covers entire site (`/`)
 
-## Files Modified
+## Files
 
-- `frontend/vite.config.ts` - PWA plugin configuration
+These are the files that configure the PWA today:
+
+- `frontend/vite.config.ts` - `VitePWA` plugin (`registerType: 'autoUpdate'`, manifest, Workbox)
 - `frontend/index.html` - PWA meta tags
-- `frontend/public/offline.html` - Offline fallback page
-- `frontend/package.json` - Added `vite-plugin-pwa` dependency
+- `frontend/public/offline.html` - Offline page
+- `frontend/package.json` - `vite-plugin-pwa` dependency and `generate:icons` script

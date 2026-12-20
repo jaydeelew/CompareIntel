@@ -4,6 +4,7 @@ import { test, expect, dismissTutorialOverlay } from './fixtures'
 import { dispatchComposerFilePaste } from './helpers/composerPaste'
 import {
   dismissMobileBlockers,
+  isMobileE2eProject,
   selectSelectableTextModels,
   toggleModelCheckbox,
 } from './helpers/modelCheckbox'
@@ -517,6 +518,13 @@ test.describe('Advanced Features', () => {
             el.scrollIntoView({ block: 'center', inline: 'nearest' })
           })
           await clearButton.click()
+          // Touch shows the clear-all hint before clearing. Proceed runs the clear so the
+          // overlay does not cover the saved-selections control. Desktop has no modal.
+          const hintConfirm = authenticatedPage.getByTestId('action-tooltip-modal-confirm')
+          const hintTimeout = isMobileE2eProject(testInfo.project.name) ? 2500 : 300
+          if (await hintConfirm.isVisible({ timeout: hintTimeout }).catch(() => false)) {
+            await hintConfirm.click()
+          }
           await expect(authenticatedPage.locator('.credits-remaining-wrapper')).toContainText(
             '0 models selected',
             { timeout: 5000 }
@@ -602,23 +610,16 @@ test.describe('Advanced Features', () => {
   })
 
   test('User sees model information and capabilities', async ({ authenticatedPage }) => {
-    // Look for model cards or model information
-    const modelCards = authenticatedPage.locator(
-      '.model-card, ' + '[class*="model-selector"], ' + '[data-testid*="model"]'
-    )
-
-    const cardCount = await modelCards.count()
-
-    if (cardCount > 0) {
-      const firstCard = modelCards.first()
-
-      // Model cards should display information
-      const cardContent = await firstCard.textContent()
-      expect(cardContent).toBeTruthy()
-
-      // Might show model name, provider, capabilities
-      expect(cardContent?.length).toBeGreaterThan(0)
-    }
+    // Capability tiles carry the capability copy. The reserved badge row also
+    // matches [data-testid*="model"] and is intentionally empty, so it is not
+    // a model card. The tile title sits on a 3D face, which mobile Playwright
+    // reports as hidden even while the text is on the page.
+    const capabilityText =
+      (await authenticatedPage.locator('.capability-tile h3').first().textContent())?.trim() ?? ''
+    expect(capabilityText.length).toBeGreaterThan(0)
+    await expect(
+      authenticatedPage.getByRole('heading', { name: 'Select Models to Compare' })
+    ).toBeAttached()
   })
 
   // NOTE: "User can filter or search models" test was removed

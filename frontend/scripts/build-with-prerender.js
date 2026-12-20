@@ -103,6 +103,7 @@ async function build() {
     const previewServer = spawn('node', [join(__dirname, 'preview-server.js')], {
       stdio: 'pipe',
       detached: false,
+      env: { ...process.env, PRERENDER_BUILD: '1' },
     })
     
     let serverReady = false

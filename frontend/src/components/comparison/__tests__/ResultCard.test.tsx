@@ -3,7 +3,7 @@
  */
 /// <reference types="@testing-library/jest-dom" />
 
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi } from 'vitest'
 
@@ -11,6 +11,20 @@ import { createMockConversationMessage } from '../../../__tests__/utils/test-fac
 import { RESULT_TAB, createModelId } from '../../../types'
 import * as alignLatestUserPrompt from '../../../utils/alignLatestUserPrompt'
 import { ResultCard } from '../ResultCard'
+
+vi.mock('../../../services/linkPreviewService', () => ({
+  fetchLinkPreview: vi.fn(async (url: string) => ({
+    title: 'Tissue Paper',
+    site_name: 'amazon.com',
+    image: 'https://cdn.example/tissue.jpg',
+    description: null,
+    price: '4.99',
+    currency: 'USD',
+    fetched_at: '2026-01-01T00:00:00Z',
+    url,
+  })),
+  linkPreviewImageSrc: (u: string) => `/api/link-preview/image?url=${encodeURIComponent(u)}`,
+}))
 
 // Mock useResponsive hook
 vi.mock('../../../hooks', () => ({
@@ -127,6 +141,30 @@ describe('ResultCard', () => {
       expect(hint.compareDocumentPosition(body!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
 
+    it('drops the swipe hint before paint when the tutorial step changes', () => {
+      const hint = <div data-testid="results-tab-swipe-hint">Swipe to switch models</div>
+      const { rerender } = render(
+        <ResultCard
+          modelId={mockModel.id}
+          model={mockModel}
+          messages={mockMessages}
+          swipeHint={hint}
+        />
+      )
+      expect(screen.getByTestId('results-tab-swipe-hint')).toBeInTheDocument()
+      rerender(
+        <ResultCard
+          modelId={mockModel.id}
+          model={mockModel}
+          messages={mockMessages}
+          swipeHint={null}
+          hideSwipeHintImmediately
+        />
+      )
+      expect(screen.queryByTestId('results-tab-swipe-hint')).not.toBeInTheDocument()
+      expect(document.querySelector('.results-tab-swipe-hint-slot')).toBeNull()
+    })
+
     it('keeps the swipe hint out of the response body', () => {
       render(
         <ResultCard
@@ -194,7 +232,7 @@ describe('ResultCard', () => {
           onScreenshot={vi.fn()}
         />
       )
-      const screenshotButton = screen.getByLabelText(/copy formatted chat history/i)
+      const screenshotButton = screen.getByLabelText(/screenshot entire conversation/i)
       expect(screenshotButton).toBeInTheDocument()
     })
 
@@ -210,7 +248,7 @@ describe('ResultCard', () => {
         />
       )
 
-      const screenshotButton = screen.getByLabelText(/copy formatted chat history/i)
+      const screenshotButton = screen.getByLabelText(/screenshot entire conversation/i)
       await user.click(screenshotButton)
 
       expect(handleScreenshot).toHaveBeenCalledWith(mockModel.id)
@@ -227,6 +265,37 @@ describe('ResultCard', () => {
       )
       const copyButton = screen.getByLabelText(/copy raw chat history/i)
       expect(copyButton).toBeInTheDocument()
+    })
+
+    it('passes user for the You message and assistant for the model response', async () => {
+      const user = userEvent.setup()
+      const onCopyMessage = vi.fn()
+      render(
+        <ResultCard
+          modelId={mockModel.id}
+          model={mockModel}
+          messages={mockMessages}
+          onCopyMessage={onCopyMessage}
+        />
+      )
+
+      await user.click(screen.getByRole('button', { name: 'Copy raw prompt text' }))
+      await user.click(screen.getByRole('button', { name: 'Copy formatted message' }))
+
+      expect(onCopyMessage).toHaveBeenNthCalledWith(
+        1,
+        mockModel.id,
+        expect.any(String),
+        'Hello',
+        'user'
+      )
+      expect(onCopyMessage).toHaveBeenNthCalledWith(
+        2,
+        mockModel.id,
+        expect.any(String),
+        'Hi there!',
+        'assistant'
+      )
     })
 
     it('should call onCopyResponse when copy button is clicked', async () => {
@@ -380,6 +449,74 @@ describe('ResultCard', () => {
       render(<ResultCard modelId={mockModel.id} model={mockModel} messages={mockMessages} />)
       expect(spy).not.toHaveBeenCalled()
       spy.mockRestore()
+    })
+  })
+
+  describe('Truncated output', () => {
+    it('shows Truncated instead of Success when the reply hit the output cap', () => {
+      render(
+        <ResultCard
+          modelId={mockModel.id}
+          model={mockModel}
+          messages={[
+            createMockConversationMessage({
+              type: 'assistant',
+              content:
+                'Simplify inside the brackets:\n\\[ = m(2m + 1) + 6(m +\n\n⚠️ Response truncated - model reached maximum output length.',
+            }),
+          ]}
+        />
+      )
+      expect(screen.getByText('Truncated')).toBeInTheDocument()
+      expect(screen.queryByText('Success')).not.toBeInTheDocument()
+      expect(document.querySelector('.status.truncated')).toBeTruthy()
+    })
+  })
+
+  describe('Inline link previews', () => {
+    const linkedReply = [
+      createMockConversationMessage({
+        type: 'assistant',
+        content: 'Cheap tissue paper: https://www.amazon.com/s?k=tissue+paper',
+      }),
+    ]
+
+    it('shows a preview card when web search is off and the model can search', async () => {
+      render(
+        <ResultCard
+          modelId={mockModel.id}
+          model={{ ...mockModel, supports_web_search: true }}
+          messages={linkedReply}
+          webSearchEnabled={false}
+        />
+      )
+
+      await waitFor(
+        () => {
+          expect(document.querySelector('.link-preview-preload')).toBeInTheDocument()
+        },
+        { timeout: 15_000 }
+      )
+      fireEvent.load(document.querySelector('.link-preview-preload') as HTMLImageElement)
+
+      expect(await screen.findByTestId('link-preview-card-inline')).toBeInTheDocument()
+      expect(screen.getByText('Tissue Paper')).toBeInTheDocument()
+      expect(screen.getByText(/USD 4\.99/)).toBeInTheDocument()
+    })
+
+    it('leaves the plain link when the model cannot fetch previews', async () => {
+      render(
+        <ResultCard
+          modelId={mockModel.id}
+          model={{ ...mockModel, supports_web_search: false }}
+          messages={linkedReply}
+          webSearchEnabled={false}
+        />
+      )
+
+      await screen.findByText(/amazon\.com/i, {}, { timeout: 15_000 })
+      expect(screen.queryByTestId('link-preview-card-inline')).not.toBeInTheDocument()
+      expect(document.querySelector('.link-preview-preload')).not.toBeInTheDocument()
     })
   })
 

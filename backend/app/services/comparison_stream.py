@@ -73,6 +73,25 @@ class StreamContext:
     )
 
 
+def record_model_activity(
+    activity: dict[str, float],
+    model_id: str,
+    now: float,
+    *,
+    synthetic_keepalive: bool = False,
+) -> None:
+    """Refresh the per-model inactivity clock.
+
+    Synthetic SSE keepalives are emitted by the stream loop when the model
+    worker has not produced a chunk. They must not count as activity: a model
+    that stalls after reasoning would otherwise stay "in progress" forever.
+    Chunks, reasoning, images, and keepalives the worker itself yields do count.
+    """
+    if synthetic_keepalive or not model_id:
+        return
+    activity[model_id] = now
+
+
 async def generate_stream(ctx: StreamContext) -> Any:
     """
     Generate streaming response for all models.
@@ -454,7 +473,7 @@ async def generate_stream(ctx: StreamContext) -> Any:
                         chunk_data = await asyncio.wait_for(chunk_queue.get(), timeout=0.001)
                         chunk_model_id = chunk_data.get("model")
                         if chunk_model_id:
-                            model_last_activity[chunk_model_id] = time.time()
+                            record_model_activity(model_last_activity, chunk_model_id, time.time())
 
                         if chunk_data["type"] == "chunk":
                             yield f"data: {json.dumps({'model': chunk_data['model'], 'type': 'chunk', 'content': chunk_data['content']})}\n\n"
@@ -487,7 +506,12 @@ async def generate_stream(ctx: StreamContext) -> Any:
                         if current_time - last_sent >= KEEPALIVE_INTERVAL:
                             yield f"data: {json.dumps({'model': mid, 'type': 'keepalive'})}\n\n"
                             last_keepalive_sent[mid] = current_time
-                            model_last_activity[mid] = current_time
+                            record_model_activity(
+                                model_last_activity,
+                                mid,
+                                current_time,
+                                synthetic_keepalive=True,
+                            )
                             chunks_processed = True
 
                 await asyncio.sleep(0)
@@ -497,7 +521,7 @@ async def generate_stream(ctx: StreamContext) -> Any:
                         chunk_data = await asyncio.wait_for(chunk_queue.get(), timeout=0.001)
                         chunk_model_id = chunk_data.get("model")
                         if chunk_model_id:
-                            model_last_activity[chunk_model_id] = time.time()
+                            record_model_activity(model_last_activity, chunk_model_id, time.time())
                         if chunk_data["type"] == "chunk":
                             yield f"data: {json.dumps({'model': chunk_data['model'], 'type': 'chunk', 'content': chunk_data['content']})}\n\n"
                             chunks_processed = True
@@ -533,7 +557,9 @@ async def generate_stream(ctx: StreamContext) -> Any:
                             chunk_data = await asyncio.wait_for(chunk_queue.get(), timeout=0.001)
                             chunk_model_id = chunk_data.get("model")
                             if chunk_model_id:
-                                model_last_activity[chunk_model_id] = time.time()
+                                record_model_activity(
+                                    model_last_activity, chunk_model_id, time.time()
+                                )
                             if chunk_data["type"] == "chunk":
                                 yield f"data: {json.dumps({'model': chunk_data['model'], 'type': 'chunk', 'content': chunk_data['content']})}\n\n"
                                 chunks_processed = True

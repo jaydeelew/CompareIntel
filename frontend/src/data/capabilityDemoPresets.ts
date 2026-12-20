@@ -24,20 +24,20 @@ export interface CapabilityDemoPreset {
 export const CAPABILITY_DEMO_PRESETS: Record<string, CapabilityDemoPreset> = {
   'natural-language': {
     prompt:
-      'What are three practical pros and three practical cons of working remotely full-time versus working in an office? Be concise and give real-world examples.',
-    preferredModelIds: ['google/gemini-3.8-flash', 'deepseek/deepseek-v4.1-flash-1017'],
+      'Should the town keep a keeper in its last lighthouse, or automate the light and spend the savings on the harbor school? In under 120 words, take a side with one markdown heading, exactly three bullets, and a two-column table of exactly two rows with one short phrase per cell. Close with a single sentence in your own voice.',
+    preferredModelIds: ['meta-llama/llama-4-scout', 'microsoft/phi-4'],
     buttonLabel: 'Try a comparison',
   },
   'code-generation': {
     prompt:
-      'Write a JavaScript function called `deepEqual(a, b)` that returns true if two values are deeply equal (handles objects, arrays, null, and primitives). Include brief inline comments and two example test cases.',
-    preferredModelIds: ['anthropic/claude-haiku-4.5', 'google/gemini-3.8-flash'],
+      'Write a Python function binary_search(nums, target) that returns the index of target in a sorted list, or -1. Use one fenced python block under 15 lines, then two sentences on why the bounds stay correct.',
+    preferredModelIds: ['qwen/qwen3-coder-next', 'meta-llama/llama-4-scout'],
     buttonLabel: 'Try a comparison',
   },
   'formatted-math': {
     prompt:
-      'Prove the identity: the sum from k=1 to n of k² equals n(n+1)(2n+1)/6. Show each step clearly using formatted mathematical notation (LaTeX).',
-    preferredModelIds: ['deepseek/deepseek-v4.1-flash-1017', 'google/gemini-3.8-flash'],
+      'A keeper rows 3 miles out and 3 miles back on each of 4 calm days, and stays ashore on 3 storm days. How many miles does the keeper row that week? In under 120 words, state the total first, then four numbered steps, then a two-column table of exactly two rows with one short phrase per cell.',
+    preferredModelIds: ['meta-llama/llama-4-scout', 'qwen/qwen3-coder-next'],
     buttonLabel: 'Try a comparison',
   },
   'image-creation': {

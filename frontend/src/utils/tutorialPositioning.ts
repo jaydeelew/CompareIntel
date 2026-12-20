@@ -1,4 +1,8 @@
-import { getComposerCutoutRects, getComposerElement } from '../components/tutorial/tutorialUtils'
+import {
+  getComposerCutoutRects,
+  getComposerElement,
+  getHeroMirrorComposerIfPresent,
+} from '../components/tutorial/tutorialUtils'
 import { isSingleProviderSpotlightStep } from '../data/tutorialStepPlan'
 import type { StepConfig } from '../data/tutorialSteps'
 import type { TutorialStep } from '../hooks/useTutorial'
@@ -310,6 +314,20 @@ export function streamingResultsTopInViewport(): number {
  * Instant scroll: the tooltip stays hidden until this finishes, and a smooth scroll
  * plus the fade timer is clamped on Mobile Safari.
  */
+
+const FOLLOW_UP_COMPOSER_SEAT_ATTR = 'data-tutorial-follow-up-seat'
+
+/** True while the follow-up spotlight is on the hero mirror above the results. */
+export function followUpHeroSeatActive(): boolean {
+  return document.documentElement.getAttribute(FOLLOW_UP_COMPOSER_SEAT_ATTR) === 'top'
+}
+
+/** The hero mirror reads this attribute; the tutorial overlay is the writer. */
+export function subscribeFollowUpHeroSeat(onStoreChange: () => void): () => void {
+  window.addEventListener(FOLLOW_UP_COMPOSER_SEAT_ATTR, onStoreChange)
+  return () => window.removeEventListener(FOLLOW_UP_COMPOSER_SEAT_ATTR, onStoreChange)
+}
+
 /** The follow-up card stays under the composer. Step 8 seats beside the results instead. */
 export function tutorialTooltipPrefersBelow(step: TutorialStep): boolean {
   return step === 'follow-up'
@@ -350,11 +368,12 @@ export function followUpScrollDelta(args: {
   return args.composerTop - 306
 }
 
-export function scrollTutorialRectToCenter(
+/** Scroll offset that centers `rect`, clamped to the real page scroller. */
+export function tutorialCenteredScrollTop(
   rect: { top: number; height: number },
   minTopPx?: number,
   viewport?: { top?: number; height: number }
-): void {
+): number {
   const root = getTutorialScrollRoot()
   const viewTop = viewport?.top ?? 0
   const viewH = viewport?.height ?? window.innerHeight
@@ -366,7 +385,35 @@ export function scrollTutorialRectToCenter(
     rect.height >= viewH - margin * 2
       ? minTop
       : Math.max(minTop, viewTop + (viewH - rect.height) / 2)
-  const nextTop = Math.max(0, Math.min(y0 + rect.top - desiredTop, maxScroll))
+  return Math.max(0, Math.min(y0 + rect.top - desiredTop, maxScroll))
+}
+
+/**
+ * Write the page scroller directly. `scrollTo({ behavior: 'smooth' })` is not
+ * used: Mobile Safari clamps that animation, so a timer cannot tell when the
+ * prompt step has actually arrived.
+ */
+export function applyTutorialScrollTop(top: number): void {
+  const scroller = tutorialPageScroller()
+  const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight)
+  const next = Math.max(0, Math.min(top, max))
+  scroller.scrollTop = next
+  if (Math.abs(scroller.scrollTop - next) <= 1) return
+  try {
+    scroller.scrollTo({ top: next, left: 0, behavior: 'auto' })
+  } catch {
+    // jsdom does not implement Element.scrollTo.
+  }
+}
+
+export function scrollTutorialRectToCenter(
+  rect: { top: number; height: number },
+  minTopPx?: number,
+  viewport?: { top?: number; height: number }
+): void {
+  const root = getTutorialScrollRoot()
+  const y0 = root.getScrollTop()
+  const nextTop = tutorialCenteredScrollTop(rect, minTopPx, viewport)
   if (Math.abs(nextTop - y0) < 1) return
   root.scrollToTop(nextTop, 'auto')
 }
@@ -501,6 +548,29 @@ export function placeTooltipBoxAgainstFrame(args: {
 }
 
 /**
+ * Content `top` that puts the follow-up card's upward caret on the composer
+ * frame. Returns null when the card is already there.
+ *
+ * Step 7 freezes the tooltip after it fades in and keeps repainting the rings
+ * when the composer's content box moves. A later shrink of the hero or the
+ * results block (toolbar, status bar, pager) pulls the composer up and leaves
+ * the caret in the gap. Comparing content tops ignores a pure scroll: the
+ * absolute layer already moves with the field, and rewriting an unchanged top
+ * is the travel Mobile Safari records.
+ */
+export function followUpTooltipNeedsAnchor(args: {
+  frameBottom: number
+  originY: number
+  contentTop: number
+  arrowSize?: number
+}): number | null {
+  const arrow = args.arrowSize ?? MOBILE_TUTORIAL_ARROW_PX
+  const desiredContentTop = args.frameBottom + arrow - args.originY
+  if (Math.abs(args.contentTop - desiredContentTop) < 2) return null
+  return desiredContentTop
+}
+
+/**
  * Scroll delta that gives the preferred side enough room for the tooltip.
  * Zero when either side already fits — placement will use that side.
  * Positive delta scrolls content up (the frame moves up).
@@ -587,36 +657,6 @@ export function applyStreamingComparisonHighlight(
 }
 
 /**
- * Step 7's follow-up request uses the same processing-then-results spotlight as
- * the first comparison. The first comparison can still be loading when step 7
- * opens; that tail is not this round. Once a new request starts, the round
- * stays active until the step changes so the results pin survives the first token.
- */
-export function advanceFollowUpStreamingRound(state: {
-  step: string | null
-  loading: boolean
-  followUpSubmitStarted: boolean
-  streamAnswerStarted: boolean
-  sawIdle: boolean
-  round: boolean
-}): { sawIdle: boolean; round: boolean; startedRound: boolean } {
-  if (state.step !== 'follow-up') {
-    return { sawIdle: false, round: false, startedRound: false }
-  }
-  const sawIdle = state.sawIdle || (!state.loading && !state.followUpSubmitStarted)
-  const rising = state.loading && (state.followUpSubmitStarted || sawIdle)
-  // Cancel before any token: release the round so the composer can seat again.
-  // A finished stream keeps streamAnswerStarted, so the results pin stays up
-  // until the step changes.
-  const round = (state.round || rising) && (state.loading || state.streamAnswerStarted || rising)
-  return {
-    sawIdle,
-    round,
-    startedRound: rising && !state.round,
-  }
-}
-
-/**
  * The element box the blue frame is drawn around. Tooltip placement and scroll
  * centering both use this so the arrow meets the highlight the user sees.
  */
@@ -644,15 +684,10 @@ export function readTutorialSpotlightRect(
     step === 'history-dropdown' ||
     step === 'save-selection'
   ) {
-    if (step === 'follow-up') {
-      const portaled = document.querySelector(
-        '[data-after-results-composer-slot] .composer:not(.composer-placeholder)'
-      ) as HTMLElement | null
-      if (!portaled) return null
-      const portaledRect = portaled.getBoundingClientRect()
-      return portaledRect.width > 1 && portaledRect.height > 1 ? portaledRect : null
-    }
-    const composer = getComposerElement()
+    const composer =
+      step === 'follow-up' && followUpHeroSeatActive()
+        ? getHeroMirrorComposerIfPresent()
+        : getComposerElement()
     if (!composer) return null
     const parts = getComposerCutoutRects(composer)
     // History and saved selections share one composer frame, so the arrow meets
@@ -921,6 +956,16 @@ export function scrollFollowUpHighlightIntoView(options: FollowUpScrollOptions):
   const root = getTutorialScrollRoot()
   const maxScroll = getTutorialScrollMax()
   root.scrollToTop(Math.max(0, Math.min(root.getScrollTop() + delta, maxScroll)), 'auto')
+}
+
+/**
+ * Fixed `top` for the swipe pill once its row has scrolled above `minTop`.
+ * Null keeps the in-flow pill. The follow-up tutorial seat scrolls that row
+ * off a phone so the tooltip fits; the fixed copy stays on screen.
+ */
+export function mobileSwipeHintPinTop(slotTop: number, minTop: number): number | null {
+  if (slotTop >= minTop - 1) return null
+  return Math.round(minTop + 8)
 }
 
 function reviewContentTop(): number {
@@ -1248,10 +1293,13 @@ export function getTutorialProviderStepLayout(
     step === 'expand-provider' || step === 'expand-starter-provider-2'
       ? (header ?? primary)
       : primary
+  // Forward reveal holds the ring on the closed header before the list grows.
+  const pinHeader =
+    primary.getAttribute('data-tutorial-reveal-spotlight') === 'header' && header != null
   return {
     anchor,
     highlights: [primary],
-    layoutRect: primary.getBoundingClientRect(),
+    layoutRect: (pinHeader ? header : primary).getBoundingClientRect(),
   }
 }
 
@@ -1387,14 +1435,17 @@ export function computeTooltipPosition(
     }
     return { top: placed.top, left, effectivePosition: 'bottom' }
   }
-  const lockBelow = tutorialTooltipPrefersBelow(_step)
+  const followUpStep = tutorialTooltipPrefersBelow(_step)
+  // The bottom composer keeps the card underneath the field. The hero mirror
+  // prefers that side too, and flips above when below would leave the viewport.
+  const lockBelow = followUpStep && !followUpHeroSeatActive()
   const placed = placeTooltipBoxAgainstFrame({
     frameTop,
     frameBottom,
     tooltipHeight: estimatedTooltipHeight,
     arrowSize: DESKTOP_TUTORIAL_ARROW_PX,
     viewportHeight: window.innerHeight,
-    preferred: lockBelow || config.position === 'bottom' ? 'below' : 'above',
+    preferred: followUpStep || config.position === 'bottom' ? 'below' : 'above',
     lockSide: lockBelow,
   })
   if (placed.arrowDirection === 'down') {
@@ -1667,8 +1718,9 @@ export function desktopTooltipClearOfProcessingPanel(
   if (!panel) {
     return { ...computeTooltipPosition(anchorRequested, step, config), hideArrow: false }
   }
-  const lockBelow = tutorialTooltipPrefersBelow(step)
-  const preferred = lockBelow || config.position === 'bottom' ? 'below' : 'above'
+  const followUpStep = tutorialTooltipPrefersBelow(step)
+  const lockBelow = followUpStep && !followUpHeroSeatActive()
+  const preferred = followUpStep || config.position === 'bottom' ? 'below' : 'above'
   const decision = readTooltipAnchorAvoidingProcessingPanel({
     requested: anchorRequested,
     step,

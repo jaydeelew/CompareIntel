@@ -11,7 +11,6 @@
 
 import { AuthModal, VerificationCodeModal, VerificationSuccessModal, ResetPassword } from '../auth'
 import {
-  PremiumModelsToggleInfoModal,
   DisabledButtonInfoModal,
   DisabledModelInfoModal,
   ModelTypeConflictModal,
@@ -39,11 +38,6 @@ export interface ModalManagerProps {
   onVerificationComplete: () => void
   onVerificationSuccessModalClose: () => void
   onPasswordResetClose: (email?: string) => void
-
-  // Premium models modal
-  showPremiumModelsToggleModal: boolean
-  onPremiumModelsModalClose: () => void
-  onPremiumModelsDontShowAgain: (checked: boolean) => void
 
   // Disabled button info modal
   disabledButtonInfo: {
@@ -101,11 +95,6 @@ export function ModalManager({
   onVerificationSuccessModalClose,
   onPasswordResetClose,
 
-  // Premium models modal
-  showPremiumModelsToggleModal,
-  onPremiumModelsModalClose,
-  onPremiumModelsDontShowAgain,
-
   // Disabled button info modal
   disabledButtonInfo,
   onDisabledButtonInfoClose,
@@ -159,13 +148,6 @@ export function ModalManager({
         onClose={onAuthModalClose}
         initialMode={authModalMode}
         initialEmail={loginEmail}
-      />
-
-      {/* Premium Models Toggle Info Modal */}
-      <PremiumModelsToggleInfoModal
-        isOpen={showPremiumModelsToggleModal}
-        onClose={onPremiumModelsModalClose}
-        onDontShowAgain={onPremiumModelsDontShowAgain}
       />
 
       {/* Disabled Button Info Modal */}

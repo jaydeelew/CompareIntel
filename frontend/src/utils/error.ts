@@ -8,7 +8,33 @@
 /**
  * Notification type for user feedback.
  */
-export type NotificationType = 'success' | 'error' | 'warning'
+export type NotificationType = 'success' | 'info' | 'warning' | 'error'
+
+/** Icon and background for each toast. Info is a neutral slate, distinct from success, warning, and error. */
+const NOTIFICATION_APPEARANCE: Record<NotificationType, { icon: string; background: string }> = {
+  success: {
+    icon: '✓',
+    background: 'linear-gradient(135deg, #2563eb 0%, #3b82f6 100%)',
+  },
+  info: {
+    icon: 'ℹ',
+    background: 'linear-gradient(135deg, #334155 0%, #475569 100%)',
+  },
+  warning: {
+    icon: '⚠',
+    background: 'linear-gradient(135deg, #d97706 0%, #f59e0b 100%)',
+  },
+  error: {
+    icon: '✕',
+    background: 'linear-gradient(135deg, #ef4444 0%, #f87171 100%)',
+  },
+}
+
+function paintNotification(icon: HTMLElement, notif: HTMLElement, type: NotificationType): void {
+  const appearance = NOTIFICATION_APPEARANCE[type]
+  icon.innerHTML = appearance.icon
+  notif.style.background = appearance.background
+}
 
 /**
  * Notification controller returned by showNotification.
@@ -33,12 +59,12 @@ export const NOTIFICATION_LOADING_SPINNER_HTML =
  *
  * Features:
  * - Smooth animations (slide in from right, fade out)
- * - Icon support (checkmark for success, X for error)
+ * - Icon support (checkmark for success, info mark, warning sign, X for error)
  * - Backdrop blur effect
  * - Responsive positioning
  *
  * @param msg - Message to display
- * @param type - Notification type ('success' or 'error', default: 'success')
+ * @param type - Notification type ('success', 'info', 'warning', or 'error'; default: 'success')
  * @returns A notification controller with update and remove methods
  *
  * @example
@@ -65,7 +91,6 @@ export function showNotification(
 
   // Add icon
   const icon = document.createElement('div')
-  icon.innerHTML = type === 'success' ? '✓' : type === 'warning' ? '⚠' : '✕'
   icon.style.fontSize = '1.1rem'
   icon.style.fontWeight = 'bold'
   icon.style.display = 'flex'
@@ -111,12 +136,7 @@ export function showNotification(
   notif.style.zIndex = '9999'
   notif.style.padding = '16px 24px'
   notif.style.borderRadius = '16px'
-  notif.style.background =
-    type === 'success'
-      ? 'linear-gradient(135deg, #2563eb 0%, #3b82f6 100%)'
-      : type === 'warning'
-        ? 'linear-gradient(135deg, #d97706 0%, #f59e0b 100%)'
-        : 'linear-gradient(135deg, #ef4444 0%, #f87171 100%)'
+  paintNotification(icon, notif, type)
   notif.style.color = 'white'
   notif.style.boxShadow =
     '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(255, 255, 255, 0.1)'
@@ -155,19 +175,9 @@ export function showNotification(
       return
     }
 
-    // Update icon
-    icon.innerHTML = newType === 'success' ? '✓' : newType === 'warning' ? '⚠' : '✕'
-
-    // Update text
+    // Update icon, text, and background color
+    paintNotification(icon, notif, newType)
     text.textContent = newMsg
-
-    // Update background color
-    notif.style.background =
-      newType === 'success'
-        ? 'linear-gradient(135deg, #2563eb 0%, #3b82f6 100%)'
-        : newType === 'warning'
-          ? 'linear-gradient(135deg, #d97706 0%, #f59e0b 100%)'
-          : 'linear-gradient(135deg, #ef4444 0%, #f87171 100%)'
 
     // Reset timeout - notification will stay for another 1.5 seconds (shorter for completion messages)
     if (timeoutId) {
@@ -277,6 +287,17 @@ export function formatError(
  * isErrorMessage('This is a normal response'); // false
  * ```
  */
+/** Appended by the backend when the provider stops because the output cap was hit. */
+const OUTPUT_TRUNCATION_MARKERS = [
+  'Response truncated - model reached maximum output length.',
+  'Response stopped - credits exhausted.',
+]
+
+export function isOutputTruncated(content: string | null | undefined): boolean {
+  if (!content || typeof content !== 'string') return false
+  return OUTPUT_TRUNCATION_MARKERS.some(marker => content.includes(marker))
+}
+
 export function isErrorMessage(content: string | null | undefined): boolean {
   if (!content || typeof content !== 'string') {
     return false

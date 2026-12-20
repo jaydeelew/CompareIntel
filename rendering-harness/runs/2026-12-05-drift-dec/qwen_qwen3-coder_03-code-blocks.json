@@ -1,0 +1,37 @@
+{
+  "modelId": "qwen/qwen3-coder",
+  "modelName": "Qwen: Qwen3 Coder 480B A35B",
+  "promptName": "03-code-blocks",
+  "promptText": "# Test Prompt: Code Blocks\n\nGenerate a response with fenced code blocks:\n\n## Python code\n```python\ndef quadratic_formula(a, b, c):\n    discriminant = b**2 - 4*a*c\n    x1 = (-b + discriminant**0.5) / (2*a)\n    x2 = (-b - discriminant**0.5) / (2*a)\n    return x1, x2\n\n# Example: solve x^2 - 5x + 6 = 0\nresult = quadratic_formula(1, -5, 6)\nprint(f\"Solutions: x = {result[0]}, x = {result[1]}\")\n```\n\n## JavaScript code\n```javascript\nconst fibonacci = (n) => {\n  if (n <= 1) return n;\n  return fibonacci(n - 1) + fibonacci(n - 2);\n};\n\nconsole.log(fibonacci(10)); // 55\n```\n\n## Inline code with math-like content\nThe variable `x^2` should render as code, not math. Similarly `a_b` and `$price` should be code.\n\n## Shell code\n```bash\necho \"price=$50\"\npython -c \"import math; print(math.sqrt(3))\"\n```\n\n## Long code line\n```text\nLONGCODELINE = \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n```",
+  "response": "Here's my response with various fenced code blocks:\n\n## Python code\n```python\ndef factorial(n):\n    if n <= 1:\n        return 1\n    return n * factorial(n - 1)\n\n# Calculate 5!\nresult = factorial(5)\nprint(f\"5! = {result}\")\n```\n\n## JavaScript code\n```javascript\nconst greet = (name) => {\n  return `Hello, ${name}!`;\n};\n\nconsole.log(greet(\"World\"));\n```\n\n## Inline code with math-like content\nVariables like `x^2`, `a_b`, and `$price` are displayed as code literals, not mathematical expressions.\n\n## Shell code\n```bash\nls -la | grep \"\\.py$\"\necho \"Current directory: $(pwd)\"\n```\n\n## Long code line\n```text\nCONFIGURATION_STRING = \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()_+-=[]{}|;':\\\",./<>?`~\"\n```",
+  "generationId": "gen-1796530920-kMJkNGbrdhenLEFOnqyH",
+  "usage": {
+    "prompt_tokens": 304,
+    "completion_tokens": 208,
+    "total_tokens": 512,
+    "cost": 0.0004184,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.0004184,
+      "upstream_inference_prompt_cost": 0.0001064,
+      "upstream_inference_completions_cost": 0.000312
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "cost": 0.0004184,
+  "actualCost": 0.0004184,
+  "timestamp": "2026-12-06T04:23:04.795Z",
+  "finishReason": "stop",
+  "nativeFinishReason": "stop",
+  "error": null
+}

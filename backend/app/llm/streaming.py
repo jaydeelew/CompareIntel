@@ -2,7 +2,9 @@
 OpenRouter streaming API calls, web search tools, URL fetching.
 """
 
+import asyncio
 import logging
+import queue
 import re
 import threading
 import time
@@ -15,6 +17,7 @@ from bs4 import BeautifulSoup  # type: ignore[import-untyped]
 
 from ..config import settings
 from ..mock_responses import stream_mock_response
+from ..search.distributed_rate_limiter import SearchBusyError
 from ..search.rate_limiter import get_rate_limiter
 from ..utils.error_handling import (
     classify_api_error,
@@ -32,13 +35,89 @@ from .registry import (
     require_configured_openrouter_api_key,
     should_request_openrouter_reasoning_traces,
 )
-from .text_processing import clean_model_response, detect_repetition
+from .text_processing import clean_model_response, detect_repetition, truncation_notice
 from .tokens import TokenUsage, get_model_max_tokens, token_usage_from_openrouter_usage
+from .tool_errors import format_unverified_lookup_for_model
 
 logger = logging.getLogger(__name__)
 
 # Stream event shape for UI (also handled by comparison_stream SSE). Not persisted as assistant text.
 REASONING_STREAM_TYPE = "reasoning"
+
+# While a web search or URL fetch runs on a worker thread, yield a keepalive on
+# this cadence and abandon the wait after the timeout. Module-level so tests
+# can shorten them. The HTTP fetch client times out at 15s; the outer fetch
+# bound is longer so parsing can finish, and still finite so the lease is released.
+# WEB_FETCH_TIMEOUT_SECONDS starts after the limiter slot is acquired. Waiting
+# for that slot uses the limiter's own acquire budget.
+WEB_SEARCH_KEEPALIVE_SECONDS = 5.0
+WEB_SEARCH_TIMEOUT_SECONDS = 120.0
+WEB_FETCH_KEEPALIVE_SECONDS = 5.0
+# Kept in lockstep with DEFAULT_LEASE_TTL_SECONDS: lease TTL must exceed
+# WEB_SEARCH_TIMEOUT_SECONDS + this value + the limiter's margin.
+WEB_FETCH_TIMEOUT_SECONDS = 20.0
+_TOOL_THREAD_JOIN_SECONDS = 5.0
+
+
+def _is_search_busy(exc: BaseException) -> bool:
+    """Limiter backpressure is not a Brave failure."""
+    if isinstance(exc, SearchBusyError):
+        return True
+    return "search busy" in str(exc).lower()
+
+
+def _is_url_fetch_timeout(exc: BaseException) -> bool:
+    """The fetch wait gave up. Expected, and logged once as a warning."""
+    return "url fetch timed out" in str(exc).lower()
+
+
+def _release_rate_limit(rate_limiter: Any, provider_name: str, token: Any) -> None:
+    """Release one lease. In-memory limiters ignore the token argument."""
+    release = getattr(rate_limiter, "release", None)
+    if release is None:
+        return
+    try:
+        release(provider_name, token)
+    except TypeError:
+        release(provider_name)
+
+
+def _cancel_loop_tasks(loop: asyncio.AbstractEventLoop) -> None:
+    """Ask the worker loop to cancel its tasks so its finally block can release."""
+    if loop.is_closed():
+        return
+
+    def _cancel() -> None:
+        try:
+            tasks = asyncio.all_tasks(loop)
+        except RuntimeError:
+            return
+        for task in tasks:
+            task.cancel()
+
+    try:
+        loop.call_soon_threadsafe(_cancel)
+    except RuntimeError:
+        return
+
+
+def _close_worker_loop(loop: asyncio.AbstractEventLoop, rate_limiter: Any) -> None:
+    """Cancel leftovers, close the per-loop Redis client, then close the loop."""
+    try:
+        if not loop.is_closed():
+            pending = asyncio.all_tasks(loop)
+            for task in pending:
+                task.cancel()
+            if pending:
+                loop.run_until_complete(asyncio.gather(*pending, return_exceptions=True))
+            closer = getattr(rate_limiter, "aclose_loop_client", None)
+            if closer is not None:
+                loop.run_until_complete(closer())
+    except Exception:
+        logger.debug("Worker loop cleanup failed", exc_info=True)
+    finally:
+        if not loop.is_closed():
+            loop.close()
 
 
 def _message_content_length(content: Any) -> int:
@@ -106,6 +185,26 @@ def _reasoning_stream_payload(delta: Any, choice: Any) -> dict[str, Any] | None:
     if not text:
         return None
     return {"type": REASONING_STREAM_TYPE, "content": text}
+
+
+def reasoning_only_answer_notice(
+    content: str,
+    *,
+    saw_reasoning: bool,
+    finish_reason: str | None,
+    has_image: bool,
+) -> str | None:
+    """Visible error when a thinking model ends with no answer text.
+
+    Reasoning tokens share the output budget. If that budget is spent, or the
+    provider closes the stream after reasoning only, the card must finish with
+    an error instead of staying on the reasoning panel with an empty reply.
+    """
+    if has_image or not saw_reasoning or content.strip():
+        return None
+    if finish_reason in {"length", "max_tokens", "max_output_tokens"}:
+        return "Error: This model used its output limit on reasoning and did not return an answer."
+    return "Error: This model finished reasoning without a visible answer."
 
 
 def _normalize_image_url_key(url: str) -> str:
@@ -185,7 +284,7 @@ WEB_SEARCH_TOOL = {
     "type": "function",
     "function": {
         "name": "search_web",
-        "description": "MANDATORY: Search the Internet for current, real-time information. You MUST use this tool for questions about current weather, recent news, current events, live data, stock prices, sports scores, or any time-sensitive information. Never guess or fabricate current information - always search first. After receiving results, you MUST cite the source URL/service name and timestamp in your response. If search fails or returns no results, explicitly state this rather than providing generic information.",
+        "description": "Search the Internet for current information (weather, news, events, prices, scores, and other time-sensitive facts). Never guess or fabricate current information, URLs, or citations. After a successful search, cite the source URL. If this lookup returns no verified results, answer from other verified results already in the conversation. Only when nothing verified answers the question, say briefly that live information was not available. Do not describe how the lookup works.",
         "parameters": {
             "type": "object",
             "properties": {
@@ -203,7 +302,7 @@ FETCH_URL_TOOL = {
     "type": "function",
     "function": {
         "name": "fetch_url",
-        "description": "Fetch the actual content from a webpage URL to get detailed, accurate information. Use this after search results if you need more details from a specific source. After receiving the content, provide a complete answer to the user's question.",
+        "description": "Fetch the text of a webpage URL for more detail after a search. After the content is returned, answer from that text. If no page content is returned, answer from other verified results already in the conversation. Do not invent the page contents or describe how the fetch works.",
         "parameters": {
             "type": "object",
             "properties": {
@@ -469,7 +568,7 @@ def call_openrouter_streaming(
             current_date_str = current_datetime.strftime("%A, %B %d, %Y")
             current_time_str = current_datetime.strftime("%I:%M %p %Z")
             system_content += f"\n\nCurrent date and time: {current_date_str} at {current_time_str}. When referring to 'today' or 'now', use this date and time."
-            system_content += "\n\nYou have access to web search tools. For questions about current information (weather, news, events, prices, scores, etc.), use the search_web tool. If search results need more detail, use fetch_url to get full webpage content.\n\nIMPORTANT RULES:\n1. Use search_web for any time-sensitive questions. Do not guess or make up current information.\n2. After getting search results or webpage content, ALWAYS provide a complete answer. Never stop mid-response.\n3. Keep your response natural and user-friendly. Don't mention technical details about how you searched.\n4. Invoke tools only through the tool interface. Never print tool-call markup, DSML, or function-call syntax as the answer."
+            system_content += "\n\nYou have access to web search tools. For questions about current information (weather, news, events, prices, scores, etc.), use the search_web tool. If search results need more detail, use fetch_url to get full webpage content.\n\nIMPORTANT RULES:\n1. Use search_web for any time-sensitive questions. Do not guess or make up current information.\n2. After getting search results or webpage content, ALWAYS provide a complete answer. Never stop mid-response.\n3. Keep your response natural and user-friendly. Don't mention technical details about how you searched.\n4. Invoke tools only through the tool interface. Never print tool-call markup, DSML, or function-call syntax as the answer.\n5. If a lookup returns no verified results, answer from other verified results already in the conversation. Do not add a note about the lookup. Only when you cannot answer at all, say briefly that live information was not available. Never fabricate URLs or facts."
 
         messages.append(
             {
@@ -560,8 +659,10 @@ def call_openrouter_streaming(
                 "timeout": settings.individual_model_timeout,
                 "max_tokens": max_tokens,
                 "stream": True,
-                "frequency_penalty": 0.7,  # Reduce token repetition (0.0-2.0, higher = less repetition)
-                "presence_penalty": 0.5,  # Reduce topic/concept repetition (0.0-2.0, higher = less repetition)
+                # No frequency/presence penalty. 0.7/0.5 punished repeated symbols, so
+                # Phi-4's sum-of-squares demo collapsed mid-formula while finish_reason
+                # stayed "stop" and the card still said Success. Looping replies are
+                # still stopped by detect_repetition.
             }
             if temperature is not None and get_model_supports_temperature(model_id):
                 api_params["temperature"] = max(0.0, min(2.0, temperature))
@@ -645,6 +746,7 @@ def call_openrouter_streaming(
 
             full_answer_content = ""
             finish_reason = None
+            saw_reasoning = False
             repetition_detected = False  # Set True when detect_repetition stops the stream
             usage_data = None
             image_count = 0
@@ -693,6 +795,7 @@ def call_openrouter_streaming(
 
                     rp = _reasoning_stream_payload(delta, chunk.choices[0])
                     if rp:
+                        saw_reasoning = True
                         yield rp
 
                     # Handle tool calls (for web search) - accumulate across chunks
@@ -1115,9 +1218,6 @@ def call_openrouter_streaming(
                                 # Execute search with rate limiting and periodic keepalives
                                 # Since we're in a thread pool (no event loop), create a new event loop
                                 # and properly clean it up to avoid semaphore leaks
-                                import asyncio
-                                import queue
-
                                 logger.info(
                                     f"Executing web search for query: {search_query} (model: {model_id}, iteration: {tool_call_iteration})"
                                 )
@@ -1163,55 +1263,45 @@ def call_openrouter_streaming(
                                     )
 
                                     search_start_time = time.time()
+                                    lease_token = None
+                                    acquired = False
                                     try:
                                         # Acquire rate limiter permission (waits if necessary)
                                         # This coordinates search requests across all concurrent models
                                         # Uses provider-specific limits if configured
-                                        await rate_limiter.acquire(provider_name)
+                                        lease_token = await rate_limiter.acquire(provider_name)
+                                        acquired = True
                                         logger.warning(
                                             f"🚀 Rate limiter slot acquired, executing search for '{search_query[:50]}...' "
                                             f"(model: {model_id}, provider: {provider_name})"
                                         )
-                                        try:
-                                            # Execute the actual search
-                                            search_results = await search_provider.search(
-                                                search_query, max_results=5
+                                        # Execute the actual search
+                                        search_results = await search_provider.search(
+                                            search_query, max_results=5
+                                        )
+
+                                        # Record success for circuit breaker and adaptive rate limiting
+                                        response_time = time.time() - search_start_time
+                                        if hasattr(rate_limiter, "record_success"):
+                                            rate_limiter.record_success(
+                                                provider_name, response_time
                                             )
 
-                                            # Record success for circuit breaker and adaptive rate limiting
-                                            response_time = time.time() - search_start_time
-                                            if hasattr(rate_limiter, "record_success"):
-                                                rate_limiter.record_success(
-                                                    provider_name, response_time
-                                                )
+                                        logger.warning(
+                                            f"✅ Search completed successfully, caching results for '{search_query[:50]}...' "
+                                            f"(model: {model_id}, provider: {provider_name}, results: {len(search_results)}, "
+                                            f"response_time: {response_time:.2f}s)"
+                                        )
 
-                                            logger.warning(
-                                                f"✅ Search completed successfully, caching results for '{search_query[:50]}...' "
-                                                f"(model: {model_id}, provider: {provider_name}, results: {len(search_results)}, "
-                                                f"response_time: {response_time:.2f}s)"
-                                            )
+                                        # Cache successful results for future requests
+                                        if cache:
+                                            cache.set(provider_name, search_query, search_results)
 
-                                            # Cache successful results for future requests
-                                            if cache:
-                                                cache.set(
-                                                    provider_name, search_query, search_results
-                                                )
-
-                                            return search_results
-                                        finally:
-                                            # Release concurrent slot after search completes
-                                            logger.debug(
-                                                f"🔓 Releasing rate limiter slot for {provider_name} "
-                                                f"(model: {model_id})"
-                                            )
-                                            rate_limiter.release(provider_name)
-                                            logger.debug(
-                                                f"✅ Rate limiter release() called for {provider_name} "
-                                                f"(model: {model_id})"
-                                            )
+                                        return search_results
                                     except Exception as e:
-                                        # Release concurrent slot on error
-                                        rate_limiter.release(provider_name)
+                                        # A full limiter is backpressure, not a provider outage.
+                                        if _is_search_busy(e):
+                                            raise
 
                                         # Record failure for circuit breaker
                                         error_msg = str(e).lower()
@@ -1229,6 +1319,17 @@ def call_openrouter_streaming(
                                             exc_info=True,
                                         )
                                         raise
+                                    finally:
+                                        # Always release the lease this call acquired, including
+                                        # when the waiter cancels the task after a timeout.
+                                        if acquired:
+                                            logger.debug(
+                                                f"🔓 Releasing rate limiter slot for {provider_name} "
+                                                f"(model: {model_id})"
+                                            )
+                                            _release_rate_limit(
+                                                rate_limiter, provider_name, lease_token
+                                            )
 
                                 # Use threading to run search in background and yield keepalives periodically
                                 # This prevents frontend timeout during long search operations
@@ -1236,36 +1337,30 @@ def call_openrouter_streaming(
                                 search_exception = None
                                 search_results = None
 
+                                search_loops: list[asyncio.AbstractEventLoop] = []
+
                                 def run_search():
                                     """Run search in thread and put result in queue."""
                                     nonlocal search_exception
                                     # Create a new event loop for this thread to avoid semaphore leaks
                                     loop = asyncio.new_event_loop()
+                                    search_loops.append(loop)
                                     asyncio.set_event_loop(loop)
                                     try:
                                         result = loop.run_until_complete(
                                             execute_search_with_rate_limit()
                                         )
                                         search_queue.put(("success", result))
+                                    except asyncio.CancelledError:
+                                        # The waiter cancelled this search. Leave search_exception
+                                        # unset so the timeout message is what the model sees.
+                                        pass
                                     except Exception as e:
                                         search_exception = e
                                         search_queue.put(("error", None))
                                     finally:
-                                        # Properly close the event loop to prevent resource leaks
-                                        try:
-                                            # Cancel any pending tasks
-                                            pending = asyncio.all_tasks(loop)
-                                            for task in pending:
-                                                task.cancel()
-                                            # Wait for tasks to complete cancellation
-                                            if pending:
-                                                loop.run_until_complete(
-                                                    asyncio.gather(*pending, return_exceptions=True)
-                                                )
-                                        except Exception:
-                                            pass
-                                        finally:
-                                            loop.close()
+                                        _close_worker_loop(loop, rate_limiter)
+                                        asyncio.set_event_loop(None)
 
                                 # Start search in background thread
                                 search_thread = threading.Thread(target=run_search, daemon=True)
@@ -1274,10 +1369,8 @@ def call_openrouter_streaming(
                                 # Yield keepalives every 5 seconds while waiting for search to complete
                                 # This ensures frontend timeout is reset during long search operations
                                 # Use 5 seconds to match ACTIVE_STREAMING_WINDOW in frontend
-                                KEEPALIVE_INTERVAL = 5.0  # Send keepalive every 5 seconds
-                                SEARCH_TIMEOUT = (
-                                    120.0  # Maximum time to wait for search (2 minutes)
-                                )
+                                KEEPALIVE_INTERVAL = WEB_SEARCH_KEEPALIVE_SECONDS
+                                SEARCH_TIMEOUT = WEB_SEARCH_TIMEOUT_SECONDS
                                 search_start_time = time.time()
 
                                 try:
@@ -1303,7 +1396,7 @@ def call_openrouter_streaming(
                                             # Search still running - check for timeout
                                             elapsed = time.time() - search_start_time
                                             if elapsed > SEARCH_TIMEOUT:
-                                                # Search timed out - release rate limiter and raise error
+                                                # Cancel the worker so its finally releases the lease.
                                                 provider_name = (
                                                     search_provider.get_provider_name()
                                                     if hasattr(search_provider, "get_provider_name")
@@ -1311,15 +1404,10 @@ def call_openrouter_streaming(
                                                 )
                                                 logger.warning(
                                                     f"⏱️ Search timeout after {elapsed:.1f}s for {provider_name} "
-                                                    f"(model: {model_id}), releasing rate limiter slot"
+                                                    f"(model: {model_id}), cancelling the search"
                                                 )
-                                                try:
-                                                    rate_limiter.release(provider_name)
-                                                except Exception as release_error:
-                                                    logger.error(
-                                                        f"Failed to release rate limiter on timeout: {release_error}",
-                                                        exc_info=True,
-                                                    )
+                                                if search_loops:
+                                                    _cancel_loop_tasks(search_loops[0])
                                                 raise Exception(
                                                     f"Search timed out after {SEARCH_TIMEOUT}s"
                                                 )
@@ -1328,36 +1416,44 @@ def call_openrouter_streaming(
 
                                     # Search completed successfully, search_results is set
                                     # Ensure thread is properly joined to clean up resources
-                                    search_thread.join(timeout=5.0)
-                                except Exception:
-                                    # Wait for thread to finish before handling error
-                                    search_thread.join(timeout=5.0)
-                                    if search_exception:
+                                    search_thread.join(timeout=_TOOL_THREAD_JOIN_SECONDS)
+                                except Exception as exc:
+                                    # The wait timeout raises here while search_exception is still
+                                    # None (the worker is blocked, not failed). Assigning only
+                                    # inside `if search_exception` then raised UnboundLocalError
+                                    # and hid the real "search timed out" error.
+                                    if search_loops:
+                                        _cancel_loop_tasks(search_loops[0])
+                                    search_thread.join(timeout=_TOOL_THREAD_JOIN_SECONDS)
+                                    if search_exception is not None and not isinstance(
+                                        search_exception, asyncio.CancelledError
+                                    ):
                                         search_exec_error = search_exception
+                                    else:
+                                        search_exec_error = exc
                                     error_msg = str(search_exec_error)
+                                    provider_name = (
+                                        search_provider.get_provider_name()
+                                        if hasattr(search_provider, "get_provider_name")
+                                        else "default"
+                                    )
 
-                                    try:
-                                        provider_name = (
-                                            search_provider.get_provider_name()
-                                            if hasattr(search_provider, "get_provider_name")
-                                            else "default"
-                                        )
+                                    # The worker releases its own lease in a finally block.
+                                    # Busy is limiter backpressure, not a provider 429.
+                                    if _is_search_busy(search_exec_error):
                                         logger.warning(
-                                            f"🔓 Releasing rate limiter slot for {provider_name} "
-                                            f"due to search error/timeout (model: {model_id})"
+                                            "Search busy for model %s: %s",
+                                            model_id,
+                                            search_exec_error,
                                         )
-                                        rate_limiter.release(provider_name)
-                                    except Exception as release_error:
-                                        logger.error(
-                                            f"Failed to release rate limiter slot: {release_error}",
-                                            exc_info=True,
-                                        )
-
-                                    # Check if this is a rate limit error
+                                        raise
                                     if "rate limit" in error_msg.lower() or "429" in error_msg:
                                         # Try to use cached results as graceful degradation
-                                        cached_results = rate_limiter.cache.get(
-                                            provider_name, search_query
+                                        cache = getattr(rate_limiter, "cache", None)
+                                        cached_results = (
+                                            cache.get(provider_name, search_query)
+                                            if cache is not None
+                                            else None
                                         )
                                         if cached_results is not None:
                                             logger.info(
@@ -1372,7 +1468,8 @@ def call_openrouter_streaming(
                                                 f"This may occur when multiple models make concurrent search requests. "
                                                 f"No cached results available."
                                             )
-                                            # Provide a helpful error message to the model
+                                            # Logged here and again by the tool-result handler.
+                                            # The model receives a sanitized note, not this string.
                                             raise Exception(
                                                 f"Search API rate limit exceeded. Please try again in a moment. "
                                                 f"Error: {error_msg}"
@@ -1390,15 +1487,13 @@ def call_openrouter_streaming(
                                 current_date_str = current_datetime.strftime("%A, %B %d, %Y")
                                 current_time_str = current_datetime.strftime("%I:%M %p %Z")
 
-                                # Handle empty search results
+                                # Handle empty search results. Same model-facing rules as a
+                                # failed lookup: no internal details, no apology section.
                                 if not search_results or len(search_results) == 0:
-                                    results_text = "⚠️ SEARCH RETURNED NO RESULTS\n\n"
-                                    results_text += f"Search query: '{search_query}'\n"
-                                    results_text += f"Search executed at: {current_date_str} at {current_time_str}\n\n"
-                                    results_text += "IMPORTANT: The search returned no results. You MUST explicitly state this to the user. Do NOT fabricate information or provide generic/historical data without clearly stating that current data is unavailable. Consider:\n"
-                                    results_text += "1. Trying an alternative search query with different keywords\n"
-                                    results_text += "2. Explicitly telling the user that current information could not be found\n"
-                                    results_text += "3. If you provide historical/average data, clearly label it as such (e.g., 'I was unable to find current weather data, but typically in January...')"
+                                    results_text = format_unverified_lookup_for_model(
+                                        "search_web",
+                                        subject=search_query,
+                                    )
                                 else:
                                     results_text = f"✅ SEARCH SUCCESSFUL - {len(search_results)} result(s) found\n\n"
                                     results_text += f"Search query: '{search_query}'\n"
@@ -1448,32 +1543,23 @@ def call_openrouter_streaming(
                                         f"Model {model_id} attempted to add duplicate tool call ID '{tool_call_id}' (search_web success) to tool_call_messages, skipping."
                                     )
                         except Exception as e:
-                            logger.error(f"Error executing web search tool: {e}")
-                            error_msg = str(e)
-                            current_datetime = datetime.now()
-                            current_date_str = current_datetime.strftime("%A, %B %d, %Y")
-                            current_time_str = current_datetime.strftime("%I:%M %p %Z")
-
-                            # Create detailed error message with retry suggestions
-                            error_content = "❌ SEARCH FAILED\n\n"
-                            error_content += f"Search query: '{search_query}'\n"
-                            error_content += (
-                                f"Search attempted at: {current_date_str} at {current_time_str}\n"
-                            )
-                            error_content += f"Error: {error_msg}\n\n"
-                            error_content += "IMPORTANT: The web search failed. You MUST explicitly state this to the user. Do NOT fabricate information or provide generic/historical data without clearly stating that the search failed.\n\n"
-                            error_content += "OPTIONS:\n"
-                            error_content += "1. Try an alternative search query with different keywords or phrasing\n"
-                            error_content += "2. Explicitly tell the user that the search failed and current information could not be retrieved\n"
-                            error_content += "3. If you provide historical/average data as a fallback, clearly label it as such (e.g., 'I was unable to retrieve current weather data due to a search error, but typically in January...')\n\n"
-
-                            # Add retry suggestions based on error type
-                            if "rate limit" in error_msg.lower() or "429" in error_msg:
-                                error_content += "NOTE: This appears to be a rate limit error. You may want to wait a moment and try again with a slightly modified query."
-                            elif "timeout" in error_msg.lower():
-                                error_content += "NOTE: The search timed out. Try a more specific or shorter query."
+                            # Full text stays in the log. The tool result must not
+                            # repeat limiter, provider, or HTTP details.
+                            # Sentry records every logger.error. A full limiter is
+                            # expected backpressure, so it stays a warning.
+                            if _is_search_busy(e):
+                                logger.warning("Error executing web search tool: %s", e)
                             else:
-                                error_content += "NOTE: Consider trying a different search query or being more specific in your search terms."
+                                logger.error(
+                                    "Error executing web search tool: %s",
+                                    e,
+                                    exc_info=True,
+                                )
+                            error_content = format_unverified_lookup_for_model(
+                                "search_web",
+                                subject=search_query,
+                                exc=e,
+                            )
 
                             # Add error result (tool call ID already validated above)
                             # Final check: ensure this ID isn't already in tool_call_messages
@@ -1503,8 +1589,8 @@ def call_openrouter_streaming(
                         # Initialize url before try block to ensure it's always defined
                         # even if an exception occurs during JSON parsing
                         url = ""
+                        fetch_timeout_logged = False
                         try:
-                            import asyncio
                             import json
 
                             # Validate arguments exist and are not empty
@@ -1575,67 +1661,78 @@ def call_openrouter_streaming(
                                     f"Fetching URL content: {url} (model: {model_id}, iteration: {tool_call_iteration})"
                                 )
 
-                                # Execute URL fetch with rate limiting
-                                async def execute_url_fetch():
-                                    """Execute URL fetch with rate limiting."""
-                                    try:
-                                        # Acquire rate limiter permission (waits if necessary)
-                                        await rate_limiter.acquire()
-                                        try:
-                                            # Execute the actual URL fetch
-                                            content = await fetch_url_content(url)
-                                            return content
-                                        finally:
-                                            # Release concurrent slot after fetch completes
-                                            rate_limiter.release()
-                                    except Exception:
-                                        # Release concurrent slot on error
-                                        rate_limiter.release()
-                                        raise
-
-                                # Use threading to run fetch in background and yield keepalives periodically
-                                import queue
-
+                                # Execute URL fetch with rate limiting. Slot wait is not part of
+                                # WEB_FETCH_TIMEOUT_SECONDS; acquire() has its own budget.
                                 fetch_queue = queue.Queue()
                                 fetch_exception = None
                                 url_content = None
+                                fetch_loops: list[asyncio.AbstractEventLoop] = []
 
+                                async def execute_url_fetch():
+                                    """Execute URL fetch with rate limiting."""
+                                    lease_token = None
+                                    acquired = False
+                                    slot_started = time.monotonic()
+                                    try:
+                                        # Acquire rate limiter permission (waits if necessary)
+                                        lease_token = await rate_limiter.acquire()
+                                        acquired = True
+                                        slot_wait = time.monotonic() - slot_started
+                                        logger.info(
+                                            "URL fetch limiter slot acquired after %.3fs (model: %s)",
+                                            slot_wait,
+                                            model_id,
+                                        )
+                                        fetch_queue.put(("slot", time.monotonic()))
+                                        return await fetch_url_content(url)
+                                    finally:
+                                        if acquired:
+                                            _release_rate_limit(
+                                                rate_limiter, "default", lease_token
+                                            )
+
+                                # Use threading to run fetch in background and yield keepalives periodically
                                 def run_fetch():
                                     """Run URL fetch in thread and put result in queue."""
                                     nonlocal fetch_exception
                                     # Create a new event loop for this thread to avoid semaphore leaks
                                     loop = asyncio.new_event_loop()
+                                    fetch_loops.append(loop)
                                     asyncio.set_event_loop(loop)
                                     try:
                                         result = loop.run_until_complete(execute_url_fetch())
                                         fetch_queue.put(("success", result))
+                                    except asyncio.CancelledError:
+                                        pass
                                     except Exception as e:
                                         fetch_exception = e
                                         fetch_queue.put(("error", None))
                                     finally:
-                                        # Properly close the event loop to prevent resource leaks
-                                        try:
-                                            # Cancel any pending tasks
-                                            pending = asyncio.all_tasks(loop)
-                                            for task in pending:
-                                                task.cancel()
-                                            # Wait for tasks to complete cancellation
-                                            if pending:
-                                                loop.run_until_complete(
-                                                    asyncio.gather(*pending, return_exceptions=True)
-                                                )
-                                        except Exception:
-                                            pass
-                                        finally:
-                                            loop.close()
+                                        _close_worker_loop(loop, rate_limiter)
+                                        asyncio.set_event_loop(None)
 
                                 # Start fetch in background thread
                                 fetch_thread = threading.Thread(target=run_fetch, daemon=True)
                                 fetch_thread.start()
 
-                                # Yield keepalives every 5 seconds while waiting for fetch to complete
-                                KEEPALIVE_INTERVAL = 5.0
-                                fetch_start_time = time.time()
+                                # Yield keepalives while waiting, and abandon a stuck fetch.
+                                # The clock starts when the worker reports the slot, so a
+                                # long acquire does not consume the fetch timeout.
+                                KEEPALIVE_INTERVAL = WEB_FETCH_KEEPALIVE_SECONDS
+                                FETCH_TIMEOUT = WEB_FETCH_TIMEOUT_SECONDS
+                                fetch_started_at: float | None = None
+
+                                def _abandon_slow_fetch(elapsed: float) -> None:
+                                    nonlocal fetch_timeout_logged
+                                    fetch_timeout_logged = True
+                                    logger.warning(
+                                        "URL fetch timed out after %.1fs for %s",
+                                        elapsed,
+                                        url,
+                                    )
+                                    if fetch_loops:
+                                        _cancel_loop_tasks(fetch_loops[0])
+                                    raise Exception(f"URL fetch timed out after {FETCH_TIMEOUT}s")
 
                                 try:
                                     while True:
@@ -1645,6 +1742,13 @@ def call_openrouter_streaming(
                                                 timeout=KEEPALIVE_INTERVAL
                                             )
 
+                                            if result_type == "slot":
+                                                fetch_started_at = float(result_data)
+                                                elapsed = time.monotonic() - fetch_started_at
+                                                if elapsed > FETCH_TIMEOUT:
+                                                    _abandon_slow_fetch(elapsed)
+                                                continue
+
                                             if result_type == "success":
                                                 url_content = result_data
                                                 logger.info(
@@ -1653,26 +1757,51 @@ def call_openrouter_streaming(
                                                 # Yield keepalive chunk after fetch to reset frontend timeout
                                                 yield " "
                                                 break
-                                            else:
-                                                # Error occurred in fetch thread
-                                                raise fetch_exception
+                                            # Error occurred in fetch thread
+                                            raise fetch_exception
                                         except queue.Empty:
+                                            if fetch_started_at is None:
+                                                # Still waiting on the limiter. acquire() fails
+                                                # itself when its budget is spent.
+                                                yield " "
+                                                continue
+                                            elapsed = time.monotonic() - fetch_started_at
+                                            if elapsed > FETCH_TIMEOUT:
+                                                _abandon_slow_fetch(elapsed)
                                             # Fetch still running - yield keepalive to reset frontend timeout
                                             yield " "
 
                                     # Fetch completed successfully, url_content is set
                                     # Ensure thread is properly joined to clean up resources
-                                    fetch_thread.join(timeout=5.0)
-                                except Exception:
-                                    # Wait for thread to finish before handling error
-                                    fetch_thread.join(timeout=5.0)
-                                    if fetch_exception:
+                                    fetch_thread.join(timeout=_TOOL_THREAD_JOIN_SECONDS)
+                                except Exception as exc:
+                                    # Same unbound-variable bug as search: a timeout raises here
+                                    # while fetch_exception is still None.
+                                    if fetch_loops:
+                                        _cancel_loop_tasks(fetch_loops[0])
+                                    fetch_thread.join(timeout=_TOOL_THREAD_JOIN_SECONDS)
+                                    if fetch_exception is not None and not isinstance(
+                                        fetch_exception, asyncio.CancelledError
+                                    ):
                                         fetch_exec_error = fetch_exception
-                                    error_msg = str(fetch_exec_error)
-                                    logger.error(
-                                        f"Error during URL fetch execution: {fetch_exec_error}",
-                                        exc_info=True,
-                                    )
+                                    else:
+                                        fetch_exec_error = exc
+                                    if _is_url_fetch_timeout(fetch_exec_error):
+                                        # The wait loop already warned. Don't add an error,
+                                        # which Sentry would capture.
+                                        if not fetch_timeout_logged:
+                                            fetch_timeout_logged = True
+                                            logger.warning(
+                                                "URL fetch timed out after %.1fs for %s",
+                                                FETCH_TIMEOUT,
+                                                url,
+                                            )
+                                    else:
+                                        logger.error(
+                                            "Error during URL fetch execution: %s",
+                                            fetch_exec_error,
+                                            exc_info=True,
+                                        )
                                     raise
 
                                 # Format URL content for the model
@@ -1703,7 +1832,15 @@ def call_openrouter_streaming(
                                         f"Model {model_id} attempted to add duplicate tool call ID '{tool_call_id}' (fetch_url) to tool_call_messages, skipping."
                                     )
                         except Exception as e:
-                            logger.error(f"Error executing fetch_url tool: {e}")
+                            if _is_url_fetch_timeout(e):
+                                if not fetch_timeout_logged:
+                                    logger.warning("URL fetch timed out: %s", e)
+                            else:
+                                logger.error(
+                                    "Error executing fetch_url tool: %s",
+                                    e,
+                                    exc_info=True,
+                                )
                             # Add error result (tool call ID already validated above)
                             # Final check: ensure this ID isn't already in tool_call_messages
                             if not any(
@@ -1724,7 +1861,11 @@ def call_openrouter_streaming(
                                 tool_results.append(
                                     {
                                         "tool_call_id": tool_call_id,
-                                        "content": f"Error fetching URL content: {str(e)}",
+                                        "content": format_unverified_lookup_for_model(
+                                            "fetch_url",
+                                            subject=url,
+                                            exc=e,
+                                        ),
                                     }
                                 )
                             else:
@@ -2159,8 +2300,6 @@ def call_openrouter_streaming(
                         "timeout": settings.individual_model_timeout,
                         "max_tokens": max_tokens,
                         "stream": True,
-                        "frequency_penalty": 0.7,  # Reduce token repetition (0.0-2.0, higher = less repetition)
-                        "presence_penalty": 0.5,  # Reduce topic/concept repetition (0.0-2.0, higher = less repetition)
                     }
                     if temperature is not None and get_model_supports_temperature(model_id):
                         api_params_continue["temperature"] = max(0.0, min(2.0, temperature))
@@ -2261,6 +2400,7 @@ def call_openrouter_streaming(
 
                             rp_cont = _reasoning_stream_payload(delta, chunk.choices[0])
                             if rp_cont:
+                                saw_reasoning = True
                                 yield rp_cont
 
                             # Handle tool calls in continuation (recursive)
@@ -2494,8 +2634,6 @@ def call_openrouter_streaming(
                         "timeout": settings.individual_model_timeout,
                         "max_tokens": max_tokens,
                         "stream": True,
-                        "frequency_penalty": 0.7,  # Reduce token repetition
-                        "presence_penalty": 0.5,  # Reduce topic repetition
                     }
                     if temperature is not None and get_model_supports_temperature(model_id):
                         final_params["temperature"] = max(0.0, min(2.0, temperature))
@@ -2630,8 +2768,6 @@ def call_openrouter_streaming(
                                     "timeout": settings.individual_model_timeout,
                                     "max_tokens": max_tokens,
                                     "stream": True,
-                                    "frequency_penalty": 0.7,  # Reduce token repetition
-                                    "presence_penalty": 0.5,  # Reduce topic repetition
                                 }
                                 if temperature is not None and get_model_supports_temperature(
                                     model_id
@@ -2658,6 +2794,7 @@ def call_openrouter_streaming(
 
                                         rp_inc = _reasoning_stream_payload(delta, chunk.choices[0])
                                         if rp_inc:
+                                            saw_reasoning = True
                                             yield rp_inc
 
                                         if hasattr(delta, "content") and delta.content:
@@ -2707,15 +2844,26 @@ def call_openrouter_streaming(
                                 )
                                 # Don't raise - we've already provided some response
 
-            # After streaming completes, handle finish_reason warnings
-            # Only show "maximum output length" warning if it wasn't due to repetition detection
-            if finish_reason == "length" and not repetition_detected:
-                if credits_limited:
-                    yield "\n\n⚠️ Response stopped - credits exhausted."
-                else:
-                    yield "\n\n⚠️ Response truncated - model reached maximum output length."
-            elif finish_reason == "content_filter":
-                yield "\n\n⚠️ **Note:** Response stopped by content filter."
+            # After streaming completes, handle finish_reason warnings.
+            # Repetition detection already yielded its own notice and sets finish_reason.
+            reasoning_gap = reasoning_only_answer_notice(
+                full_answer_content,
+                saw_reasoning=saw_reasoning,
+                finish_reason=finish_reason,
+                has_image=image_count > 0,
+            )
+            if reasoning_gap:
+                yield reasoning_gap
+            else:
+                notice = truncation_notice(
+                    finish_reason,
+                    repetition_detected=repetition_detected,
+                    credits_limited=credits_limited,
+                )
+                if notice:
+                    yield notice
+                elif finish_reason == "content_filter":
+                    yield "\n\n⚠️ **Note:** Response stopped by content filter."
 
             if is_image_generation and image_count > 0 and usage_data is None:
                 return {"image_count": image_count, "model_id": model_id}

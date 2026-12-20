@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { computeHeroPricingLineTop } from '../computeHeroPricingLineTop'
+import {
+  computeHeroPricingLineTop,
+  computeSelectedModelIconShiftPx,
+  computeVisibleViewportBottom,
+  heroPromptExtraPx,
+  HERO_PRICING_VIEWPORT_MARGIN_PX,
+} from '../computeHeroPricingLineTop'
 
 describe('computeHeroPricingLineTop', () => {
   it('centers the line when it fits in the band below the stack', () => {
@@ -34,5 +40,210 @@ describe('computeHeroPricingLineTop', () => {
     })
     const topInViewport = top + 0
     expect(topInViewport).toBeGreaterThanOrEqual(480 + 2)
+  })
+
+  it('keeps the line a fixed distance above the hero bottom, not the viewport', () => {
+    const lineHeight = 34
+    const heroBottom = 734
+    const top = computeHeroPricingLineTop({
+      stackTop: 480,
+      heroBottom,
+      lineHeight,
+      containerTop: 400,
+      viewportBottom: 640,
+    })
+    expect(top + 400 + lineHeight).toBe(heroBottom - HERO_PRICING_VIEWPORT_MARGIN_PX)
+  })
+
+  it('does not lift the line when the credits row is already near the hero bottom', () => {
+    const lineHeight = 34
+    const heroBottom = 734
+    const top = computeHeroPricingLineTop({
+      stackTop: 620,
+      heroBottom,
+      lineHeight,
+      containerTop: 0,
+      viewportBottom: 640,
+    })
+    expect(top + lineHeight).toBe(heroBottom - HERO_PRICING_VIEWPORT_MARGIN_PX)
+  })
+
+  it('uses the hero bottom even when a clipping ancestor used to win', () => {
+    const lineHeight = 48
+    const heroBottom = 560
+    const top = computeHeroPricingLineTop({
+      stackTop: 400,
+      heroBottom,
+      lineHeight,
+      containerTop: 100,
+      viewportBottom: 700,
+    })
+    expect(top + 100 + lineHeight).toBe(heroBottom - HERO_PRICING_VIEWPORT_MARGIN_PX)
+  })
+
+  it('keeps the default distance from the hero bottom when the prompt grows', () => {
+    const lineHeight = 34
+    const containerTop = 400
+    const base = {
+      stackTop: 500,
+      heroBottom: 844,
+      lineHeight,
+      containerTop,
+      viewportBottom: 780,
+    }
+    const before = computeHeroPricingLineTop(base)
+    const extra = 72
+    const after = computeHeroPricingLineTop({
+      ...base,
+      stackTop: base.stackTop + extra,
+      heroBottom: base.heroBottom + extra,
+      promptExtra: extra,
+    })
+    const distance = (heroBottom: number, top: number) =>
+      heroBottom - (top + containerTop + lineHeight)
+    expect(distance(base.heroBottom + extra, after)).toBeCloseTo(distance(base.heroBottom, before))
+    expect(after - before).toBeCloseTo(extra)
+  })
+
+  it('ignores promptExtra once the hero bottom is already the grown edge', () => {
+    const lineHeight = 20
+    const heroBottom = 540
+    const top = computeHeroPricingLineTop({
+      stackTop: 200,
+      heroBottom,
+      lineHeight,
+      containerTop: 50,
+      viewportBottom: 800,
+      promptExtra: 40,
+    })
+    expect(top + 50 + lineHeight).toBe(heroBottom - HERO_PRICING_VIEWPORT_MARGIN_PX)
+  })
+})
+
+describe('heroPromptExtraPx', () => {
+  it('is zero at the empty prompt height', () => {
+    expect(heroPromptExtraPx(48, 48)).toBe(0)
+  })
+
+  it('is the growth above the empty prompt', () => {
+    expect(heroPromptExtraPx(96, 48)).toBe(48)
+  })
+
+  it('never shrinks the hero when the box is shorter than its minimum', () => {
+    expect(heroPromptExtraPx(40, 48)).toBe(0)
+    expect(heroPromptExtraPx(Number.NaN, 48)).toBe(0)
+  })
+})
+
+describe('computeVisibleViewportBottom', () => {
+  it('uses the visual viewport when it is already smaller than the layout viewport', () => {
+    expect(
+      computeVisibleViewportBottom({
+        visualBottom: 700,
+        innerHeight: 844,
+        svh: 680,
+        dvh: 700,
+      })
+    ).toBe(700)
+  })
+
+  it('uses svh when the dynamic units still report the large viewport', () => {
+    expect(
+      computeVisibleViewportBottom({
+        visualBottom: 844,
+        innerHeight: 844,
+        svh: 700,
+        dvh: 844,
+      })
+    ).toBe(700)
+  })
+
+  it('stays on the layout viewport when svh matches it', () => {
+    expect(
+      computeVisibleViewportBottom({
+        visualBottom: 800,
+        innerHeight: 800,
+        svh: 800,
+        dvh: 800,
+      })
+    ).toBe(800)
+  })
+})
+
+describe('computeSelectedModelIconShiftPx', () => {
+  it('parks the discs one disc-height below the credits line', () => {
+    // Discs are 22px tall and currently 13px below the credits line.
+    // They should sit 22px below it, so they move down by 9.
+    const shift = computeSelectedModelIconShiftPx({
+      creditsBottom: 600,
+      pricingTop: 800,
+      iconTop: 613,
+      iconBottom: 635,
+    })
+    expect(shift).toBe(9)
+  })
+
+  it('returns 0 when the discs are already one height below the credits line', () => {
+    const shift = computeSelectedModelIconShiftPx({
+      creditsBottom: 100,
+      pricingTop: 220,
+      iconTop: 126,
+      iconBottom: 152,
+    })
+    expect(shift).toBe(0)
+  })
+
+  it('stops above the pricing line when one icon height would overlap it', () => {
+    const shift = computeSelectedModelIconShiftPx({
+      creditsBottom: 100,
+      pricingTop: 150,
+      iconTop: 130,
+      iconBottom: 156,
+    })
+    // Height 26. Preferred top is 126, but the pricing line only leaves room to 122.
+    expect(shift).toBe(-8)
+  })
+
+  it('does not translate the discs further down once the credits row meets the price', () => {
+    // Prompt growth used to skip the clamp (lowestTop < creditsBottom) and
+    // return +21, parking the 26px discs at 166, through the line at 150.
+    const shift = computeSelectedModelIconShiftPx({
+      creditsBottom: 140,
+      pricingTop: 150,
+      iconTop: 145,
+      iconBottom: 171,
+    })
+    expect(shift).toBe(-5)
+    expect(145 + shift).toBe(140)
+  })
+
+  it('keeps the one-disc offset when the pricing line moves down with the prompt', () => {
+    const atRest = computeSelectedModelIconShiftPx({
+      creditsBottom: 600,
+      pricingTop: 800,
+      iconTop: 613,
+      iconBottom: 635,
+    })
+    const extra = 80
+    const grown = computeSelectedModelIconShiftPx({
+      creditsBottom: 600 + extra,
+      pricingTop: 800 + extra,
+      iconTop: 613 + extra,
+      iconBottom: 635 + extra,
+    })
+    expect(grown).toBe(atRest)
+    expect(613 + extra + grown).toBe(600 + extra + 22)
+    expect(635 + extra + grown).toBeLessThan(800 + extra)
+  })
+
+  it('returns 0 when the discs have no height', () => {
+    expect(
+      computeSelectedModelIconShiftPx({
+        creditsBottom: 200,
+        pricingTop: 260,
+        iconTop: 180,
+        iconBottom: 180,
+      })
+    ).toBe(0)
   })
 })

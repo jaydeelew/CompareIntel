@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { sendTabContextMessage } from '../messaging'
+import { subscribeToOpenedTab } from '../subscribeToOpenedTab'
 import { subscribeToTabChanges } from '../subscribeToTabChanges'
 import {
   addPinnedContext,
+  applyActiveTabSnapshot,
   matchOpenTabsToContexts,
   normalizePageUrl,
+  pageHost,
   promoteActiveContextsToPinned,
   removePageContext,
   replaceActiveContext,
@@ -50,6 +53,11 @@ export function ExtensionContextBar({
   const restoreDoneRef = useRef(!restoreKey)
   const onPageContextsChangeRef = useRef(onPageContextsChange)
   const onSharePageContextChangeRef = useRef(onSharePageContextChange)
+  const onCollapsedChangeRef = useRef(onCollapsedChange)
+  const appliedInvocationRef = useRef(0)
+  // A restored chat that already turned page context off should not be
+  // reattached just because this shell mounted again.
+  const skipExistingInvocationRef = useRef(!sharePageContext)
   const syncGenerationRef = useRef(0)
   const syncQueueRef = useRef(Promise.resolve())
 
@@ -57,6 +65,7 @@ export function ExtensionContextBar({
   activeTabRef.current = activeTab
   onPageContextsChangeRef.current = onPageContextsChange
   onSharePageContextChangeRef.current = onSharePageContextChange
+  onCollapsedChangeRef.current = onCollapsedChange
 
   useEffect(() => {
     pageContextsRef.current = pageContexts
@@ -94,30 +103,62 @@ export function ExtensionContextBar({
   }, [pinnedKey, syncBackgroundPins])
 
   useEffect(() => {
-    let lastKey = ''
     const pollActiveTab = async () => {
       const activeRes = await sendTabContextMessage({ type: 'GET_ACTIVE_TAB' })
-      const tab = activeRes.type === 'ACTIVE_TAB' ? activeRes.tab : null
-      if (activeRes.type === 'ACTIVE_TAB') {
+      if (activeRes.type !== 'ACTIVE_TAB') return
+      const tab = activeRes.tab
+      const invocationId = activeRes.actionInvocationId ?? 0
+      if (!restoreDoneRef.current) {
+        if (invocationId > 0) {
+          appliedInvocationRef.current = Math.max(appliedInvocationRef.current, invocationId)
+        }
         setAccessMessage(activeRes.restriction?.message ?? null)
-      }
-      const nextKey = tab ? `${tab.tabId}|${tab.url}|${tab.title}` : ''
-      const tabChanged = nextKey !== lastKey
-      if (tabChanged) {
-        lastKey = nextKey
         setActiveTab(tab)
         activeTabRef.current = tab
+        return
       }
-      if (!restoreDoneRef.current || !tabChanged) return
-      emitPageContexts(
-        replaceActiveContext(pageContextsRef.current, tab, sharePageContextRef.current)
+      if (skipExistingInvocationRef.current) {
+        skipExistingInvocationRef.current = false
+        if (invocationId > 0) {
+          appliedInvocationRef.current = Math.max(appliedInvocationRef.current, invocationId)
+        }
+      }
+
+      const next = applyActiveTabSnapshot(
+        {
+          sharePageContext: sharePageContextRef.current,
+          pageContexts: pageContextsRef.current,
+          appliedInvocationId: appliedInvocationRef.current,
+        },
+        {
+          tab,
+          restrictionMessage: activeRes.restriction?.message ?? null,
+          actionInvocationId: activeRes.actionInvocationId,
+        },
       )
+      appliedInvocationRef.current = next.appliedInvocationId
+      activeTabRef.current = tab
+      setActiveTab(tab)
+      setAccessMessage(next.accessMessage)
+      if (next.sharePageContext !== sharePageContextRef.current) {
+        sharePageContextRef.current = next.sharePageContext
+        onSharePageContextChangeRef.current(next.sharePageContext)
+      }
+      if (next.expand) onCollapsedChangeRef.current(false)
+      emitPageContexts(next.pageContexts)
     }
 
     void pollActiveTab().catch(() => undefined)
-    return subscribeToTabChanges(() => {
+    const unsubscribeTabs = subscribeToTabChanges(() => {
       void pollActiveTab().catch(() => undefined)
     })
+    const unsubscribeOpen = subscribeToOpenedTab(() => {
+      void pollActiveTab().catch(() => undefined)
+    })
+    return () => {
+      unsubscribeTabs()
+      unsubscribeOpen()
+    }
   }, [emitPageContexts])
 
   useEffect(() => {
@@ -173,9 +214,14 @@ export function ExtensionContextBar({
 
   const handleRemove = (url: string) => {
     const key = normalizePageUrl(url)
+    const removed = pageContextsRef.current.find(
+      (context) => normalizePageUrl(context.url) === key,
+    )
+    const isActiveSource = removed?.source === 'active'
     const isCurrent =
       activeTabRef.current != null && normalizePageUrl(activeTabRef.current.url) === key
-    if (isCurrent) {
+    const dropActive = isActiveSource || isCurrent
+    if (dropActive) {
       sharePageContextRef.current = false
       onSharePageContextChangeRef.current(false)
     }
@@ -183,8 +229,8 @@ export function ExtensionContextBar({
       replaceActiveContext(
         removePageContext(pageContextsRef.current, url),
         activeTabRef.current,
-        isCurrent ? false : sharePageContextRef.current
-      )
+        dropActive ? false : sharePageContextRef.current,
+      ),
     )
   }
 
@@ -292,34 +338,48 @@ export function ExtensionContextBar({
           {contextTabs.length === 0 && !accessMessage && (
             <span style={{ fontSize: 12, color: 'var(--muted)' }}>No page context included</span>
           )}
-          {contextTabs.map((tab) => (
-            <div
-              key={normalizePageUrl(tab.url)}
-              className={`tab-chip${tab.open ? '' : ' tab-chip-unavailable'}`}
-              title={tab.open ? tab.title || tab.url : `${tab.title || tab.url} (tab not open)`}
-            >
-              {tab.favIconUrl && (
-                <img
-                  src={tab.favIconUrl}
-                  alt=""
-                  width={14}
-                  height={14}
-                  className="tab-chip-favicon"
-                />
-              )}
-              <span className="tab-chip-label" title={tab.title || tab.url}>
-                {tab.title || tab.url}
-              </span>
-              <button
-                type="button"
-                className="ghost tab-chip-close"
-                onClick={() => handleRemove(tab.url)}
-                aria-label="Remove tab from context"
+          {contextTabs.map((tab) => {
+            const host = pageHost(tab.url)
+            const title = tab.title || host || tab.url
+            const showHost = Boolean(host && host !== title)
+            return (
+              <div
+                key={normalizePageUrl(tab.url)}
+                className={`tab-chip${tab.open ? '' : ' tab-chip-unavailable'}`}
+                title={
+                  tab.open
+                    ? `${title}${showHost ? ` — ${host}` : ''}`
+                    : `${title} (tab not open)`
+                }
               >
-                ×
-              </button>
-            </div>
-          ))}
+                {tab.favIconUrl ? (
+                  <img
+                    src={tab.favIconUrl}
+                    alt=""
+                    width={14}
+                    height={14}
+                    className="tab-chip-favicon"
+                  />
+                ) : (
+                  <span className="tab-chip-favicon tab-icon-fallback" aria-hidden="true">
+                    {(title || '?').charAt(0).toUpperCase()}
+                  </span>
+                )}
+                <span className="tab-chip-label">
+                  <span className="tab-chip-title">{title}</span>
+                  {showHost && <span className="tab-chip-host">{host}</span>}
+                </span>
+                <button
+                  type="button"
+                  className="ghost tab-chip-close"
+                  onClick={() => handleRemove(tab.url)}
+                  aria-label={`Remove ${title} from page context`}
+                >
+                  ×
+                </button>
+              </div>
+            )
+          })}
         </div>
       )}
 
@@ -330,8 +390,7 @@ export function ExtensionContextBar({
             <div className="tab-picker-list">
               {pickerTabs.length === 0 && (
                 <span style={{ fontSize: 12, color: 'var(--muted)' }}>
-                  No tabs available to pin. Switch to a page and click the CompareIntel icon, then
-                  pin it here.
+                  No other pages to pin. Open CompareIntel on a page to add it here.
                 </span>
               )}
               {pickerTabs.map((tab) => (

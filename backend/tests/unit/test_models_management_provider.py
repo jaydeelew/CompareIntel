@@ -67,7 +67,7 @@ class TestProviderNameResolution:
         ("model_id", "expected"),
         [
             ("tencent/hy4", "Tencent"),
-            ("stepfun/step-5-preview", "Stepfun"),
+            ("stepfun/step-5", "Stepfun"),
         ],
     )
     def test_resolve_provider_new_provider_names_match_icon_keys(self, model_id, expected):

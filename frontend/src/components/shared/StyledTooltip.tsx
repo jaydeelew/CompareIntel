@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -10,6 +11,7 @@ import {
 import { createPortal } from 'react-dom'
 
 import { useResponsive } from '../../hooks'
+import { useDelayedHover } from '../../hooks/useDelayedHover'
 
 import '../comparison/DisabledButtonInfoModal.css'
 
@@ -39,11 +41,65 @@ interface StyledTooltipProps {
    * clipped by ancestors with `overflow: hidden` (e.g. the main composer card).
    */
   usePortal?: boolean
+  /**
+   * Heading for the touch sheet. When omitted, the sheet is titled "Info".
+   */
+  modalTitle?: string
+  /**
+   * Heading inside the hover tooltip. Omit to keep a single-line tooltip.
+   * Set when the desktop popover should use the same heading as the sheet.
+   */
+  tooltipHeading?: string
+  /**
+   * When greater than 0, the desktop bubble waits for a sustained hover.
+   * Pointer leave and pointer down cancel a bubble that has not opened yet.
+   * Touch sheets ignore this and stay immediate.
+   */
+  openDelayMs?: number
+}
+
+function TooltipMessage({ text }: { text: string }) {
+  const lines = text.split('\n')
+  if (lines.length === 1) return <span className="tooltip-content-body">{text}</span>
+  return (
+    <span className="tooltip-content-body">
+      {lines.map((line, index) => (
+        <span key={index} className="tooltip-content-line">
+          {line}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+function TooltipText({ heading, text }: { heading?: string; text: string }) {
+  const title = heading?.trim()
+  if (!title) {
+    if (!text.includes('\n')) return text
+    return <TooltipMessage text={text} />
+  }
+  return (
+    <>
+      <span className="tooltip-content-title">{title}</span>
+      <TooltipMessage text={text} />
+    </>
+  )
 }
 
 /** Modal fallback for tablet / touch-slate viewports — reuses DisabledButtonInfoModal styling. */
-function TooltipModal({ text, onClose }: { text: string; onClose: () => void }) {
+function TooltipModal({
+  text,
+  title,
+  onClose,
+}: {
+  text: string
+  title?: string
+  onClose: () => void
+}) {
   const closeRef = useRef<HTMLButtonElement>(null)
+  const titleId = useId()
+  const namedTitle = title?.trim() ?? ''
+  const heading = namedTitle || 'Info'
 
   useEffect(() => {
     closeRef.current?.focus()
@@ -59,15 +115,23 @@ function TooltipModal({ text, onClose }: { text: string; onClose: () => void }) 
   }, [onClose])
 
   return createPortal(
-    <div className="disabled-button-info-overlay" onClick={onClose} role="dialog" aria-modal="true">
+    <div
+      className="disabled-button-info-overlay"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+    >
       <div className="disabled-button-info-modal" onClick={e => e.stopPropagation()}>
         <div className="disabled-button-info-header">
-          <h3>Info</h3>
+          <h3 id={titleId} className={namedTitle ? 'disabled-button-info-title' : undefined}>
+            {heading}
+          </h3>
           <button
             ref={closeRef}
             className="disabled-button-info-close"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={namedTitle ? `Close ${namedTitle}` : 'Close'}
             type="button"
           >
             <svg
@@ -86,7 +150,17 @@ function TooltipModal({ text, onClose }: { text: string; onClose: () => void }) 
           </button>
         </div>
         <div className="disabled-button-info-content">
-          <p>{text}</p>
+          {text.includes('\n') ? (
+            <p>
+              {text.split('\n').map((line, index) => (
+                <span key={index} className="disabled-button-info-line">
+                  {line}
+                </span>
+              ))}
+            </p>
+          ) : (
+            <p>{text}</p>
+          )}
         </div>
         <div className="disabled-button-info-footer">
           <button className="disabled-button-info-button" onClick={onClose} type="button">
@@ -104,11 +178,14 @@ export function StyledTooltip({
   children,
   className = '',
   usePortal = false,
+  modalTitle,
+  tooltipHeading,
+  openDelayMs = 0,
 }: StyledTooltipProps) {
   const { useModalForTooltips } = useResponsive()
   const anchorRef = useRef<HTMLSpanElement>(null)
   const tooltipRef = useRef<HTMLSpanElement>(null)
-  const [open, setOpen] = useState(false)
+  const [instantOpen, setInstantOpen] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
   const [pos, setPos] = useState<{ x: number; y: number; arrowLeftPx?: number }>({ x: 0, y: 0 })
 
@@ -132,13 +209,25 @@ export function StyledTooltip({
     setPos({ x: centerX, y: rect.top, arrowLeftPx })
   }, [])
 
+  const delayed = openDelayMs > 0
+  const {
+    open: delayedOpen,
+    onPointerEnter,
+    onPointerLeave,
+    cancelPending,
+    showNow,
+    hide: hideDelayed,
+    isPointerInside,
+  } = useDelayedHover(openDelayMs, syncPosition)
+  const open = delayed ? delayedOpen : instantOpen
+
   const show = useCallback(() => {
     syncPosition()
-    setOpen(true)
+    setInstantOpen(true)
   }, [syncPosition])
 
   const hide = useCallback(() => {
-    setOpen(false)
+    setInstantOpen(false)
   }, [])
 
   useLayoutEffect(() => {
@@ -165,13 +254,25 @@ export function StyledTooltip({
     if (!root) return
 
     const onFocusIn = () => {
-      setOpen(true)
+      if (delayed) {
+        // A click focuses the control without :focus-visible. Only a keyboard
+        // focus should open the bubble immediately.
+        if (!root.querySelector(':focus-visible')) return
+        showNow()
+        return
+      }
+      setInstantOpen(true)
     }
 
     const onFocusOut = (e: FocusEvent) => {
       const next = e.relatedTarget as Node | null
       if (next && root.contains(next)) return
-      setOpen(false)
+      if (delayed) {
+        if (isPointerInside()) return
+        hideDelayed()
+        return
+      }
+      setInstantOpen(false)
     }
 
     root.addEventListener('focusin', onFocusIn)
@@ -180,7 +281,7 @@ export function StyledTooltip({
       root.removeEventListener('focusin', onFocusIn)
       root.removeEventListener('focusout', onFocusOut)
     }
-  }, [usePortal])
+  }, [usePortal, delayed, showNow, hideDelayed, isPointerInside])
 
   if (useModalForTooltips) {
     return (
@@ -195,17 +296,24 @@ export function StyledTooltip({
         >
           {children}
         </span>
-        {modalOpen && <TooltipModal text={text} onClose={() => setModalOpen(false)} />}
+        {modalOpen && (
+          <TooltipModal text={text} title={modalTitle} onClose={() => setModalOpen(false)} />
+        )}
       </>
     )
   }
 
   if (!usePortal) {
     return (
-      <span className={`tooltip ${className}`.trim()}>
+      <span
+        className={`tooltip${delayed ? ' tooltip--delayed' : ''}${delayed && open ? ' tooltip--open' : ''} ${className}`.trim()}
+        onPointerEnter={delayed ? onPointerEnter : undefined}
+        onPointerLeave={delayed ? onPointerLeave : undefined}
+        onPointerDown={delayed ? cancelPending : undefined}
+      >
         {children}
         <span className="tooltip-content" role="tooltip">
-          {text}
+          <TooltipText heading={tooltipHeading} text={text} />
         </span>
       </span>
     )
@@ -216,8 +324,11 @@ export function StyledTooltip({
       <span
         ref={anchorRef}
         className={`tooltip tooltip--portal-anchor ${className}`.trim()}
-        onMouseEnter={show}
-        onMouseLeave={hide}
+        onMouseEnter={delayed ? undefined : show}
+        onMouseLeave={delayed ? undefined : hide}
+        onPointerEnter={delayed ? onPointerEnter : undefined}
+        onPointerLeave={delayed ? onPointerLeave : undefined}
+        onPointerDown={delayed ? cancelPending : undefined}
       >
         {children}
       </span>
@@ -237,9 +348,9 @@ export function StyledTooltip({
                   : {}),
               } as CSSProperties
             }
-            onMouseLeave={hide}
+            onMouseLeave={delayed ? hideDelayed : hide}
           >
-            {text}
+            <TooltipText heading={tooltipHeading} text={text} />
           </span>,
           document.body
         )}

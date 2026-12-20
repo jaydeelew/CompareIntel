@@ -114,6 +114,35 @@ class TestShareSnapshots:
         assert "Try your own comparison" in html
         assert 'href="/"' in html
         assert "test@example.com" not in html
+        assert 'src="/share-mount.js?v=' in html
+        assert 'type="application/json"' in html
+        assert "data-share-response" in html
+
+    def test_html_page_does_not_emit_raw_response_markup(self, client):
+        payload = {
+            **PAYLOAD,
+            "responses": [
+                {
+                    "model_id": "openai/gpt-4o-mini",
+                    "model_name": "GPT-4o Mini",
+                    "content": (
+                        '</script><img src=x onerror="alert(1)">'
+                        '<a href="javascript:alert(1)">click</a>'
+                        " See https://example.com/guide"
+                    ),
+                }
+            ],
+        }
+        created = _create_share(client, payload).json()
+        page = client.get(f"/c/{created['slug']}")
+        assert page.status_code == status.HTTP_200_OK
+        html = page.text
+        assert "<img" not in html
+        assert 'href="javascript:' not in html.lower()
+        assert "\\u003c/script\\u003e" in html
+        assert "\\u003cimg" in html
+        assert "https://example.com/guide" in html
+        assert "click" in html
 
     def test_html_404_for_unknown_slug(self, client):
         page = client.get("/c/zzzzzzzzzz")

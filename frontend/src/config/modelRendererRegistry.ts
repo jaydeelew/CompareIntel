@@ -34,7 +34,8 @@ const DEFAULT_CONFIG: DefaultRendererConfig = {
 
   displayMathDelimiters: [
     { pattern: /\$\$([^$]+?)\$\$/gs, name: 'double-dollar', priority: 1 },
-    { pattern: /\\\[\s*([\s\S]*?)\s*\\\]/g, name: 'bracket', priority: 2 },
+    // `(?<!\\)` keeps TeX row-skip `\\[2pt]` from opening display math.
+    { pattern: /(?<!\\)\\\[\s*([\s\S]*?)\s*\\\]/g, name: 'bracket', priority: 2 },
   ],
 
   inlineMathDelimiters: [

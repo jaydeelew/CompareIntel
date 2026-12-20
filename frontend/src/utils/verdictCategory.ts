@@ -104,6 +104,15 @@ const CATEGORY_KEYWORD_RULES: CategoryKeywordRule[] = [
     keywords: ['summarize this', 'long document', 'transcript', 'entire book', 'long context'],
   },
   {
+    id: 'product-comparison',
+    keywords: [
+      'which should i buy',
+      'product comparison',
+      'pros and cons',
+      'compare these products',
+    ],
+  },
+  {
     id: 'reasoning',
     keywords: ['reason through', 'logic puzzle', 'step by step', 'riddle'],
   },

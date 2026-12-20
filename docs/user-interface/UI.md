@@ -1,104 +1,146 @@
-# UI Components Reference
+# UI structure
 
-All GUI components for CompareIntel, organized by Main and Admin sections.
+Checked December 11, 2026 against `frontend/src`. The system map is [../ARCHITECTURE.md](../ARCHITECTURE.md).
 
-## Main Section
+This is the component tree for the home compare page and the folders around it. It does not list every tooltip modal. Those files sit next to the control they explain under `frontend/src/components/comparison/`.
 
-### AdvancedSettings
-- **Parent:** `ModelsArea`
-- **Description:** Collapsible section under model selection. Temperature (0–2), Top P (0–1), and Max tokens (256–16384 or Auto). Model cards show a sliders icon when the model supports these settings; hover shows current values, tap opens a modal with details.
-- **File:** `frontend/src/components/comparison/AdvancedSettings.tsx`
+Styling is CSS under `frontend/src/styles/`. Routing is React Router 7.
 
-### AuthModal
-- **Parent:** `App.tsx` (AppContent)
-- **Description:** Login or register form in a modal. Handles login, register, and forgot password modes.
-- **File:** `frontend/src/components/auth/AuthModal.tsx`
+## Shell
 
-### Button
-- **Parent:** Used throughout (shared)
-- **Description:** Reusable Button with variants (primary, secondary, danger, ghost), sizes, loading states, icons.
-- **File:** `frontend/src/components/shared/Button.tsx`
+```
+main.tsx (BrowserRouter)
+└── App.tsx
+    └── ErrorBoundary
+        └── ThemeProvider
+            └── AuthProvider
+                └── PWAInstallProvider
+                    └── Layout (Outlet, Footer, InstallPrompt, StripeCheckoutReturnSync)
+                        ├── MainPage            /  and  /reset-password
+                        ├── AdminPage           /admin
+                        ├── marketing pages     /about, /features, /pricing, /faq, …
+                        ├── SharedComparison    /c/:shareSlug
+                        └── NotFound            *
+```
 
-### ComparisonForm
-- **Parent:** `App.tsx` (Hero)
-- **Description:** Main input area, history, and controls for model comparisons.
-- **File:** `frontend/src/components/comparison/ComparisonForm.tsx`
+`App.tsx` only composes providers and routes. Comparison state lives in `MainPage`.
 
-### FileUpload
-- **Parent:** `ComparisonForm`
-- **Description:** File and image attachment. Supports drag-and-drop and file picker. Accepts text, code, documents (PDF, Word), and images (PNG, JPEG, WebP, GIF, HEIC). HEIC is converted to JPEG client-side before upload. Images require vision-capable models; when an image is attached, the model selector filters to vision-capable models only.
-- **File:** `frontend/src/components/comparison/FileUpload.tsx`
+`Layout` does not render `Navigation`. `MainPage` and `AdminPage` each render `Navigation`. Marketing pages use their own page header and the shared `Footer`.
 
-### ConversationItem
-- **Parent:** `ConversationList`
-- **Description:** Single conversation in history. Truncated prompt, date, model count.
-- **File:** `frontend/src/components/conversation/ConversationItem.tsx`
+`/verdict-methodology` is registered only when `isVerdictPanelEnabled()` is true.
 
-### ConversationList
-- **Parent:** `ComparisonForm`
-- **Description:** List of conversations with scrolling. Renders `ConversationItem` components.
-- **File:** `frontend/src/components/conversation/ConversationList.tsx`
+## Home page
 
-### CreditBalance
-- **Parent:** `UserMenu`
-- **Description:** Credit balance, progress bar, reset date. Compact and full variants.
-- **File:** `frontend/src/components/credits/CreditBalance.tsx`
+`MainPage` (`frontend/src/pages/MainPage.tsx`) holds the hooks (`useModelComparison`, `useComparisonStreaming`, `useConversationHistory`, model selection, tutorial, share) and renders:
 
-### DoneSelectingCard
-- **Parent:** `App.tsx` (AppContent)
-- **Description:** Floating card for model selection confirmation.
-- **File:** `frontend/src/components/shared/DoneSelectingCard.tsx`
+| Piece | File | Role |
+|-------|------|------|
+| `Navigation` | `components/layout/Navigation.tsx` | Logo, sign-in, `UserMenu` |
+| `ComparisonPageContent` | `components/main-page/ComparisonPageContent.tsx` | Home layout |
+| `ModalManager` | `components/main-page/ModalManager.tsx` | Auth, trial, and conflict modals |
+| `TutorialManager` | `components/tutorial/TutorialManager.tsx` | Desktop or mobile tutorial (lazy) |
 
-### ErrorBoundary
-- **Parent:** `App.tsx` (wraps ComparisonForm and ResultsDisplay)
-- **Description:** Catches React errors and displays fallback UI.
-- **File:** `frontend/src/components/shared/ErrorBoundary.tsx`
+`ComparisonPageContent` renders, inside `ComparisonView`:
 
-### Footer
-- **Parent:** `App.tsx` (AppContent)
-- **Description:** Footer with support contact and copyright.
-- **File:** `frontend/src/components/Footer.tsx`
+1. `Hero` → `ComparisonForm` (prompt, attachments, history dropdown, speech input)
+2. `ModelsArea` → `ModelsSectionHeader`, `HelpMeChoose`, `AdvancedSettings`, `ModelsSection`
+3. `LoadingSection` while a compare is running
+4. `ResultsArea` when there are results → `ResultsSectionHeader`, `ResultsDisplay` / `ResultCard`, and `VerdictPanel` when the verdict flag is on
 
-### Hero
-- **Parent:** `App.tsx` (AppContent)
-- **Description:** Hero section with title, capabilities, comparison form.
-- **File:** `frontend/src/components/layout/Hero.tsx`
+`DoneSelectingCard` is rendered from `MainPage` over the model picker.
 
-### LatexRenderer
-- **Parent:** `MessageBubble`, `ResultCard`
-- **Description:** LaTeX/Markdown renderer for AI responses. KaTeX, code blocks, markdown.
-- **File:** `frontend/src/components/LatexRenderer.tsx`
+## Components by folder
 
-### MessageBubble
-- **Parent:** `ResultCard`
-- **Description:** User or assistant messages with timestamps, formatted/raw modes.
-- **File:** `frontend/src/components/conversation/MessageBubble.tsx`
+### `components/comparison/`
 
-### Navigation
-- **Parent:** `App.tsx` (AppContent)
-- **Description:** Nav bar with logo, Sign In/Up or UserMenu, admin toggle.
-- **File:** `frontend/src/components/layout/Navigation.tsx`
+| Component | Role |
+|-----------|------|
+| `ComparisonForm` | Prompt, attachments, history, web search, submit |
+| `ComparisonView` | `<main id="main-content">` wrapper |
+| `FileUpload` | File picker. Text, PDF, Word, and images (PNG, JPEG, WebP, GIF, HEIC). HEIC is converted in the browser. Vision images filter the model list |
+| `HelpMeChoose` | Category picker that selects a model set. Methodology page: `/help-me-choose-methodology` |
+| `AdvancedSettings` | Temperature (0–2), top_p (0–1), max tokens, and image aspect ratio / size |
+| `ModelsSection` | Provider groups and model checkboxes |
+| `LoadingSection` | In-progress state |
+| `ResultsDisplay` | One column per model |
+| `ResultCard` | Messages, formatted/raw, copy |
+| `ResultsSectionHeader` | Export, copy, scroll lock, share |
+| `StreamingIndicator` | Streaming marker |
+| `VerdictPanel` | Best-response pick and this-run cost/latency. Hidden unless the verdict flag is on |
+| `HistoryDropdown` | Conversation history menu (the list UI on the home page) |
 
-### ResultCard
-- **Parent:** `ResultsDisplay`
-- **Description:** Model comparison result. Messages, formatted/raw tabs, screenshot/copy.
-- **File:** `frontend/src/components/comparison/ResultCard.tsx`
+`MessageBubble` and `LatexRenderer` render inside a result card. `LatexRenderer` is `frontend/src/components/LatexRenderer.tsx` (markdown, KaTeX, code, Mermaid).
 
-### ResultsDisplay
-- **Parent:** `App.tsx` (AppContent)
-- **Description:** Results grid. Metadata (models, processing time), multiple ResultCards.
-- **File:** `frontend/src/components/comparison/ResultsDisplay.tsx`
+### `components/conversation/`
 
-### UserMenu
-- **Parent:** `Navigation`, `Header`
-- **Description:** User info dropdown: email, tier, credits, Dashboard, Settings, Sign Out.
-- **File:** `frontend/src/components/auth/UserMenu.tsx`
+| Component | Role |
+|-----------|------|
+| `ConversationList` | Scrollable history list |
+| `ConversationItem` | One history row |
+| `MessageBubble` | One user or assistant turn |
 
-Additional components: ForgotPasswordForm, Input, LazyImage, LoadingSpinner, LoginForm, RegisterForm, ResetPassword, ResetPasswordForm, StreamingIndicator, Textarea, VerificationBanner, VerifyEmail, MockModeBanner.
+### `components/auth/`
 
-## Admin Section
+| Component | Role |
+|-----------|------|
+| `AuthModal` | Login, register, and forgot-password modes. Opened by `ModalManager` |
+| `LoginForm`, `RegisterForm`, `ForgotPasswordForm` | Forms inside the modal |
+| `ResetPassword`, `ResetPasswordForm` | Reset flow. Home route `/reset-password` opens it from `MainPage` |
+| `UserMenu` | Email, tier, credits, sign out |
+| `VerificationCodeModal` | 6-digit email code |
+| `VerificationSuccessModal` | Shown after the code is accepted |
+| `ExtensionSignedInBanner` | Extension session notice |
 
-### AdminPanel
-- **Parent:** `App.tsx` (AppContent)
-- **Description:** Admin panel with tabs: Users, Models, Logs, Analytics, Search Providers, Performance.
-- **File:** `frontend/src/components/admin/AdminPanel.tsx`
+`VerificationBanner` and `VerifyEmail` are not in the tree. Verification is the code modal.
+
+`ProtectedRoute` is exported and unused. `/admin` is guarded inside `AdminPage`.
+
+### `components/credits/`, `shared/`, `trial/`, `billing/`
+
+| Component | File | Role |
+|-----------|------|------|
+| `CreditBalance` | `credits/CreditBalance.tsx` | Balance, bar, reset |
+| `CreditWarningBanner` | `shared/CreditWarningBanner.tsx` | Low pool, overage, cap |
+| `Button`, `Input`, `Textarea` | `shared/Button.tsx`, `shared/Input.tsx` | `Textarea` is exported from `Input.tsx` |
+| `ErrorBoundary` | `shared/ErrorBoundary.tsx` | App root, and again around the compare sections |
+| `LoadingSpinner` | `shared/LoadingSpinner.tsx` | Route fallback and inline spinner |
+| `LazyImage` | `shared/LazyImage.tsx` | Lazy images |
+| `DoneSelectingCard` | `shared/DoneSelectingCard.tsx` | Confirm model selection |
+| `TrialWelcomeModal`, `TrialExpiredBanner` | `components/trial/` | 7-day trial |
+| `StripeCheckoutReturnSync` | `billing/StripeCheckoutReturnSync.tsx` | Mounted by `Layout` after Checkout |
+
+### `components/layout/`
+
+| Component | Role |
+|-----------|------|
+| `Navigation` | Top bar on the home and admin pages |
+| `Hero` | Title, capability tiles, composer slot |
+| `MockModeBanner` | Development mock-mode banner |
+| `InstallPrompt` | PWA install prompt. Also mounted from `Layout` |
+| `PricingTeaser`, `ProviderCarousel`, `ProviderIcon` | Hero marketing pieces |
+
+`MainLayout` duplicates the `<main>` wrapper and is not used by the home page. The home page uses `ComparisonView`.
+
+### `components/tutorial/`
+
+`TutorialManager` chooses `TutorialController` (desktop) or `MobileTutorialController`. Overlays, tooltips, and `TutorialWelcomeModal` live in the same folder. State is `useTutorial`.
+
+### `components/admin/`
+
+`AdminPanel` tabs: Users, Models, Action Logs, Visitor Analytics, Search Providers, Performance. `AdminPage` lazy-loads the panel after the auth check.
+
+### `components/pages/`
+
+Routed pages: `About`, `Features`, `HowItWorks`, `FAQ`, `Pricing`, `PrivacyPolicy`, `HelpMeChooseMethodology`, `ImageGeneration`, `ModelsIndex`, `ModelPage`, `SharedComparison`, `VerdictMethodology` (flagged), `NotFound`. `TermsOfService` is `components/TermsOfService.tsx` (`/terms-of-service`). `/privacy` is an alias of the privacy policy in the router. Production nginx redirects `/privacy` to `/privacy-policy`.
+
+Share rendering for the public page also uses `frontend/src/share/`. Creating a link is `useShareComparison` and `ResultsSectionHeader`.
+
+## Contexts and the API client
+
+| Context | File | Holds |
+|---------|------|--------|
+| Auth | `contexts/AuthContext.tsx` | User, login, logout, 14-minute refresh. Hook: `useAuth` |
+| Theme | `contexts/ThemeContext.tsx` | Light/dark, `localStorage` |
+| PWA install | `contexts/PWAInstallContext.tsx` | Install prompt |
+
+HTTP goes through `frontend/src/services/api/client.ts` (`credentials: 'include'`, `stream()` for SSE). Feature modules: `compareService`, `authService`, `conversationService`, `creditService`, `shareService`, `billingService`, `modelsService`.

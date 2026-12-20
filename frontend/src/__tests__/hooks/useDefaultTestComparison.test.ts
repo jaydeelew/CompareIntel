@@ -112,7 +112,7 @@ describe('useDefaultTestComparison', () => {
     ],
     DeepSeek: [
       createModel('deepseek/deepseek-v4.1-flash-1017', 'DeepSeek', 'unregistered'),
-      createModel('deepseek/deepseek-v4-flash', 'DeepSeek', 'unregistered'),
+      createModel('deepseek/deepseek-v4.1-flash', 'DeepSeek', 'unregistered'),
     ],
     Microsoft: [createModel('microsoft/phi-4', 'Microsoft', 'unregistered')],
   })

@@ -43,7 +43,7 @@ Core cleanup function:
 - Creates/updates monthly summary records
 - Deletes detailed entries after aggregation
 
-#### 3. **Admin Endpoint** (`backend/app/routers/admin.py`)
+#### 3. **Admin Endpoint** (`backend/app/routers/admin/settings.py`)
 REST API for manual cleanup:
 - `POST /api/admin/maintenance/cleanup-usage-logs`
 - Parameters: `keep_days` (default: 90), `dry_run` (default: False)
@@ -357,18 +357,18 @@ SELECT MIN(created_at) FROM usage_logs;
    SELECT * FROM usage_log_monthly_aggregates LIMIT 1;
    ```
 
-3. **Test Dry Run**
+2. **Test Dry Run**
    ```bash
    # Use admin endpoint or Python script
    cleanup_old_usage_logs(db, keep_days=90, dry_run=True)
    ```
 
-4. **Run First Cleanup**
+3. **Run First Cleanup**
    ```bash
    cleanup_old_usage_logs(db, keep_days=90, dry_run=False)
    ```
 
-5. **Set Up Automation**
+4. **Set Up Automation**
    - Add cron job for monthly cleanup
    - Monitor first few runs
    - Adjust `keep_days` if needed
@@ -387,15 +387,27 @@ SELECT MIN(created_at) FROM usage_logs;
 - `keep_days` (int, optional): Days of detailed data to keep (default: 90)
 - `dry_run` (bool, optional): If true, only report what would be done (default: false)
 
-**Response:**
+**Response (success or dry run):**
 ```json
 {
-  "status": "success" | "dry_run" | "no_data",
+  "status": "success",
   "cutoff_date": "2025-08-26T21:57:24.822290+00:00",
   "aggregates_created": 3,
   "aggregates_updated": 0,
   "entries_deleted": 1500,
   "months_processed": 3
+}
+```
+
+A dry run uses `"status": "dry_run"` and the preview keys from the dry-run example above (`entries_to_process`, `months_to_aggregate`, `would_create_aggregates`, `would_delete_entries`, `monthly_breakdown`) instead of the success keys.
+
+**Response when nothing is old enough (`no_data`):**
+```json
+{
+  "status": "no_data",
+  "message": "No UsageLog entries older than 90 days",
+  "cutoff_date": "2025-08-26T21:57:24.822290+00:00",
+  "entries_to_process": 0
 }
 ```
 
@@ -439,9 +451,8 @@ SELECT MIN(created_at) FROM usage_logs;
 
 ## 🔗 Related Documentation
 
-- [Credits System Reference](../planning/CREDITS_SYSTEM_REFERENCE.md)
-- [Credit Estimation Improvement Plan](../planning/CREDIT_ESTIMATION_IMPROVEMENT_PLAN.md)
-- [Database Schema](../architecture/DATABASE.md)
+- [Credit system](./CREDIT_SYSTEM.md)
+- [Database schema](../architecture/DATABASE.md)
 
 ---
 
@@ -457,7 +468,6 @@ SELECT MIN(created_at) FROM usage_logs;
 
 ---
 
-**Last Updated:** November 2025  
-**Maintainer:** Backend Team
+**Last updated:** December 2026, against the code on `master`.
 
 

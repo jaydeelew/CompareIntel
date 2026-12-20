@@ -1,0 +1,37 @@
+{
+  "modelId": "openai/gpt-5.4-pro",
+  "modelName": "OpenAI: GPT-5.4 Pro",
+  "promptName": "08-casual-prose",
+  "promptText": "# Test Prompt: Casual Plain-Text Math\n\nA student texted you: why is tan(60°) equal to the square root of 3, and why is sin(60°) that same square root over 2? They also asked about a unit cube (the face diagonal and the space diagonal) and about an equilateral triangle with side length 2, whose height they think is the square root of 3.\n\nReply like a helpful tutor in an informal chat. Use ordinary sentences only. Do not use markdown, LaTeX dollar signs, backslash-paren delimiters, or any other special formatting — type the math the way you would in a plain text message. Please include the height, the two diagonals, tan(60°), and sin(60°) in those sentences.\n\nAlong the way, mention that a poster of the 30-60-90 triangle costs $3 plus $1.50 shipping, and that the same square-root value is what Python prints for math.sqrt(3).",
+  "response": "Yep. The easiest way to see all of this is to start with an equilateral triangle of side length 2.\n\nIf you draw the height straight down from the top vertex, it cuts the triangle into two congruent 30-60-90 triangles. Each half has hypotenuse 2, one short leg 1, and the height as the other leg. By the Pythagorean theorem, the height is sqrt(2^2 - 1^2) = sqrt(4 - 1) = sqrt(3). So your guess was right: the height of that equilateral triangle is sqrt(3).\n\nNow look at one of those 30-60-90 triangles. For the 60° angle, the side opposite is the height, which is sqrt(3), and the side adjacent is 1. So tan(60°) = sqrt(3)/1 = sqrt(3). Also, for that same 60° angle, the opposite side is still sqrt(3) and the hypotenuse is 2, so sin(60°) = sqrt(3)/2.\n\nFor a unit cube, every edge has length 1. A face is just a 1 by 1 square, so the face diagonal is sqrt(1^2 + 1^2) = sqrt(2). Then the space diagonal uses that face diagonal and one more edge of length 1, so it is sqrt((sqrt(2))^2 + 1^2) = sqrt(2 + 1) = sqrt(3). So the face diagonal is sqrt(2) and the space diagonal is sqrt(3).\n\nKind of neat that the same sqrt(3) shows up as the triangle’s height, tan(60°), and the cube’s space diagonal. It is also the same square-root value Python prints for math.sqrt(3), which is about 1.7320508075688772.\n\nAnd if you want a poster of the 30-60-90 triangle, it costs $3 plus $1.50 shipping.",
+  "generationId": "gen-1796530548-VvP88GnzmxwjsBkLHwZJ",
+  "usage": {
+    "prompt_tokens": 215,
+    "completion_tokens": 1026,
+    "total_tokens": 1241,
+    "cost": 0.19113,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.19113,
+      "upstream_inference_prompt_cost": 0.00645,
+      "upstream_inference_completions_cost": 0.18468
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 596,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "cost": 0.19113,
+  "actualCost": 0.19113,
+  "timestamp": "2026-12-06T04:17:40.242Z",
+  "finishReason": "stop",
+  "nativeFinishReason": "completed",
+  "error": null
+}

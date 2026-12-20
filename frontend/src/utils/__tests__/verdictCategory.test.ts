@@ -43,6 +43,15 @@ describe('mapPromptToHelpMeChooseCategory', () => {
     expect(mapPromptToHelpMeChooseCategory('   ')).toEqual({ categoryId: null, category: null })
   })
 
+  it('maps a shopping prompt to product comparison and a long document to long context', () => {
+    expect(
+      mapPromptToHelpMeChooseCategory('Which should I buy between these two phones?').categoryId
+    ).toBe('product-comparison')
+    expect(mapPromptToHelpMeChooseCategory('Summarize this long document').categoryId).toBe(
+      'long-context'
+    )
+  })
+
   it('does not treat encode as a coding hit', () => {
     expect(mapPromptToHelpMeChooseCategory('Please encode this message').categoryId).toBeNull()
   })

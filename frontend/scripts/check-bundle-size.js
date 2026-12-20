@@ -169,6 +169,9 @@ function checkBundleSize() {
     'TermsOfService',
     'FormattedAnswerWithInlinePreviews',
     'InlineLinkPreview',
+    'share-mount',
+    'ShareResponseBody',
+    'shareHtmlSanitize',
     'model_renderer_configs',
     'sentry.', // e.g. sentry.BRnHB_4e.js alongside vendor-sentry split
   ];

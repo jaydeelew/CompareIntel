@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { useResponsive } from '../../hooks'
-import { RESULT_TAB, type ResultTab, type ConversationMessage } from '../../types'
+import { RESULT_TAB, type ResultTab, type ConversationMessage, type MessageType } from '../../types'
 import { getSafeId } from '../../utils'
 import {
   applyCardScrollSnapshot,
@@ -15,13 +15,76 @@ import {
   userManuallyScrolledCard,
   writeCardScrollSnapshot,
 } from '../../utils/alignLatestUserPrompt'
-import { isErrorMessage } from '../../utils/error'
+import { isErrorMessage, isOutputTruncated } from '../../utils/error'
 import { humanizeModelId } from '../../utils/retiredConversationModels'
 import { MessageBubble } from '../conversation/MessageBubble'
 import { LogoExpandFlash, StyledTooltip } from '../shared'
 
 import { BestResponseButton } from './BestResponseButton'
 import { ReasoningCollapsible } from './ReasoningCollapsible'
+import {
+  BREAKOUT_HINT,
+  COPY_FORMATTED_HINT,
+  COPY_RAW_HINT,
+  HIDE_OTHERS_HINT,
+  HIDE_RESULT_HINT,
+} from './responseCardActionHints'
+import { ResultCardHeaderButton } from './ResultCardHeaderButton'
+
+const SWIPE_HINT_ROW_MS = 250
+
+function prefersReducedMotion(): boolean {
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+}
+
+/** In-flow row under the card header. Collapses when the hint is dismissed. */
+function SwipeHintRow({
+  hint,
+  hideImmediately = false,
+}: {
+  hint: React.ReactNode
+  hideImmediately?: boolean
+}) {
+  const visible = hint != null
+  const retainedRef = useRef(hint)
+  if (visible) retainedRef.current = hint
+  const [phase, setPhase] = useState<'off' | 'open' | 'closing'>(visible ? 'open' : 'off')
+
+  // A tutorial step change must drop the pill before paint. The close
+  // animation is for a real swipe, and it would keep a fixed copy on screen
+  // over the next tooltip.
+  if (!visible && hideImmediately && phase !== 'off') {
+    setPhase('off')
+  }
+
+  useEffect(() => {
+    if (visible) {
+      setPhase('open')
+      return
+    }
+    if (hideImmediately || prefersReducedMotion()) {
+      setPhase('off')
+      return
+    }
+    setPhase(current => (current === 'off' ? 'off' : 'closing'))
+  }, [visible, hideImmediately])
+
+  useEffect(() => {
+    if (phase !== 'closing') return
+    const timer = window.setTimeout(() => setPhase('off'), SWIPE_HINT_ROW_MS + 30)
+    return () => window.clearTimeout(timer)
+  }, [phase])
+
+  if (phase === 'off' || retainedRef.current == null) return null
+
+  return (
+    <div
+      className={`results-tab-swipe-hint-slot${phase === 'closing' ? ' results-tab-swipe-hint-slot--closing' : ''}`}
+    >
+      <div className="results-tab-swipe-hint-slot-inner">{retainedRef.current}</div>
+    </div>
+  )
+}
 
 export interface Model {
   id: string
@@ -47,7 +110,12 @@ export interface ResultCardProps {
   onSwitchTab?: (modelId: string, tab: ResultTab) => void
   onBreakout?: (modelId: string) => void
   onHideOthers?: (modelId: string) => void
-  onCopyMessage?: (modelId: string, messageId: string, content: string) => void
+  onCopyMessage?: (
+    modelId: string,
+    messageId: string,
+    content: string,
+    messageType?: MessageType
+  ) => void
   showBreakoutButton?: boolean
   /** Extra class for breakout animations (fading-out, hidden, fading-in) */
   breakoutClassName?: string
@@ -64,7 +132,10 @@ export interface ResultCardProps {
   streamingReasoning?: string
   /** True once visible answer tokens have arrived for this model in the current stream. */
   streamAnswerStarted?: boolean
-  /** Session had web search enabled for this comparison. */
+  /**
+   * Session had web search enabled. Link previews are not gated on this:
+   * a reply can contain retailer links with the toggle off.
+   */
   webSearchEnabled?: boolean
   /** Model is no longer in the catalog. Past messages stay readable. */
   retired?: boolean
@@ -73,6 +144,8 @@ export interface ResultCardProps {
    * outside the scrolling response.
    */
   swipeHint?: React.ReactNode
+  /** Drop the hint row before paint instead of playing the swipe-dismiss collapse. */
+  hideSwipeHintImmediately?: boolean
 }
 
 // Single model result card with formatted/raw toggle
@@ -101,9 +174,9 @@ export const ResultCard: React.FC<ResultCardProps> = ({
   onToggleFavorite,
   streamingReasoning = '',
   streamAnswerStarted = false,
-  webSearchEnabled = false,
   retired = false,
   swipeHint = null,
+  hideSwipeHintImmediately = false,
 }) => {
   const safeMessages = messages && Array.isArray(messages) ? messages : []
   const lastAssistantIndex = safeMessages.reduce(
@@ -116,8 +189,22 @@ export const ResultCard: React.FC<ResultCardProps> = ({
   const isImageGenModel = model?.supports_image_generation === true
 
   const hasError = (isError || isErrorMessage(latestMessage?.content)) && !hasImages
-  const statusText = isProcessing ? 'Process' : hasError ? 'Failed' : 'Success'
-  const statusClass = isProcessing ? 'process' : hasError ? 'error' : 'success'
+  const outputTruncated =
+    !hasError && safeMessages.some(message => isOutputTruncated(message.content))
+  const statusText = isProcessing
+    ? 'Process'
+    : hasError
+      ? 'Failed'
+      : outputTruncated
+        ? 'Truncated'
+        : 'Success'
+  const statusClass = isProcessing
+    ? 'process'
+    : hasError
+      ? 'error'
+      : outputTruncated
+        ? 'truncated'
+        : 'success'
 
   const { isSmallLayout } = useResponsive()
   const showBestResponse = Boolean(showFavorite && !isTutorialActive && onToggleFavorite)
@@ -239,7 +326,6 @@ export const ResultCard: React.FC<ResultCardProps> = ({
   const latestAssistantContent =
     lastAssistantIndex >= 0 ? safeMessages[lastAssistantIndex]?.content || '' : ''
   const showLinkPreviews =
-    webSearchEnabled &&
     Boolean(model?.supports_web_search) &&
     !isProcessing &&
     latestAssistantContent.trim().length > 0 &&
@@ -261,149 +347,124 @@ export const ResultCard: React.FC<ResultCardProps> = ({
           </div>
           <div className="header-buttons-container">
             {onScreenshot && (
-              <StyledTooltip usePortal text="Copy formatted chat history">
-                <button
-                  className="screenshot-card-btn"
-                  disabled={isTutorialActive}
-                  onClick={e => {
-                    onScreenshot(modelId)
-                    e.currentTarget.blur()
-                  }}
-                  aria-label={`Copy formatted chat history for ${visibleName}`}
+              <ResultCardHeaderButton
+                hint={COPY_FORMATTED_HINT}
+                className="screenshot-card-btn"
+                disabled={isTutorialActive}
+                onAction={() => onScreenshot(modelId)}
+                ariaLabel={`Screenshot entire conversation for ${visibleName}`}
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                 >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <rect x="2" y="3" width="20" height="14" rx="2" />
-                    <path d="M8 21h8" />
-                    <path d="M12 17v4" />
-                  </svg>
-                </button>
-              </StyledTooltip>
+                  <rect x="2" y="3" width="20" height="14" rx="2" />
+                  <path d="M8 21h8" />
+                  <path d="M12 17v4" />
+                </svg>
+              </ResultCardHeaderButton>
             )}
             {onCopyResponse && (
-              <StyledTooltip usePortal text="Copy raw chat history">
-                <button
-                  className="copy-response-btn"
-                  disabled={isTutorialActive}
-                  onClick={() => onCopyResponse(modelId)}
-                  aria-label={`Copy raw chat history from ${visibleName}`}
+              <ResultCardHeaderButton
+                hint={COPY_RAW_HINT}
+                className="copy-response-btn"
+                disabled={isTutorialActive}
+                onAction={() => onCopyResponse(modelId)}
+                ariaLabel={`Copy raw chat history from ${visibleName}`}
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                 >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                  </svg>
-                </button>
-              </StyledTooltip>
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+              </ResultCardHeaderButton>
             )}
             {onHideOthers && (
-              <StyledTooltip usePortal text="Hide all other results">
-                <button
-                  className="hide-others-btn"
-                  disabled={isTutorialActive}
-                  onClick={() => onHideOthers(modelId)}
-                  aria-label={`Hide all other results except ${visibleName}`}
+              <ResultCardHeaderButton
+                hint={HIDE_OTHERS_HINT}
+                className="hide-others-btn"
+                disabled={isTutorialActive}
+                onAction={() => onHideOthers(modelId)}
+                ariaLabel={`Hide all other results except ${visibleName}`}
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                 >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <rect x="3" y="3" width="7" height="7" fill="currentColor" opacity="0.8" />
-                    <rect x="14" y="3" width="7" height="7" />
-                    <rect x="14" y="14" width="7" height="7" />
-                    <rect x="3" y="14" width="7" height="7" />
-                  </svg>
-                </button>
-              </StyledTooltip>
+                  <rect x="3" y="3" width="7" height="7" fill="currentColor" opacity="0.8" />
+                  <rect x="14" y="3" width="7" height="7" />
+                  <rect x="14" y="14" width="7" height="7" />
+                  <rect x="3" y="14" width="7" height="7" />
+                </svg>
+              </ResultCardHeaderButton>
             )}
             {onClose && (
-              <StyledTooltip usePortal text="Hide this result">
-                <button
-                  type="button"
-                  className="close-card-btn"
-                  disabled={isTutorialActive}
-                  onClick={() => onClose(modelId)}
-                  onTouchEnd={e => {
-                    // Safari iOS / WebKit mobile: same pattern as breakout — tap often misses click().
-                    e.preventDefault()
-                    if (!isTutorialActive) onClose(modelId)
-                  }}
-                  aria-label={`Hide result for ${visibleName}`}
+              <ResultCardHeaderButton
+                hint={HIDE_RESULT_HINT}
+                className="close-card-btn"
+                disabled={isTutorialActive}
+                onAction={() => onClose(modelId)}
+                ariaLabel={`Hide result for ${visibleName}`}
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                 >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-                    <line x1="1" y1="1" x2="23" y2="23" />
-                  </svg>
-                </button>
-              </StyledTooltip>
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                  <line x1="1" y1="1" x2="23" y2="23" />
+                </svg>
+              </ResultCardHeaderButton>
             )}
             {showBreakoutButton && onBreakout && !isError && !retired && (
-              <StyledTooltip usePortal text="Continue with this model only">
-                <button
-                  type="button"
-                  className="breakout-card-btn"
-                  disabled={isTutorialActive}
-                  data-testid="breakout-button"
-                  onClick={e => {
-                    onBreakout(modelId)
-                    setTimeout(() => e.currentTarget.blur(), 0)
-                  }}
-                  onTouchEnd={e => {
-                    // Safari iOS: click often doesn't fire when finger moves slightly during tap.
-                    // Handle touch directly; preventDefault stops synthesized click (avoids double-fire).
-                    e.preventDefault()
-                    if (!isTutorialActive) onBreakout(modelId)
-                  }}
-                  aria-label={`Break out conversation with ${visibleName}`}
+              <ResultCardHeaderButton
+                hint={BREAKOUT_HINT}
+                className="breakout-card-btn"
+                disabled={isTutorialActive}
+                testId="breakout-button"
+                onAction={() => onBreakout(modelId)}
+                ariaLabel={`Break out conversation with ${visibleName}`}
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                 >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    {/* Arrow breaking out of a box icon */}
-                    <path d="M7 17L17 7" />
-                    <path d="M7 7h10v10" />
-                    <path d="M3 12v8a1 1 0 0 0 1 1h8" />
-                  </svg>
-                </button>
-              </StyledTooltip>
+                  <path d="M7 17L17 7" />
+                  <path d="M7 7h10v10" />
+                  <path d="M3 12v8a1 1 0 0 0 1 1h8" />
+                </svg>
+              </ResultCardHeaderButton>
             )}
           </div>
         </div>
@@ -434,7 +495,7 @@ export const ResultCard: React.FC<ResultCardProps> = ({
           <span className={`status ${statusClass}`}>{statusText}</span>
         </div>
       </div>
-      {swipeHint}
+      <SwipeHintRow hint={swipeHint} hideImmediately={hideSwipeHintImmediately} />
       <div className="result-card-response">
         {showBestResponse && favoriteSelected ? (
           <LogoExpandFlash active className="result-card-logo-flash" testId="logo-expand-flash" />
@@ -484,7 +545,13 @@ export const ResultCard: React.FC<ResultCardProps> = ({
                   streaming={Boolean(isProcessing && isLatestAssistant)}
                   onCopyMessage={
                     onCopyMessage
-                      ? content => onCopyMessage(modelId, messageId, content)
+                      ? content =>
+                          onCopyMessage(
+                            modelId,
+                            messageId,
+                            content,
+                            message.type === 'user' ? 'user' : 'assistant'
+                          )
                       : undefined
                   }
                   copyButtonDisabled={isTutorialActive}

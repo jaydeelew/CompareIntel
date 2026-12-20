@@ -84,6 +84,23 @@ describe('protectCurrencyDollars', () => {
     expect(protectCurrencyDollars(input)).toBe(input)
   })
 
+  it('splits $x$$y$$z$ so $$y$$ is not display math and no characters are invented', () => {
+    expect(literalizeUnpairedDoubleDollars('$x$$y$$z$')).toBe(`x${L}y${L}$z$`)
+    expect(protectCurrencyDollars('$x$$y$$z$')).toBe(`x${L}y${L}$z$`)
+    expect(literalizeUnpairedDoubleDollars('$x$$y$$z$\n\n$$E=mc^2$$')).toBe(
+      `x${L}y${L}$z$\n\n$$E=mc^2$$`
+    )
+  })
+
+  it('leaves spaced dollars, currency beside display math, and real $$ pairs alone', () => {
+    expect(literalizeUnpairedDoubleDollars('$x$ $y$ $z$')).toBe('$x$ $y$ $z$')
+    expect(literalizeUnpairedDoubleDollars('$100 and $$x$$')).toBe('$100 and $$x$$')
+    expect(literalizeUnpairedDoubleDollars('$$E=mc^2$$')).toBe('$$E=mc^2$$')
+    expect(protectCurrencyDollars('costs $5 and the shipping is $10')).toBe(
+      `costs ${L}5 and the shipping is ${L}10`
+    )
+  })
+
   it('does not pair $HOME with a later currency $', () => {
     expect(protectCurrencyDollars('The shell variable $HOME is set. Price: $99.99.')).toBe(
       `The shell variable ${L}HOME is set. Price: ${L}99.99.`
@@ -151,7 +168,7 @@ describe('inline code protection', () => {
     expect(restoreInlineCode(text, spans)).toContain('<code class="inline-code">`$x$`</code>')
   })
 
-  it('pairs `$`100`, `$`0.99` as CommonMark code spans, leaving bare $ literal (Step 5 Preview 05)', () => {
+  it('pairs `$`100`, `$`0.99` as CommonMark code spans, leaving bare $ literal (Step 5 05)', () => {
     const line = '- Escaped currency: `$`100`, `$`0.99, or literal `$` signs'
     const { text, spans } = extractInlineCode(line)
     expect(spans).toEqual(['$', ', ', '0.99, or literal '])

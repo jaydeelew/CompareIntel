@@ -1,3 +1,5 @@
+import { mapOutsideHtmlTags } from './htmlTags'
+
 /**
  * Detect lines that are bare LaTeX (commands like \frac{}{}, \sqrt{}, etc.
  * without $, $$, \(\), or \[\] delimiters) and wrap them in $$ for display
@@ -378,11 +380,6 @@ export function fixLatexIssues(text: string): string {
     'ln',
     'exp',
   ]
-  commands.forEach(cmd => {
-    fixed = fixed.replace(new RegExp(`(?<!\\\\)\\b${cmd}\\{`, 'g'), `\\${cmd}{`)
-    fixed = fixed.replace(new RegExp(`(?<!\\\\)\\b${cmd}([_^])`, 'g'), `\\${cmd}$1`)
-  })
-
   const operators = [
     'neq',
     'leq',
@@ -398,8 +395,18 @@ export function fixLatexIssues(text: string): string {
     'sim',
     'infty',
   ]
-  operators.forEach(op => {
-    fixed = fixed.replace(new RegExp(`(?<!\\\\)\\b${op}\\b`, 'g'), `\\${op}`)
+  // `div` inside `<div align="center">` is a tag name, not `\div`. The same
+  // word-boundary pass must not rewrite any tag or attribute.
+  fixed = mapOutsideHtmlTags(fixed, chunk => {
+    let next = chunk
+    commands.forEach(cmd => {
+      next = next.replace(new RegExp(`(?<!\\\\)\\b${cmd}\\{`, 'g'), `\\${cmd}{`)
+      next = next.replace(new RegExp(`(?<!\\\\)\\b${cmd}([_^])`, 'g'), `\\${cmd}$1`)
+    })
+    operators.forEach(op => {
+      next = next.replace(new RegExp(`(?<!\\\\)\\b${op}\\b`, 'g'), `\\${op}`)
+    })
+    return next
   })
 
   fixed = fixed.replace(/\\left\(/g, '(').replace(/\\right\)/g, ')')

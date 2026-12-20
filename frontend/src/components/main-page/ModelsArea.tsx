@@ -22,6 +22,7 @@ import {
   getSupportedAspectRatiosForModels,
   getSupportedImageSizesForModels,
 } from '../../utils/imageConfigValidation'
+import { getUserTierInfo } from '../../utils/modelTierAccess'
 import {
   AdvancedSettings,
   HelpMeChoose,
@@ -78,7 +79,6 @@ export interface ModelsAreaProps {
   onToggleAllForProvider: (provider: string) => void
   onToggleModelsHidden: () => void
   onToggleHidePremiumModels: () => void
-  onShowPremiumModelsModal: () => void
   onCollapseAllDropdowns: () => void
   onShowDisabledButtonInfo: (info: {
     button: 'collapse-all' | 'clear-all' | null
@@ -138,6 +138,11 @@ export interface ModelsAreaProps {
   imageModelsDisabledForUnregistered?: boolean
   /** When true, disable info tooltips on model dropdowns (e.g. during tutorial) */
   isTutorialActive?: boolean
+  /** Mobile tutorial: highlight and animate one provider dropdown. */
+  tutorialProviderReveal?: {
+    provider: string
+    phase: 'closed' | 'expanding' | 'expanded' | 'collapsing'
+  } | null
 }
 
 export function ModelsArea({
@@ -182,7 +187,6 @@ export function ModelsArea({
   onToggleAllForProvider,
   onToggleModelsHidden,
   onToggleHidePremiumModels,
-  onShowPremiumModelsModal,
   onCollapseAllDropdowns,
   onShowDisabledButtonInfo,
   onClearAllModels,
@@ -220,8 +224,19 @@ export function ModelsArea({
   onRemoveAttachedImages,
   imageModelsDisabledForUnregistered = false,
   isTutorialActive = false,
+  tutorialProviderReveal = null,
 }: ModelsAreaProps) {
   const [imageSignupBannerDismissed, setImageSignupBannerDismissed] = useState(false)
+  const { userTier } = useMemo(
+    () => getUserTierInfo(isAuthenticated, user),
+    [isAuthenticated, user]
+  )
+  const signedOutImageCatalogLocked = useMemo(() => {
+    if (!imageModelsDisabledForUnregistered) return false
+    const models = Object.values(modelsByProvider).flat()
+    if (models.length === 0) return true
+    return models.every(model => (model.tier_access ?? 'paid') !== 'unregistered')
+  }, [imageModelsDisabledForUnregistered, modelsByProvider])
 
   // Use allModelsByProvider (full model set) for image config capability lookups.
   // This ensures we have complete image_aspect_ratios and image_sizes from the registry
@@ -231,11 +246,15 @@ export function ModelsArea({
     const modelsForLookup = allModelsByProvider ?? modelsByProvider
     return {
       supportedAspectRatios: getSupportedAspectRatiosForModels(selectedModels, modelsForLookup),
-      supportedImageSizes: getSupportedImageSizesForModels(selectedModels, modelsForLookup),
+      supportedImageSizes: getSupportedImageSizesForModels(
+        selectedModels,
+        modelsForLookup,
+        userTier
+      ),
       allAspectRatios: getAllKnownAspectRatios(modelsForLookup),
       allImageSizes: getAllKnownImageSizes(modelsForLookup),
     }
-  }, [showImageConfig, selectedModels, allModelsByProvider, modelsByProvider])
+  }, [showImageConfig, selectedModels, allModelsByProvider, modelsByProvider, userTier])
 
   // The provider rows are filtered per tutorial step. The rail still needs the
   // full catalog so a model selected on an earlier step keeps its name.
@@ -253,7 +272,10 @@ export function ModelsArea({
 
   return (
     <ErrorBoundary>
-      <section className="models-section" ref={modelsSectionRef}>
+      <section
+        className={`models-section${isTutorialActive ? ' tutorial-provider-pinned' : ''}`}
+        ref={modelsSectionRef}
+      >
         <ModelsSectionHeader
           selectedModels={selectedModels}
           maxModelsLimit={maxModelsLimit}
@@ -269,7 +291,6 @@ export function ModelsArea({
           conversations={conversations}
           onToggleModelsHidden={onToggleModelsHidden}
           onToggleHidePremiumModels={onToggleHidePremiumModels}
-          onShowPremiumModelsModal={onShowPremiumModelsModal}
           onCollapseAllDropdowns={onCollapseAllDropdowns}
           onShowDisabledButtonInfo={onShowDisabledButtonInfo}
           onClearAllModels={onClearAllModels}
@@ -352,7 +373,7 @@ export function ModelsArea({
                 </button>
               </div>
             )}
-            {imageModelsDisabledForUnregistered && !imageSignupBannerDismissed && (
+            {signedOutImageCatalogLocked && !imageSignupBannerDismissed && (
               <div className="models-section-image-signup-banner" role="alert" aria-live="polite">
                 <span className="models-section-image-signup-banner-icon" aria-hidden>
                   <ImageIcon size={18} strokeWidth={1.75} />
@@ -474,6 +495,7 @@ export function ModelsArea({
               selectedModelsGridRef={selectedModelsGridRef}
               hideModelInfoTooltips={isTutorialActive}
               disableProviderToggleScrollRestore={isTutorialActive}
+              tutorialProviderReveal={tutorialProviderReveal}
               onToggleDropdown={onToggleDropdown}
               onToggleModel={onToggleModel}
               onToggleAllForProvider={onToggleAllForProvider}

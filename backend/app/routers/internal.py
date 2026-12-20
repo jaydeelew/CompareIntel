@@ -3,12 +3,18 @@
 from __future__ import annotations
 
 import hmac
-from typing import Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any
 
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Header, HTTPException, Request
 
 from ..config import settings
+from ..database import get_db
 from ..host_metrics import collect_host_metrics
+from ..ops_stats import collect_ops_stats, consume_ops_stats_rate_limit
+from ..utils.request import get_client_ip
+
+if TYPE_CHECKING:
+    from sqlalchemy.orm import Session
 
 router = APIRouter(prefix="/internal", include_in_schema=False)
 
@@ -41,3 +47,35 @@ def get_host_metrics(
     if not _metrics_token_matches(provided, expected):
         raise HTTPException(status_code=401, detail="Unauthorized")
     return collect_host_metrics()
+
+
+def _ops_stats_session(request: Request) -> tuple[Any, Session]:
+    """Open a DB session only after auth, honoring test dependency overrides."""
+    provider = request.app.dependency_overrides.get(get_db, get_db)
+    generator = provider()
+    return generator, next(generator)
+
+
+@router.get("/ops-stats", include_in_schema=False)
+def get_ops_stats(
+    request: Request,
+    authorization: Annotated[str | None, Header()] = None,
+) -> dict[str, Any]:
+    """Read-only sizes and counts. Disabled (404) when OPS_STATS_TOKEN is unset.
+
+    The database is opened only after the token check, so a disabled route
+    stays a 404 even when the database is down.
+    """
+    expected = settings.ops_stats_token
+    if not expected:
+        raise HTTPException(status_code=404, detail="Not Found")
+    if not consume_ops_stats_rate_limit(get_client_ip(request)):
+        raise HTTPException(status_code=429, detail="Too Many Requests")
+    provided = _bearer_token(authorization)
+    if not _metrics_token_matches(provided, expected):
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    generator, db = _ops_stats_session(request)
+    try:
+        return collect_ops_stats(db)
+    finally:
+        generator.close()

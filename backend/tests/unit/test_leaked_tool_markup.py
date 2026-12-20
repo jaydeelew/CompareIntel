@@ -325,10 +325,10 @@ class _Client:
 class _Limiter:
     cache = None
 
-    async def acquire(self, provider_name: str) -> None:
+    async def acquire(self, provider_name: str = "default") -> None:
         return None
 
-    def release(self, provider_name: str) -> None:
+    def release(self, provider_name: str = "default", token: str | None = None) -> None:
         return None
 
 

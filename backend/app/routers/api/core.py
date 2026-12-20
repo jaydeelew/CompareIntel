@@ -9,7 +9,11 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
-from ...config import ANONYMOUS_MODEL_LIMIT, get_model_limit
+from ...config import (
+    ANONYMOUS_MODEL_LIMIT,
+    get_model_limit,
+    unregistered_model_limit_upgrade_message,
+)
 from ...config.settings import settings
 from ...credit_manager import (
     check_and_reset_credits_if_needed,
@@ -575,10 +579,7 @@ async def compare_stream(
     if len(req.models) > tier_model_limit:
         upgrade_message = ""
         if normalized_tier_name == "unregistered":
-            free_model_limit = get_model_limit("free")
-            upgrade_message = (
-                f" Sign up for a free account to compare up to {free_model_limit} models."
-            )
+            upgrade_message = unregistered_model_limit_upgrade_message()
         elif normalized_tier_name == "free":
             upgrade_message = " Paid plans allow more models per comparison — use Account → Upgrade plan when billing is enabled."
         elif normalized_tier_name in ["starter", "starter_plus"]:
@@ -589,6 +590,17 @@ async def compare_stream(
             detail=f"Your {normalized_tier_name} tier allows maximum {tier_model_limit} models per comparison. "
             f"You selected {len(req.models)} models.{upgrade_message}",
         )
+
+    from ...llm.registry import enforce_unregistered_image_resolution
+
+    image_config, resolution_error = enforce_unregistered_image_resolution(
+        req.models,
+        req.image_config if isinstance(req.image_config, dict) else None,
+        normalized_tier_name,
+    )
+    if resolution_error:
+        raise HTTPException(status_code=400, detail=resolution_error)
+    req.image_config = image_config
 
     num_models = len(req.models)
     client_ip = get_client_ip(request)

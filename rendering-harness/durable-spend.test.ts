@@ -333,12 +333,13 @@ try {
     }
   })
 
-  test('committed production state has two historical unknowns as null/null', () => {
+  test('committed production state: historical unknowns owner-resolved; gate clears', () => {
     const raw = JSON.parse(
       fs.readFileSync(path.join(__dirname, 'guard-global-state.json'), 'utf8')
     ) as GuardGlobalState
     expect(raw.unknownCharges).toHaveLength(2)
-    expect(raw.unknownCharges.every(r => r.actualCost === null && r.resolution === null)).toBe(
+    expect(raw.unknownCharges.every(r => r.actualCost === null)).toBe(true)
+    expect(raw.unknownCharges.every(r => r.resolution?.status === 'accepted-as-zero')).toBe(
       true
     )
     expect(raw.unknownCharges.map(r => r.callId).sort()).toEqual([
@@ -346,12 +347,78 @@ try {
       'historical-unknown-2',
     ])
     expect(raw.knownActualUsd).toBe(4.8008560956)
+    expect(raw.revision).toBeGreaterThanOrEqual(1)
     expect(raw.pendingRequests).toHaveLength(0)
     const store = new DurableStore(path.join(__dirname, 'guard-global-state.json'))
     const g = new SharedCostGuard(999, [], { store, batchId: '20c' })
     expect(() =>
       g.gate(g.reserve({ modelId, prompt, completionCap: 10, catalog }))
-    ).toThrow(/unresolved/)
+    ).not.toThrow()
+    expect(g.unknownCharges).toBe(0)
+    expect(g.failClosed).toBe(false)
+  })
+
+  test('unresolved unknown blocks; owner-resolved does not; pending still blocks', () => {
+    const accepted = {
+      status: 'accepted-as-zero' as const,
+      acceptedUsd: 0 as const,
+      acceptedBy: 'Jack Lewis',
+      acceptedAt: '2026-12-14T10:23:00-06:00',
+      note: 'No provider cost or generation id; owner accepted as $0.',
+    }
+    const x = fixture()
+    try {
+      const s = x.read()
+      s.unknownCharges = [
+        {
+          callId: 'historical-unknown-1',
+          actualCost: null,
+          resolution: accepted,
+          modelId: 'x-ai/grok-4.3',
+        },
+      ]
+      writeState(x.stateFile, s)
+      const cleared = x.guard(999, '20c')
+      expect(() =>
+        cleared.gate(cleared.reserve({ modelId, prompt, completionCap: 10, catalog }))
+      ).not.toThrow()
+      expect(cleared.unknownCharges).toBe(0)
+
+      s.unknownCharges.push({
+        callId: 'fresh-unknown',
+        actualCost: null,
+        resolution: null,
+        modelId: 'test/model',
+      })
+      writeState(x.stateFile, s)
+      const blocked = x.guard(999, '20c')
+      expect(() =>
+        blocked.gate(blocked.reserve({ modelId, prompt, completionCap: 10, catalog }))
+      ).toThrow(/unresolved/)
+      expect(blocked.unknownCharges).toBe(1)
+
+      writeState(x.stateFile, {
+        ...emptyGuardState(),
+        revision: 2,
+        pendingRequests: [
+          {
+            callId: 'pending-1',
+            batchId: 'other-batch',
+            startedAt: new Date().toISOString(),
+            reserveUsd: 0.01,
+            actualCost: null,
+          },
+        ],
+      })
+      const pendingBlock = x.guard(999, 'fresh-batch')
+      expect(() =>
+        pendingBlock.gate(
+          pendingBlock.reserve({ modelId, prompt, completionCap: 10, catalog })
+        )
+      ).toThrow(/unresolved/)
+    } finally {
+      fs.rmSync(x.dir, { recursive: true, force: true })
+    }
   })
 
   test('logical unmatched observe releases lock and does not hide pending settlement', () => {

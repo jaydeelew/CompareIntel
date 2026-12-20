@@ -153,9 +153,12 @@ describe('SelectedModelIcons', () => {
     expect(icons.map(el => el.getAttribute('aria-label'))).toEqual(['GPT-4', 'GPT-4.1'])
   })
 
-  it('renders nothing when zero models are selected', () => {
+  it('reserves the badge row when zero models are selected', () => {
     renderIcons([])
-    expect(screen.queryByTestId('selected-model-icons')).not.toBeInTheDocument()
+    const row = screen.getByTestId('selected-model-icons')
+    expect(row).toHaveClass('selected-model-icons--reserved')
+    expect(row).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.queryByTestId('selected-model-icon')).not.toBeInTheDocument()
   })
 
   it('updates immediately when the selection changes', () => {
@@ -185,7 +188,8 @@ describe('SelectedModelIcons', () => {
     ).toEqual(['GPT-4', 'Claude Sonnet 4'])
 
     fireEvent.click(screen.getByRole('button', { name: 'reset' }))
-    expect(screen.queryByTestId('selected-model-icons')).not.toBeInTheDocument()
+    expect(screen.getByTestId('selected-model-icons')).toHaveClass('selected-model-icons--reserved')
+    expect(screen.queryByTestId('selected-model-icon')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'default' }))
     expect(
@@ -193,7 +197,7 @@ describe('SelectedModelIcons', () => {
     ).toEqual(['Gemini 2.5 Flash', 'GPT-4.1'])
   })
 
-  it('shows the exact model display name on desktop hover and focus, not just the provider', async () => {
+  it('titles the desktop tooltip with the provider and keeps the model name in the body', async () => {
     const user = userEvent.setup()
     renderIcons([gpt4.id, claude.id])
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
@@ -201,9 +205,13 @@ describe('SelectedModelIcons', () => {
     const gptButton = screen.getByRole('button', { name: 'GPT-4' })
     await user.hover(gptButton)
     await waitFor(() => {
-      expect(screen.getByRole('tooltip')).toHaveTextContent('GPT-4')
+      expect(screen.getByRole('tooltip').querySelector('.tooltip-content-title')).toHaveTextContent(
+        'OpenAI'
+      )
     })
-    expect(screen.getByRole('tooltip')).not.toHaveTextContent('OpenAI')
+    expect(screen.getByRole('tooltip').querySelector('.tooltip-content-body')).toHaveTextContent(
+      'GPT-4'
+    )
 
     await user.unhover(gptButton)
     await waitFor(() => {
@@ -213,7 +221,9 @@ describe('SelectedModelIcons', () => {
     const claudeButton = screen.getByRole('button', { name: 'Claude Sonnet 4' })
     fireEvent.focusIn(claudeButton)
     await waitFor(() => {
-      expect(screen.getByRole('tooltip')).toHaveTextContent('Claude Sonnet 4')
+      const tooltip = screen.getByRole('tooltip')
+      expect(tooltip.querySelector('.tooltip-content-title')).toHaveTextContent('Anthropic')
+      expect(tooltip.querySelector('.tooltip-content-body')).toHaveTextContent('Claude Sonnet 4')
     })
   })
 
@@ -228,7 +238,12 @@ describe('SelectedModelIcons', () => {
     const sheet = screen.getByTestId('selected-model-name-sheet')
     expect(sheet).toHaveAttribute('role', 'dialog')
     expect(sheet).toHaveClass('selected-model-name-sheet-overlay')
+    expect(screen.getByRole('heading', { name: 'OpenAI' })).toHaveClass(
+      'disabled-button-info-title'
+    )
+    expect(screen.queryByRole('heading', { name: 'GPT-4' })).not.toBeInTheDocument()
     expect(sheet).toHaveTextContent('GPT-4')
+    expect(screen.getByRole('button', { name: 'Close OpenAI' })).toBeInTheDocument()
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Got it' }))

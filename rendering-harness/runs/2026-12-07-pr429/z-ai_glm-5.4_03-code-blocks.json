@@ -1,0 +1,39 @@
+{
+  "modelId": "z-ai/glm-5.4",
+  "modelName": "Z.ai: GLM 5.4",
+  "promptName": "03-code-blocks",
+  "promptText": "# Test Prompt: Code Blocks\n\nGenerate a response with fenced code blocks:\n\n## Python code\n```python\ndef quadratic_formula(a, b, c):\n    discriminant = b**2 - 4*a*c\n    x1 = (-b + discriminant**0.5) / (2*a)\n    x2 = (-b - discriminant**0.5) / (2*a)\n    return x1, x2\n\n# Example: solve x^2 - 5x + 6 = 0\nresult = quadratic_formula(1, -5, 6)\nprint(f\"Solutions: x = {result[0]}, x = {result[1]}\")\n```\n\n## JavaScript code\n```javascript\nconst fibonacci = (n) => {\n  if (n <= 1) return n;\n  return fibonacci(n - 1) + fibonacci(n - 2);\n};\n\nconsole.log(fibonacci(10)); // 55\n```\n\n## Inline code with math-like content\nThe variable `x^2` should render as code, not math. Similarly `a_b` and `$price` should be code.\n\n## Shell code\n```bash\necho \"price=$50\"\npython -c \"import math; print(math.sqrt(3))\"\n```\n\n## Long code line\n```text\nLONGCODELINE = \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n```",
+  "response": "# Code Block Examples\n\nHere's a response demonstrating various code block formats:\n\n## Python\n\n```python\ndef quadratic_formula(a, b, c):\n    discriminant = b**2 - 4*a*c\n    x1 = (-b + discriminant**0.5) / (2*a)\n    x2 = (-b - discriminant**0.5) / (2*a)\n    return x1, x2\n\n# Example: solve x^2 - 5x + 6 = 0\nresult = quadratic_formula(1, -5, 6)\nprint(f\"Solutions: x = {result[0]}, x = {result[1]}\")\n```\n\n**Output:**\n```\nSolutions: x = 3.0, x = 2.0\n```\n\n## JavaScript\n\n```javascript\nconst fibonacci = (n) => {\n  if (n <= 1) return n;\n  return fibonacci(n - 1) + fibonacci(n - 2);\n};\n\nconsole.log(fibonacci(10)); // 55\n```\n\n## Inline Code with Special Characters\n\nThese inline code snippets should render as code, not as math or formatting:\n\n- The variable `x^2` uses a caret\n- The identifier `a_b` contains an underscore\n- The price field `$price` starts with a dollar sign\n- Combining them: `x^2 + a_b * $price`\n\n## Shell Commands\n\n```bash\necho \"price=$50\"\npython -c \"import math; print(math.sqrt(3))\"\n```\n\n**Output:**\n```\nprice=50\n1.7320508075688772\n```\n\n## Long Line Test\n\n```text\nLONGCODELINE = \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n```\n\n## Additional Notes\n\n| Feature | Syntax | Example |\n|---------|--------|---------|\n| Fenced block | ` ```lang ` | See above |\n| Inline code | `` `code` `` | `x^2` |\n| Language hint | ` ```python ` | Syntax highlighting |\n\nThe key takeaway: content inside backticks is treated as **literal code**, so special characters like `^`, `_`, `$`, and `**` are preserved without markdown interpretation.",
+  "usage": {
+    "prompt_tokens": 305,
+    "completion_tokens": 618,
+    "total_tokens": 923,
+    "cost": 0.0031462,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.0031462,
+      "upstream_inference_prompt_cost": 0.000427,
+      "upstream_inference_completions_cost": 0.0027192
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 141,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "cost": 0.0031462,
+  "actualCost": 0.0031462,
+  "timestamp": "2026-12-07T16:17:17.101Z",
+  "finishReason": "stop",
+  "nativeFinishReason": "stop",
+  "error": null,
+  "promptHash": "1d59f473a47cb1e5e98a2c105cc3fb5d7c796c4a36a315cd2e14e8b6ed127bd9",
+  "truncated": false,
+  "emptyVisible": false
+}

@@ -53,39 +53,59 @@ test.describe('Footer ends the desktop page', () => {
     await page.evaluate(() => document.fonts.ready)
     // The desktop bar folds after 5s. Folded, the hero is 100vh (900) instead of
     // 100vh minus the 64px bar (836). Hold it open so this stays the open-navbar baseline.
+    // A slow runner can still fold the bar in the gap after that helper returns, so
+    // measure once and, if the hero is the folded height, open the bar and measure again.
     await ensureUnfoldedNavbar(page)
 
-    const measured = await page.evaluate(() => {
-      const height = (selector: string) => {
-        const el = document.querySelector(selector)
-        return el ? Math.round(el.getBoundingClientRect().height) : null
-      }
-      const se = document.scrollingElement
-      if (!se) return null
-      se.scrollTop = se.scrollHeight
-      const footer = document.querySelector('footer')
-      if (!(footer instanceof HTMLElement)) return null
-      const foot = footer.getBoundingClientRect()
-      const footerDocBottom = foot.bottom + window.scrollY
-      let pastFooter = 0
-      for (const el of document.body.querySelectorAll('*')) {
-        const box = el.getBoundingClientRect()
-        if (box.height < 1 || box.width < 1) continue
-        const bottom = box.bottom + window.scrollY
-        if (bottom > footerDocBottom + 1) pastFooter += 1
-      }
-      return {
-        hero: height('.hero-section'),
-        models: height('.models-section'),
-        main: height('main.app-main'),
-        composer: height('.hero-section .composer:not(.composer-placeholder)'),
-        footer: Math.round(foot.height),
-        gap: Math.round(se.scrollHeight - footerDocBottom),
-        pastFooter,
-        htmlPad: getComputedStyle(document.documentElement).paddingBottom,
-        bodyPad: getComputedStyle(document.body).paddingBottom,
-      }
-    })
+    const measureFooter = () =>
+      page.evaluate(() => {
+        const shell = document.querySelector('.app-header-shell')
+        if (shell instanceof HTMLElement && !shell.classList.contains('app-header-shell--folded')) {
+          shell.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }))
+        }
+        const height = (selector: string) => {
+          const el = document.querySelector(selector)
+          return el ? Math.round(el.getBoundingClientRect().height) : null
+        }
+        // Read section heights before the full-document walk. That walk can take
+        // longer than the navbar's 5s inactivity hide, and a folded bar makes the
+        // hero 100vh instead of 100vh minus the bar.
+        const hero = height('.hero-section')
+        const models = height('.models-section')
+        const main = height('main.app-main')
+        const composer = height('.hero-section .composer:not(.composer-placeholder)')
+        const se = document.scrollingElement
+        if (!se) return null
+        se.scrollTop = se.scrollHeight
+        const footer = document.querySelector('footer')
+        if (!(footer instanceof HTMLElement)) return null
+        const foot = footer.getBoundingClientRect()
+        const footerDocBottom = foot.bottom + window.scrollY
+        let pastFooter = 0
+        for (const el of document.body.querySelectorAll('*')) {
+          const box = el.getBoundingClientRect()
+          if (box.height < 1 || box.width < 1) continue
+          const bottom = box.bottom + window.scrollY
+          if (bottom > footerDocBottom + 1) pastFooter += 1
+        }
+        return {
+          hero,
+          models,
+          main,
+          composer,
+          footer: Math.round(foot.height),
+          gap: Math.round(se.scrollHeight - footerDocBottom),
+          pastFooter,
+          htmlPad: getComputedStyle(document.documentElement).paddingBottom,
+          bodyPad: getComputedStyle(document.body).paddingBottom,
+        }
+      })
+
+    let measured = await measureFooter()
+    if (measured?.hero === 900) {
+      await ensureUnfoldedNavbar(page)
+      measured = await measureFooter()
+    }
 
     expect(measured, 'footer measurement').not.toBeNull()
     expect(measured!.gap, 'blank band below the footer').toBeLessThanOrEqual(1)

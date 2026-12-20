@@ -70,6 +70,11 @@ export type TabContextResponse =
       type: 'ACTIVE_TAB'
       tab: ActiveTabInfo | null
       restriction?: TabAccessRestriction
+      /**
+       * Increments each time the toolbar icon opens the panel on this tab.
+       * Omitted when the active tab is not that click's tab.
+       */
+      actionInvocationId?: number
     }
   | { type: 'TABS_LIST'; tabs: Array<ActiveTabInfo & { pinned: boolean }> }
   | { type: 'PINNED_TABS'; tabIds: number[] }

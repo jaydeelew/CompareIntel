@@ -53,6 +53,8 @@ export type CellStatus = (typeof CONCLUSIVE_STATUSES)[number] | 'incomplete'
 
 const ALLOWED_STATUSES = new Set<CellStatus>(['pass', 'not-covered', 'source-issue'])
 
+const RETIRED_REGISTRY_ID_MARKER = 'not treated as coverage for this id'
+
 const SKIP_REPLY_BASENAMES = new Set([
   'summary.json',
   'manifest.json',
@@ -225,6 +227,41 @@ export function loadAllowlist(harnessRoot: string): AllowEntry[] {
 
 function readJson(filePath: string): unknown {
   return JSON.parse(fs.readFileSync(filePath, 'utf8'))
+}
+
+/** Batches that re-collected a renamed lineup id; older same-id replies are archival only. */
+function loadLineupAuthorityBatches(
+  runsDir: string,
+  allowlist: AllowEntry[]
+): Map<string, string> {
+  const retiredIds = new Set(
+    allowlist
+      .filter(entry => entry.reason.includes(RETIRED_REGISTRY_ID_MARKER))
+      .map(entry => entry.modelId)
+  )
+  if (retiredIds.size === 0) return new Map()
+  const authority = new Map<string, string>()
+  if (!fs.existsSync(runsDir)) return authority
+  for (const batch of fs.readdirSync(runsDir)) {
+    const resultsPath = path.join(runsDir, batch, 'results.json')
+    if (!fs.existsSync(resultsPath)) continue
+    const data = readJson(resultsPath) as { config?: { modelIds?: string[] } }
+    for (const modelId of data.config?.modelIds || []) {
+      if (!retiredIds.has(modelId)) continue
+      const prev = authority.get(modelId)
+      if (!prev || batch.localeCompare(prev) > 0) authority.set(modelId, batch)
+    }
+  }
+  return authority
+}
+
+function isSupersededLineupCapture(
+  modelId: string,
+  batchKey: string,
+  authority: Map<string, string>
+): boolean {
+  const floor = authority.get(modelId)
+  return Boolean(floor && batchKey.localeCompare(floor) < 0)
 }
 
 function asCellStatus(value: unknown): CellStatus | null {
@@ -456,6 +493,7 @@ export function buildCoverageFrom(harnessRoot: string, registry: Registry): Cove
   const text = models.filter(model => !isImageOnlyModel(model)).sort((a, b) => a.id.localeCompare(b.id))
 
   const resultsIndex = indexResults(runsDir)
+  const lineupAuthority = loadLineupAuthorityBatches(runsDir, allowlist)
   const byKey = new Map<string, Candidate>()
 
   for (const cell of loadRollupCells(runsDir)) {
@@ -463,6 +501,7 @@ export function buildCoverageFrom(harnessRoot: string, registry: Registry): Cove
     if (!PROMPTS.includes(cell.promptName as PromptName)) continue
     const resolved = resolveRollupReply(runsDir, cell)
     if (!resolved) continue
+    if (isSupersededLineupCapture(cell.modelId, resolved.batchKey, lineupAuthority)) continue
     const data = readJson(resolved.absPath) as Record<string, unknown> & {
       response?: string | null
     }
@@ -492,6 +531,7 @@ export function buildCoverageFrom(harnessRoot: string, registry: Registry): Cove
   }
 
   for (const file of scanReplyFiles(runsDir)) {
+    if (isSupersededLineupCapture(file.modelId, file.batchKey, lineupAuthority)) continue
     const baseName = path.posix.basename(file.relPath)
     let replyData: Record<string, unknown>
     try {

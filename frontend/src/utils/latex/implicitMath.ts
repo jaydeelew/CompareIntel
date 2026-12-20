@@ -93,6 +93,20 @@ function keepParensAroundInlineMath(content: string): string {
   return `(\\(${content}\\))`
 }
 
+/**
+ * Hyphenated labels match looksMathematical only because `-` is an operator.
+ * (Non-Math) and (b-term-by-term) are prose. A chain of single letters,
+ * (a-b) or (a-b-c), is subtraction. A short product such as (ab-c) or (a-bc)
+ * stays math: a real word here is at least four letters.
+ */
+function isHyphenatedProseLabel(value: string): boolean {
+  const parts = value.split('-')
+  if (parts.length < 2 || !parts.every(part => /^[A-Za-z]+$/.test(part))) return false
+  if (parts.every(part => part.length >= 2)) return true
+  if (parts.every(part => part.length === 1)) return false
+  return parts.some(part => part.length >= 4)
+}
+
 export function convertImplicitMath(text: string): string {
   let converted = text
 
@@ -114,6 +128,7 @@ export function convertImplicitMath(text: string): string {
       if (decision === 'render') return keepParensAroundInlineMath(trimmed)
       if (decision === 'leave') return match
       if (/[*_`]/.test(content)) return match
+      if (isHyphenatedProseLabel(trimmed)) return match
       if (looksMathematical(content) && !looksProse(content)) {
         return `\\(${content.trim()}\\)`
       }
@@ -170,7 +185,9 @@ export function convertImplicitMath(text: string): string {
       if (/^U\+[0-9A-Fa-f]{2,6}$/.test(trimmed)) return match
       // Hyphenated prose labels like (Non-Math) match looksMathematical only
       // because `-` is an operator (Mistral Medium 01: KaTeX `\Non`).
-      if (/^[A-Za-z]{2,}(?:-[A-Za-z]{2,})+$/.test(trimmed)) return match
+      // A variable glued to those words, (b-term-by-term), is the same prose
+      // (Llama 4 Scout / Phi 4 formatted-math demo).
+      if (isHyphenatedProseLabel(trimmed)) return match
       // A parenthetical run of hyphens is a prose dash, not an expression
       // (gpt-5-mini 05: "Horizontal rules (---) separate sections").
       if (/^-+$/.test(trimmed)) return match
