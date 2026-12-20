@@ -1,5 +1,5 @@
 import { lazy, Suspense, useMemo } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 
 import type { PerModelUsage } from '../../types/comparison'
 import type { ModelConversation } from '../../types/conversation'

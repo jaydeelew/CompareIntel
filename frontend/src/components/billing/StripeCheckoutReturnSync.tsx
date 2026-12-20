@@ -6,7 +6,7 @@
 
 import type { FC } from 'react'
 import { useEffect } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router'
 
 import { useAuth } from '../../contexts/AuthContext'
 import { dispatchBillingUpdatedImmediate } from '../../utils/billingSync'

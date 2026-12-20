@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router'
 
 import { BREAKPOINT_MOBILE } from '../../config/constants'
 import { useAuth, useAuthHeaders } from '../../contexts/AuthContext'

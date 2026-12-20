@@ -69,8 +69,8 @@ export interface ModelsAreaProps {
   conversations: ModelConversation[]
 
   // Refs
-  modelsSectionRef: React.RefObject<HTMLDivElement>
-  selectedModelsGridRef: React.RefObject<HTMLDivElement>
+  modelsSectionRef: React.RefObject<HTMLDivElement | null>
+  selectedModelsGridRef: React.RefObject<HTMLDivElement | null>
 
   // Handlers
   onToggleDropdown: (provider: string) => void

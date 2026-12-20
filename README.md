@@ -28,7 +28,7 @@ The local dev server also shows a verdict summary after a comparison. Details ar
 
 | Area | Stack |
 |------|--------|
-| Frontend | React 18, TypeScript, Vite 6, React Router 7 |
+| Frontend | React 19, TypeScript, Vite 6, React Router 8 |
 | Backend | FastAPI, Pydantic v2, SQLAlchemy 2, Alembic |
 | Data | PostgreSQL 15 in Docker and production; SQLite for local development |
 | Models | [OpenRouter](https://openrouter.ai/) |

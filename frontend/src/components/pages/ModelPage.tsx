@@ -3,7 +3,7 @@
  */
 
 import React from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router'
 
 import { getComparePairsForModel, getSeoModelBySlug, seoCatalog } from '../../data/seo/catalog'
 

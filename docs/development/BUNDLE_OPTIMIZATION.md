@@ -39,7 +39,7 @@ npm run bundle:size
 
 `manualChunks` in `frontend/vite.config.ts` splits `node_modules` into:
 
-- `vendor-react` — `react`, `react-dom`, `scheduler`, `react-router`, `react-router-dom`
+- `vendor-react` — `react`, `react-dom`, `scheduler`, `react-router`
 - `vendor-katex`
 - `vendor-icons` — `lucide-react`
 - `vendor-sentry`, `vendor-mermaid`, `vendor-files` (pdf.js, mammoth), `vendor-export` (html2canvas, jspdf, html-to-image), `vendor-vitals`, `vendor-pwa` (workbox), `vendor-heic`, `vendor-mailcheck`

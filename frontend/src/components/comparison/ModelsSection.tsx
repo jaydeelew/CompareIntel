@@ -342,7 +342,7 @@ export interface ModelsSectionProps {
   /** Current user (for tier access) */
   user: User | null
   /** Ref for selected models grid */
-  selectedModelsGridRef?: React.RefObject<HTMLDivElement>
+  selectedModelsGridRef?: React.RefObject<HTMLDivElement | null>
   /** Callback when a provider dropdown is toggled */
   onToggleDropdown: (provider: string) => void
   /** Callback when a model is toggled */

@@ -11,7 +11,7 @@ import React, {
   type SetStateAction,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 
 import { BREAKPOINT_MOBILE, DAILY_CREDIT_LIMITS, TIER_PRICING } from '../../config/constants'
 import { useSpeechRecognition, useResponsive } from '../../hooks'
@@ -920,7 +920,9 @@ export const ComparisonForm = memo<ComparisonFormProps>(
               id={mirror ? 'comparison-input-mirror' : 'comparison-input'}
               name={mirror ? undefined : 'comparisonPrompt'}
               ref={
-                mirror ? mirrorTextareaRef : (textareaRef as React.RefObject<HTMLTextAreaElement>)
+                mirror
+                  ? mirrorTextareaRef
+                  : (textareaRef as React.RefObject<HTMLTextAreaElement | null>)
               }
               value={input}
               onChange={
@@ -1539,7 +1541,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
                   ? 'composer-hero-mirror composer-hero-mirror--tutorial-pointer'
                   : 'composer-hero-mirror'
               }
-              inert={heroMirrorInteractive ? undefined : ''}
+              inert={!heroMirrorInteractive}
               aria-hidden={!heroMirrorInteractive}
             >
               {heroMirrorUnit}

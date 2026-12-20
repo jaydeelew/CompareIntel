@@ -33,7 +33,7 @@ export interface UseExportReturn {
   /** Toggle or set the export menu visibility */
   setShowExportMenu: React.Dispatch<React.SetStateAction<boolean>>
   /** Ref to attach to the export menu container (for click-outside detection) */
-  exportMenuRef: React.RefObject<HTMLDivElement>
+  exportMenuRef: React.RefObject<HTMLDivElement | null>
   /** Handle exporting in the specified format */
   handleExport: (format: ExportFormat) => Promise<void>
 }

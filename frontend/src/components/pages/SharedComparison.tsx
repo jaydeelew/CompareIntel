@@ -3,7 +3,7 @@
  */
 
 import React, { lazy, Suspense, useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router'
 
 import { ApiError } from '../../services/api/errors'
 import { getSharedComparison, type PublicShareSnapshot } from '../../services/shareService'

@@ -29,7 +29,7 @@ interface UseBreakoutConversationConfig {
   allModels: Model[]
   /** Full catalog. Display-filtered `allModels` is not used for retirement checks. */
   modelsByProvider: ModelsByProvider
-  textareaRef: React.RefObject<HTMLTextAreaElement>
+  textareaRef: React.RefObject<HTMLTextAreaElement | null>
 }
 
 interface UseBreakoutConversationCallbacks {

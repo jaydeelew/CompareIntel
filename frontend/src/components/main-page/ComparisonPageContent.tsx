@@ -266,7 +266,7 @@ export function ComparisonPageContent({
       {error && !(visionNoticeMessage && error === 'Please select at least one model') && (
         <div
           className="error-message"
-          ref={errorMessageRef as React.RefObject<HTMLDivElement>}
+          ref={errorMessageRef as React.RefObject<HTMLDivElement | null>}
           role="alert"
         >
           <span>⚠️ {error}</span>

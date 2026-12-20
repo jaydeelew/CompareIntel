@@ -69,7 +69,7 @@ Checked in code, not copied from the docs:
 - Plans in `backend/app/config/constants.py` and `frontend/src/config/constants.ts`: unregistered 50 credits/day, free 100/day, then Starter $9 / 720, Starter+ $19 / 1,600, Pro $39 / 3,300, Pro+ $79 / 6,700. Models per comparison: 3, 3, 6, 6, 9, 12. History caps: unregistered **3**, free 3, starter 10, starter+ 20, pro 40, pro+ 80. Overage is $0.013 per credit. The comment in `constants.py` says extended-tier tracking was removed.
 - Auth is email and password plus HTTP-only cookies. The Stripe webhook is `POST /api/billing/webhooks/stripe`.
 - Local default database is SQLite (`backend/app/config/settings.py`). Startup calls `Base.metadata.create_all`. Alembic runs from `backend/entrypoint.sh` when `ENVIRONMENT` is not `development`. Dev commands: `pip install -r requirements-dev.txt`, `uvicorn app.main:app --reload --host 127.0.0.1 --port 8000`, `npm run dev` (Vite on port 5173, proxying `/api`). Node in `.nvmrc` and CI is **24**.
-- UI styling is project CSS. `frontend/package.json` has React 18, Vite 6, React Router **7.18.7**. No Tailwind dependency.
+- UI styling is project CSS. `frontend/package.json` has React 19, Vite 6, React Router **8.5.3**. No Tailwind dependency.
 - CI format check is `ruff format` (`check-ci.sh`). `.pre-commit-config.yaml` uses Ruff as well. `docs/development/TOOLING_SETUP.md` still documents Black.
 
 ## Inventory
@@ -288,7 +288,7 @@ The new README is a short pitch, the live site, a feature list checked against t
 
 ### `AGENTS.md` (internal)
 
-- "Tailwind CSS" and "React Router v6." The app uses project CSS and React Router 7.18.7.
+- "Tailwind CSS" and "React Router v6." The app uses project CSS and React Router 8.5.3.
 - `backend/app/api/` and `backend/app/core/security.py` do not exist. Routes are `backend/app/routers/`. Auth helpers are `backend/app/auth.py` and `backend/app/utils/cookies.py`.
 - E2E path `frontend/tests/e2e/` does not exist. Tests are in `frontend/e2e/`.
 - Stripe CLI example forwards to `/api/webhook/stripe`. The route is `/api/billing/webhooks/stripe`.

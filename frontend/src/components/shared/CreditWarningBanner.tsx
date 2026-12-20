@@ -20,7 +20,7 @@ export function CreditWarningBanner({
   }
 
   return (
-    <div className="error-message" ref={messageRef as React.RefObject<HTMLDivElement>}>
+    <div className="error-message" ref={messageRef as React.RefObject<HTMLDivElement | null>}>
       <span>⚠️ {message}</span>
       <div className="credit-warning-actions">
         {isDismissible && creditBalance && (

@@ -7,7 +7,7 @@
 
 import { render, type RenderOptions } from '@testing-library/react'
 import React from 'react'
-import { BrowserRouter } from 'react-router-dom'
+import { BrowserRouter } from 'react-router'
 import { vi } from 'vitest'
 
 import { AuthProvider } from '../../contexts/AuthContext'

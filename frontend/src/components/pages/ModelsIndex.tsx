@@ -3,7 +3,7 @@
  */
 
 import React from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 
 import { getFeaturedModelsGroupedByProvider, seoCatalog } from '../../data/seo/catalog'
 

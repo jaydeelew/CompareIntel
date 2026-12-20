@@ -72,10 +72,10 @@ export default defineConfig({
       'react/jsx-runtime': resolvePackageSubpath('react/jsx-runtime'),
       'react/jsx-dev-runtime': resolvePackageSubpath('react/jsx-dev-runtime'),
       'react-dom/client': resolvePackageSubpath('react-dom/client'),
-      // Do not alias `react-router` — react-router-dom imports `react-router/dom` (package subpath).
-      'react-router-dom': resolvePackageRoot('react-router-dom'),
+      // Keep a single router copy; DOM APIs live on the react-router package in v8.
+      'react-router': resolvePackageRoot('react-router'),
     },
-    dedupe: ['react', 'react-dom', 'react-router', 'react-router-dom'],
+    dedupe: ['react', 'react-dom', 'react-router'],
   },
   plugins: [
     {
@@ -374,7 +374,6 @@ export default defineConfig({
       'react/jsx-runtime',
       'react/jsx-dev-runtime',
       'react-router',
-      'react-router-dom',
     ],
     // Wait for the full import graph before optimizing so partial re-optimizes cannot
     // leave the browser with mixed dep chunk versions (useState null dispatcher).
@@ -482,10 +481,10 @@ export default defineConfig({
             ) {
               return 'vendor-mermaid'
             }
-            // React core / scheduler — tight paths so react-router-* and other /react-ish/ libs stay separate where needed
+            // React core / scheduler — tight paths so react-router and other /react-ish/ libs stay separate where needed
             if (
               /[\\/]node_modules[\\/](react|react-dom|scheduler)([\\/]|$)/.test(id) ||
-              /[\\/]node_modules[\\/](react-router|react-router-dom)([\\/]|$)/.test(id)
+              /[\\/]node_modules[\\/]react-router([\\/]|$)/.test(id)
             ) {
               return 'vendor-react'
             }

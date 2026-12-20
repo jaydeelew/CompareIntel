@@ -5,7 +5,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 
 import './DisabledButtonInfoModal.css'
 import { setTooltipModalSuppressed } from './tooltipModalStorage'

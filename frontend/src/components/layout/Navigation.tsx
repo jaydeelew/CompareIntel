@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useNavigate, useLocation } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router'
 
 import { usePWAInstall } from '../../contexts/usePWAInstall'
 import { useTheme } from '../../contexts/useTheme'

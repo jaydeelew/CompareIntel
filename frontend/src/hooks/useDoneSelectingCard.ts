@@ -5,7 +5,7 @@ interface UseDoneSelectingCardProps {
   selectedModelsSignature: string
   isModelsHidden: boolean
   isFollowUpMode: boolean
-  modelsSectionRef: RefObject<HTMLDivElement>
+  modelsSectionRef: RefObject<HTMLDivElement | null>
   tutorialIsActive: boolean
   /** When true (e.g. mobile capability demo read pause), hide card and block auto-show. */
   suppressDoneSelectingCard?: boolean

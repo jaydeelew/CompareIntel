@@ -4,7 +4,7 @@ Checked December 11, 2026 against `frontend/src`. The system map is [../ARCHITEC
 
 This is the component tree for the home compare page and the folders around it. It does not list every tooltip modal. Those files sit next to the control they explain under `frontend/src/components/comparison/`.
 
-Styling is CSS under `frontend/src/styles/`. Routing is React Router 7.
+Styling is CSS under `frontend/src/styles/`. Routing is React Router 8.
 
 ## Shell
 
