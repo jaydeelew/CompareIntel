@@ -11,7 +11,7 @@
 # ============================================================================
 # Development Server (Auto-reload)
 # ============================================================================
-watchfiles>=0.18.0    # Development auto-reload for uvicorn
+watchfiles>=1.3.0    # Development auto-reload for uvicorn
 
 # ============================================================================
 # Code Quality Tools (Linting, Formatting, Type Checking)
