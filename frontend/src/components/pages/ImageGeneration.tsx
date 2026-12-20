@@ -104,11 +104,13 @@ export const ImageGeneration: React.FC = () => {
           <section className="seo-section">
             <h2>Free tier limits</h2>
             <p>
-              Sign up for a free account for image generation. Usage draws from your{' '}
-              <strong>daily credits</strong>—you can run as many image comparisons as your balance
-              allows (no separate cap on comparison runs). Each run can include{' '}
-              <strong>up to 3 image models</strong> side-by-side, the same models-per-comparison cap
-              as text mode on the free tier.
+              You do not always need an account. Signed-out visitors can run image models that are
+              on the unregistered tier. Other image models ask you to sign up.
+            </p>
+            <p>
+              There is no separate daily cap on image comparisons. <strong>Credits</strong> are the
+              limit. A free account can include <strong>up to 3 image models</strong> side-by-side,
+              the same cap as text mode. Daily credits reset at local midnight.
             </p>
           </section>
 
@@ -182,9 +184,10 @@ export const ImageGeneration: React.FC = () => {
                 <tr>
                   <td>Sign Up to Use Image Generation</td>
                   <td>
-                    Image generation requires an account. On the free tier, each run uses credits
-                    from your daily balance; you can run as many comparisons as your credits allow,
-                    with up to 3 image models per run.
+                    A signed-out visitor selected an image model that is not on the unregistered
+                    tier. Image models on that tier can be used without an account. After sign-up,
+                    each run draws on daily credits, with up to 3 image models per run on the free
+                    tier.
                   </td>
                 </tr>
               </tbody>

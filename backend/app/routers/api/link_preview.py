@@ -10,6 +10,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import Response
 
 from ...dependencies import get_current_user
+from ...services.brave_link_preview import (
+    apply_brave_preview,
+    cached_payload_was_blocked_fetch,
+)
 from ...services.link_preview_cache import (
     check_rate_limit,
     get_cached_preview,
@@ -20,8 +24,14 @@ from ...services.link_preview_fetch import (
     LinkPreviewFetchError,
     fetch_html_for_preview,
     fetch_image_bytes,
+    is_error_page_html,
 )
-from ...services.link_preview_metadata import parse_link_preview_metadata, truncate_html_head
+from ...services.link_preview_metadata import (
+    fallback_preview_payload,
+    preview_from_html,
+    truncate_html_head,
+)
+from ...services.shopping_link_preview import maybe_apply_shopping_fallback
 from ...utils.request import get_client_ip
 from ...utils.ssrf import SSRFError, validate_http_url_scheme, validate_outbound_url
 
@@ -69,27 +79,52 @@ async def link_preview(
 
     cached = get_cached_preview(target)
     if cached is not None:
-        return cached
+        # Brave metadata is already on hand. Shopping ran before this entry was
+        # stored, so a hit does not call Serper again. A cached Brave resize is
+        # upgraded to the full-size source and written back so later hits stay sharp.
+        upgraded = apply_brave_preview(
+            cached,
+            target,
+            fetch_blocked=cached_payload_was_blocked_fetch(cached, target),
+        )
+        if upgraded is not cached:
+            set_cached_preview(
+                target,
+                upgraded,
+                success=upgraded.get("image_kind") != "fallback",
+            )
+        return upgraded
 
+    blocked = False
     try:
         html, final_url = await fetch_html_for_preview(target)
         html = truncate_html_head(html)
-        payload = parse_link_preview_metadata(html, final_url)
-        set_cached_preview(target, payload, success=True)
-        return payload
+        blocked = is_error_page_html(html)
+        payload = preview_from_html(html, final_url, requested_url=target)
     except SSRFError as exc:
-        payload = negative_preview_payload(target, str(exc))
-        set_cached_preview(target, payload, success=False)
+        denied = negative_preview_payload(target, str(exc))
+        set_cached_preview(target, denied, success=False)
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except LinkPreviewFetchError as exc:
-        payload = negative_preview_payload(target, str(exc))
-        set_cached_preview(target, payload, success=False)
-        return payload
+    except LinkPreviewFetchError:
+        blocked = True
+        payload = fallback_preview_payload(target)
     except Exception as exc:
         logger.warning("link_preview unexpected error: %s", exc)
-        payload = negative_preview_payload(target, "preview_unavailable")
-        set_cached_preview(target, payload, success=False)
-        return payload
+        blocked = True
+        payload = fallback_preview_payload(target)
+
+    # Scraped product photo, then a cached Brave thumbnail, then one Serper
+    # Shopping lookup when SERPER_API_KEY is set, then the site icon already
+    # on the payload. A budget skip uses the short TTL so a later request can
+    # try Shopping again; favicon fallbacks stay short either way.
+    payload = apply_brave_preview(payload, target, fetch_blocked=blocked)
+    enriched = await maybe_apply_shopping_fallback(target, payload)
+    set_cached_preview(
+        target,
+        enriched.payload,
+        success=not enriched.retry_soon and enriched.payload.get("image_kind") != "fallback",
+    )
+    return enriched.payload
 
 
 @router.get("/link-preview/image")
@@ -98,7 +133,7 @@ async def link_preview_image(
     url: str = Query(..., min_length=8, max_length=2048),
     user: User | None = Depends(get_current_user),
 ) -> Response:
-    """Proxy remote preview images (size-limited, SSRF-safe)."""
+    """Proxy remote preview images (size-limited, SSRF-safe, not resized)."""
     target = _validate_target_url(url)
     client_key = _client_rate_key(request, user)
     try:

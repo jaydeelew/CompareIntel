@@ -6,7 +6,7 @@ import { describe, it, expect } from 'vitest'
 
 import { MAX_INPUT_DATA_CHARS } from '../../config/constants'
 import type { ModelsByProvider } from '../../types'
-import { validateComparisonInput } from '../comparisonValidation'
+import { UNVERIFIED_EMAIL_COMPARISON_ERROR, validateComparisonInput } from '../comparisonValidation'
 
 const createModelsByProvider = (
   models: Array<{ id: string; name: string; supports_vision?: boolean; max_input_tokens?: number }>
@@ -111,6 +111,18 @@ describe('validateComparisonInput', () => {
   })
 
   describe('basic validation', () => {
+    it('asks unverified users for the email verification code', () => {
+      const result = validateComparisonInput({
+        ...baseParams,
+        user: { is_verified: false },
+      })
+      expect(result).toEqual({ valid: false, error: UNVERIFIED_EMAIL_COMPARISON_ERROR })
+      if (!result.valid) {
+        expect(result.error).toContain('verification code')
+        expect(result.error).not.toContain('verification link')
+      }
+    })
+
     it('returns invalid for empty input', () => {
       const result = validateComparisonInput({
         ...baseParams,

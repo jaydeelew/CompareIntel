@@ -10,7 +10,8 @@ CompareIntel uses modern development tooling for code quality and consistency.
 - React hooks linting
 - Import ordering
 
-Commands:
+Run these from `frontend/`:
+
 ```bash
 npm run lint          # Check for errors
 npm run lint:fix      # Auto-fix errors
@@ -20,7 +21,8 @@ npm run lint:fix      # Auto-fix errors
 - Configuration: `frontend/.prettierrc.json`
 - Format-on-save enabled in VS Code
 
-Commands:
+Run these from `frontend/`:
+
 ```bash
 npm run format        # Format all files
 npm run format:check  # Check formatting
@@ -30,13 +32,11 @@ npm run format:check  # Check formatting
 - Strict mode enabled
 - Configuration: `frontend/tsconfig.app.json`
 
-Commands:
-```bash
-npm run type-check    # Type check without building
-```
+`npm run type-check` runs `tsc --noEmit`. The solution config is `frontend/tsconfig.json`, which references `frontend/tsconfig.app.json`. Run it from `frontend/`.
 
-### Husky & lint-staged
-Pre-commit hooks automatically run linting and formatting on staged files.
+### Husky
+
+The commit hook is Husky (`.husky/pre-commit`), installed by `npm install` at the repo root. It runs `backend/scripts/lint-staged.sh` on staged Python (`ruff check --fix`, `ruff format`, `mypy app --ignore-missing-imports`) and `frontend/.lintstagedrc.json` on staged frontend files (ESLint `--fix` and Prettier).
 
 ## Backend
 
@@ -44,40 +44,29 @@ Pre-commit hooks automatically run linting and formatting on staged files.
 Fast Python linter (replaces flake8, isort).
 - Configuration: `backend/pyproject.toml`
 
-Commands:
+From `backend/`:
+
 ```bash
 ruff check .          # Check for errors
 ruff check --fix .    # Auto-fix errors
 ruff format .         # Format code
 ```
 
-### Black
-Code formatter compatible with Ruff.
-- Configuration: `backend/pyproject.toml`
-
-Commands:
-```bash
-black .               # Format files
-black --check .       # Check formatting
-```
+`./check-ci.sh` checks formatting with `ruff format --check`. `black` is still listed in `backend/requirements-dev.txt`. CI does not run it.
 
 ### mypy
 Static type checker.
 - Configuration: `backend/pyproject.toml`
 
-Commands:
+From `backend/`, the same command as `./check-ci.sh`:
+
 ```bash
-mypy app/             # Type check
+mypy app --ignore-missing-imports
 ```
 
-### pre-commit
-Runs all checks before commits.
+### pre-commit framework
 
-Setup:
-```bash
-pip install pre-commit
-pre-commit install
-```
+`.pre-commit-config.yaml` at the repo root defines Ruff and mypy hooks for the [pre-commit](https://pre-commit.com) framework. The hook Git actually runs after `npm install` is Husky, described above.
 
 ## Initial Setup
 
@@ -89,9 +78,11 @@ cd frontend && npm install
 Backend:
 ```bash
 cd backend
-pip install -r requirements.txt
-pre-commit install
+python3 -m venv venv && source venv/bin/activate
+pip install -r requirements-dev.txt
 ```
+
+Husky comes from `npm install` at the repo root, not from this pip install.
 
 ## VS Code Integration
 

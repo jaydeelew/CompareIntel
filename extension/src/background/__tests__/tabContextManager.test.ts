@@ -117,6 +117,77 @@ describe('TabContextManager', () => {
     })
   })
 
+  it('attaches the toolbar tab from the click even when the query omits the URL', async () => {
+    tabsQuery.mockResolvedValue([{ id: 12, title: 'Docs' }])
+
+    manager.noteToolbarInvocation({
+      id: 12,
+      url: 'https://example.com/docs',
+      title: 'Docs',
+      favIconUrl: 'https://example.com/i.png',
+    })
+
+    const active = await manager.handleMessage({ type: 'GET_ACTIVE_TAB' })
+    expect(active).toMatchObject({
+      type: 'ACTIVE_TAB',
+      tab: {
+        tabId: 12,
+        url: 'https://example.com/docs',
+        title: 'Docs',
+        favIconUrl: 'https://example.com/i.png',
+      },
+      actionInvocationId: 1,
+    })
+    expect(executeScript).not.toHaveBeenCalled()
+  })
+
+  it('does not attach chrome:// or the Web Store opened from the toolbar', async () => {
+    tabsQuery.mockResolvedValue([
+      { id: 8, url: 'https://chromewebstore.google.com/detail/x', title: 'Store' },
+    ])
+    manager.noteToolbarInvocation({
+      id: 8,
+      url: 'https://chromewebstore.google.com/detail/x',
+      title: 'Store',
+    })
+
+    const response = await manager.handleMessage({ type: 'GET_ACTIVE_TAB' })
+    expect(response).toMatchObject({
+      type: 'ACTIVE_TAB',
+      tab: null,
+      restriction: { tabId: 8, message: RESTRICTED_PAGE_MESSAGE },
+      actionInvocationId: 1,
+    })
+    expect(executeScript).not.toHaveBeenCalled()
+  })
+
+  it('treats a toolbar tab with no readable URL as restricted', async () => {
+    tabsQuery.mockResolvedValue([{ id: 4, title: 'New Tab' }])
+    manager.noteToolbarInvocation({ id: 4, title: 'New Tab' })
+
+    const response = await manager.handleMessage({ type: 'GET_ACTIVE_TAB' })
+    expect(response).toMatchObject({
+      type: 'ACTIVE_TAB',
+      tab: null,
+      restriction: { tabId: 4, message: RESTRICTED_PAGE_MESSAGE },
+      actionInvocationId: 1,
+    })
+    expect(executeScript).not.toHaveBeenCalled()
+  })
+
+  it('does not warn about a different tab the toolbar click did not open', async () => {
+    manager.noteToolbarInvocation({
+      id: 12,
+      url: 'https://example.com/docs',
+      title: 'Docs',
+    })
+    tabsQuery.mockResolvedValue([{ id: 99 }])
+
+    const response = await manager.handleMessage({ type: 'GET_ACTIVE_TAB' })
+    expect(response).toEqual({ type: 'ACTIVE_TAB', tab: null })
+    expect(executeScript).not.toHaveBeenCalled()
+  })
+
   it('does not read page text on GET_ACTIVE_TAB', async () => {
     tabsQuery.mockResolvedValue([
       { id: 12, url: 'https://example.com/docs', title: 'Docs' },
@@ -153,7 +224,7 @@ describe('TabContextManager', () => {
 
     const onUpdatedCb = onUpdated.addListener.mock.calls.at(-1)?.[0] as (
       tabId: number,
-      changeInfo: chrome.tabs.TabChangeInfo,
+      changeInfo: chrome.tabs.OnUpdatedInfo,
     ) => void
     onUpdatedCb(12, { url: 'https://example.com/other' })
     executeScript.mockClear()

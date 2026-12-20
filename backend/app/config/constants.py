@@ -68,7 +68,7 @@ ANONYMOUS_MODEL_LIMIT: int = 3  # Maximum models per comparison for unregistered
 
 # History cap per tier; oldest unsaved conversations are trimmed first.
 HISTORY_ENTRY_LIMITS: dict[str, int] = {
-    "unregistered": 10,
+    "unregistered": 3,
     "free": 3,
     "starter": 10,
     "starter_plus": 20,
@@ -98,8 +98,9 @@ MONTHLY_CREDIT_ALLOCATIONS: dict[str, int] = {
 # Image generation credits (when token usage unavailable)
 CREDITS_PER_DOLLAR: float = 100.0
 IMAGE_CREDITS_PER_GENERATION: int = 5
-# Image generation: unregistered users are blocked in compare-stream. Registered free tier has no
-# separate daily image-run cap—only daily credits (DAILY_CREDIT_LIMITS) and model_limit apply.
+# Image generation: unregistered users can run image models on the unregistered allow-list.
+# Other image models return 402 from compare-stream. Registered free tier has no separate
+# daily image-run cap—only daily credits (DAILY_CREDIT_LIMITS) and model_limit apply.
 
 # Subscription pricing (monthly USD) — must match Stripe recurring Price amounts and frontend copy.
 # Tier/credit ladder 2026-04-01: pool $/credit strictly decreases at higher tiers; thin margin vs

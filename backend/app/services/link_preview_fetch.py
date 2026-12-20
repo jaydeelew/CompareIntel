@@ -29,9 +29,18 @@ _NAVIGATE_HEADERS = {
     "Sec-Fetch-Mode": "navigate",
     "Sec-Fetch-Site": "none",
     "Sec-Fetch-User": "?1",
+    "sec-ch-ua": '"Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"',
+    "sec-ch-ua-mobile": "?0",
+    "sec-ch-ua-platform": '"Windows"',
 }
 _CHALLENGE_TITLE_RE = re.compile(
     r"robot or human|just a moment|access denied|attention required|pardon our interruption",
+    re.I,
+)
+_ERROR_TITLE_RE = re.compile(
+    r"whoops|we couldn.?t find|could not find|page not found|404|"
+    r"access denied|error page|just a moment|attention required|"
+    r"pardon our interruption|something went wrong|robot or human",
     re.I,
 )
 
@@ -41,15 +50,19 @@ def html_prefix_complete(body: bytes, max_bytes: int = MAX_HTML_BYTES) -> bool:
 
     Open Graph images usually sit in ``<head>``. Retailer product pages often
     put the photo and price in the body and omit ``og:image``, so stopping at
-    ``</head>`` drops the only metadata the card can use. Keep reading until
-    the size cap unless a preview image is already in the prefix.
+    ``</head>`` drops the only metadata the card can use. A logo or favicon in
+    ``og:image`` is the same trap: keep reading for a product photo. Stop early
+    only when the prefix already declares a non-logo preview image, or at the
+    size cap.
     """
     if len(body) >= max_bytes:
         return True
     if len(body) < 4096 or not _HEAD_CLOSE_RE.search(body):
         return False
-    lowered = body.lower()
-    return b"og:image" in lowered or b"twitter:image" in lowered
+    # Local import: metadata pulls error-page helpers from this module.
+    from .link_preview_metadata import declared_preview_image_is_product
+
+    return declared_preview_image_is_product(body)
 
 
 def is_bot_challenge_html(html: str) -> bool:
@@ -64,7 +77,27 @@ def is_bot_challenge_html(html: str) -> bool:
         "px-captcha" in lowered
         or "cf-challenge" in lowered
         or "/cdn-cgi/challenge-platform" in lowered
+        or "captcha-delivery.com" in lowered
     )
+
+
+def is_error_page_html(html: str) -> bool:
+    """True for bot walls and soft-404 interstitials that are not the linked page.
+
+    Grainger answers datacenter fetches with HTTP 200 and "Whoops, we couldn't
+    find that." Home Depot and DataDome (Global Industrial, Zoro) return short
+    challenge documents. Those titles must not become the preview card.
+    """
+    if is_bot_challenge_html(html):
+        return True
+    head = html[:12_000]
+    title_match = re.search(r"<title[^>]*>(.*?)</title>", head, re.I | re.S)
+    if not title_match:
+        return False
+    title = re.sub(r"\s+", " ", title_match.group(1)).strip()
+    if not title or len(title) > 80:
+        return False
+    return _ERROR_TITLE_RE.search(title) is not None
 
 
 class LinkPreviewFetchError(Exception):

@@ -207,10 +207,10 @@ export function syncTutorialInteractionLock(): () => void {
     const highlighted = Array.from(document.querySelectorAll(HIGHLIGHT_SELECTOR)).filter(
       el => !el.closest(PORTAL_SELECTOR)
     )
-    const allowComposer = (node: Element | null) => {
+    const allowComposer = (node: Element | null, allowHeroMirror = false) => {
       const composer = node?.closest('.composer')
       if (!composer || composer.classList.contains('composer-placeholder')) return
-      if (composer.closest('.composer-hero-mirror')) return
+      if (!allowHeroMirror && composer.closest('.composer-hero-mirror')) return
       if (highlighted.includes(composer)) return
       highlighted.push(composer)
     }
@@ -238,10 +238,20 @@ export function syncTutorialInteractionLock(): () => void {
       })
     }
     // The follow-up composer is portaled after the results block, so a results
-    // highlight does not contain it. Keep it live until the review card is showing.
-    if (slot && resultsHighlighted && !reviewStep) allowComposer(slot)
+    // highlight does not contain it. Keep the composer that is in view live.
+    // When the hero mirror is the active seat, the portaled field stays covered.
+    const followUpHero =
+      stepNow === 'follow-up' &&
+      document.documentElement.getAttribute('data-tutorial-follow-up-seat') === 'top'
+    if (slot && resultsHighlighted && !reviewStep && !followUpHero) allowComposer(slot)
     const composerHighlighted = highlighted.some(el => el.classList.contains('composer'))
-    if (slot && composerHighlighted) allowComposer(slot)
+    if (slot && composerHighlighted && !followUpHero) allowComposer(slot)
+    if (followUpHero) {
+      allowComposer(
+        document.querySelector('.composer-hero-mirror .composer:not(.composer-placeholder)'),
+        true
+      )
+    }
     if (composerHighlighted) {
       // Keep the open history and saved menus inside the spotlight hole. Steps
       // 9 and 10 lock the rows inside those menus separately.
@@ -653,7 +663,7 @@ export function syncTutorialInteractionLock(): () => void {
   // Step changes publish data-tutorial-step on <html> before the highlight class moves.
   mutationObserver.observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ['data-tutorial-step'],
+    attributeFilter: ['data-tutorial-step', 'data-tutorial-follow-up-seat'],
   })
 
   // Scrolling only moves the holes. Re-running inert on each frame blurs the

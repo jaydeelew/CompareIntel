@@ -27,7 +27,12 @@ export function buildModelPath(slug) {
 }
 
 export function buildCompareAppHref(modelId) {
+  return buildCompareAppHrefForIds([modelId])
+}
+
+/** Homepage CTA that preselects every id via `?models=id1,id2`. */
+export function buildCompareAppHrefForIds(modelIds) {
   const params = new URLSearchParams()
-  params.set('models', modelId)
+  params.set('models', modelIds.filter(Boolean).join(','))
   return `/?${params.toString()}`
 }

@@ -1,12 +1,15 @@
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { createPortal } from 'react-dom'
 
 import {
   RESULT_GRID_LAYOUT_SLACK_PX,
   minResultsHostWidthForGridColumns,
 } from '../../config/constants'
+import { tutorialStepShowsModelSwipeHint } from '../../data/tutorialStepPlan'
 import { useResponsive } from '../../hooks'
+import type { TutorialStep } from '../../hooks/useTutorial'
 import { RESULT_TAB, createModelId } from '../../types'
-import type { ModelConversation, ActiveResultTabs, ResultTab } from '../../types'
+import type { ModelConversation, ActiveResultTabs, MessageType, ResultTab } from '../../types'
 import { isErrorMessage } from '../../utils/error'
 import { shouldSuppressMobileModelTabSwipe } from '../../utils/mobileModelTabSwipe'
 import {
@@ -14,7 +17,9 @@ import {
   partitionAgainstKnownModels,
   retiredFollowUpNotice,
 } from '../../utils/retiredConversationModels'
+import { mobileSwipeHintPinTop } from '../../utils/tutorialPositioning'
 
+import { clearMobilePagerGap, equalizeMobilePagerGap } from './mobilePagerGap'
 import { ResultCard, type Model } from './ResultCard'
 
 /** Resolve reasoning text when map keys differ slightly from conversation.modelId (e.g. whitespace). */
@@ -67,145 +72,6 @@ function modelTabIsStillStreaming(
 /** Duration aligned with `.results-tab-content-slide--*` CSS in results.css (fallback if `animationend` does not fire). */
 const MODEL_TAB_SLIDE_ANIM_MS = 480
 
-const pagerGapSize = new WeakMap<
-  HTMLElement,
-  { message: number; conversation: number; anchor: number }
->()
-
-/**
- * Bottom of the response box the reader can see, ignoring transforms that
- * are still running. `.conversation-message` fades in with translateY, and
- * that moves the box toward the pager for 0.3s without a resize event.
- * A tall reply also scrolls inside `.conversation-content`, so the message
- * border can sit below that clip.
- */
-function visibleResponseBottom(message: HTMLElement, boundary: HTMLElement): number {
-  let bottom = message.getBoundingClientRect().bottom
-  let node: HTMLElement | null = message
-  while (node) {
-    const transform = getComputedStyle(node).transform
-    if (transform && transform !== 'none') {
-      bottom -= new DOMMatrixReadOnly(transform).m42
-    }
-    if (node === boundary) break
-    node = node.parentElement
-  }
-  const conversation = message.closest('.conversation-content')
-  if (!(conversation instanceof HTMLElement)) return bottom
-  return Math.min(bottom, conversation.getBoundingClientRect().bottom)
-}
-
-function clearMobilePagerGap(inner: HTMLElement): void {
-  pagerGapSize.delete(inner)
-  inner.style.paddingBottom = ''
-  const tabs = inner.querySelector('.results-tabs-container')
-  if (tabs instanceof HTMLElement) tabs.style.marginBottom = ''
-  const outer = inner.parentElement?.closest('.results-section')
-  if (outer instanceof HTMLElement && outer !== inner) outer.style.paddingBottom = ''
-}
-
-/**
- * Bottom of whatever the reader sees directly above the pager.
- *
- * The Best Response control sits under the reply, outside `.message-content`.
- * Measuring from the bubble counts that control as empty space and copies it
- * below the pager. Once the control is on screen, the gap starts at the
- * button. Before it mounts (still streaming, or no pick control), the gap
- * starts at the reply box.
- */
-function pagerGapAnchor(inner: HTMLElement): {
-  bottom: number
-  message: number
-  conversation: number
-  anchor: number
-} | null {
-  const messages = inner.querySelectorAll('.message-content')
-  const message = messages[messages.length - 1]
-  if (!(message instanceof HTMLElement)) return null
-  const conversation = message.closest('.conversation-content')
-  const messageHeight = message.getBoundingClientRect().height
-  const conversationHeight =
-    conversation instanceof HTMLElement ? conversation.getBoundingClientRect().height : 0
-  const button = inner.querySelector('.best-response-button')
-  if (button instanceof HTMLElement) {
-    const rect = button.getBoundingClientRect()
-    return {
-      bottom: rect.bottom,
-      message: messageHeight,
-      conversation: conversationHeight,
-      anchor: rect.height,
-    }
-  }
-  return {
-    bottom: visibleResponseBottom(message, inner),
-    message: messageHeight,
-    conversation: conversationHeight,
-    anchor: 0,
-  }
-}
-
-/**
- * The gap above the pager is the empty space under the visible card bottom.
- * Chrome and WebKit resolve the flex padding in that space differently, so a
- * fixed bottom padding cannot match both. Measure it and give the inner card
- * the same amount under the pager, after the stacked mobile spacers are removed.
- */
-function equalizeMobilePagerGap(inner: HTMLElement): void {
-  const outer = inner.parentElement?.closest('.results-section')
-  const tabs = inner.querySelector('.results-tabs-container')
-  const pager = inner.querySelector('.results-model-pager')
-  const anchor = pagerGapAnchor(inner)
-  if (
-    !(outer instanceof HTMLElement) ||
-    outer === inner ||
-    !(pager instanceof HTMLElement) ||
-    !anchor
-  ) {
-    clearMobilePagerGap(inner)
-    return
-  }
-
-  if (tabs instanceof HTMLElement) tabs.style.marginBottom = '0px'
-  outer.style.paddingBottom = '0px'
-
-  const previous = pagerGapSize.get(inner)
-  // Scrolling the page does not change these heights, but it does change the
-  // rects. Rewriting padding from that noise moves the composer while a
-  // tutorial cutout is mid-scroll. The anchor height changes when the Best
-  // Response button mounts, which the bubble and scroller heights do not.
-  if (
-    previous &&
-    Math.abs(previous.message - anchor.message) < 1 &&
-    Math.abs(previous.conversation - anchor.conversation) < 1 &&
-    Math.abs(previous.anchor - anchor.anchor) < 1
-  ) {
-    return
-  }
-
-  const above = pager.getBoundingClientRect().top - anchor.bottom
-  const below = outer.getBoundingClientRect().bottom - pager.getBoundingClientRect().bottom
-  const delta = below - above
-  if (!Number.isFinite(delta)) return
-  const size = {
-    message: anchor.message,
-    conversation: anchor.conversation,
-    anchor: anchor.anchor,
-  }
-  if (Math.abs(delta) <= 0.5) {
-    pagerGapSize.set(inner, size)
-    return
-  }
-
-  const current = parseFloat(getComputedStyle(inner).paddingBottom) || 0
-  const next = Math.max(0, current - delta)
-  if (Math.abs(next - current) <= 0.5) {
-    pagerGapSize.set(inner, size)
-    return
-  }
-  inner.style.paddingBottom = `${Math.round(next * 100) / 100}px`
-  pagerGapSize.set(inner, size)
-}
-
 /** Min horizontal swipe (px); scales slightly with viewport. */
 function mobileModelTabSwipeThreshold(width: number): number {
   return Math.max(64, Math.min(104, Math.round(width * 0.14)))
@@ -239,10 +105,43 @@ function pointerOnModelPager(target: EventTarget | null): boolean {
   return target instanceof Element && Boolean(target.closest('.results-model-pager'))
 }
 
-/** Pill in its own row under the card header, above the You prompt. */
-function MobileModelSwipeHint() {
+/** Set after the first real model swipe so a signed-out user is not prompted again. */
+export const MOBILE_SWIPE_HINT_DISMISSED_KEY = 'compareintel_mobile_model_swipe_hint_dismissed'
+
+function readMobileSwipeHintDismissed(): boolean {
+  try {
+    return localStorage.getItem(MOBILE_SWIPE_HINT_DISMISSED_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
+
+function rememberMobileSwipeHintDismissed(): void {
+  try {
+    localStorage.setItem(MOBILE_SWIPE_HINT_DISMISSED_KEY, 'true')
+  } catch {
+    // Private mode can reject the write. The in-memory flag still hides the pill.
+  }
+}
+
+function SwipeHintPill({
+  pinned,
+  pinTop,
+  placeholder,
+}: {
+  pinned: boolean
+  pinTop: number | null
+  placeholder: boolean
+}) {
+  const visible = !placeholder
   return (
-    <div className="results-tab-swipe-hint" data-testid="results-tab-swipe-hint" role="note">
+    <div
+      className={`results-tab-swipe-hint${pinned ? ' results-tab-swipe-hint--pinned' : ''}${placeholder ? ' results-tab-swipe-hint--placeholder' : ''}`}
+      style={pinned ? { top: pinTop ?? 0 } : undefined}
+      data-testid={visible ? 'results-tab-swipe-hint' : undefined}
+      role={visible ? 'note' : undefined}
+      aria-hidden={placeholder ? true : undefined}
+    >
       <span className="results-tab-swipe-hint-finger" aria-hidden="true">
         <svg
           className="results-tab-swipe-hint-finger-icon"
@@ -281,10 +180,21 @@ export interface ResultsDisplayProps {
   onSwitchTab?: (modelId: string, tab: ResultTab) => void
   onBreakout?: (modelId: string) => void
   onHideOthers?: (modelId: string) => void
-  onCopyMessage?: (modelId: string, messageId: string, content: string) => void
+  onCopyMessage?: (
+    modelId: string,
+    messageId: string,
+    content: string,
+    messageType?: MessageType
+  ) => void
   className?: string
   /** When true, disables card action buttons (not model tabs or formatted/raw tabs) */
   isTutorialActive?: boolean
+  /**
+   * Guided-tutorial step. The swipe pill is limited to the steps that ask the
+   * user to read each model's reply. Other steps, including history and save,
+   * leave it off.
+   */
+  tutorialStep?: TutorialStep | null
   streamingReasoningByModel?: Record<string, string>
   streamAnswerStartedByModel?: Record<string, boolean>
   highlightMobileCapabilityDemoModelTabs?: boolean
@@ -293,6 +203,11 @@ export interface ResultsDisplayProps {
   tutorialSwipeHintNonce?: number
   /** Bumps when a capability “Try a comparison” run finishes with tabbed multi-model results. */
   capabilitySwipeHintNonce?: number
+  /**
+   * Signed-out mobile results. Shows the swipe pill on a plain comparison until
+   * the first real swipe. The guided tutorial and capability demo keep their own hints.
+   */
+  showSignedOutSwipeHint?: boolean
   /** True while a comparison is in flight (drives model-tab auto-focus). */
   isComparisonLoading?: boolean
   /** Web search was enabled for the active comparison session. */
@@ -325,12 +240,14 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
   onCopyMessage,
   className = '',
   isTutorialActive = false,
+  tutorialStep = null,
   streamingReasoningByModel = {},
   streamAnswerStartedByModel = {},
   highlightMobileCapabilityDemoModelTabs = false,
   onDismissMobileCapabilityDemoModelTabsHighlight,
   tutorialSwipeHintNonce = 0,
   capabilitySwipeHintNonce = 0,
+  showSignedOutSwipeHint = false,
   isComparisonLoading = false,
   webSearchEnabled = false,
   favoriteModelIds,
@@ -412,6 +329,10 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
   const [slideEnter, setSlideEnter] = useState<'none' | 'from-right' | 'from-left'>('none')
   const [tutorialFingerSwipeDismissed, setTutorialFingerSwipeDismissed] = useState(false)
   const [capabilityFingerSwipeDismissed, setCapabilityFingerSwipeDismissed] = useState(false)
+  const [swipeHintPinTop, setSwipeHintPinTop] = useState<number | null>(null)
+  const [signedOutSwipeHintDismissed, setSignedOutSwipeHintDismissed] = useState(
+    readMobileSwipeHintDismissed
+  )
   const mobileTabsAttentionScrollRef = useRef<HTMLDivElement>(null)
   const modelTabsHeaderRef = useRef<HTMLDivElement>(null)
   const modelTabButtonRefs = useRef<(HTMLButtonElement | null)[]>([])
@@ -619,6 +540,10 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
       } else if (capabilitySwipeHintNonce > 0) {
         setCapabilityFingerSwipeDismissed(true)
       }
+      if (showSignedOutSwipeHint && !signedOutSwipeHintDismissed) {
+        setSignedOutSwipeHintDismissed(true)
+        rememberMobileSwipeHintDismissed()
+      }
     }
   }
 
@@ -825,9 +750,53 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
       void fontsReady
       mutation.disconnect()
       observer.disconnect()
-      clearMobilePagerGap(inner)
     }
   }, [isMobileLayout, useTabbedMultiModelResults, activeTabIndex])
+
+  const tutorialShowsSwipeHint = isTutorialActive && tutorialStepShowsModelSwipeHint(tutorialStep)
+
+  const pinSwipeHint =
+    tutorialShowsSwipeHint &&
+    visibleConversations.length >= 2 &&
+    activeTabIndex >= 0 &&
+    !tutorialFingerSwipeDismissed
+
+  // The follow-up seat scrolls this row above the phone so the tooltip fits
+  // under the composer. A fixed copy keeps the pill readable above the dimmer.
+  useLayoutEffect(() => {
+    if (!pinSwipeHint) {
+      setSwipeHintPinTop(null)
+      return
+    }
+    const sync = () => {
+      const slot = document.querySelector('.results-tab-swipe-hint-slot')
+      if (!(slot instanceof HTMLElement)) {
+        setSwipeHintPinTop(current => (current == null ? current : null))
+        return
+      }
+      const header = document.querySelector('.app-header-shell')
+      const headerBottom = header instanceof HTMLElement ? header.getBoundingClientRect().bottom : 0
+      const viewTop = window.visualViewport?.offsetTop ?? 0
+      const next = mobileSwipeHintPinTop(
+        slot.getBoundingClientRect().top,
+        Math.max(viewTop, headerBottom)
+      )
+      setSwipeHintPinTop(current => (current === next ? current : next))
+    }
+    sync()
+    window.addEventListener('scroll', sync, true)
+    window.addEventListener('resize', sync)
+    window.visualViewport?.addEventListener('scroll', sync)
+    window.visualViewport?.addEventListener('resize', sync)
+    const id = window.setInterval(sync, 200)
+    return () => {
+      window.clearInterval(id)
+      window.removeEventListener('scroll', sync, true)
+      window.removeEventListener('resize', sync)
+      window.visualViewport?.removeEventListener('scroll', sync)
+      window.visualViewport?.removeEventListener('resize', sync)
+    }
+  }, [pinSwipeHint])
 
   if (visibleConversations.length === 0) return null
 
@@ -885,7 +854,7 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
   const showFingerSwipeTutorialOverlay =
     activeTabIndex >= 0 &&
     !showAwaitingFirstPanel &&
-    isTutorialActive &&
+    tutorialShowsSwipeHint &&
     !tutorialFingerSwipeDismissed
 
   const showFingerSwipeCapabilityDemoOverlay =
@@ -895,9 +864,26 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
     capabilitySwipeHintNonce > 0 &&
     !capabilityFingerSwipeDismissed
 
+  const showFingerSwipeSignedOutOverlay =
+    activeTabIndex >= 0 &&
+    !showAwaitingFirstPanel &&
+    !isTutorialActive &&
+    capabilitySwipeHintNonce === 0 &&
+    showSignedOutSwipeHint &&
+    !signedOutSwipeHintDismissed
+
   const showFingerSwipeOverlay =
     visibleConversations.length >= 2 &&
-    (showFingerSwipeTutorialOverlay || showFingerSwipeCapabilityDemoOverlay)
+    (showFingerSwipeTutorialOverlay ||
+      showFingerSwipeCapabilityDemoOverlay ||
+      showFingerSwipeSignedOutOverlay)
+
+  // The fixed copy lives outside the card so a step change unmounts it in the
+  // same commit. Leaving it inside the hint row kept it on screen for the
+  // collapse animation, over the next tooltip.
+  const pinTutorialSwipeHint = showFingerSwipeTutorialOverlay && swipeHintPinTop != null
+  const hideTutorialSwipeHintImmediately =
+    isTutorialActive && !tutorialStepShowsModelSwipeHint(tutorialStep)
 
   const modelCount = visibleConversations.length
   const modelPager =
@@ -958,6 +944,12 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
 
   return (
     <section ref={sectionRef} className={sectionSurfaceClass}>
+      {pinTutorialSwipeHint
+        ? createPortal(
+            <SwipeHintPill pinned pinTop={swipeHintPinTop} placeholder={false} />,
+            document.body
+          )
+        : null}
       {metadataSection}
 
       {retiredNotice && (
@@ -1076,7 +1068,16 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
                   onCopyMessage={onCopyMessage}
                   showBreakoutButton={visibleConversations.length > 1 && !isError}
                   isTutorialActive={isTutorialActive}
-                  swipeHint={showFingerSwipeOverlay ? <MobileModelSwipeHint /> : null}
+                  hideSwipeHintImmediately={hideTutorialSwipeHintImmediately}
+                  swipeHint={
+                    showFingerSwipeOverlay ? (
+                      <SwipeHintPill
+                        pinned={false}
+                        pinTop={null}
+                        placeholder={pinTutorialSwipeHint}
+                      />
+                    ) : null
+                  }
                   streamingReasoning={getStreamingReasoningForModel(
                     activeConversation.modelId,
                     streamingReasoningByModel

@@ -23,6 +23,7 @@ import { showNotification } from '../utils'
 import logger from '../utils/logger'
 import { inferModelModeForLoadedModels } from '../utils/modelModeInference'
 import { isModelIdSelectableForAccessContext } from '../utils/modelTierAccess'
+import { alreadySavedAsMessage, sameModelIdSet } from '../utils/savedSelectionMatch'
 import { applyTextComposerAdvancedSettings } from '../utils/textComposerAdvancedRestore'
 
 // Storage keys
@@ -286,6 +287,13 @@ export function useSavedSelectionsComplete(
 
       if (savedSelections.some(s => s.name.toLowerCase() === trimmedName.toLowerCase())) {
         return { success: false, error: 'A selection with this name already exists' }
+      }
+
+      const duplicateSet = savedSelections.find(selection =>
+        sameModelIdSet(selection.modelIds, modelIds)
+      )
+      if (duplicateSet) {
+        return { success: false, error: alreadySavedAsMessage(duplicateSet.name) }
       }
 
       const now = new Date().toISOString()

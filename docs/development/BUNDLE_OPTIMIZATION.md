@@ -1,187 +1,76 @@
-# Bundle Optimization Guide
+# Bundle optimization
 
-This document describes the bundle optimization setup for the CompareIntel frontend.
+How the frontend build splits chunks and how CI rejects a bundle that grew past the limits in `frontend/scripts/check-bundle-size.js`.
 
-## Overview
+Run the commands from `frontend/`.
 
-Bundle optimization has been implemented to ensure optimal performance and prevent bundle size regressions. The setup includes:
+## Limits (gzipped)
 
-1. **Bundle Analysis**: Visual bundle analysis using `rollup-plugin-visualizer`
-2. **Bundle Size Limits**: Automated checks with configurable limits
-3. **CI/CD Integration**: Automated bundle size checks in GitHub Actions
-4. **Optimized Build Configuration**: Improved chunking and tree-shaking
+From `LIMITS` in `frontend/scripts/check-bundle-size.js`:
 
-## Bundle Size Limits
+| Check | Limit | What it counts |
+| --- | --- | --- |
+| Largest entry chunk | 200 KB | The largest `index` / `main` / `app` file |
+| Initial load total | 480 KB | Sum of JS chunks that are not on the lazy-name list |
+| Individual chunk | 100 KB | Non-lazy chunks, except `vendor*` and `app-main`, which may be up to 200 KB |
 
-The following limits are enforced (gzipped):
+Lazy names (PDF export, KaTeX, Mermaid, Sentry, admin, pages, tutorial, share mount, and the other patterns in that file) are excluded from the initial total. The script prints them when they exceed 100 KB and does not fail the build for that.
 
-- **Initial Bundle**: 200KB
-- **Total Bundle**: 500KB
-- **Individual Chunk**: 100KB
+`PERFORMANCE_BUDGETS.BUNDLE_SIZE` in `frontend/src/utils/performance.ts` is only the 200 KB figure. The checker above is what CI enforces. The older "500 KB total" line was the previous cap. The script is 480 KB.
 
-These limits are defined in `scripts/check-bundle-size.js` and can be adjusted as needed.
+## Commands
 
-## Usage
-
-### Analyze Bundle
-
-Generate a visual bundle analysis:
+Analyze (typecheck, Vite build, write `frontend/dist/stats.html`). The visualizer is configured with `open: false`, so it does not launch a browser. `npm run build` is a different script (`scripts/build-with-prerender.js`).
 
 ```bash
 npm run build:analyze
 ```
 
-This will:
-1. Build the application
-2. Generate `dist/stats.html` with an interactive treemap visualization
-3. Open the analysis in your browser (if configured)
-
-### Check Bundle Size
-
-Check bundle sizes against limits:
-
-```bash
-npm run bundle:size
-```
-
-This script:
-- Analyzes all JS files in `dist/`
-- Calculates gzipped sizes
-- Reports violations if limits are exceeded
-- Provides optimization tips
-
-### Build for Production
-
-Standard production build:
+Check a build that is already in `dist/`:
 
 ```bash
 npm run build
+npm run bundle:size
 ```
 
-## Build Optimizations
+`build:analyze` skips the visualizer when `COMPAREINTEL_LOW_MEMORY_BUILD=1`, which is how the production image build avoids holding a second copy of the chunk graph.
 
-### Chunk Splitting
+## Chunks
 
-The build configuration automatically splits vendor dependencies into separate chunks:
+`manualChunks` in `frontend/vite.config.ts` splits `node_modules` into:
 
-- `vendor-react`: React, React DOM, React Router
-- `vendor-katex`: KaTeX library
-- `vendor-icons`: Lucide React icons
-- `vendor`: Other dependencies
+- `vendor-react` — `react`, `react-dom`, `scheduler`, `react-router`, `react-router-dom`
+- `vendor-katex`
+- `vendor-icons` — `lucide-react`
+- `vendor-sentry`, `vendor-mermaid`, `vendor-files` (pdf.js, mammoth), `vendor-export` (html2canvas, jspdf, html-to-image), `vendor-vitals`, `vendor-pwa` (workbox), `vendor-heic`, `vendor-mailcheck`
+- `vendor` — everything else from `node_modules`
 
-This improves caching and reduces initial bundle size.
+App chunks include `app-main` (`App.tsx`), `help-me-choose-data`, and `pages` (files under `src/components/pages/`). `LatexRenderer` is left to the normal lazy import so it shares the app's React copy.
 
-### Tree-Shaking
+Nginx serves gzip (`gzip on` in `nginx/nginx.ssl.conf` and `nginx/nginx.prod.conf`). The visualizer also reports a brotli size. The nginx configs do not enable brotli.
 
-The following optimizations ensure effective tree-shaking:
+## Dependencies that are still here
 
-1. **Named Imports**: Use named imports for better tree-shaking
-   ```typescript
-   // ✅ Good - tree-shakeable
-   import { Eye, EyeClosed } from 'lucide-react';
-   
-   // ❌ Avoid - imports entire library
-   import * as Icons from 'lucide-react';
-   ```
+- `html2canvas` and `jspdf` are dependencies. `frontend/src/utils/export.ts` imports them for PDF export. They land in the lazy `vendor-export` chunk. Screenshot copy uses `html-to-image` (`frontend/src/hooks/useScreenshotCopy.ts`). The old note that html2canvas was removed is wrong.
+- `prismjs` is not an npm dependency. Highlighting loads Prism from cdnjs in `frontend/src/utils/prismLoader.ts`.
 
-2. **Dynamic Imports**: Heavy dependencies are loaded dynamically
-   ```typescript
-   // ✅ Good - code splitting
-   const LatexRenderer = lazy(() => import('./components/LatexRenderer'));
-   ```
+Prefer named imports. A `import * as Icons from 'lucide-react'` pulls in more than a named import. Heavy UI (pages, KaTeX, export) is already loaded with dynamic `import()`.
 
-3. **Barrel Exports**: Use direct imports when possible
-   ```typescript
-   // ✅ Good - direct import
-   import { formatDate } from './utils/format';
-   
-   // ⚠️ Acceptable - barrel export (still tree-shakeable in Vite)
-   import { formatDate } from './utils';
-   ```
+## CI
 
-### Removed Dependencies
+`.github/workflows/ci.yml` ignores docs-only changes, so a markdown-only pull request does not start the workflow. When CI does run, the `frontend-build` job runs only if frontend paths changed or the workflow was started by hand.
 
-The following unused dependencies have been removed:
+That job:
 
-- `html2canvas`: Not used (using `html-to-image` instead)
-- `prismjs`: Loaded via CDN in `index.html` (not needed as npm package)
-- `@types/prismjs`: Not needed since Prism is declared as global
+1. Runs `npm run build` with `SKIP_PRERENDER=true`.
+2. Runs `npm run bundle:size`.
+3. Uploads the `frontend-dist` artifact and a `bundle-analysis` artifact (`frontend/dist/stats.html`).
+4. Comments on the pull request with the bundle-size result.
 
-## CI/CD Integration
+## If a limit fails
 
-Bundle size checks run automatically as part of the **CI Workflow** (`.github/workflows/ci.yml`), specifically in the `frontend-build` job.
+The script prints the usual levers: dynamic import, drop an unused dependency, split a large feature. `npm run build:analyze` then `dist/stats.html` shows which module is heavy.
 
-**When Bundle Size Checks Run:**
+Route-level page components already share the `pages` chunk. The service worker is the Vite PWA plugin (`vendor-pwa`), not a follow-up task.
 
-- Pull requests affecting `frontend/`
-- Pushes to `master` branch (excluding markdown/docs changes)
-- Manual workflow triggers
-
-**The CI Workflow (`frontend-build` job):**
-
-1. Builds the application for production
-2. Runs bundle size checks (`npm run bundle:size`)
-3. Uploads build artifacts (`frontend-dist`)
-4. Uploads bundle analysis artifact (`bundle-analysis` - contains `stats.html`)
-5. Comments on PRs with bundle size information
-
-## Optimization Tips
-
-If bundle size limits are exceeded:
-
-1. **Use Dynamic Imports**: Lazy load heavy components
-   ```typescript
-   const HeavyComponent = lazy(() => import('./HeavyComponent'));
-   ```
-
-2. **Remove Unused Dependencies**: Regularly audit dependencies
-   ```bash
-   npm run build:analyze  # Check what's included
-   ```
-
-3. **Optimize Imports**: Use named imports and avoid barrel exports for large modules
-
-4. **Code Splitting**: Split large features into separate routes/chunks
-
-5. **Review Dependencies**: Consider lighter alternatives for heavy dependencies
-
-## Monitoring
-
-### Bundle Analysis Report
-
-After running `npm run build:analyze`, open `dist/stats.html` to:
-
-- Visualize bundle composition
-- Identify large dependencies
-- Find optimization opportunities
-- Compare gzipped vs. brotli sizes
-
-### CI/CD Reports
-
-Check GitHub Actions workflow runs for:
-
-- Bundle size trends over time
-- Violations and warnings
-- Optimization recommendations
-
-## Configuration Files
-
-- `vite.config.ts`: Build configuration and chunk splitting
-- `scripts/check-bundle-size.js`: Bundle size limits and checks
-- `.github/workflows/ci.yml`: CI/CD integration (bundle size check is part of `frontend-build` job)
-
-## Future Improvements
-
-Potential future optimizations:
-
-1. **Route-based Code Splitting**: Split by routes for better caching
-2. **Asset Optimization**: Optimize images and fonts
-3. **Service Worker**: Implement caching strategies
-4. **Bundle Compression**: Consider brotli compression
-5. **Dependency Analysis**: Regular dependency audits
-
----
-
-**Last Updated**: January 2025  
-**Maintained By**: CompareIntel Team
-
+**Checked:** December 2026, against `frontend/scripts/check-bundle-size.js`, `frontend/vite.config.ts`, and `.github/workflows/ci.yml`.

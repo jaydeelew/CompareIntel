@@ -300,3 +300,11 @@
     max-width: 100%;
   }
 }
+
+/* The tutorial spotlight is measured on the provider card. Narrow layouts
+   hoist the selected-model rail above that card, and the check then paints
+   under the dim until the hole catches up. Keep the rail below the list for
+   the whole tour so the checkbox stays in the bright hole. */
+.models-section.tutorial-provider-pinned .selected-models-section {
+  order: 0;
+}

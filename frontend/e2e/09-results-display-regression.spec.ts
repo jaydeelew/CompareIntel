@@ -215,6 +215,27 @@ function isConversationsHistoryGet(res: Response): boolean {
   }
 }
 
+/**
+ * Touch viewports open the response-card Proceed sheet and do not run the
+ * header action until Proceed. Breakout never offers "Do not show again".
+ */
+async function confirmResponseCardProceed(
+  page: Page,
+  title: string,
+  allowDontShowAgain: boolean
+): Promise<void> {
+  const dialog = page.getByRole('dialog', { name: title })
+  await expect(dialog).toBeVisible({ timeout: 10000 })
+  const dontShow = dialog.getByRole('checkbox', { name: 'Do not show again' })
+  if (allowDontShowAgain) {
+    await expect(dontShow).toBeVisible()
+  } else {
+    await expect(dontShow).toHaveCount(0)
+  }
+  await dialog.getByRole('button', { name: 'Proceed' }).click()
+  await expect(dialog).toBeHidden({ timeout: 10000 })
+}
+
 async function triggerBreakoutAndWaitForResponse(
   page: Page,
   breakoutBtn: Locator,
@@ -234,6 +255,7 @@ async function triggerBreakoutAndWaitForResponse(
 
     if (isMobile) {
       await breakoutBtn.dispatchEvent('touchend', { bubbles: true, cancelable: true })
+      await confirmResponseCardProceed(page, 'Continue with this model only', false)
       return
     }
 
@@ -265,7 +287,22 @@ async function triggerBreakoutAndWaitForResponse(
   throw new Error('Timed out waiting for breakout API response after retries')
 }
 
-async function clickHideResultCardButton(closeBtn: Locator, browserName: string): Promise<void> {
+async function clickHideResultCardButton(
+  page: Page,
+  closeBtn: Locator,
+  projectName: string,
+  browserName: string
+): Promise<void> {
+  await closeBtn.scrollIntoViewIfNeeded().catch(() => {})
+  if (isMobileE2eProject(projectName)) {
+    try {
+      await closeBtn.tap({ timeout: 5000 })
+    } catch {
+      await closeBtn.dispatchEvent('touchend', { bubbles: true, cancelable: true })
+    }
+    await confirmResponseCardProceed(page, 'Hide this result', true)
+    return
+  }
   if (browserName === 'firefox') {
     await closeBtn.evaluate((el: HTMLElement) => (el as HTMLButtonElement).click())
     return
@@ -672,8 +709,13 @@ test.describe('Results Display Regression Tests', () => {
         const copyBtn = resultCard.locator('.copy-response-btn, button[title*="Copy raw"]').first()
         await expect(copyBtn).toBeVisible({ timeout: 10000 })
 
-        // Click copy button
-        await copyBtn.click()
+        // Touch opens the Proceed sheet. The copy runs only after Proceed.
+        if (isMobileE2eProject(projectName)) {
+          await copyBtn.dispatchEvent('touchend', { bubbles: true, cancelable: true })
+          await confirmResponseCardProceed(authenticatedPage, 'Copy raw chat history', true)
+        } else {
+          await copyBtn.click()
+        }
 
         // Check for notification or visual feedback
         const notification = authenticatedPage.locator(
@@ -718,7 +760,7 @@ test.describe('Results Display Regression Tests', () => {
           .locator('.close-card-btn, button[title*="Close"], button[title*="Hide"]')
 
         await expect(closeBtn).toBeVisible({ timeout: 10000 })
-        await clickHideResultCardButton(closeBtn, browserName)
+        await clickHideResultCardButton(authenticatedPage, closeBtn, projectName, browserName)
 
         await authenticatedPage.waitForTimeout(500)
 
@@ -763,7 +805,7 @@ test.describe('Results Display Regression Tests', () => {
           .first()
           .locator('.close-card-btn, button[title*="Close"], button[title*="Hide"]')
         await expect(closeBtn).toBeVisible({ timeout: 10000 })
-        await clickHideResultCardButton(closeBtn, browserName)
+        await clickHideResultCardButton(authenticatedPage, closeBtn, projectName, browserName)
         await authenticatedPage.waitForTimeout(500)
 
         await expect(authenticatedPage.getByTestId('show-all-results-button')).toBeVisible({

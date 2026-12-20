@@ -140,7 +140,44 @@ async function watchTransition(
   })
 
   await action()
-  await page.waitForTimeout(1200)
+  // The follow-up card stays hidden until the formatted answer has mounted.
+  // A fixed 1200ms tail ended before that card on a slow WebKit, so keep
+  // sampling until it has been opaque, and never less than the original tail.
+  const tailStart = Date.now()
+  const minTailMs = 1200
+  const maxTailMs = 3200
+  let opaqueSince = 0
+  while (Date.now() - tailStart < maxTailMs) {
+    const opaque = await page.evaluate(() => {
+      const tip = document.querySelector(
+        '.tutorial-tooltip, .mobile-tutorial-tooltip'
+      ) as HTMLElement | null
+      if (!tip) return false
+      const hidden =
+        tip.classList.contains('mobile-tutorial-tooltip--transitioning') ||
+        tip.classList.contains('tutorial-tooltip--settling') ||
+        document.documentElement.classList.contains('tutorial-spotlight-settling')
+      const opacity = Number(getComputedStyle(tip).opacity)
+      return !hidden && opacity > 0.9
+    })
+    if (opaque) {
+      if (opaqueSince === 0) opaqueSince = Date.now()
+    } else {
+      opaqueSince = 0
+    }
+    const elapsed = Date.now() - tailStart
+    if (elapsed >= minTailMs && opaqueSince !== 0 && Date.now() - opaqueSince >= 400) break
+    await page.waitForTimeout(40)
+  }
+
+  // The poll above already required 400ms of opacity. WebKit can fire the
+  // in-page 32ms sampler closer to 100ms while a comparison is mounting, so
+  // that confirmed visible stretch is only four or five samples and the
+  // frame-count gate fails even though the card finished visible. Keep the
+  // sampler running a little longer once the card is opaque.
+  if (opaqueSince !== 0) {
+    await page.waitForTimeout(400)
+  }
 
   const samples = await page.evaluate(() => {
     const w = window as Window & { __ttSamples?: TooltipSample[]; __ttTimer?: number }
@@ -164,6 +201,25 @@ function assertSettledTransition(report: TransitionReport) {
     `${report.label} tooltip moved ${report.topTravel}px while opaque`
   ).toBeLessThan(8)
   expect(report.leftTravel, `${report.label} tooltip shifted sideways while opaque`).toBeLessThan(8)
+}
+
+/** Mobile provider expand keeps the ring up. The card may resize once with the new copy, then stay. */
+function assertVisibleExpandHandoff(report: TransitionReport) {
+  expect(report.hidden, `${report.label} should keep the spotlight visible`).toBe(false)
+  expect(report.opaqueFrames, `${report.label} should finish visible`).toBeGreaterThan(5)
+  expect(report.reversals, `${report.label} tooltip reversed direction while visible`).toBe(0)
+  const opaque = report.samples.filter(
+    (sample): sample is TooltipSample & { top: number; left: number } =>
+      sample.opacity != null && sample.opacity > 0.9 && sample.top != null && sample.left != null
+  )
+  const tail = opaque.slice(-12)
+  expect(tail.length, `${report.label} should stay visible after the slide`).toBeGreaterThan(5)
+  const topTravel =
+    Math.max(...tail.map(sample => sample.top)) - Math.min(...tail.map(sample => sample.top))
+  const leftTravel =
+    Math.max(...tail.map(sample => sample.left)) - Math.min(...tail.map(sample => sample.left))
+  expect(topTravel, `${report.label} tooltip moved ${topTravel}px after the slide`).toBeLessThan(8)
+  expect(leftTravel, `${report.label} tooltip shifted sideways after the slide`).toBeLessThan(8)
 }
 
 test.describe('Tutorial step transitions stay settled', () => {
@@ -283,6 +339,10 @@ test.describe('Tutorial step transitions stay settled', () => {
     for (const report of reports) {
       if (report.label === 'keyboard-viewport') {
         expect(report.reversals, 'keyboard resize should not oscillate the tooltip').toBe(0)
+        continue
+      }
+      if (mobile && (report.label === '1-to-2' || report.label === '3-to-4')) {
+        assertVisibleExpandHandoff(report)
         continue
       }
       assertSettledTransition(report)

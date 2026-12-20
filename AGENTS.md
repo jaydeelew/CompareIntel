@@ -6,9 +6,9 @@ This document provides essential context for AI coding agents (Cursor IDE, Curso
 
 ### Frontend
 - **Framework:** React 18 + TypeScript + Vite
-- **Styling:** Tailwind CSS
+- **Styling:** CSS in `frontend/src/styles/` (no Tailwind dependency)
 - **State:** React Context
-- **Routing:** React Router v6
+- **Routing:** React Router 7 (`react-router-dom` 7.18.7 in `frontend/package.json`)
 - **Testing:** Vitest + React Testing Library + Playwright
 - **PWA:** Vite PWA plugin
 
@@ -37,10 +37,11 @@ This document provides essential context for AI coding agents (Cursor IDE, Curso
 ### Stripe Integration
 - **Use test mode keys only** in development (`.env`: `STRIPE_API_KEY=sk_test_...`)
 - **Never touch production Stripe** unless explicitly authorized by Jack
-- Test webhooks locally with Stripe CLI: `stripe listen --forward-to localhost:8000/api/webhook/stripe`
+- Test webhooks locally with Stripe CLI: `stripe listen --forward-to localhost:8000/api/billing/webhooks/stripe` (`backend/app/routers/billing.py`, included from `backend/app/routers/api/__init__.py` at the `/api` prefix)
+- The test key in `backend/.env.example` is `STRIPE_SECRET_KEY=sk_test_...`
 
 ### OpenRouter
-- **Mock API calls in tests** to avoid spend (see `tests/unit/test_compare.py` for examples)
+- **Mock API calls in tests** to avoid spend. Streaming mock mode is covered in `backend/tests/unit/test_model_runner.py` and `backend/tests/integration/test_streaming.py`
 - **Respect rate limits** in production
 - Model catalog updates: coordinate with Curator bot
 
@@ -52,7 +53,7 @@ This document provides essential context for AI coding agents (Cursor IDE, Curso
 ## Development Workflow
 
 ### Local Setup
-See [CONTRIBUTING.md](CONTRIBUTING.md#development-setup) for first-time setup. Quick reference:
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/development/QUICKSTART.md](docs/development/QUICKSTART.md). Quick reference:
 
 ```bash
 # Backend
@@ -70,11 +71,7 @@ Run the pre-push check script:
 ./check-ci.sh
 ```
 
-This runs:
-- Backend: `ruff check`, `ruff format`, `mypy`, `pytest`
-- Frontend: ESLint, TypeScript check, build, Vitest tests
-
-All checks must pass before requesting review. See [CONTRIBUTING.md](CONTRIBUTING.md#pull-request-guidelines) for details.
+The commands inside the script are listed in [CONTRIBUTING.md](CONTRIBUTING.md#before-a-pull-request). Playwright, integration tests, coverage, `pip-audit`, and `npm audit` run in `.github/workflows/ci.yml`.
 
 ### Playwright E2E Tests
 - **Gate for merge:** Playwright in GitHub Actions (required)
@@ -101,20 +98,20 @@ Frontend PR preview hosting: [docs/deployment/CLOUDFLARE_PAGES_PREVIEWS.md](docs
 See [docs/development/ADDING_NEW_MODELS.md](docs/development/ADDING_NEW_MODELS.md)
 
 ### API Endpoints
-- Backend routes: `backend/app/api/` (organized by resource)
-- CORS: allowlist in `backend/app/cors.py`; wired in `backend/app/main.py`
-- Auth: `backend/app/core/security.py`
+- Backend routes: `backend/app/routers/` (`api/core.py` for compare, `auth.py` for login). Mounted at `/api` and `/api/v1` in `backend/app/main.py`
+- CORS: allowlist in `backend/app/cors.py` (`WEB_CORS_ORIGINS`, including `http://localhost:5173`); extension origins come from `EXTENSION_CORS_ORIGINS`. Wired in `backend/app/main.py`
+- Auth: `backend/app/auth.py` and `backend/app/utils/cookies.py`
 
 ### Frontend Components
 - Reusable UI: `frontend/src/components/`
-- Pages: `frontend/src/pages/`
-- API client: `frontend/src/services/api.ts`
+- App pages: `frontend/src/pages/` (`MainPage.tsx`, `AdminPage.tsx`). Marketing pages: `frontend/src/components/pages/`
+- API client: `frontend/src/services/api/` (`client.ts`) and `frontend/src/services/compareService.ts`
 
 ### Testing
 - Backend unit tests: `backend/tests/unit/`
 - Backend integration: `backend/tests/integration/`
-- Frontend unit: `frontend/src/**/*.test.tsx`
-- E2E: `frontend/tests/e2e/`
+- Frontend unit: `frontend/src/**/*.test.ts` and `frontend/src/**/*.test.tsx`
+- E2E: `frontend/e2e/`
 
 ## Deployment
 
@@ -134,9 +131,9 @@ See [docs/development/WORKFLOW.md](docs/development/WORKFLOW.md) for full deploy
 
 ### Common Issues
 
-**CI failing on pip-audit?**
-- Sentinel bot should fix this first (currently red)
-- Check `backend/requirements.txt` for vulnerable packages
+**CI failing on pip-audit or npm audit?**
+- Both run in `.github/workflows/ci.yml` (`pip-audit -r requirements.txt` in `backend/`, `npm audit --audit-level=high --omit=dev` in `frontend/`)
+- Sentinel reviews dependency and security changes
 
 **Frontend build fails?**
 - Check bundle size: `npm run build` in `frontend/`
@@ -147,13 +144,14 @@ See [docs/development/WORKFLOW.md](docs/development/WORKFLOW.md) for full deploy
 - Regenerate migration: `alembic revision --autogenerate`
 
 **CORS errors?**
-- Check `CORS_ORIGINS` in `backend/.env`
-- Default dev: `http://localhost:5173`
+- Web origins are the tuple `WEB_CORS_ORIGINS` in `backend/app/cors.py` (includes `http://localhost:5173`)
+- Extension origins are `EXTENSION_CORS_ORIGINS` in `backend/.env`
 
 ## Resources
 
 - [CONTRIBUTING.md](CONTRIBUTING.md) - Full contributor guide
-- [README.md](README.md) - Project overview and API reference
+- [README.md](README.md) - Project overview
+- [docs/README.md](docs/README.md) - Map of the docs folder
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) - System architecture
 - [docs/development/QUICKSTART.md](docs/development/QUICKSTART.md) - Minimal setup guide
 

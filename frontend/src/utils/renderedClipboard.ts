@@ -252,6 +252,20 @@ export function serializeSelectionForClipboard(
 }
 
 /**
+ * Build plain + HTML clipboard payloads for an entire rendered element.
+ * Used when a button copies a whole chat rather than the current selection.
+ */
+export function serializeElementForClipboard(element: HTMLElement): ClipboardPayload {
+  const wrapper = document.createElement('div')
+  wrapper.appendChild(element.cloneNode(true))
+  cleanupClipboardRoot(wrapper)
+  return {
+    plain: elementPlainText(wrapper),
+    html: buildHtmlFragment(wrapper),
+  }
+}
+
+/**
  * Apply clipboard payloads on a copy event (call after preventDefault).
  */
 export function applyClipboardPayload(event: ClipboardEvent, payload: ClipboardPayload): void {

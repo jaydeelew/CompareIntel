@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  INVOKE_TO_READ_MESSAGE,
   RESTRICTED_PAGE_MESSAGE,
   canExtractTab,
   isBlockedUrl,
@@ -30,9 +29,10 @@ describe('urlPolicy', () => {
     expect(pageAccessMessage('https://example.com/article')).toBeNull()
   })
 
-  it('asks the user to invoke the extension when the tab URL is unknown', () => {
-    expect(pageAccessMessage(undefined)).toBe(INVOKE_TO_READ_MESSAGE)
-    expect(pageAccessMessage('')).toBe(INVOKE_TO_READ_MESSAGE)
+  it('does not treat an unknown URL as a restricted page', () => {
+    expect(pageAccessMessage(undefined)).toBeNull()
+    expect(pageAccessMessage('')).toBeNull()
     expect(canExtractTab(undefined)).toBe(false)
+    expect(RESTRICTED_PAGE_MESSAGE).toBe("Chrome doesn't allow reading this page.")
   })
 })

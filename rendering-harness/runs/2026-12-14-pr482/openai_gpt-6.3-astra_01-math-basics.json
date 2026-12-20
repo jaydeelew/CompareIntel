@@ -1,0 +1,36 @@
+{
+  "modelId": "openai/gpt-6.3-astra",
+  "modelName": "OpenAI: GPT-6.3 Astra",
+  "promptName": "01-math-basics",
+  "promptText": "# Test Prompt: Math Basics\n\nGenerate a response that demonstrates:\n\n1. Inline math: Explain the quadratic formula $x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$ with inline notation.\n\n2. Display math with aligned equations:\n$$\\begin{align}\nx + y &= 5 \\\\\n2x - y &= 1\n\\end{align}$$\n\n3. Matrices and cases:\n$$I = \\begin{pmatrix} 1 & 0 \\\\ 0 & 1 \\end{pmatrix}, \\quad\nf(x) = \\begin{cases}\nx^2 & \\text{if } x \\geq 0 \\\\\n-x & \\text{if } x < 0\n\\end{cases}$$\n\n4. Multiple equations:\n$$E = mc^2$$\n$$F = ma$$\n$$a^2 + b^2 = c^2$$\n\n5. Links: See [Wikipedia](https://en.wikipedia.org/wiki/Quadratic_formula) for more details on the quadratic formula.\n\n6. Money context (these should NOT render as math): The item costs $5 and the shipping is $10, for a total of $15. Budget: \\$1000 (escaped dollar).\n",
+  "response": "# Math Basics\n\n## 1. Inline Math\n\nThe quadratic formula, $x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$, provides the solutions to any quadratic equation of the form $ax^2 + bx + c = 0$, where $a \\neq 0$.\n\nThe expression $b^2 - 4ac$ is called the **discriminant**, which determines the nature of the solutions:\n\n- If $b^2 - 4ac > 0$, there are two distinct real solutions.\n- If $b^2 - 4ac = 0$, there is one repeated real solution.\n- If $b^2 - 4ac < 0$, there are two complex conjugate solutions.\n\n## 2. Display Math with Aligned Equations\n\nConsider the following system of linear equations:\n\n$$\n\\begin{aligned}\nx + y &= 5 \\\\\n2x - y &= 1\n\\end{aligned}\n$$\n\nAdding the two equations eliminates $y$:\n\n$$\n\\begin{aligned}\n3x &= 6 \\\\\nx &= 2\n\\end{aligned}\n$$\n\nSubstituting $x = 2$ into the first equation gives $y = 3$.\n\n**Solution:** $(x, y) = (2, 3)$.\n\n## 3. Matrices and Cases\n\nHere is a $2 \\times 2$ identity matrix alongside a piecewise-defined function:\n\n$$\nI = \\begin{pmatrix}\n1 & 0 \\\\\n0 & 1\n\\end{pmatrix}, \\quad\nf(x) = \\begin{cases}\nx^2 & \\text{if } x \\geq 0 \\\\\n-x & \\text{if } x < 0\n\\end{cases}\n$$\n\n- **Identity matrix:** Multiplying a compatible matrix by $I$ leaves it unchanged.\n- **Piecewise function:** The function squares nonnegative inputs and negates negative inputs.\n\nFor example, $f(3) = 9$, $f(-3) = 3$, and $f(0) = 0$.\n\n## 4. Multiple Equations\n\n### Mass–Energy Equivalence\n\n$$\nE = mc^2\n$$\n\nEinstein's equation relates rest energy, mass, and the speed of light.\n\n### Newton's Second Law\n\n$$\nF = ma\n$$\n\nThe net force acting on an object equals its mass multiplied by its acceleration, assuming constant mass.\n\n### Pythagorean Theorem\n\n$$\na^2 + b^2 = c^2\n$$\n\nIn a right triangle, the sum of the squares of the two legs equals the square of the hypotenuse.\n\n## 5. Links\n\nSee [Wikipedia](https://en.wikipedia.org/wiki/Quadratic_formula) for more details on the quadratic formula.\n\n## 6. Money Context\n\nThe item costs \\$5 and the shipping is \\$10, for a total of \\$15. Budget: \\$1000 (escaped dollar).\n\n| Description | Amount |\n|---|---:|\n| Item | \\$5 |\n| Shipping | \\$10 |\n| **Total** | **\\$15** |\n| Budget | \\$1000 |\n| **Remaining budget** | **\\$985** |\n\nAll currency amounts above are presented as ordinary text rather than mathematical expressions.",
+  "usage": {
+    "prompt_tokens": 274,
+    "completion_tokens": 709,
+    "total_tokens": 983,
+    "cost": 0.030552,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.030552,
+      "upstream_inference_prompt_cost": 0.002192,
+      "upstream_inference_completions_cost": 0.02836
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "cost": 0.030552,
+  "actualCost": 0.030552,
+  "timestamp": "2026-12-14T16:04:43.860Z",
+  "finishReason": "stop",
+  "nativeFinishReason": "completed",
+  "error": null
+}

@@ -70,9 +70,12 @@ Keep that dashboard limit at or slightly above the app daily/monthly budget. Do 
 Inspect:
 
 ```bash
-docker exec compareintel-redis redis-cli GET openrouter:spend:daily:$(date -u +%F)
+cd /home/ubuntu/CompareIntel
+docker compose -f docker-compose.ssl.yml exec redis redis-cli GET openrouter:spend:daily:$(date -u +%F)
 # value is microdollars; divide by 1_000_000 for USD
 ```
+
+The Compose service name is `redis` in `docker-compose.ssl.yml` (the file `./deploy-production.sh` uses) and in `docker-compose.prod.yml`.
 
 ---
 

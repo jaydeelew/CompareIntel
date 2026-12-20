@@ -143,6 +143,55 @@ async function expectHighlightLockedDuringFastScroll(page: Page, label: string):
     )
     .toBe('ready')
 
+  // The first comparison's result card mounts while the tutorial is still on
+  // submit-comparison. Seating then scrolls to the follow-up step and paints
+  // the results ring, the composer ring, and the tooltip. The lock clock
+  // starts after those rings are committed, with the enter animation gone,
+  // so the quiet window measures a seated highlight.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          if (!document.querySelector('#mobile-tutorial-portal-root')) return 'skip'
+          const step = document.documentElement.dataset.tutorialStep ?? ''
+          const replyLanded = Boolean(
+            document.querySelector('.results-section .message-content')
+          )
+          const seatingFollowUp =
+            step === 'follow-up' || (step === 'submit-comparison' && replyLanded)
+          if (!seatingFollowUp) return 'skip'
+          const resultsRing = document.querySelector(
+            '.mobile-tutorial-backdrop-follow-up-results-ring'
+          )
+          const composerRing = document.querySelector(
+            '.mobile-tutorial-backdrop-follow-up-composer-ring'
+          )
+          const tip = document.querySelector('.mobile-tutorial-tooltip')
+          if (
+            !(resultsRing instanceof HTMLElement) ||
+            !(composerRing instanceof HTMLElement) ||
+            !(tip instanceof HTMLElement)
+          ) {
+            return 'waiting'
+          }
+          if (
+            resultsRing.classList.contains('mobile-tutorial-backdrop-cutout--enter') ||
+            composerRing.classList.contains('mobile-tutorial-backdrop-cutout--enter')
+          ) {
+            return 'entering'
+          }
+          const tipStyle = getComputedStyle(tip)
+          if (tipStyle.visibility === 'hidden' || Number(tipStyle.opacity) < 0.9) return 'tooltip'
+          if (document.documentElement.dataset.tutorialStep !== 'follow-up') return 'step'
+          return 'seated'
+        }),
+      {
+        timeout: 15_000,
+        message: `${label} should seat the follow-up highlight before the lock check`,
+      }
+    )
+    .toMatch(/^(skip|seated)$/)
+
   const report = await page.evaluate(async () => {
     const box = (el: Element) => fromRect(el.getBoundingClientRect())
     const fromRect = (r: DOMRect) => ({
@@ -440,10 +489,11 @@ async function expectHighlightLockedDuringFastScroll(page: Page, label: string):
           else if (!tipOk) lastProblem = `tooltip position ${tip?.position ?? 'missing'}`
           else lastProblem = 'highlight still moving'
         }
+        // WebKit drops requestAnimationFrame while the main thread is busy, so
+        // a frame-gated sample can burn the whole quiet window on one tick.
+        // A timer still runs, same as the tutorial's own resize follow-up.
         await new Promise<void>(resolve => {
-          requestAnimationFrame(() => {
-            window.setTimeout(resolve, 50)
-          })
+          window.setTimeout(resolve, 50)
         })
       }
       return lastProblem

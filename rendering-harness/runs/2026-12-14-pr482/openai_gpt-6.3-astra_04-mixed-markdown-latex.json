@@ -1,0 +1,36 @@
+{
+  "modelId": "openai/gpt-6.3-astra",
+  "modelName": "OpenAI: GPT-6.3 Astra",
+  "promptName": "04-mixed-markdown-latex",
+  "promptText": "# Test Prompt: Mixed Markdown and LaTeX\n\nGenerate a response that mixes markdown formatting with mathematical expressions:\n\n## Problem Statement\n**Exercise 1**: Given the function $f(x) = x^2 + 2x + 1$, find:\n\n1. The *derivative* $f'(x)$\n2. The **integral** $\\int f(x) dx$\n\n### Solution\nThe derivative is:\n$$f'(x) = 2x + 2$$\n\nThe integral is:\n$$\\int f(x) dx = \\frac{x^3}{3} + x^2 + x + C$$\n\n## Linear Algebra with Lists\nProperties of the matrix $A = \\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}$:\n- Determinant: $\\det(A) = ad - bc$\n- Trace: $\\text{tr}(A) = a + d$\n- Inverse (if exists):\n  $$A^{-1} = \\frac{1}{ad - bc}\\begin{pmatrix} d & -b \\\\ -c & a \\end{pmatrix}$$\n\n## Real World Context\n> **Note**: In economics, the cost function $C(q) = 100 + 5q$ means fixed costs are $100 and variable costs are $5 per unit.\n\nMoney context: If you buy 10 units, that's $100 fixed plus $50 variable = $150 total.\n",
+  "response": "# Mixed Markdown and LaTeX Examples\n\n## 1. Calculus\n\n### Problem Statement\n\n**Exercise 1:** Given the function $f(x) = x^2 + 2x + 1$, find:\n\n1. The *derivative* $f'(x)$\n2. The **indefinite integral** $\\int f(x)\\,dx$\n\n### Solution\n\n#### 1. Derivative\n\nUsing the *power rule*:\n\n$$\n\\frac{d}{dx}x^n = nx^{n-1}\n$$\n\nWe obtain:\n\n$$\n\\begin{aligned}\nf'(x) &= \\frac{d}{dx}(x^2 + 2x + 1) \\\\\n&= 2x + 2 + 0 \\\\\n&= \\boxed{2x + 2}\n\\end{aligned}\n$$\n\n#### 2. Integral\n\nUsing the **integration power rule**:\n\n$$\n\\int x^n\\,dx = \\frac{x^{n+1}}{n+1} + C, \\quad n \\neq -1\n$$\n\nWe obtain:\n\n$$\n\\begin{aligned}\n\\int f(x)\\,dx\n&= \\int (x^2 + 2x + 1)\\,dx \\\\\n&= \\frac{x^3}{3} + \\frac{2x^2}{2} + x + C \\\\\n&= \\boxed{\\frac{x^3}{3} + x^2 + x + C}\n\\end{aligned}\n$$\n\n> **Note:** The constant $C$ represents an arbitrary constant of integration.\n\n---\n\n## 2. Linear Algebra with Lists\n\nConsider the $2 \\times 2$ matrix:\n\n$$\nA = \\begin{pmatrix}\na & b \\\\\nc & d\n\\end{pmatrix}\n$$\n\n### Matrix Properties\n\n- **Determinant:** $\\det(A) = ad - bc$\n- **Trace:** $\\operatorname{tr}(A) = a + d$\n- **Transpose:**\n\n  $$\n  A^T = \\begin{pmatrix}\n  a & c \\\\\n  b & d\n  \\end{pmatrix}\n  $$\n\n- **Inverse (if it exists):**\n\n  $$\n  A^{-1} = \\frac{1}{ad - bc}\n  \\begin{pmatrix}\n  d & -b \\\\\n  -c & a\n  \\end{pmatrix}\n  $$\n\n  *Condition:* The matrix is invertible if and only if $\\det(A) \\neq 0$.\n\n### Summary Table\n\n| Property | Mathematical Expression | Condition |\n|:---|:---|:---|\n| Determinant | $ad-bc$ | Always defined |\n| Trace | $a+d$ | Always defined |\n| Invertibility | $\\det(A)\\neq 0$ | Nonzero determinant |\n| Singularity | $\\det(A)=0$ | Zero determinant |\n| Identity relationship | $AA^{-1}=I$ | Invertible matrix |\n\n---\n\n## 3. Real-World Context\n\n### Economic Cost Function\n\n> **Note:** In economics, the cost function $C(q) = 100 + 5q$ means fixed costs are \\$100 and variable costs are \\$5 per unit.\n\nWhere:\n\n- $C(q)$ is the **total cost**.\n- $q$ is the *quantity of units*.\n- \\$100 represents the **fixed cost**.\n- \\$5 represents the **variable cost per unit**.\n\n### Example Calculation\n\nIf you buy **10 units**, the total cost is:\n\n$$\n\\begin{aligned}\nC(10) &= 100 + 5(10) \\\\\n&= 100 + 50 \\\\\n&= \\boxed{150}\n\\end{aligned}\n$$\n\n### Cost Breakdown\n\n| Cost Component | Calculation | Amount |\n|:---|:---|---:|\n| Fixed cost | $100$ | \\$100 |\n| Variable cost | $5 \\times 10$ | \\$50 |\n| **Total cost** | $100 + 50$ | **\\$150** |\n\n**Money context:** If you buy 10 units, that's \\$100 fixed plus \\$50 variable = **\\$150 total**.\n\n---\n\n## 4. Markdown and LaTeX Formatting Reference\n\n| Feature | Source Syntax | Rendered Output |\n|:---|:---|:---|\n| Bold | `**Bold text**` | **Bold text** |\n| Italic | `*Italic text*` | *Italic text* |\n| Inline math | `$x^2 + y^2$` | $x^2 + y^2$ |\n| Fraction | `$\\frac{a}{b}$` | $\\frac{a}{b}$ |\n| Square root | `$\\sqrt{x}$` | $\\sqrt{x}$ |\n| Summation | `$\\sum_{i=1}^{n} i$` | $\\sum_{i=1}^{n} i$ |\n| Greek letters | `$\\alpha, \\beta, \\gamma$` | $\\alpha, \\beta, \\gamma$ |\n| Currency | `\\$100` | \\$100 |\n| Inline code | `` `f(x)` `` | `f(x)` |\n\n> **Formatting tip:** Use `$...$` for inline mathematical expressions, `$$...$$` for display equations, and `\\$` for literal dollar signs to prevent currency amounts from being interpreted as mathematical delimiters.",
+  "usage": {
+    "prompt_tokens": 310,
+    "completion_tokens": 1149,
+    "total_tokens": 1459,
+    "cost": 0.04844,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.04844,
+      "upstream_inference_prompt_cost": 0.00248,
+      "upstream_inference_completions_cost": 0.04596
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "cost": 0.04844,
+  "actualCost": 0.04844,
+  "timestamp": "2026-12-14T16:05:08.056Z",
+  "finishReason": "stop",
+  "nativeFinishReason": "completed",
+  "error": null
+}

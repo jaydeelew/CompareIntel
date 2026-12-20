@@ -141,6 +141,30 @@ describe('ResultCard', () => {
       expect(hint.compareDocumentPosition(body!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
 
+    it('drops the swipe hint before paint when the tutorial step changes', () => {
+      const hint = <div data-testid="results-tab-swipe-hint">Swipe to switch models</div>
+      const { rerender } = render(
+        <ResultCard
+          modelId={mockModel.id}
+          model={mockModel}
+          messages={mockMessages}
+          swipeHint={hint}
+        />
+      )
+      expect(screen.getByTestId('results-tab-swipe-hint')).toBeInTheDocument()
+      rerender(
+        <ResultCard
+          modelId={mockModel.id}
+          model={mockModel}
+          messages={mockMessages}
+          swipeHint={null}
+          hideSwipeHintImmediately
+        />
+      )
+      expect(screen.queryByTestId('results-tab-swipe-hint')).not.toBeInTheDocument()
+      expect(document.querySelector('.results-tab-swipe-hint-slot')).toBeNull()
+    })
+
     it('keeps the swipe hint out of the response body', () => {
       render(
         <ResultCard
@@ -208,7 +232,7 @@ describe('ResultCard', () => {
           onScreenshot={vi.fn()}
         />
       )
-      const screenshotButton = screen.getByLabelText(/copy formatted chat history/i)
+      const screenshotButton = screen.getByLabelText(/screenshot entire conversation/i)
       expect(screenshotButton).toBeInTheDocument()
     })
 
@@ -224,7 +248,7 @@ describe('ResultCard', () => {
         />
       )
 
-      const screenshotButton = screen.getByLabelText(/copy formatted chat history/i)
+      const screenshotButton = screen.getByLabelText(/screenshot entire conversation/i)
       await user.click(screenshotButton)
 
       expect(handleScreenshot).toHaveBeenCalledWith(mockModel.id)
@@ -241,6 +265,37 @@ describe('ResultCard', () => {
       )
       const copyButton = screen.getByLabelText(/copy raw chat history/i)
       expect(copyButton).toBeInTheDocument()
+    })
+
+    it('passes user for the You message and assistant for the model response', async () => {
+      const user = userEvent.setup()
+      const onCopyMessage = vi.fn()
+      render(
+        <ResultCard
+          modelId={mockModel.id}
+          model={mockModel}
+          messages={mockMessages}
+          onCopyMessage={onCopyMessage}
+        />
+      )
+
+      await user.click(screen.getByRole('button', { name: 'Copy raw prompt text' }))
+      await user.click(screen.getByRole('button', { name: 'Copy formatted message' }))
+
+      expect(onCopyMessage).toHaveBeenNthCalledWith(
+        1,
+        mockModel.id,
+        expect.any(String),
+        'Hello',
+        'user'
+      )
+      expect(onCopyMessage).toHaveBeenNthCalledWith(
+        2,
+        mockModel.id,
+        expect.any(String),
+        'Hi there!',
+        'assistant'
+      )
     })
 
     it('should call onCopyResponse when copy button is clicked', async () => {

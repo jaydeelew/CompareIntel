@@ -34,11 +34,17 @@ describe('ModelPage', () => {
     expect(
       screen.getByRole('rowheader', { name: 'Context window' }).closest('tr')
     ).toHaveTextContent('1M tokens')
-    expect(screen.queryByText('Knowledge cutoff')).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('rowheader', { name: 'Knowledge cutoff' }).closest('tr')
+    ).toHaveTextContent('May 2026')
 
     expect(screen.getByRole('link', { name: 'Claude Sonnet 4.6 by Anthropic' })).toHaveAttribute(
       'href',
       '/models/claude-sonnet-4-6'
+    )
+    expect(screen.getByRole('link', { name: 'Claude Opus 5 vs GPT-5.5' })).toHaveAttribute(
+      'href',
+      '/compare/claude-opus-5-vs-gpt-5-5'
     )
 
     const software = document.getElementById('model-software-application')
@@ -74,5 +80,9 @@ describe('ModelsIndex', () => {
       '/models/claude-opus-5'
     )
     expect(screen.getByRole('link', { name: 'GPT-5.5' })).toHaveAttribute('href', '/models/gpt-5-5')
+    expect(screen.getByRole('link', { name: 'model vs model comparisons' })).toHaveAttribute(
+      'href',
+      '/compare'
+    )
   })
 })

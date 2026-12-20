@@ -1,5 +1,18 @@
 {
   "models_by_provider": {
+    "Amazon": [
+      {
+        "id": "amazon/ergo-1.0",
+        "name": "Ergo",
+        "description": "Amazon Ergo is an open-weight agentic reasoning model built for enterprise agent and software development work.",
+        "category": "Language",
+        "provider": "Amazon",
+        "supports_web_search": true,
+        "supports_image_generation": false,
+        "is_thinking_model": true,
+        "knowledge_cutoff": "June 2026"
+      }
+    ],
     "Anthropic": [
       {
         "id": "anthropic/claude-haiku-4.5",
@@ -20,7 +33,7 @@
         "supports_web_search": true,
         "supports_image_generation": false,
         "is_thinking_model": true,
-        "knowledge_cutoff": null
+        "knowledge_cutoff": "June 2026"
       },
       {
         "id": "anthropic/claude-opus-4.6",
@@ -53,7 +66,7 @@
         "supports_web_search": true,
         "supports_image_generation": false,
         "supports_vision_probed": true,
-        "knowledge_cutoff": null
+        "knowledge_cutoff": "January 2026"
       },
       {
         "id": "anthropic/claude-opus-4.8",
@@ -64,7 +77,7 @@
         "supports_web_search": true,
         "supports_image_generation": false,
         "supports_vision_probed": true,
-        "knowledge_cutoff": null
+        "knowledge_cutoff": "January 2026"
       },
       {
         "id": "anthropic/claude-opus-5",
@@ -76,7 +89,7 @@
         "supports_image_generation": false,
         "is_thinking_model": true,
         "supports_vision_probed": true,
-        "knowledge_cutoff": null
+        "knowledge_cutoff": "May 2026"
       },
       {
         "id": "anthropic/claude-fable-5.2",
@@ -87,7 +100,7 @@
         "supports_web_search": true,
         "supports_image_generation": false,
         "is_thinking_model": true,
-        "knowledge_cutoff": null
+        "knowledge_cutoff": "June 2026"
       },
       {
         "id": "anthropic/claude-opus-5.5",
@@ -98,7 +111,7 @@
         "supports_web_search": true,
         "supports_image_generation": false,
         "is_thinking_model": true,
-        "knowledge_cutoff": null
+        "knowledge_cutoff": "June 2026"
       },
       {
         "id": "anthropic/claude-sonnet-5.5",
@@ -109,14 +122,14 @@
         "supports_web_search": true,
         "supports_image_generation": false,
         "is_thinking_model": true,
-        "knowledge_cutoff": null
+        "knowledge_cutoff": "June 2026"
       }
     ],
     "Black Forest Labs": [
       {
-        "id": "black-forest-labs/flux.2-flex",
-        "name": "Flux 2 Flex",
-        "description": "Flexible image generation model for balanced quality and speed.",
+        "id": "black-forest-labs/flux-3-1-image",
+        "name": "FLUX 3.1 Image",
+        "description": "FLUX 3.1 Image is Black Forest Labs' image generation and editing model.",
         "category": "Image",
         "provider": "Black Forest Labs",
         "supports_image_generation": true,
@@ -135,9 +148,9 @@
           "9:16"
         ],
         "image_sizes": [
+          "1K",
           "2K"
-        ],
-        "returns_multiple_images": false
+        ]
       },
       {
         "id": "black-forest-labs/flux.2-pro",
@@ -320,24 +333,34 @@
         "supports_image_generation": false,
         "is_thinking_model": true,
         "supports_vision_probed": false,
-        "knowledge_cutoff": null
+        "knowledge_cutoff": "March 2025"
       },
       {
-        "id": "deepseek/deepseek-v4-flash",
-        "name": "Deepseek V4 Flash",
-        "description": "DeepSeek V4 Flash is an efficiency-optimized Mixture-of-Experts model from DeepSeek with 284B total parameters and 13B activated parameters, supporting a 1M-token context window.",
+        "id": "deepseek/deepseek-v4.1-flash",
+        "name": "DeepSeek V4.1 Flash",
+        "description": "DeepSeek V4.1 Flash is a sparse mixture-of-experts model from DeepSeek, and the first built on the company's Causal Encoder-Decoder (CED) architecture.",
         "category": "Language",
         "provider": "DeepSeek",
         "supports_web_search": true,
         "supports_image_generation": false,
         "is_thinking_model": true,
-        "supports_vision_probed": false,
         "knowledge_cutoff": null
       },
       {
         "id": "deepseek/deepseek-v4.1-flash-1017",
         "name": "Deepseek V4.1 Flash 1017",
         "description": "DeepSeek V4.1 Flash 1017 is the October 17, 2026 snapshot of DeepSeek V4.1 Flash, served by DeepSeek under the `deepseek-flash` API model name.",
+        "category": "Language",
+        "provider": "DeepSeek",
+        "supports_web_search": true,
+        "supports_image_generation": false,
+        "is_thinking_model": true,
+        "knowledge_cutoff": null
+      },
+      {
+        "id": "deepseek/deepseek-v4.1-flash-1214",
+        "name": "DeepSeek V4.1 Flash 1214",
+        "description": "DeepSeek V4.1 Flash 1214 is DeepSeek’s December 14 update for coding agents and computer use.",
         "category": "Language",
         "provider": "DeepSeek",
         "supports_web_search": true,
@@ -393,7 +416,7 @@
         "supports_web_search": true,
         "supports_image_generation": false,
         "is_thinking_model": true,
-        "knowledge_cutoff": null,
+        "knowledge_cutoff": "January 2025",
         "supports_vision_probed": true
       },
       {
@@ -405,7 +428,7 @@
         "supports_web_search": true,
         "supports_image_generation": false,
         "is_thinking_model": true,
-        "knowledge_cutoff": null,
+        "knowledge_cutoff": "January 2025",
         "supports_vision_probed": true
       },
       {
@@ -473,7 +496,7 @@
         "supports_image_generation": false,
         "is_thinking_model": true,
         "supports_vision_probed": false,
-        "knowledge_cutoff": null
+        "knowledge_cutoff": "March 2026"
       },
       {
         "id": "google/gemini-3.8-flash",
@@ -484,12 +507,38 @@
         "supports_web_search": true,
         "supports_image_generation": false,
         "is_thinking_model": true,
-        "knowledge_cutoff": null
+        "knowledge_cutoff": "March 2026"
       },
       {
         "id": "google/gemini-nano-banana-2.1",
         "name": "Gemini Nano Banana 2.1",
         "description": "Nano Banana 2.1 (Gemini Nano Banana 2.1) is Google's image generation and editing model on the Flash tier, succeeding Nano Banana 2 and Nano Banana Pro.",
+        "category": "Image",
+        "provider": "Google",
+        "supports_image_generation": true,
+        "supports_web_search": false,
+        "knowledge_cutoff": "N/A",
+        "image_aspect_ratios": [
+          "16:9",
+          "1:1",
+          "21:9",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16"
+        ],
+        "image_sizes": [
+          "1K",
+          "2K"
+        ]
+      },
+      {
+        "id": "google/gemini-nano-banana-3",
+        "name": "Nano Banana 3",
+        "description": "Nano Banana 3 (Gemini Nano Banana 3) is Google's image generation and editing model, succeeding Nano Banana 2.1.",
         "category": "Image",
         "provider": "Google",
         "supports_image_generation": true,
@@ -547,7 +596,7 @@
         "supports_web_search": true,
         "supports_image_generation": false,
         "is_thinking_model": true,
-        "knowledge_cutoff": null
+        "knowledge_cutoff": "March 2026"
       },
       {
         "id": "google/gemini-4-carbon",
@@ -558,7 +607,7 @@
         "supports_web_search": true,
         "supports_image_generation": false,
         "is_thinking_model": true,
-        "knowledge_cutoff": null
+        "knowledge_cutoff": "March 2026"
       },
       {
         "id": "google/gemini-4-hydrogen",
@@ -569,7 +618,7 @@
         "supports_web_search": true,
         "supports_image_generation": false,
         "is_thinking_model": true,
-        "knowledge_cutoff": null
+        "knowledge_cutoff": "March 2026"
       },
       {
         "id": "google/gemini-4-neon",
@@ -580,15 +629,25 @@
         "supports_web_search": true,
         "supports_image_generation": false,
         "is_thinking_model": true,
-        "knowledge_cutoff": null
+        "knowledge_cutoff": "March 2026"
       }
     ],
-    "Kwaipilot": [],
     "Meta": [
       {
         "id": "meta/muse-spark-1.3",
         "name": "Muse Spark 1.3",
         "description": "Muse Spark 1.3 is a multimodal reasoning model from Meta for long-running agentic, multi-agent, and coding workflows.",
+        "category": "Language",
+        "provider": "Meta",
+        "supports_web_search": true,
+        "supports_image_generation": false,
+        "is_thinking_model": true,
+        "knowledge_cutoff": null
+      },
+      {
+        "id": "meta/muse-ember-1.1",
+        "name": "Muse Ember 1.1",
+        "description": "Muse Ember 1.1 is a lightweight execution model from Meta and the successor to [Muse Ember](/meta/muse-ember).",
         "category": "Language",
         "provider": "Meta",
         "supports_web_search": true,
@@ -667,14 +726,15 @@
     ],
     "Minimax": [
       {
-        "id": "minimax/minimax-m2.5",
-        "name": "Minimax M2.5",
-        "description": "MiniMax-M2.5 is a SOTA large language model designed for real-world productivity.",
+        "id": "minimax/minimax-m4",
+        "name": "MiniMax M4",
+        "description": "MiniMax M4 is a flagship open-weight multimodal reasoning model from MiniMax, with 66B active / 2.74T total parameters.",
         "category": "Language",
         "provider": "Minimax",
         "supports_web_search": true,
-        "knowledge_cutoff": null,
-        "supports_vision_probed": false
+        "supports_image_generation": false,
+        "is_thinking_model": true,
+        "knowledge_cutoff": null
       },
       {
         "id": "minimax/minimax-m3.1-flash",
@@ -686,6 +746,32 @@
         "supports_image_generation": false,
         "is_thinking_model": true,
         "knowledge_cutoff": null
+      },
+      {
+        "id": "minimax/minimax-h3-image",
+        "name": "MiniMax H3 Image",
+        "description": "MiniMax H3 Image is MiniMax's image generation and editing model.",
+        "category": "Image",
+        "provider": "Minimax",
+        "supports_image_generation": true,
+        "supports_web_search": false,
+        "knowledge_cutoff": "N/A",
+        "image_aspect_ratios": [
+          "16:9",
+          "1:1",
+          "21:9",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16"
+        ],
+        "image_sizes": [
+          "1K",
+          "2K"
+        ]
       }
     ],
     "Mistral": [
@@ -769,7 +855,7 @@
         "supports_image_generation": false,
         "is_thinking_model": true,
         "supports_vision_probed": false,
-        "knowledge_cutoff": null
+        "knowledge_cutoff": "September 2025"
       }
     ],
     "OpenAI": [
@@ -824,7 +910,7 @@
         "supports_web_search": true,
         "supports_image_generation": false,
         "is_thinking_model": true,
-        "knowledge_cutoff": null
+        "knowledge_cutoff": "May 2026"
       },
       {
         "id": "openai/gpt-image-2.6-sunburst",
@@ -879,17 +965,6 @@
         ]
       },
       {
-        "id": "openai/o3",
-        "name": "o3",
-        "description": "OpenAI's advanced reasoning model with state-of-the-art performance across math, science, and coding benchmarks.",
-        "category": "Reasoning",
-        "provider": "OpenAI",
-        "supports_web_search": true,
-        "knowledge_cutoff": "October 2023",
-        "is_thinking_model": true,
-        "supports_vision_probed": true
-      },
-      {
         "id": "openai/gpt-4o-mini",
         "name": "Gpt 4o Mini",
         "description": "GPT-4o mini is OpenAI's newest model after [GPT-4 Omni](/models/openai/gpt-4o), supporting both text and image inputs with text outputs.",
@@ -909,23 +984,6 @@
         "knowledge_cutoff": "September 2024",
         "is_thinking_model": true,
         "supports_vision_probed": false
-      },
-      {
-        "id": "openai/gpt-5-image",
-        "name": "GPT-5 Image",
-        "description": "OpenAI's GPT-5 combined with state-of-the-art image generation capabilities.",
-        "category": "Image",
-        "provider": "OpenAI",
-        "supports_image_generation": true,
-        "supports_web_search": false,
-        "knowledge_cutoff": "N/A",
-        "image_aspect_ratios": [
-          "1:1"
-        ],
-        "image_sizes": [
-          "1K"
-        ],
-        "returns_multiple_images": false
       },
       {
         "id": "openai/gpt-5.1-codex-max",
@@ -997,7 +1055,7 @@
         "supports_web_search": true,
         "supports_image_generation": false,
         "is_thinking_model": true,
-        "knowledge_cutoff": null,
+        "knowledge_cutoff": "December 2025",
         "supports_vision_probed": true
       },
       {
@@ -1009,7 +1067,7 @@
         "supports_web_search": true,
         "supports_image_generation": false,
         "is_thinking_model": true,
-        "knowledge_cutoff": null
+        "knowledge_cutoff": "June 2026"
       },
       {
         "id": "openai/gpt-6.2-astra",
@@ -1020,7 +1078,7 @@
         "supports_web_search": true,
         "supports_image_generation": false,
         "is_thinking_model": true,
-        "knowledge_cutoff": null
+        "knowledge_cutoff": "May 2026"
       },
       {
         "id": "openai/gpt-6.2-sol",
@@ -1031,7 +1089,7 @@
         "supports_web_search": true,
         "supports_image_generation": false,
         "is_thinking_model": true,
-        "knowledge_cutoff": null
+        "knowledge_cutoff": "June 2026"
       },
       {
         "id": "openai/gpt-6.2-astra-pro",
@@ -1042,12 +1100,23 @@
         "supports_web_search": true,
         "supports_image_generation": false,
         "is_thinking_model": true,
-        "knowledge_cutoff": null
+        "knowledge_cutoff": "May 2026"
       },
       {
         "id": "openai/gpt-6.2-sol-pro",
         "name": "Gpt 6.2 Sol Pro",
         "description": "GPT-6.2 Sol Pro is the same underlying model as GPT-6.2 Sol, served with `reasoning.mode` set to `pro` for higher-quality responses on complex tasks.",
+        "category": "Language",
+        "provider": "OpenAI",
+        "supports_web_search": true,
+        "supports_image_generation": false,
+        "is_thinking_model": true,
+        "knowledge_cutoff": "June 2026"
+      },
+      {
+        "id": "openai/gpt-6.3-astra",
+        "name": "GPT-6.3 Astra",
+        "description": "GPT-6.3 Astra is the flagship model in the GPT-6.3 series from OpenAI, built for the hardest work.",
         "category": "Language",
         "provider": "OpenAI",
         "supports_web_search": true,
@@ -1068,14 +1137,15 @@
         "supports_vision_probed": false
       },
       {
-        "id": "qwen/qwen3-30b-a3b-instruct-2507",
-        "name": "Qwen3 30B A3B Instruct 2507",
-        "description": "A 30.5B MoE model with 3.3B active parameters for efficient instruction-following and chat.",
+        "id": "qwen/qwen4-35b-a3b",
+        "name": "Qwen4 35B A3B",
+        "description": "Qwen4-35B-A3B is an open-weight multimodal model from Alibaba's Qwen team, built on the same architecture as Qwen4 Max.",
         "category": "Language",
         "provider": "Qwen",
         "supports_web_search": true,
-        "knowledge_cutoff": "July 2025",
-        "supports_vision_probed": false
+        "supports_image_generation": false,
+        "is_thinking_model": true,
+        "knowledge_cutoff": null
       },
       {
         "id": "qwen/qwen3-coder-flash",
@@ -1258,7 +1328,7 @@
         "supports_web_search": true,
         "supports_image_generation": false,
         "is_thinking_model": true,
-        "knowledge_cutoff": null,
+        "knowledge_cutoff": "December 2025",
         "supports_vision_probed": true
       },
       {
@@ -1282,7 +1352,7 @@
         "supports_web_search": true,
         "supports_image_generation": false,
         "is_thinking_model": true,
-        "knowledge_cutoff": null
+        "knowledge_cutoff": "May 2026"
       },
       {
         "id": "x-ai/grok-4.20",
@@ -1293,7 +1363,7 @@
         "supports_web_search": true,
         "supports_image_generation": false,
         "is_thinking_model": true,
-        "knowledge_cutoff": null,
+        "knowledge_cutoff": "September 2025",
         "supports_vision_probed": true
       }
     ],
@@ -1323,14 +1393,15 @@
     ],
     "ZAi": [
       {
-        "id": "z-ai/glm-5",
-        "name": "Glm 5",
-        "description": "GLM-5 is Z.ai’s flagship open-source foundation model engineered for complex systems design and long-horizon agent workflows.",
+        "id": "z-ai/glm-5.4",
+        "name": "GLM 5.4",
+        "description": "GLM-5.4 is Z.ai's first flagship model with native vision capabilities, featuring Z.ai's first Loop Transformer architecture with enhanced reasoning and generalized coding capabilities.",
         "category": "Language",
         "provider": "ZAi",
         "supports_web_search": true,
-        "knowledge_cutoff": null,
-        "supports_vision_probed": false
+        "supports_image_generation": false,
+        "is_thinking_model": true,
+        "knowledge_cutoff": null
       },
       {
         "id": "z-ai/glm-5-turbo",
@@ -1396,19 +1467,22 @@
     "anthropic/claude-haiku-5.5",
     "anthropic/claude-sonnet-5.5",
     "deepseek/deepseek-v3.2",
-    "deepseek/deepseek-v4-flash",
+    "deepseek/deepseek-v4.1-flash",
     "deepseek/deepseek-v4.1-flash-1017",
+    "deepseek/deepseek-v4.1-flash-1214",
     "google/gemini-2.5-flash-image",
     "google/gemini-3.8-flash",
     "google/gemma-4-26b-a4b-it",
     "google/gemma-4-31b-it",
     "meta-llama/llama-4-scout",
+    "meta/muse-ember-1.1",
     "microsoft/phi-4",
     "nvidia/nemotron-3-ultra-550b-a55b:free",
     "openai/gpt-5-nano",
     "openai/gpt-5.2",
     "openai/gpt-oss-120b",
     "qwen/qwen3-coder-next",
+    "qwen/qwen4-35b-a3b",
     "tencent/hy4-flash",
     "xiaomi/mimo-v2.6-flash"
   ],
@@ -1420,27 +1494,28 @@
     "google/gemini-2.5-flash-image",
     "black-forest-labs/flux.2-max",
     "black-forest-labs/flux.2-pro",
-    "black-forest-labs/flux.2-flex",
+    "black-forest-labs/flux-3-1-image",
     "black-forest-labs/flux.2-klein-4b",
     "sourceful/riverflow-v2.6-pro",
     "sourceful/riverflow-v2-pro",
     "bytedance-seed/seedream-5-5",
-    "openai/gpt-5-image",
     "black-forest-labs/flux-3-image",
     "bytedance-seed/seedream-5-0-flash",
     "google/gemini-3-pro-image",
     "google/gemini-3.1-flash-image",
     "google/gemini-3.1-flash-lite-image",
     "google/gemini-nano-banana-2.1",
+    "google/gemini-nano-banana-3",
     "openai/gpt-image-2.6-sunburst",
     "openai/gpt-image-2.6-flare",
     "qwen/qwen-image-2.1-pro",
-    "microsoft/mai-image-2.7"
+    "microsoft/mai-image-2.7",
+    "minimax/minimax-h3-image"
   ],
   "free_tier_additional_models": [
+    "amazon/ergo-1.0",
     "anthropic/claude-haiku-4.5",
     "anthropic/claude-haiku-5.5",
-    "black-forest-labs/flux.2-flex",
     "black-forest-labs/flux.2-pro",
     "bytedance-seed/seedream-5-0-flash",
     "bytedance-seed/seedream-5-5",
@@ -1453,15 +1528,15 @@
     "meta-llama/llama-4-maverick",
     "meta-llama/llama-4-scout",
     "meta/muse-spark-1.3",
-    "minimax/minimax-m2.5",
+    "minimax/minimax-h3-image",
     "minimax/minimax-m3.1-flash",
+    "minimax/minimax-m4",
     "mistralai/mistral-small-3.2-24b-instruct",
     "moonshotai/kimi-k2.6",
     "openai/gpt-5-mini",
     "openai/gpt-5-nano",
     "openai/gpt-5.1-codex-mini",
     "openai/gpt-6-luna",
-    "qwen/qwen3-30b-a3b-instruct-2507",
     "qwen/qwen3-coder-flash",
     "qwen/qwen3-next-80b-a3b-instruct",
     "qwen/qwen3.5-397b-a17b",
@@ -1469,10 +1544,10 @@
     "tencent/hy4",
     "x-ai/grok-4.3",
     "xiaomi/mimo-v2.6-pro",
-    "z-ai/glm-5",
     "z-ai/glm-5-turbo",
     "z-ai/glm-5.2",
     "z-ai/glm-5.3",
-    "z-ai/glm-5.3-flash"
+    "z-ai/glm-5.3-flash",
+    "z-ai/glm-5.4"
   ]
 }

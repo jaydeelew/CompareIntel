@@ -195,6 +195,12 @@ interface LatexRendererProps {
    * reply leaves this unset and renders the original string.
    */
   streaming?: boolean
+  /**
+   * Optional HTML pass applied after markdown/math rendering and before
+   * innerHTML. Public share pages use this to drop unsafe URLs and markup.
+   * The main comparison view leaves it unset.
+   */
+  sanitizeHtml?: (html: string) => string
 }
 
 const LatexRenderer: React.FC<LatexRendererProps> = ({
@@ -202,6 +208,7 @@ const LatexRenderer: React.FC<LatexRendererProps> = ({
   className = '',
   modelId,
   streaming = false,
+  sanitizeHtml,
 }) => {
   // All hooks must be called before any early returns (Rules of Hooks)
 
@@ -1262,6 +1269,16 @@ const LatexRenderer: React.FC<LatexRendererProps> = ({
     return renderLatex(children)
   }, [children, isValidChildren, renderLatex, streaming])
 
+  const displayHtml = useMemo(() => {
+    if (!sanitizeHtml) return processedContent
+    try {
+      const next = sanitizeHtml(processedContent)
+      return typeof next === 'string' ? next : ''
+    } catch {
+      return ''
+    }
+  }, [processedContent, sanitizeHtml])
+
   // Extract languages from code blocks in the content
   const detectedLanguages = useMemo(() => {
     if (!isValidChildren) return []
@@ -1353,7 +1370,7 @@ const LatexRenderer: React.FC<LatexRendererProps> = ({
     return () => {
       cancelled = true
     }
-  }, [processedContent, mermaidTheme])
+  }, [displayHtml, mermaidTheme])
 
   // Load Prism.js dynamically when code blocks are detected
 
@@ -1429,7 +1446,7 @@ const LatexRenderer: React.FC<LatexRendererProps> = ({
     <div
       ref={contentRef}
       className={`latex-content ${className}`}
-      dangerouslySetInnerHTML={{ __html: processedContent }}
+      dangerouslySetInnerHTML={{ __html: displayHtml }}
       style={{
         whiteSpace: 'normal',
         fontFamily: 'inherit',

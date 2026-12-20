@@ -42,6 +42,9 @@ export const MicPermissionPanel: React.FC<MicPermissionPanelProps> = ({
     }
   }, [onDismiss])
 
+  // An http page cannot become https without a reload, which closes this sheet.
+  const showRetry = guide.kind !== 'insecure'
+
   const otherDevices = listPlatformRecoveryGuides().map(item => {
     if (guide.kind === 'denied' && item.platform === guide.platform) {
       return { ...item, steps: guide.steps, platformLabel: guide.platformLabel }
@@ -117,9 +120,16 @@ export const MicPermissionPanel: React.FC<MicPermissionPanelProps> = ({
         </div>
 
         <div className="mic-permission-actions">
-          <button type="button" className="mic-permission-retry" onClick={onRetry} disabled={busy}>
-            {busy ? 'Checking…' : 'Try again'}
-          </button>
+          {showRetry && (
+            <button
+              type="button"
+              className="mic-permission-retry"
+              onClick={onRetry}
+              disabled={busy}
+            >
+              {busy ? 'Checking…' : 'Try again'}
+            </button>
+          )}
           <button type="button" className="mic-permission-dismiss" onClick={onDismiss}>
             Close
           </button>

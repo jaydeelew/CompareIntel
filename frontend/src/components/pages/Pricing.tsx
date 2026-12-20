@@ -86,13 +86,13 @@ export function Pricing() {
       name: 'Free',
       price: TIER_PRICING.free,
       credits: DAILY_CREDIT_LIMITS.free,
-      period: 'day',
+      period: 'month',
       models: MODEL_LIMITS.free,
       description: 'Perfect for trying out CompareIntel',
       features: [
         `${DAILY_CREDIT_LIMITS.free} credits per day`,
         `Up to ${MODEL_LIMITS.free} models per comparison`,
-        'Basic comparison features',
+        'All comparison features',
         'No credit card required',
       ],
     },
@@ -188,10 +188,7 @@ export function Pricing() {
 
         <div className="pricing-tiers">
           {tiers.map(tier => (
-            <div
-              key={tier.key}
-              className={`pricing-tier ${tier.key === 'free' ? 'pricing-tier-free' : ''}`}
-            >
+            <div key={tier.key} className="pricing-tier">
               <div className="pricing-tier-header">
                 <h2 className="pricing-tier-name">{tier.name}</h2>
                 <p className="pricing-tier-description">{tier.description}</p>

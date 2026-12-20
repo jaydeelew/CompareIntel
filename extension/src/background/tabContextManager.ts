@@ -2,7 +2,6 @@ import {
   buildTabContextBundle,
   DEFAULT_TAB_CONTEXT_SETTINGS,
   type ActiveTabInfo,
-  type TabAccessRestriction,
   type TabContextBundle,
   type TabContextEntry,
   type TabContextMessage,
@@ -16,7 +15,12 @@ import {
   type ExtractedPageContent,
 } from '../shared/extractPageContent'
 import { executeExtractPageContent } from '../shared/pageInjection'
-import { canExtractTab, isRestrictedPage, pageAccessMessage } from '../shared/urlPolicy'
+import {
+  canExtractTab,
+  isRestrictedPage,
+  pageAccessMessage,
+  RESTRICTED_PAGE_MESSAGE,
+} from '../shared/urlPolicy'
 
 interface CachedEntry {
   entry: TabContextEntry
@@ -35,6 +39,8 @@ export class TabContextManager {
   private settings: TabContextSettings = { ...DEFAULT_TAB_CONTEXT_SETTINGS }
   private selectionByTab = new Map<number, string>()
   private lastInvoked: ActiveTabInfo | null = null
+  /** Bumps only for toolbar clicks, not for submit-time capture. */
+  private actionInvocationId = 0
 
   constructor() {
     chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
@@ -91,6 +97,13 @@ export class TabContextManager {
       title: tabTitle(tab),
       favIconUrl: tab.favIconUrl,
     }
+  }
+
+  /** Toolbar click: remember the tab and signal the panel to attach it. */
+  noteToolbarInvocation(tab: { id?: number; url?: string; title?: string; favIconUrl?: string }): void {
+    if (tab.id == null) return
+    this.rememberInvokedTab(tab)
+    this.actionInvocationId += 1
   }
 
   evictTabCache(tabId: number): void {
@@ -208,18 +221,54 @@ export class TabContextManager {
     }
   }
 
+  private invocationIdFor(tabId: number | undefined): number | undefined {
+    if (tabId == null || this.actionInvocationId <= 0 || this.lastInvoked?.tabId !== tabId) {
+      return undefined
+    }
+    return this.actionInvocationId
+  }
+
   private async buildActiveTabResponse(): Promise<TabContextResponse> {
     const tab = await this.queryActiveTab()
-    if (!tab?.id) return { type: 'ACTIVE_TAB', tab: null }
+    if (!tab?.id) return this.responseForRememberedTab()
 
     const info = this.resolveTabInfo(tab)
-    const message = pageAccessMessage(info.url)
-    if (message) {
-      const restriction: TabAccessRestriction = { tabId: tab.id, message }
-      return { type: 'ACTIVE_TAB', tab: canExtractTab(info.url) ? info : null, restriction }
+    const actionInvocationId = this.invocationIdFor(tab.id)
+    if (!canExtractTab(info.url)) {
+      if (!info.url && actionInvocationId == null) {
+        return { type: 'ACTIVE_TAB', tab: null }
+      }
+      const message = info.url ? pageAccessMessage(info.url) : RESTRICTED_PAGE_MESSAGE
+      if (!message) return { type: 'ACTIVE_TAB', tab: null }
+      return {
+        type: 'ACTIVE_TAB',
+        tab: null,
+        restriction: { tabId: tab.id, message },
+        ...(actionInvocationId != null ? { actionInvocationId } : {}),
+      }
     }
 
-    return { type: 'ACTIVE_TAB', tab: info }
+    return {
+      type: 'ACTIVE_TAB',
+      tab: info,
+      ...(actionInvocationId != null ? { actionInvocationId } : {}),
+    }
+  }
+
+  /** Used when no active tab can be queried; the toolbar click still names one. */
+  private responseForRememberedTab(): TabContextResponse {
+    const invoked = this.lastInvoked
+    const actionInvocationId = this.invocationIdFor(invoked?.tabId)
+    if (!invoked || actionInvocationId == null) return { type: 'ACTIVE_TAB', tab: null }
+    if (!canExtractTab(invoked.url)) {
+      return {
+        type: 'ACTIVE_TAB',
+        tab: null,
+        restriction: { tabId: invoked.tabId, message: RESTRICTED_PAGE_MESSAGE },
+        actionInvocationId,
+      }
+    }
+    return { type: 'ACTIVE_TAB', tab: invoked, actionInvocationId }
   }
 
   private async buildContext(

@@ -2,7 +2,13 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { RESULT_TAB, type ResultTab } from '../../types'
 import { formatTime, getSafeId } from '../../utils'
-import { StyledTooltip } from '../shared'
+import {
+  COPY_RESPONSE_FORMATTED_HINT,
+  COPY_RESPONSE_RAW_HINT,
+  COPY_USER_PROMPT_HINT,
+  COPY_USER_PROMPT_HINT_TITLE,
+} from '../comparison/messageCopyActionHints'
+import { ResultCardHeaderButton } from '../comparison/ResultCardHeaderButton'
 
 import { getLoadedLatexRenderer, loadLatexRenderer } from './latexRendererCache'
 
@@ -302,37 +308,44 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <span className="message-time">{getFormattedTime()}</span>
           {onCopyMessage && (
-            <StyledTooltip
-              text={
-                activeTab === RESULT_TAB.FORMATTED
-                  ? 'Screenshot formatted message'
-                  : 'Copy raw message'
+            <ResultCardHeaderButton
+              hint={
+                type === 'user'
+                  ? COPY_USER_PROMPT_HINT
+                  : activeTab === RESULT_TAB.FORMATTED
+                    ? COPY_RESPONSE_FORMATTED_HINT
+                    : COPY_RESPONSE_RAW_HINT
               }
+              ariaLabel={
+                type === 'user'
+                  ? COPY_USER_PROMPT_HINT_TITLE
+                  : activeTab === RESULT_TAB.FORMATTED
+                    ? 'Copy formatted message'
+                    : 'Copy raw message'
+              }
+              className="copy-message-btn"
+              disabled={copyButtonDisabled}
+              tooltipId={`${
+                type === 'user'
+                  ? COPY_USER_PROMPT_HINT.tooltipId
+                  : COPY_RESPONSE_FORMATTED_HINT.tooltipId
+              }-${safeModelId}-${safeMessageId}`}
+              onAction={() => onCopyMessage(safeContent)}
             >
-              <button
-                className="copy-message-btn"
-                disabled={copyButtonDisabled}
-                onClick={e => {
-                  onCopyMessage(safeContent)
-                  e.currentTarget.blur()
-                }}
-                aria-label={`Copy ${activeTab === RESULT_TAB.FORMATTED ? 'formatted' : 'raw'} message`}
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
               >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                </svg>
-              </button>
-            </StyledTooltip>
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+              </svg>
+            </ResultCardHeaderButton>
           )}
         </div>
       </div>

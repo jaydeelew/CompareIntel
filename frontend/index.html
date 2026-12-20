@@ -25,7 +25,9 @@
   <!-- Content Security Policy -->
   <!-- Note: frame-ancestors is set via HTTP header (nginx) as meta tags don't support it -->
   <!-- Keep this policy in sync with nginx/nginx.ssl.conf (scripts/check-csp-sync.js) -->
-  <!-- img-src: 'self', data:, and compareintel.com for social images -->
+  <!-- img-src: 'self', data:, and compareintel.com for social images.
+       Link-preview photos, including Brave thumbnails on imgs.search.brave.com,
+       load through the same-origin /api/link-preview/image proxy. -->
   <!-- connect-src: Sentry US ingest (*.ingest.us.sentry.io) for envelope/replay uploads + Cloudflare Web Analytics -->
   <!-- worker-src: blob: required for heic2any HEIC→JPEG conversion (WASM web worker) and Sentry Replay -->
   <!-- script-src unsafe-eval: required by heic2any/libheif Emscripten runtime (new Function) -->

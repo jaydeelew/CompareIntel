@@ -2,6 +2,8 @@
 
 ## Snapshot: 2026-04-01
 
+The subscription dollars, monthly pools, and `$0.013` overage below match `backend/app/config/constants.py` and `frontend/src/config/constants.ts` as of 2026-12-11. The stress table later in this file is the April 2026 list-price exercise. It was not re-priced against a fresh OpenRouter dump in this refresh. `openai/gpt-5.4-pro` is still in `backend/data/models_registry.json`. Treat those dollar estimates as historical, not a current COGS quote.
+
 **Source of list prices:** OpenRouter [`GET /api/v1/models?output_modalities=all`](https://openrouter.ai/api/v1/models?output_modalities=all) (full JSON dump, same fields as `pricing.prompt`, `pricing.completion`, `pricing.image` in the bundled `openrouter_models.json` format).
 
 The default [`/api/v1/models`](https://openrouter.ai/api/v1/models) response **omits image-output models**. Always pass `output_modalities=all` when syncing or validating the CompareIntel catalog against OpenRouter.
@@ -26,7 +28,7 @@ To refresh this sheet, pull a fresh OpenRouter `/api/v1/models?output_modalities
 | pro          | 3,300           | $33.00                        |
 | pro_plus     | 6,700           | $67.00                        |
 
-This is the **binding worst case** for subscription economics (ignoring rounding). Typical users will spend less; refine with `UsageLog.actual_cost` percentiles after launch.
+This is the **binding worst case** for subscription economics (ignoring rounding). Typical users will spend less. Refine with `UsageLog.actual_cost` percentiles from production.
 
 ---
 
@@ -82,11 +84,11 @@ Approximate **US card** Stripe formula used for planning:
 - **Above** every tier’s implied pool $/credit (highest pool rate is Starter **$0.01250**/credit).
 - **Above** wholesale **~$0.01**/credit at `CREDITS_PER_DOLLAR = 100` with a modest premium for marginal usage and processing.
 
-**Stripe metered billing is active.** `deduct_credits` reports consumed overage credits to Stripe via `backend/app/stripe_metering.py` (Billing Meter Events). The metered overage Price (`STRIPE_PRICE_OVERAGE`) is auto-attached to subscriptions during checkout (`_ensure_overage_subscription_item`). Stripe invoices the customer at period end. See `docs/ops/STRIPE_WEBHOOK_RUNBOOK.md` for env setup and operational details.
+**Stripe metered billing is active.** `deduct_credits` reports consumed overage credits to Stripe via `backend/app/stripe_metering.py` (`stripe.billing.MeterEvent.create`). On `checkout.session.completed`, the webhook handler calls `_ensure_overage_subscription_item` so the metered Price is on the subscription. See [STRIPE_WEBHOOK_RUNBOOK.md](../ops/STRIPE_WEBHOOK_RUNBOOK.md) for env setup and operational details.
 
 `SUBSCRIPTION_CONFIG[*].overage_price` is set to **0.013** for paid tiers for API consistency (`extended_overage_price` remains unused / `None`).
 
-**Cap overruns become platform cost.** `deduct_credits` treats `overage_spend_limit_cents` as a hard ceiling: when actual usage exceeds the remaining cap (reserved estimate too low, usually on large-output text or reasoning models), only the remaining cap is billed and the rest is absorbed. Each absorption emits a `CREDIT_CAP_ABSORBED` WARNING with `absorbed_usd`. Sum those over a window to size the hit; cross-check against `UsageLog.actual_cost` for the same `usage_log_id`. If absorption rates are material, options are: (a) tighten the reserved-credit estimate's 4k-output ceiling in `backend/app/llm/tokens.py::estimate_reserved_credits_for_compare`, or (b) widen the per-comparison margin by raising `OVERAGE_USD_PER_CREDIT`.
+**Cap overruns become platform cost.** `deduct_credits` treats `overage_spend_limit_cents` as a hard ceiling: when actual usage exceeds the remaining cap (reserved estimate too low, usually on large-output text or reasoning models), only the remaining cap is billed and the rest is absorbed. Each absorption emits a `CREDIT_CAP_ABSORBED` warning with `absorbed_usd`. Sum those over a window to size the hit; cross-check against `UsageLog.actual_cost` for the same `usage_log_id`. If absorption rates are material, options are: (a) tighten the reserved-credit estimate's 4,000-output ceiling in `estimate_reserved_credits_for_compare` (`backend/app/llm/tokens.py` caps the estimate with `min(4000, ...)`), or (b) widen the per-comparison margin by raising `OVERAGE_USD_PER_CREDIT`.
 
 ---
 
@@ -101,11 +103,11 @@ Approximate **US card** Stripe formula used for planning:
 
 ---
 
-## Post-launch
+## After go-live
 
 1. Query **`UsageLog.actual_cost`** (and aggregates per tier / model_id): p50 / p90 **USD per comparison** and **$/credit**.
 2. Adjust **`TIER_PRICING`**, **`MONTHLY_CREDIT_ALLOCATIONS`**, **`OVERAGE_USD_PER_CREDIT`**, or **`CREDITS_PER_DOLLAR`** if reality diverges from list-price worst case.
-3. When shipping metered overage, map **`OVERAGE_USD_PER_CREDIT`** to Stripe metered Prices and reporting.
-4. Refresh OpenRouter pricing JSON periodically; new registry models must exist in OpenRouter (or have manual COGS estimates).
+3. Metered overage is already wired: `OVERAGE_USD_PER_CREDIT` is `0.013`, and `report_overage_credits` sends Billing Meter events. Keep the Stripe metered Price (`STRIPE_PRICE_OVERAGE`) equal to that rate.
+4. Refresh OpenRouter pricing JSON periodically; new registry models must exist in OpenRouter (or have manual COGS estimates). Re-do the stress table from a fresh `/api/v1/models?output_modalities=all` dump before treating those April 2026 estimates as current.
 
 **Counsel / tax / refunds:** Final consumer-facing amounts and policies need legal/comms sign-off, not only this engineering note.

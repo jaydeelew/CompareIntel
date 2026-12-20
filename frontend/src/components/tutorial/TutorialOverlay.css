@@ -1,7 +1,7 @@
-/* Prevent hero section height changes when tutorial is active */
-/* But allow expansion when dropdowns are visible */
-body:has(.tutorial-backdrop)
-  .hero-section:not(:has(.history-inline-list)):not(:has(.saved-selections-dropdown)),
+/* Freeze the hero only after the overlay has measured it and added this class.
+   A backdrop selector here used height:auto plus contain:size before
+   --hero-locked-height existed, which collapsed the viewport-tall hero and
+   skipped the opening scroll down to the first provider. */
 .hero-section.tutorial-height-locked:not(:has(.history-inline-list)):not(
     :has(.saved-selections-dropdown)
   ) {
@@ -24,10 +24,9 @@ body:has(.tutorial-backdrop) .hero-section:has(.saved-selections-dropdown),
 }
 
 /* Force hero expansion during steps that show the composer.
-   The lock above uses :not(:has(dropdown)) plus contain:size, which collapses the
-   hero to an empty box whenever .tutorial-backdrop is mounted. That selector is
-   more specific than .tutorial-dropdown-hero-active, so follow-up measured the
-   composer while the hero was collapsed and then painted it 600px lower. */
+   contain:size on the height lock wins over a plain expansion class, so the
+   composer steps drop that containment or the card is measured against a
+   collapsed hero and painted too low. */
 body:has(.tutorial-backdrop)
   .hero-section.tutorial-dropdown-hero-active:not(:has(.history-inline-list)):not(
     :has(.saved-selections-dropdown)

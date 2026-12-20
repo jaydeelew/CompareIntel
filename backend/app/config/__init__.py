@@ -27,6 +27,7 @@ from .constants import (
 from .helpers import (
     get_history_entry_limit,
     get_model_limit,
+    unregistered_model_limit_upgrade_message,
 )
 from .settings import Settings, settings
 
@@ -53,6 +54,7 @@ __all__ = [
     # Helper functions
     "get_model_limit",
     "get_history_entry_limit",
+    "unregistered_model_limit_upgrade_message",
 ]
 
 # Run validation on import (optional - can be disabled for testing)

@@ -1,4 +1,11 @@
-import React, { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react'
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useCallback,
+  useSyncExternalStore,
+} from 'react'
 import { createPortal } from 'react-dom'
 
 import {
@@ -17,11 +24,25 @@ import {
 } from '../../data/tutorialSteps'
 import type { TutorialStep } from '../../hooks/useTutorial'
 import {
+  armFollowUpComposerTracking,
+  readFollowUpComposerCue,
+  resetFollowUpComposerTracking,
+  getActiveFollowUpComposerSeat,
+  subscribeFollowUpComposerSeat,
+} from '../../utils/followUpActiveComposer'
+import {
   isFollowUpComposerReady,
   isFollowUpComposerUnavailable,
 } from '../../utils/followUpComposerReady'
 import {
   advanceFollowUpStreamingRound,
+  mobileFollowUpRequestOwnsSpotlight,
+} from '../../utils/followUpStreamingRound'
+import {
+  FOLLOW_UP_MOBILE_DESCRIPTION,
+  tutorialTooltipDescription,
+} from '../../utils/followUpTooltipCopy'
+import {
   applyProviderPickerHighlight,
   clearProviderPickerHighlight,
   clampTooltipTop,
@@ -56,14 +77,20 @@ import {
   seatPortaledFollowUpComposer,
   setHistoryComposerLift,
   TUTORIAL_FRAME_OUTSET_PX,
+  readTutorialContentOrigin,
   withScrollAnchor,
   type TutorialProviderLayoutStep,
 } from '../../utils/tutorialPositioning'
 import {
+  animateTutorialScrollTop,
+  enterPromptScrollTarget,
+  tutorialStepEasesScroll,
+} from '../../utils/tutorialPromptScroll'
+import {
+  TUTORIAL_FRAME_RESIZED_EVENT,
   focusTutorialPromptTextarea,
   setTutorialSpotlightSettling,
   trackTutorialMotion,
-  waitForRectFrames,
   waitForRectStable,
   waitForTutorialLayoutSettle,
   watchTutorialFrameSize,
@@ -78,9 +105,22 @@ import {
   getBelowResultsSavedSelectionsButton,
   getComposerElement,
   getHeroComposerForDropdownSteps,
+  getHeroMirrorComposerIfPresent,
   getPortaledHistoryList,
 } from './tutorialUtils'
 import './MobileTutorialOverlay.css'
+
+/** Expand just finished on this open list. The select step uses that same card. */
+function isProviderExpandSettleHandoff(
+  from: TutorialStep | null | undefined,
+  to: TutorialStep | null | undefined
+): boolean {
+  if (!from || !to) return false
+  if (from === 'expand-provider' && (to === 'select-starter-model-1' || to === 'select-models')) {
+    return true
+  }
+  return from === 'expand-starter-provider-2' && to === 'select-starter-model-2'
+}
 
 function isComparisonSubmitButton(el: Element): boolean {
   return (
@@ -173,6 +213,153 @@ function queueAnchoredRect(
   setRect(prev => commitAnchoredRect(prev, stamped))
 }
 
+// React commits this measurement on a later task. WebKit can spend the
+// highlight sample on that delay, so the ring node is moved in the same turn
+// the box is read. The next render writes the same content box.
+function paintFollowUpRing(selector: string, rect: DOMRect): void {
+  const ring = document.querySelector(selector)
+  if (!(ring instanceof HTMLElement)) return
+  const stamped = withScrollAnchor({
+    top: rect.top,
+    left: rect.left,
+    width: rect.width,
+    height: rect.height,
+    centerX: rect.left + rect.width / 2,
+    centerY: rect.top + rect.height / 2,
+  })
+  const placed = scrollContentOffset({
+    top: stamped.top - TUTORIAL_FRAME_OUTSET_PX,
+    left: stamped.left - TUTORIAL_FRAME_OUTSET_PX,
+    anchorX: stamped.anchorX,
+    anchorY: stamped.anchorY,
+  })
+  ring.style.top = `${placed.top}px`
+  ring.style.left = `${placed.left}px`
+  ring.style.width = `${stamped.width + TUTORIAL_FRAME_OUTSET_PX * 2}px`
+  ring.style.height = `${stamped.height + TUTORIAL_FRAME_OUTSET_PX * 2}px`
+  if (stamped.anchorY != null) ring.dataset.scrollAnchorY = String(stamped.anchorY)
+}
+
+// Same 2px spread as the highlight sample's framesTight check. Each outset also
+// has to sit on the 8px frame, so a ring that is evenly padded but shifted off
+// the live box does not count as matched.
+const FOLLOW_UP_CUTOUT_EDGE_PX = 2
+
+function followUpRingMatchesTarget(target: DOMRect, ring: DOMRect): boolean {
+  const pad = TUTORIAL_FRAME_OUTSET_PX
+  const sides = [
+    target.top - ring.top,
+    target.left - ring.left,
+    ring.right - target.right,
+    ring.bottom - target.bottom,
+  ]
+  return (
+    Math.max(...sides) - Math.min(...sides) <= FOLLOW_UP_CUTOUT_EDGE_PX &&
+    sides.every(side => Math.abs(side - pad) <= FOLLOW_UP_CUTOUT_EDGE_PX)
+  )
+}
+
+function followUpComposerTarget(): HTMLElement | null {
+  return (
+    readFollowUpComposerCue(getTutorialScrollRoot().getScrollTop()).element ?? getComposerElement()
+  )
+}
+
+/** Scroll-back direction while neither follow-up composer is meaningfully in view. */
+function followUpScrollHint(scrollTop: number): 'up' | 'down' | null {
+  const cue = readFollowUpComposerCue(scrollTop)
+  return cue.visible ? null : cue.scrollBack
+}
+
+function syncMobileFollowUpComposerHighlight(): void {
+  const cue = readFollowUpComposerCue(getTutorialScrollRoot().getScrollTop())
+  for (const node of [cue.top, cue.bottom]) {
+    if (!node) continue
+    if (node === cue.element) node.classList.add('mobile-tutorial-highlight')
+    else node.classList.remove('mobile-tutorial-highlight')
+  }
+}
+
+function followUpRingsMatchLiveTargets(): boolean {
+  const results = document.querySelector('.results-section')
+  const composer = followUpComposerTarget()
+  const resultsRing = document.querySelector('.mobile-tutorial-backdrop-follow-up-results-ring')
+  const composerRing = document.querySelector('.mobile-tutorial-backdrop-follow-up-composer-ring')
+  if (
+    !(results instanceof HTMLElement) ||
+    !(composer instanceof HTMLElement) ||
+    !(resultsRing instanceof HTMLElement) ||
+    !(composerRing instanceof HTMLElement)
+  ) {
+    return false
+  }
+  const resultsBox = results.getBoundingClientRect()
+  const composerBox = composer.getBoundingClientRect()
+  return (
+    followUpRingMatchesTarget(resultsBox, resultsRing.getBoundingClientRect()) &&
+    followUpRingMatchesTarget(composerBox, composerRing.getBoundingClientRect())
+  )
+}
+
+function MobileFollowUpRings({
+  enter,
+  results,
+  composer,
+  resultsAnchorY,
+  composerAnchorY,
+  resultsRadius,
+  composerRadius,
+  frameShadow,
+}: {
+  enter: boolean
+  results: { top: number; left: number; width: number; height: number }
+  composer: { top: number; left: number; width: number; height: number }
+  resultsAnchorY: number
+  composerAnchorY: number
+  resultsRadius: number
+  composerRadius: number
+  frameShadow: string
+}) {
+  const enterClass = enter ? ' mobile-tutorial-backdrop-cutout--enter' : ''
+  const ringStyle = (
+    box: { top: number; left: number; width: number; height: number },
+    radius: number
+  ) => ({
+    position: 'absolute' as const,
+    top: `${box.top}px`,
+    left: `${box.left}px`,
+    width: `${box.width}px`,
+    height: `${box.height}px`,
+    borderRadius: `${radius}px`,
+    boxShadow: frameShadow,
+    zIndex: 9999,
+    pointerEvents: 'none' as const,
+    background: 'transparent',
+  })
+  return (
+    <>
+      <TutorialFollowUpDim
+        maskId="mobile-tutorial-follow-up-dim-mask"
+        color="rgba(0, 0, 0, 0.65)"
+        holes={[
+          { ...results, rx: resultsRadius },
+          { ...composer, rx: composerRadius },
+        ]}
+      />
+      <div
+        className={`mobile-tutorial-backdrop-cutout${enterClass} mobile-tutorial-backdrop-follow-up-results-ring`}
+        data-scroll-anchor-y={resultsAnchorY}
+        style={ringStyle(results, resultsRadius)}
+      />
+      <div
+        className={`mobile-tutorial-backdrop-cutout${enterClass} mobile-tutorial-backdrop-follow-up-composer-ring`}
+        data-scroll-anchor-y={composerAnchorY}
+        style={ringStyle(composer, composerRadius)}
+      />
+    </>
+  )
+}
+
 // Mobile-specific step configurations (can override desktop positions and descriptions)
 const MOBILE_STEP_OVERRIDES: Partial<
   Record<
@@ -192,8 +379,7 @@ const MOBILE_STEP_OVERRIDES: Partial<
   },
   'follow-up': {
     position: 'bottom', // Tooltip below the composer so results stay visible (mobile step 5)
-    description:
-      'Review the responses from both models above by selecting their tabs or swiping to the next model. Then, type a follow-up.',
+    description: FOLLOW_UP_MOBILE_DESCRIPTION,
   },
   'view-follow-up-results': {
     description:
@@ -228,6 +414,8 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
   const [followUpComposerHoleRect, setFollowUpComposerHoleRect] = useState<TargetRect | null>(null)
   const [dropdownRect, setDropdownRect] = useState<TargetRect | null>(null)
   const [tooltipPosition, setTooltipPosition] = useState<TooltipPosition | null>(null)
+  const tooltipPositionRef = useRef<TooltipPosition | null>(null)
+  tooltipPositionRef.current = tooltipPosition
   const [isVisible, setIsVisible] = useState(false)
   const [isTargetOffScreen, setIsTargetOffScreen] = useState<'up' | 'down' | null>(null)
   /** Prompt step: composer and tooltip are both fully outside the layout viewport. */
@@ -240,6 +428,9 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
   const isStepTransitioningRef = useRef(false)
   const spotlightSettledRef = useRef(false)
   const settledStepRef = useRef<TutorialStep | null>(null)
+  const lastMaintainScrollRef = useRef<number | null>(null)
+  const lastMaintainMissRef = useRef<string | null>(null)
+  const maintainAttemptsRef = useRef(0)
   // Set synchronously when this step's card is shown. A later target search
   // must not hide it again: that left step 1 highlighted with no tooltip.
   const tooltipShownForStepRef = useRef<TutorialStep | null>(null)
@@ -253,6 +444,15 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
   const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null)
   const stepRef = useRef<TutorialStep | null>(null)
   stepRef.current = step
+  const targetElementRef = useRef<HTMLElement | null>(null)
+  targetElementRef.current = targetElement
+  // The entrance ease lives outside one effect run. A measurement re-render
+  // used to clean that effect up and cancel the ease after a few pixels.
+  const activePromptScrollRef = useRef<{
+    step: TutorialStep
+    cancel: () => void
+    done: Promise<void>
+  } | null>(null)
   const isLoadingRef = useRef(isLoading)
   isLoadingRef.current = isLoading
   const streamAnswerStartedRef = useRef(streamAnswerStarted)
@@ -316,10 +516,31 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
   // card. A scroll on every frame pulls the page back under the finger.
   const reviewScrollSeatedRef = useRef(false)
   const followUpScrollSeatedRef = useRef(false)
+  // Set once the last pre-reveal seat scroll has run. Later interval scrolls
+  // would move the card after it is opaque.
+  const followUpSeatFrozenRef = useRef(false)
+  // Other scroll listeners publish the seat before this one runs. Compare
+  // against the seat the card was last painted for.
+  const followUpPositionedSeatRef = useRef<'top' | 'bottom'>('bottom')
+  // Step 7's two rings stay mounted after the reveal. Swapping the backdrop
+  // branch remounts them, and tutorial-frame-in starts again at opacity 0.2.
+  const followUpRingsRevealedRef = useRef(false)
+  // Content box last painted onto the step 7 rings. WebKit reports a new
+  // viewport box every time top/left is rewritten, so a 48ms retry that
+  // paints the same target never lets the highlight sit still.
+  const followUpPaintKeyRef = useRef('')
+  // Last content top commanded for the frozen step 7 card. A second sample
+  // before paint must not apply the same pixel gap again.
+  const followUpAnchorCommandRef = useRef<number | null>(null)
+  const [followUpRingsRevealed, setFollowUpRingsRevealed] = useState(false)
   // History → save keeps the composer cutout mounted. Replaying its opacity
   // transition (or swapping in the full-screen dim) leaves Mobile Safari at a
   // partial opacity, so step 10's ring paints fainter than step 9's.
   const [preserveComposerRing, setPreserveComposerRing] = useState(false)
+  // Expand → select keeps the open dropdown and its ring. The usual step
+  // change would blank the spotlight, hide the card, and scroll the list.
+  const holdProviderExpandFrameRef = useRef(false)
+  const calculatePositionsRef = useRef<(() => void) | null>(null)
 
   // Reset dropdown opened flag when step changes
   useEffect(() => {
@@ -332,6 +553,12 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     }
     reviewScrollSeatedRef.current = false
     followUpScrollSeatedRef.current = false
+    followUpSeatFrozenRef.current = false
+    followUpAnchorCommandRef.current = null
+    if (step !== 'follow-up') {
+      followUpRingsRevealedRef.current = false
+      setFollowUpRingsRevealed(false)
+    }
   }, [step])
 
   // Skip or finish while still on history/save unmounts this overlay without
@@ -395,10 +622,22 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       frozenPairRef.current = null
     }
     setPreserveComposerRing(prev === 'history-dropdown' && step === 'save-selection')
+    if (step !== 'follow-up') followUpRingsRevealedRef.current = false
     if (!step) {
       spotlightSettledRef.current = false
       settledStepRef.current = null
       setTutorialSpotlightSettling(false)
+      return
+    }
+    if (isProviderExpandSettleHandoff(prev, step)) {
+      holdProviderExpandFrameRef.current = true
+      spotlightSettledRef.current = false
+      settledStepRef.current = null
+      isStepTransitioningRef.current = false
+      setIsStepTransitioning(false)
+      setTutorialSpotlightSettling(false)
+      setIsVisible(true)
+      calculatePositionsRef.current?.()
       return
     }
     if (settledStepRef.current === step && spotlightSettledRef.current) return
@@ -552,6 +791,152 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
   }, [step, tutorialStarterEntries, tutorialSplitModelSteps, tutorialProviderNames])
 
   // Calculate target rect and tooltip position
+  // Rings only. The follow-up tooltip position is committed once, while the
+  // card is still hidden. Updating it again after the card is opaque is the
+  // travel Mobile Safari records. The holes still have to follow the results
+  // and the composer or the highlight sits off the target.
+  const publishFollowUpCutouts = useCallback(() => {
+    const keepMounted = followUpRingsRevealedRef.current
+    const resultsSection = document.querySelector('.results-section')
+    if (resultsSection instanceof HTMLElement) {
+      const r = resultsSection.getBoundingClientRect()
+      paintFollowUpRing('.mobile-tutorial-backdrop-follow-up-results-ring', r)
+      queueAnchoredRect(setBackdropRect, {
+        top: r.top,
+        left: r.left,
+        width: r.width,
+        height: r.height,
+        centerX: r.left + r.width / 2,
+        centerY: r.top + r.height / 2,
+      })
+    } else if (!keepMounted) {
+      setBackdropRect(null)
+    }
+    const composer = followUpComposerTarget()
+    if (composer) {
+      const r = composer.getBoundingClientRect()
+      paintFollowUpRing('.mobile-tutorial-backdrop-follow-up-composer-ring', r)
+      queueAnchoredRect(setFollowUpComposerHoleRect, {
+        top: r.top,
+        left: r.left,
+        width: r.width,
+        height: r.height,
+        centerX: r.left + r.width / 2,
+        centerY: r.top + r.height / 2,
+      })
+    } else if (!keepMounted) {
+      setFollowUpComposerHoleRect(null)
+    }
+  }, [])
+
+  // The rings follow a content-box move. The card was committed once, while it
+  // was hidden, so the same move leaves the caret floating under the composer.
+  // Glue it back. Skip a pure scroll: the absolute layer already moves with
+  // the field, and rewriting an unchanged top is the travel Mobile Safari records.
+  const syncFollowUpTooltipAnchor = useCallback(() => {
+    if (
+      stepRef.current !== 'follow-up' ||
+      !followUpRingsRevealedRef.current ||
+      !followUpSeatFrozenRef.current ||
+      !spotlightSettledRef.current ||
+      isStepTransitioningRef.current ||
+      followUpStreamingRoundRef.current
+    ) {
+      return
+    }
+    const rect = followUpComposerTarget()?.getBoundingClientRect()
+    const stored = tooltipPositionRef.current
+    if (!rect || rect.width < 2 || rect.height < 2 || !stored || stored.useFullscreen) return
+    const origin = readTutorialContentOrigin()
+    const content = scrollContentOffset(stored)
+    // The bottom composer keeps the card under the frame. The hero seat uses
+    // that same caret when the card is below, and the top edge when it flipped.
+    const placeBelow = getActiveFollowUpComposerSeat() !== 'top' || stored.arrowDirection !== 'down'
+    const tooltipHeight = overlayRef.current?.getBoundingClientRect().height ?? 0
+    const next = placeBelow
+      ? rect.bottom + TUTORIAL_FRAME_OUTSET_PX + MOBILE_TUTORIAL_ARROW_PX - origin.y
+      : rect.top - TUTORIAL_FRAME_OUTSET_PX - tooltipHeight - MOBILE_TUTORIAL_ARROW_PX - origin.y
+    if (Math.abs(content.top - next) < 2) {
+      followUpAnchorCommandRef.current = null
+      return
+    }
+    if (
+      followUpAnchorCommandRef.current != null &&
+      Math.abs(followUpAnchorCommandRef.current - next) < 2
+    ) {
+      return
+    }
+    followUpAnchorCommandRef.current = next
+    setTooltipPosition(prev => {
+      if (!prev || prev.useFullscreen) return prev
+      const live = scrollContentOffset(prev)
+      const arrowDirection = placeBelow ? 'up' : 'down'
+      if (Math.abs(live.top - next) < 2 && prev.arrowDirection === arrowDirection) return prev
+      return {
+        ...prev,
+        top: next + origin.y,
+        left: live.left + origin.x,
+        anchorX: origin.x,
+        anchorY: origin.y,
+        arrowDirection,
+      }
+    })
+  }, [])
+
+  const publishFollowUpCutoutsIfDrifted = useCallback(() => {
+    if (stepRef.current !== 'follow-up' || !followUpRingsRevealedRef.current) return
+    // The follow-up request owns the single processing hole. Rewriting the
+    // composer rings while that hole is up would fight the frame. The tooltip
+    // re-anchor has the same guard, so skip both until that hole is gone.
+    if (followUpStreamingRoundRef.current) return
+    syncFollowUpTooltipAnchor()
+    const results = document.querySelector('.results-section')
+    const composer = followUpComposerTarget()
+    if (!(results instanceof HTMLElement) || !(composer instanceof HTMLElement)) return
+    const origin = readTutorialContentOrigin()
+    const keyFor = (el: HTMLElement) => {
+      const rect = el.getBoundingClientRect()
+      return [
+        Math.round(rect.top - origin.y),
+        Math.round(rect.left - origin.x),
+        Math.round(rect.width),
+        Math.round(rect.height),
+      ].join(':')
+    }
+    const key = `${keyFor(results)}|${keyFor(composer)}`
+    const previous = followUpPaintKeyRef.current
+    if (previous) {
+      const before = previous.split(/[|:]/).map(Number)
+      const after = key.split(/[|:]/).map(Number)
+      // A 1px WebKit flip is the same box. Updating the stored key would
+      // let that flip accumulate into a real rewrite.
+      if (
+        before.length === after.length &&
+        before.every((value, index) => Math.abs(value - (after[index] ?? 0)) < 2)
+      ) {
+        return
+      }
+    }
+    if (followUpRingsMatchLiveTargets()) {
+      followUpPaintKeyRef.current = key
+      return
+    }
+    publishFollowUpCutouts()
+    followUpPaintKeyRef.current = key
+  }, [publishFollowUpCutouts, syncFollowUpTooltipAnchor])
+
+  // The results section can grow after the first placement. ResizeObserver
+  // misses a move that does not change the border box. Repaint when that
+  // content box moves. Rewriting the same box makes WebKit report a new
+  // viewport rect on every sample, so step 7 never sits still after a scroll.
+  useLayoutEffect(() => {
+    if (step !== 'follow-up' || !followUpRingsRevealed) return
+    followUpPaintKeyRef.current = ''
+    publishFollowUpCutoutsIfDrifted()
+    const id = window.setInterval(publishFollowUpCutoutsIfDrifted, 48)
+    return () => window.clearInterval(id)
+  }, [step, followUpRingsRevealed, publishFollowUpCutoutsIfDrifted])
+
   const calculatePositions = useCallback(() => {
     if (!targetElement || !step) return
 
@@ -622,9 +1007,10 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     }
     queueAnchoredRect(setTargetRect, newTargetRect)
 
-    if (step === 'follow-up' || step === 'view-follow-up-results') {
+    if (step === 'follow-up') {
+      publishFollowUpCutouts()
+    } else if (step === 'view-follow-up-results') {
       const resultsSection = document.querySelector('.results-section') as HTMLElement | null
-      const composer = getComposerElement()
       if (resultsSection) {
         const r = resultsSection.getBoundingClientRect()
         queueAnchoredRect(setBackdropRect, {
@@ -638,19 +1024,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       } else {
         setBackdropRect(null)
       }
-      if (step === 'follow-up' && composer) {
-        const r = composer.getBoundingClientRect()
-        queueAnchoredRect(setFollowUpComposerHoleRect, {
-          top: r.top,
-          left: r.left,
-          width: r.width,
-          height: r.height,
-          centerX: r.left + r.width / 2,
-          centerY: r.top + r.height / 2,
-        })
-      } else {
-        setFollowUpComposerHoleRect(null)
-      }
+      setFollowUpComposerHoleRect(null)
     } else if (TEXTAREA_STEPS.includes(step)) {
       // Keep the entire composer (prompt + toolbar) visible/bright for textarea steps (3 and 6).
       const composer = getComposerElement()
@@ -748,10 +1122,26 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     // Enter-prompt also waits until the tooltip has left, because that card can
     // hang below a composer that has only just cleared the top. Follow-up shows
     // as soon as the composer is fully out, so the card cannot sit over results.
-    if (tutorialStepFollowsComposer(step)) {
+    if (step === 'follow-up') {
       const scrollTop = getTutorialScrollRoot().getScrollTop()
-      const composerRect =
-        step === 'follow-up' ? (getComposerElement()?.getBoundingClientRect() ?? rect) : rect
+      const followUpHint = followUpScrollHint(scrollTop)
+      if (!followUpHint) {
+        promptScrollBaselineRef.current = scrollTop
+        if (scrollBackActiveRef.current) {
+          scrollBackActiveRef.current = false
+          setScrollBackDirection(null)
+        }
+      } else {
+        const scrolledAway =
+          promptScrollBaselineRef.current != null &&
+          Math.abs(scrollTop - promptScrollBaselineRef.current) > 24
+        const nextScrollBack = scrolledAway ? followUpHint : null
+        scrollBackActiveRef.current = nextScrollBack != null
+        setScrollBackDirection(prev => (prev === nextScrollBack ? prev : nextScrollBack))
+      }
+    } else if (tutorialStepFollowsComposer(step)) {
+      const scrollTop = getTutorialScrollRoot().getScrollTop()
+      const composerRect = rect
       const composerOff = scrollBackDirectionForTarget(composerRect, null, true)
       if (!composerOff) {
         // Remember the last offset where the composer was still on screen,
@@ -765,12 +1155,11 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
         const scrolledAway =
           promptScrollBaselineRef.current != null &&
           Math.abs(scrollTop - promptScrollBaselineRef.current) > 24
-        const followUpLeft = step === 'follow-up'
         const nextScrollBack = scrolledAway
           ? scrollBackDirectionForTarget(
               composerRect,
-              followUpLeft ? null : (overlayRef.current?.getBoundingClientRect() ?? null),
-              followUpLeft ? true : scrollBackActiveRef.current
+              overlayRef.current?.getBoundingClientRect() ?? null,
+              scrollBackActiveRef.current
             )
           : null
         scrollBackActiveRef.current = nextScrollBack != null
@@ -837,7 +1226,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
           viewportHeight,
           padding,
           preferred: preferredPosition === 'bottom' ? 'below' : 'above',
-          lockSide: tutorialTooltipPrefersBelow(step),
+          lockSide: tutorialTooltipPrefersBelow(step) && getActiveFollowUpComposerSeat() !== 'top',
         })
 
     // Composer steps must keep the card glued to the field, including while it
@@ -922,7 +1311,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
         viewportTop: visualViewport.top,
         viewportHeight: visualViewport.height,
         preferred: preferredPosition === 'bottom' ? 'below' : 'above',
-        lockSide: tutorialTooltipPrefersBelow(step),
+        lockSide: tutorialTooltipPrefersBelow(step) && getActiveFollowUpComposerSeat() !== 'top',
         padding,
       })
       const anchorMoved =
@@ -959,7 +1348,8 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
               viewportHeight,
               padding,
               preferred: preferredPosition === 'bottom' ? 'below' : 'above',
-              lockSide: tutorialTooltipPrefersBelow(step),
+              lockSide:
+                tutorialTooltipPrefersBelow(step) && getActiveFollowUpComposerSeat() !== 'top',
             })
         tooltipTop = clampTooltip
           ? clampTooltipTop({
@@ -1014,7 +1404,8 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       }
       return nextTooltip
     })
-  }, [targetElement, step, tooltipEstimatedHeight])
+  }, [targetElement, step, tooltipEstimatedHeight, publishFollowUpCutouts])
+  calculatePositionsRef.current = calculatePositions
 
   // Update positions on mount, scroll, resize
   useEffect(() => {
@@ -1024,15 +1415,40 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     const alreadySettled = spotlightSettledRef.current && settledStepRef.current === currentStep
 
     let cancelled = false
-    // Instant scroll. A smooth scroll plus a timer to fade in is clamped to about
-    // a second on Mobile Safari during the test wait, so the card stays transparent
-    // until the sample window is almost over.
+    let cancelPromptScroll = () => {}
+    // Instant scroll except step 1 (hero → Select Models) and step 5 (models →
+    // composer). A browser smooth scroll plus a fade timer is clamped on Mobile
+    // Safari, so those two steps drive scrollTop themselves and only then
+    // measure the spotlight.
     const behavior: ScrollBehavior = 'auto'
 
     const scrollByDelta = (delta: number, scrollBehavior: ScrollBehavior = behavior) => {
       if (Math.abs(delta) < 1) return
       const root = getTutorialScrollRoot()
       root.scrollToTop(Math.max(0, root.getScrollTop() + delta), scrollBehavior)
+    }
+
+    const runPromptScroll = async (targetTop: number) => {
+      const active = activePromptScrollRef.current
+      if (active && active.step === currentStep) {
+        cancelPromptScroll = active.cancel
+        try {
+          await active.done
+        } finally {
+          if (cancelPromptScroll === active.cancel) cancelPromptScroll = () => {}
+        }
+        return
+      }
+      const motion = animateTutorialScrollTop(targetTop)
+      const record = { step: currentStep, cancel: motion.cancel, done: motion.done }
+      activePromptScrollRef.current = record
+      cancelPromptScroll = motion.cancel
+      try {
+        await motion.done
+      } finally {
+        if (activePromptScrollRef.current === record) activePromptScrollRef.current = null
+        if (cancelPromptScroll === motion.cancel) cancelPromptScroll = () => {}
+      }
     }
 
     const liveSpotlight = () =>
@@ -1133,6 +1549,29 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       revealTimerRef.current = id
     }
 
+    const followUpCardFits = () => {
+      const tip = overlayRef.current
+      if (!tip) return false
+      const card = tip.getBoundingClientRect()
+      if (card.width < 2 || card.height < 2) return false
+      const view = readVisualViewportBox()
+      const viewBottom = view.top + view.height
+      if (card.top < view.top - 1 || card.left < -1 || card.right > window.innerWidth + 1) {
+        return false
+      }
+      if (card.bottom > viewBottom + 1) return false
+      const footer = document
+        .querySelector('nav[aria-label="Footer navigation"]')
+        ?.closest('footer')
+      if (footer instanceof HTMLElement) {
+        const foot = footer.getBoundingClientRect()
+        const overlapW = Math.min(card.right, foot.right) - Math.max(card.left, foot.left)
+        const overlapH = Math.min(card.bottom, foot.bottom) - Math.max(card.top, foot.top)
+        if (foot.height > 2 && overlapW > 1 && overlapH > 1) return false
+      }
+      return true
+    }
+
     const revealSettledStep = () => {
       if (cancelled || stepRef.current !== currentStep) return
       if (spotlightSettledRef.current && settledStepRef.current === currentStep) return
@@ -1153,22 +1592,57 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
         if (cancelled || stepRef.current !== currentStep) return
         if (spotlightSettledRef.current && settledStepRef.current === currentStep) return
         calculatePositions()
-        spotlightSettledRef.current = true
-        settledStepRef.current = currentStep
         if (currentStep === 'follow-up') {
-          // Position was written above, while the card was still hidden.
-          // Another write after the hide class comes off is the 20px float
-          // landing in the same paint as the card becoming opaque.
-          isStepTransitioningRef.current = false
-          setIsStepTransitioning(false)
-          setTutorialSpotlightSettling(false)
+          // The position state commits on the next turn. Measure that box
+          // while the card is still hidden and scroll it into view before
+          // the hide class comes off. A scroll after it is opaque is the
+          // jump Mobile Safari records, and freezing the seat left the card
+          // below the iPhone fold.
+          const finishFollowUp = (attempt: number) => {
+            window.setTimeout(() => {
+              if (cancelled || stepRef.current !== currentStep) return
+              if (!followUpCardFits() && attempt < 5) {
+                followUpSeatFrozenRef.current = false
+                scrollFollowUpHighlightIntoView({
+                  tooltipHeight: Math.max(
+                    overlayRef.current?.getBoundingClientRect().height || 0,
+                    tooltipEstimatedHeight
+                  ),
+                  arrowSize: MOBILE_TUTORIAL_ARROW_PX,
+                  preferred: 'below',
+                })
+                followUpSeatFrozenRef.current = true
+                calculatePositions()
+                finishFollowUp(attempt + 1)
+                return
+              }
+              followUpRingsRevealedRef.current = true
+              publishFollowUpCutouts()
+              armFollowUpComposerTracking(getTutorialScrollRoot().getScrollTop())
+              followUpPositionedSeatRef.current = 'bottom'
+              setFollowUpRingsRevealed(true)
+              spotlightSettledRef.current = true
+              settledStepRef.current = currentStep
+              isStepTransitioningRef.current = false
+              setIsStepTransitioning(false)
+              setTutorialSpotlightSettling(false)
+            }, 48)
+          }
+          finishFollowUp(0)
         } else {
+          spotlightSettledRef.current = true
+          settledStepRef.current = currentStep
           showSettledTooltip()
         }
       }, 32)
     }
 
     const scrollAndReveal = async () => {
+      if (holdProviderExpandFrameRef.current) {
+        holdProviderExpandFrameRef.current = false
+        revealSettledStep()
+        return
+      }
       if (currentStep === 'view-follow-up-results') {
         const placeReview = () =>
           scrollReviewTooltipBesideResults({
@@ -1219,10 +1693,71 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
           if (!rect || rect.width < 1 || rect.height < 1) return null
           return { top: rect.top, left: rect.left, height: rect.height }
         }
-        await waitForRectFrames(readComposerBox, { frames: 2, timeoutMs: 800 })
+        // The first result card is visible before the formatted answer mounts.
+        // A 32ms pair of matching frames, or a short pause on the pending
+        // placeholder, counted as settled on Mobile Safari: the card became
+        // opaque, the renderer grew the reply, and the seating scroll moved
+        // it back. Height only — a seat scroll changes viewport top and must
+        // not look like the reply is still growing. The quiet has to survive
+        // one yielded task so that mount's layout is included.
+        const readResultsHeight = () => {
+          const results = document.querySelector('.results-section')
+          if (!(results instanceof HTMLElement)) return null
+          if (results.querySelector('[data-renderer-pending="true"]')) return null
+          if (isLoadingRef.current) return null
+          const height = results.getBoundingClientRect().height
+          return height > 1 ? height : null
+        }
+        const waitForFormattedResults = (quietMs: number, timeoutMs: number) =>
+          new Promise<void>(resolve => {
+            const start = performance.now()
+            let last: number | null = null
+            let stableSince = start
+            let yielded = false
+            const timer = window.setInterval(() => {
+              const next = readResultsHeight()
+              if (last == null || next == null || Math.abs(next - last) > 2) {
+                stableSince = performance.now()
+                yielded = false
+              }
+              last = next
+              const quiet = next != null && performance.now() - stableSince >= quietMs
+              if (performance.now() - start >= timeoutMs) {
+                window.clearInterval(timer)
+                resolve()
+                return
+              }
+              if (!quiet) return
+              if (!yielded) {
+                yielded = true
+                stableSince = performance.now()
+                return
+              }
+              window.clearInterval(timer)
+              resolve()
+            }, 32)
+          })
+        followUpSeatFrozenRef.current = false
+        // A font that finishes after this wait changes the card height and
+        // the pager gap, which moves the composer under the frozen tooltip.
+        const fonts = document.fonts
+        if (fonts && fonts.status === 'loading') {
+          await Promise.race([
+            fonts.ready.then(
+              () => undefined,
+              () => undefined
+            ),
+            new Promise<void>(resolve => window.setTimeout(resolve, 800)),
+          ])
+          if (cancelled || stepRef.current !== currentStep) return
+        }
+        await waitForFormattedResults(140, 1600)
         if (cancelled || stepRef.current !== currentStep) return
         placeFollowUp()
-        await waitForRectFrames(readComposerBox, { frames: 2, timeoutMs: 800 })
+        followUpSeatFrozenRef.current = true
+        await waitForRectStable(readComposerBox, { timeoutMs: 320, quietMs: 96 })
+        if (cancelled || stepRef.current !== currentStep) return
+        await waitOutRestartedComposerFloat()
         if (cancelled || stepRef.current !== currentStep) return
         if (!readComposerBox()) {
           tooltipShownForStepRef.current = currentStep
@@ -1277,6 +1812,44 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
         }
         await new Promise<void>(resolve => window.setTimeout(resolve, 80))
         rect = liveSpotlight()
+      }
+      // Step 1 scrolls down from the hero to the first provider. Step 5 scrolls
+      // up from the model list to the composer. The spotlight stays a full dim
+      // until the scroller has arrived and the target has been measured.
+      if (tutorialStepEasesScroll(currentStep)) {
+        const seatTarget = (box: { top: number; bottom: number; height: number }) => {
+          const view = readVisualViewportBox()
+          const tooltipHeight =
+            overlayRef.current?.getBoundingClientRect().height || tooltipEstimatedHeight
+          return enterPromptScrollTarget({
+            rect: box,
+            tooltipHeight: tooltipHeight > 1 ? tooltipHeight : tooltipEstimatedHeight,
+            arrowSize: MOBILE_TUTORIAL_ARROW_PX,
+            viewportHeight: view.top + view.height,
+            preferred: preferredSide(),
+          })
+        }
+        await runPromptScroll(seatTarget(rect))
+        if (cancelled || stepRef.current !== currentStep) return
+        if (currentStep === 'enter-prompt') focusTutorialPromptTextarea()
+        await waitForTutorialLayoutSettle({ timeoutMs: 240, quietMs: 48 })
+        if (cancelled || stepRef.current !== currentStep) return
+        await waitForRectStable(liveSpotlight, { timeoutMs: 200, quietMs: 48 })
+        if (cancelled || stepRef.current !== currentStep) return
+        const seated = liveSpotlight()
+        if (!seated) {
+          revealSettledStep()
+          return
+        }
+        const corrected = seatTarget(seated)
+        if (Math.abs(corrected - getTutorialScrollRoot().getScrollTop()) > 12) {
+          await runPromptScroll(corrected)
+          if (cancelled || stepRef.current !== currentStep) return
+          await waitForRectStable(liveSpotlight, { timeoutMs: 160, quietMs: 48 })
+          if (cancelled || stepRef.current !== currentStep) return
+        }
+        revealSettledStep()
+        return
       }
       centerTutorialStepRect(currentStep, rect)
       if (TEXTAREA_STEPS.includes(currentStep)) focusTutorialPromptTextarea()
@@ -1364,9 +1937,40 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       if (!spotlightSettledRef.current || settledStepRef.current !== currentStep) return
       // Writes during the fade move the card while the transition sample is open.
       if (isStepTransitioningRef.current) return
+      // Step 7's entrance position was committed while the card was hidden.
+      // Writing it again after the card is opaque is the travel the transition
+      // sample records. The ring stays on the composer class.
+      if (currentStep === 'follow-up' && followUpSeatFrozenRef.current) {
+        const cue = readFollowUpComposerCue(getTutorialScrollRoot().getScrollTop())
+        syncMobileFollowUpComposerHighlight()
+        // A seat change is the one time the hidden card is allowed to move.
+        // Scrolling with the same seat leaves the absolute rings alone.
+        if (cue.seat !== followUpPositionedSeatRef.current) {
+          followUpPositionedSeatRef.current = cue.seat
+          calculatePositions()
+          return
+        }
+        // The rings are position:absolute in the scroller, so a scroll moves
+        // them with the results. Rewriting top/left on every motion frame
+        // makes WebKit report a new box each sample, and step 7 never sits
+        // still. Paint again only when the target's content box has moved.
+        publishFollowUpCutoutsIfDrifted()
+        return
+      }
       // A React render on focus replaces className and drops the prompt glow.
       if (currentStep === 'enter-prompt' || currentStep === 'enter-prompt-2') {
         getComposerElement()?.classList.add('mobile-tutorial-highlight')
+      }
+      // Provider reveals replace className when the list mounts. Put the card
+      // ring back and follow the growing or shrinking box.
+      if (isProviderPickerTutorialStep(currentStep)) {
+        const layout = getTutorialProviderStepLayout(
+          currentStep as TutorialProviderLayoutStep,
+          tutorialProviderNamesRef.current
+        )
+        if (layout.highlights.length > 0) {
+          applyProviderPickerHighlight(layout.highlights, 'mobile-tutorial-highlight')
+        }
       }
       calculatePositions()
     }
@@ -1412,6 +2016,18 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       }
       if (!spotlightSettledRef.current || settledStepRef.current !== stepNow) return
       if (isStepTransitioningRef.current) return
+      // A seat change rewrites the card onto the composer in view. Same-seat
+      // motion only pulls the frozen card when that composer's content box moved.
+      if (stepNow === 'follow-up' && followUpSeatFrozenRef.current) {
+        const cue = readFollowUpComposerCue(getTutorialScrollRoot().getScrollTop())
+        syncMobileFollowUpComposerHighlight()
+        if (cue.seat !== followUpPositionedSeatRef.current) {
+          followUpPositionedSeatRef.current = cue.seat
+          calculatePositions()
+          return
+        }
+        syncFollowUpTooltipAnchor()
+      }
       if (stepNow === 'view-follow-up-results' && reviewScrollSeatedRef.current) {
         // Scroll and resize pick the visible edge. The seat already ran, so
         // this only moves the card.
@@ -1436,10 +2052,25 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
         return
       }
       const scrollTop = getTutorialScrollRoot().getScrollTop()
-      const composerRect =
-        stepNow === 'follow-up'
-          ? (getComposerElement()?.getBoundingClientRect() ?? spotlight)
-          : spotlight
+      if (stepNow === 'follow-up') {
+        const followUpHint = followUpScrollHint(scrollTop)
+        if (!followUpHint) {
+          promptScrollBaselineRef.current = scrollTop
+          if (scrollBackActiveRef.current) {
+            scrollBackActiveRef.current = false
+            setScrollBackDirection(null)
+          }
+          return
+        }
+        const scrolledAway =
+          promptScrollBaselineRef.current != null &&
+          Math.abs(scrollTop - promptScrollBaselineRef.current) > 24
+        const nextScrollBack = scrolledAway ? followUpHint : null
+        scrollBackActiveRef.current = nextScrollBack != null
+        setScrollBackDirection(prev => (prev === nextScrollBack ? prev : nextScrollBack))
+        return
+      }
+      const composerRect = spotlight
       if (!composerRect) return
       const composerOff = scrollBackDirectionForTarget(composerRect, null, true)
       if (!composerOff) {
@@ -1453,12 +2084,11 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       const scrolledAway =
         promptScrollBaselineRef.current != null &&
         Math.abs(scrollTop - promptScrollBaselineRef.current) > 24
-      const followUpLeft = stepNow === 'follow-up'
       const nextScrollBack = scrolledAway
         ? scrollBackDirectionForTarget(
             composerRect,
-            followUpLeft ? null : (overlayRef.current?.getBoundingClientRect() ?? null),
-            followUpLeft ? true : scrollBackActiveRef.current
+            overlayRef.current?.getBoundingClientRect() ?? null,
+            scrollBackActiveRef.current
           )
         : null
       scrollBackActiveRef.current = nextScrollBack != null
@@ -1473,19 +2103,36 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     }
     const detachFrameWatch = watchTutorialFrameSize(onFrameSized)
     const detachLayoutWatch = watchTutorialLayout(onFrameSized)
-    // Scroll only toggles the hint and the history freeze. Coordinates stay put.
+    window.addEventListener(TUTORIAL_FRAME_RESIZED_EVENT, onFrameSized)
+    // Scroll toggles the hint and the history freeze. Step 7 also re-anchors
+    // its card when the composer content box has moved; a pure scroll is a no-op.
     const stopMotion = trackTutorialMotion(syncScrollChrome)
 
     return () => {
       cancelled = true
+      // Same step, target still mounted: a new target element or tooltip
+      // height re-ran this effect. Leave the ease running so the next run
+      // can finish the seat. A step change still stops it.
+      const keepPromptScroll =
+        stepRef.current === currentStep &&
+        targetElementRef.current != null &&
+        activePromptScrollRef.current?.step === currentStep
+      if (!keepPromptScroll) {
+        cancelPromptScroll()
+        if (activePromptScrollRef.current?.step === currentStep) {
+          activePromptScrollRef.current.cancel()
+          activePromptScrollRef.current = null
+        }
+      }
       detachFrameWatch()
       detachLayoutWatch()
+      window.removeEventListener(TUTORIAL_FRAME_RESIZED_EVENT, onFrameSized)
       stopMotion()
       if (measureTimer != null) window.clearInterval(measureTimer)
       if (trackRaf !== 0) cancelAnimationFrame(trackRaf)
       if (trackTimer != null) window.clearTimeout(trackTimer)
       if (settledFollowUp != null) window.clearTimeout(settledFollowUp)
-      if (!spotlightSettledRef.current) {
+      if (!spotlightSettledRef.current && !keepPromptScroll) {
         try {
           const root = getTutorialScrollRoot()
           root.scrollToTop(root.getScrollTop(), 'auto')
@@ -1494,12 +2141,25 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
         }
       }
     }
-  }, [targetElement, step, calculatePositions, tooltipEstimatedHeight, publishHistoryComposerFrame])
+  }, [
+    targetElement,
+    step,
+    calculatePositions,
+    tooltipEstimatedHeight,
+    publishHistoryComposerFrame,
+    publishFollowUpCutouts,
+    publishFollowUpCutoutsIfDrifted,
+    syncFollowUpTooltipAnchor,
+  ])
 
   useEffect(() => {
     if (!step || (!isSelectModelTutorialStep(step) && step !== 'expand-starter-provider-2')) {
       return
     }
+
+    lastMaintainScrollRef.current = null
+    lastMaintainMissRef.current = null
+    maintainAttemptsRef.current = 0
 
     const maintainSelectStepOverlay = () => {
       const current = stepRef.current
@@ -1516,6 +2176,37 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       applyProviderPickerHighlight(layout.highlights, 'mobile-tutorial-highlight')
       const next = layout.highlights[0]
       if (next) setTargetElement(prev => (prev === next ? prev : next))
+      // A hero pin can move the provider after the hole was measured, without
+      // resizing the dropdown. Remeasure only once the page has stopped
+      // scrolling, so a fling does not keep rewriting the ring.
+      const scroller = document.querySelector('.app') as HTMLElement | null
+      const scrollTop = scroller?.scrollTop ?? window.scrollY
+      const scrollStable = scrollTop === lastMaintainScrollRef.current
+      lastMaintainScrollRef.current = scrollTop
+      if (!scrollStable || !spotlightSettledRef.current || !layout.layoutRect) return
+      const target = layout.layoutRect
+      const cutout = document.querySelector('.mobile-tutorial-backdrop-cutout')
+      const hole = cutout instanceof HTMLElement ? cutout.getBoundingClientRect() : null
+      const covers =
+        hole != null &&
+        hole.width > 2 &&
+        hole.height > 2 &&
+        hole.left <= target.left + 4 &&
+        hole.top <= target.top + 4 &&
+        hole.right >= target.right - 4 &&
+        hole.bottom >= target.bottom - 4
+      if (covers || !hole || maintainAttemptsRef.current >= 3) return
+      const missKey = [
+        Math.round(scrollTop),
+        Math.round(hole.top),
+        Math.round(hole.left),
+        Math.round(target.top),
+        Math.round(target.left),
+      ].join(':')
+      if (missKey === lastMaintainMissRef.current) return
+      lastMaintainMissRef.current = missKey
+      maintainAttemptsRef.current += 1
+      window.dispatchEvent(new Event(TUTORIAL_FRAME_RESIZED_EVENT))
     }
 
     maintainSelectStepOverlay()
@@ -1579,10 +2270,9 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     }
 
     // Submit and follow-up highlight the composer. Step 8 leaves it dimmed.
-    if (
-      (step === 'submit-comparison' || step === 'submit-comparison-2' || step === 'follow-up') &&
-      (step !== 'follow-up' || isFollowUpComposerReady())
-    ) {
+    if (step === 'follow-up' && isFollowUpComposerReady()) {
+      syncMobileFollowUpComposerHighlight()
+    } else if (step === 'submit-comparison' || step === 'submit-comparison-2') {
       const composer = getComposerElement()
       if (composer) {
         composer.classList.add('mobile-tutorial-highlight')
@@ -1648,15 +2338,23 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     }
   }, [targetElement, step])
 
+  // Drop the follow-up seat latch once that step is no longer showing.
+  // Cleanup while the step is still follow-up would clear it under StrictMode.
+  useEffect(() => {
+    if (step === 'follow-up') return
+    followUpPositionedSeatRef.current = 'bottom'
+    resetFollowUpComposerTracking()
+  }, [step])
+
   // Step 7 leaves the composer ring on. Step 8 does not use the field, so take
   // the ring off and let the page dim cover it. The field stays read-only.
   useEffect(() => {
     if (step !== 'view-follow-up-results') return
     const clear = () => {
       if (stepRef.current !== 'view-follow-up-results') return
-      const composer = getComposerElement()
-      composer?.classList.remove('mobile-tutorial-highlight', 'tutorial-textarea-active')
-      if (composer) {
+      for (const composer of [getComposerElement(), getHeroMirrorComposerIfPresent()]) {
+        composer?.classList.remove('mobile-tutorial-highlight', 'tutorial-textarea-active')
+        if (!composer) continue
         composer.style.pointerEvents = ''
         composer.style.position = ''
       }
@@ -1783,6 +2481,13 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       }
       followUpRound = followUpAdvance.round
       followUpStreamingRoundRef.current = followUpRound
+      // Step 7 seats the composer on its own. The streaming pin is for the
+      // first comparison and for step 7's own request. Running it before that
+      // request starts — centering a leftover processing panel, or pinning the
+      // results once a loading blip looks like a new round — scrolls the page
+      // after the seat. A scroll during the finger's fling is the jump Mobile
+      // Safari records as the highlight moving.
+      const followUpSeatOwnsScroll = current === 'follow-up' && !followUpRound
       if (isSubmit && loading) framedDuringLoad = true
       const active =
         (isSubmit &&
@@ -1847,7 +2552,9 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
         const desiredTop =
           box.height >= viewH - 24 ? viewTop + 12 : viewTop + Math.max(12, (viewH - box.height) / 2)
         const inView = box.height > 2 && box.top >= viewTop - 2 && box.bottom <= viewTop + viewH + 2
-        if (!inView) scrollTutorialElementToViewportY(loadingSection, desiredTop)
+        if (!inView && !followUpSeatOwnsScroll) {
+          scrollTutorialElementToViewportY(loadingSection, desiredTop)
+        }
         publish(loadingSection.getBoundingClientRect())
         return
       }
@@ -1863,7 +2570,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
         loadingSection.classList.add('mobile-tutorial-highlight')
         loadingSection.style.pointerEvents = 'auto'
         loadingSection.style.position = 'relative'
-        if (followUpPost && !hasScrolledToLoading) {
+        if (followUpPost && !hasScrolledToLoading && !followUpSeatOwnsScroll) {
           hasScrolledToLoading = true
           cancelDeferredScrolls.push(
             deferScroll(() => {
@@ -1887,7 +2594,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
           current === 'submit-comparison' || (current === 'follow-up' && !followUpStarted)
         const pinStreamingResults =
           started && (current === 'submit-comparison' || followUpRound || (isReview && loading))
-        if (pinStreamingResults && !userMovedResults) {
+        if (pinStreamingResults && !userMovedResults && !followUpSeatOwnsScroll) {
           const root = getTutorialScrollRoot()
           const scrollTop = root.getScrollTop()
           // After the first pin, any further movement is the user's. Correcting
@@ -1907,6 +2614,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
         } else if (
           !pinStreamingResults &&
           !followUpRound &&
+          !followUpSeatOwnsScroll &&
           !firstComparisonHandoff &&
           !holdFirstStream &&
           !isReview &&
@@ -1990,17 +2698,16 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
         window.clearInterval(intervalId)
         return
       }
+      if (followUpSeatFrozenRef.current) return
       const scrollTop = getTutorialScrollRoot().getScrollTop()
-      // The card can fade in before the formatted reply has its real height.
-      // That growth pushes the card past the iPhone fold or onto the footer.
-      // Keep correcting until it is clear, and stop as soon as the user scrolls.
+      // Seating scrolls run only while the card is hidden. Once it is opaque,
+      // another correction is a visible jump: the reply growth moves the card
+      // one way and this interval scrolls it back. Reveal waits until the
+      // results height and the composer have already been still.
       if (spotlightSettledRef.current) {
-        if (seatedTop == null) seatedTop = scrollTop
-        else if (Math.abs(scrollTop - seatedTop) > 1) {
-          window.clearInterval(intervalId)
-          return
-        }
         followUpScrollSeatedRef.current = true
+        window.clearInterval(intervalId)
+        return
       }
       const composer = readPortaledFollowUpComposerRect()
       const view = readVisualViewportBox()
@@ -2116,6 +2823,11 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
   }, [step, isLoading, streamAnswerStarted, followUpSubmitStarted])
 
   useTutorialInteractionLock(Boolean(step))
+  const followUpComposerSeat = useSyncExternalStore(
+    subscribeFollowUpComposerSeat,
+    getActiveFollowUpComposerSeat,
+    getActiveFollowUpComposerSeat
+  )
 
   if (
     !step ||
@@ -2207,9 +2919,14 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
 
   const buttonText = getButtonText()
 
-  // Get description - use mobile override if available, otherwise config
+  // Get description - use mobile override if available, otherwise config.
+  // Step 7 swaps above/below to match the composer the card is anchored to.
   const getDescription = (): string =>
-    MOBILE_STEP_OVERRIDES[step]?.description ?? config.mobileDescription ?? config.description
+    tutorialTooltipDescription(
+      step,
+      MOBILE_STEP_OVERRIDES[step]?.description ?? config.mobileDescription ?? config.description,
+      followUpComposerSeat
+    )
 
   // Check if we're in loading/streaming phase on submit-comparison step
   // This needs to be calculated before early returns so we can skip them during loading/streaming
@@ -2227,6 +2944,15 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
   // 7. A visible card is clamped to the top of the phone, and the results pin
   // then sits the panel under the card instead of the header.
   const reviewStillStreaming = step === 'view-follow-up-results' && isLoading
+  // Step 7 keeps the two rings after the reveal so a flicker does not remount
+  // them. A real follow-up submit is the shared processing/results hole, same
+  // as the first comparison. The rings would leave that card in the dim.
+  const followUpRequestSpotlight = mobileFollowUpRequestOwnsSpotlight({
+    step,
+    ringsRevealed: followUpRingsRevealed,
+    hasStreamingRect: loadingStreamingRect != null,
+    followUpRound: followUpStreamingRoundRef.current,
+  })
   const isLoadingStreamingPhase = Boolean(
     loadingStreamingRect &&
     ((isSubmitStep &&
@@ -2237,8 +2963,14 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
       (isFollowUpPostSubmit && (isLoading || streamAnswerStarted)) ||
       reviewStillStreaming)
   )
+  // Once the first stream is done, keep the follow-up card mounted while it is
+  // still transparent. Unmounting it leaves only the 300px estimate, so the
+  // seat scroll cannot see the real card and the card opens below the fold.
+  const followUpCardHeldForMeasure =
+    step === 'follow-up' && !isLoading && isStepTransitioning && isFollowUpComposerReady()
   const hideTooltipWhileModelsWork =
-    isLoadingStreamingPhase ||
+    followUpRequestSpotlight ||
+    (isLoadingStreamingPhase && !followUpCardHeldForMeasure) ||
     ((isSubmitStep || step === 'follow-up' || step === 'view-follow-up-results') && isLoading) ||
     (isSubmitStep && streamAnswerStarted) ||
     (isFollowUpPostSubmit && streamAnswerStarted)
@@ -2261,6 +2993,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     scrollBackDirection != null &&
     tutorialStepFollowsComposer(step) &&
     !isLoadingStreamingPhase &&
+    !followUpRequestSpotlight &&
     !isStepTransitioning
   // A card that is still on screen keeps Skip. Replacing it as soon as the
   // target slips off lets a tap's scroll-into-view unmount the button.
@@ -2276,6 +3009,7 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
     isTargetOffScreen != null &&
     tooltipOffScreen &&
     !isLoadingStreamingPhase &&
+    !followUpRequestSpotlight &&
     !isStepTransitioning &&
     !stepKeepsTooltip
   const shouldShowScrollIndicator = promptScrollBack || genericOffScreen
@@ -2288,15 +3022,20 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
   // During loading/streaming phase, use loadingStreamingRect; otherwise use normal cutout logic
   // Follow-up: dual clear rects (results + composer) are rendered as SVG — skip the single box-shadow cutout
   const useFollowUpDualCutout =
-    step === 'follow-up' && backdropRect && followUpComposerHoleRect && !isLoadingStreamingPhase
+    step === 'follow-up' &&
+    backdropRect &&
+    followUpComposerHoleRect &&
+    !isLoadingStreamingPhase &&
+    !followUpRequestSpotlight
   const keepFramedCutoutWhileOffScreen = tutorialStepUsesFramedCutoutShadow(step)
-  const cutoutTarget: TargetRect | null = isLoadingStreamingPhase
-    ? loadingStreamingRect
-    : shouldShowScrollIndicator && !keepFramedCutoutWhileOffScreen
-      ? null
-      : useFollowUpDualCutout
+  const cutoutTarget: TargetRect | null =
+    isLoadingStreamingPhase || followUpRequestSpotlight
+      ? loadingStreamingRect
+      : shouldShowScrollIndicator && !keepFramedCutoutWhileOffScreen
         ? null
-        : (dropdownRect ?? backdropRect ?? targetRect)
+        : useFollowUpDualCutout
+          ? null
+          : (dropdownRect ?? backdropRect ?? targetRect)
 
   const cutoutPadding = 8
   const followUpBrResults = 24
@@ -2321,29 +3060,30 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
           left: `${cutoutPlaced.left}px`,
           width: `${cutoutTarget.width + cutoutPadding * 2}px`,
           height: `${cutoutTarget.height + cutoutPadding * 2}px`,
-          borderRadius: isLoadingStreamingPhase
-            ? '20px'
-            : step === 'enter-prompt' ||
-                step === 'enter-prompt-2' ||
-                step === 'submit-comparison' ||
-                step === 'submit-comparison-2' ||
-                step === 'history-dropdown' ||
-                step === 'save-selection'
-              ? '32px'
-              : isProviderPickerTutorialStep(step)
-                ? `${tutorialFrameRadius(
-                    getTutorialProviderStepLayout(
-                      step as TutorialProviderLayoutStep,
-                      tutorialProviderNamesRef.current
-                    ).highlights[0],
-                    cutoutPadding,
-                    20
-                  )}px`
-                : step === 'follow-up' || step === 'view-follow-up-results'
-                  ? '24px'
-                  : '16px',
+          borderRadius:
+            isLoadingStreamingPhase || followUpRequestSpotlight
+              ? '20px'
+              : step === 'enter-prompt' ||
+                  step === 'enter-prompt-2' ||
+                  step === 'submit-comparison' ||
+                  step === 'submit-comparison-2' ||
+                  step === 'history-dropdown' ||
+                  step === 'save-selection'
+                ? '32px'
+                : isProviderPickerTutorialStep(step)
+                  ? `${tutorialFrameRadius(
+                      getTutorialProviderStepLayout(
+                        step as TutorialProviderLayoutStep,
+                        tutorialProviderNamesRef.current
+                      ).highlights[0],
+                      cutoutPadding,
+                      20
+                    )}px`
+                  : step === 'follow-up' || step === 'view-follow-up-results'
+                    ? '24px'
+                    : '16px',
           boxShadow: tutorialStepUsesFramedCutoutShadow(step, {
-            loadingOrStreaming: isLoadingStreamingPhase,
+            loadingOrStreaming: isLoadingStreamingPhase || followUpRequestSpotlight,
           })
             ? tutorialFramedDimShadow
             : tutorialDimShadow,
@@ -2352,96 +3092,83 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
         }
       : undefined
 
+  // Once step 7 is revealed, keep the two rings in this branch even if the
+  // streaming flag or the transition flag flickers. Leaving it remounts the
+  // nodes and tutorial-frame-in starts again at opacity 0.2. A follow-up
+  // request is the exception: that card uses the single processing hole.
+  const holdFollowUpRings = Boolean(
+    step === 'follow-up' &&
+    followUpRingsRevealed &&
+    backdropRect &&
+    followUpComposerHoleRect &&
+    !followUpRequestSpotlight
+  )
+  const showFollowUpRings =
+    holdFollowUpRings ||
+    (Boolean(useFollowUpDualCutout) && !(isStepTransitioning && !preserveComposerRing))
+  const placeFollowUpHole = (rect: TargetRect) => ({
+    ...scrollContentOffset({
+      top: rect.top - cutoutPadding,
+      left: rect.left - cutoutPadding,
+      anchorX: rect.anchorX,
+      anchorY: rect.anchorY,
+    }),
+    width: rect.width + cutoutPadding * 2,
+    height: rect.height + cutoutPadding * 2,
+  })
   const followUpVResults =
-    useFollowUpDualCutout && backdropRect
-      ? {
-          ...scrollContentOffset({
-            top: backdropRect.top - cutoutPadding,
-            left: backdropRect.left - cutoutPadding,
-            anchorX: backdropRect.anchorX,
-            anchorY: backdropRect.anchorY,
-          }),
-          width: backdropRect.width + cutoutPadding * 2,
-          height: backdropRect.height + cutoutPadding * 2,
-        }
-      : null
+    showFollowUpRings && backdropRect ? placeFollowUpHole(backdropRect) : null
   const followUpVComposer =
-    useFollowUpDualCutout && followUpComposerHoleRect
-      ? {
-          ...scrollContentOffset({
-            top: followUpComposerHoleRect.top - cutoutPadding,
-            left: followUpComposerHoleRect.left - cutoutPadding,
-            anchorX: followUpComposerHoleRect.anchorX,
-            anchorY: followUpComposerHoleRect.anchorY,
-          }),
-          width: followUpComposerHoleRect.width + cutoutPadding * 2,
-          height: followUpComposerHoleRect.height + cutoutPadding * 2,
-        }
+    showFollowUpRings && followUpComposerHoleRect
+      ? placeFollowUpHole(followUpComposerHoleRect)
       : null
 
   const overlayUi = (
     <>
       {/* Backdrop: during loading/streaming, single box-shadow cutout; otherwise dual follow-up or normal */}
       {showBackdrop &&
-        (isLoadingStreamingPhase && cutoutStyle ? (
+        (showFollowUpRings && followUpVResults && followUpVComposer ? (
+          <MobileFollowUpRings
+            enter={!followUpRingsRevealed}
+            results={followUpVResults}
+            composer={followUpVComposer}
+            resultsAnchorY={backdropRect?.anchorY ?? 0}
+            composerAnchorY={followUpComposerHoleRect?.anchorY ?? 0}
+            resultsRadius={followUpBrResults}
+            composerRadius={followUpBrComposer}
+            frameShadow={tutorialFrameShadow}
+          />
+        ) : (isLoadingStreamingPhase || followUpRequestSpotlight) && cutoutStyle ? (
           <div
             className="mobile-tutorial-backdrop-cutout mobile-tutorial-backdrop-cutout--enter"
             style={cutoutStyle}
           />
         ) : isStepTransitioning && !preserveComposerRing ? (
           <div className="mobile-tutorial-backdrop" />
-        ) : !isLoadingStreamingPhase ? (
-          useFollowUpDualCutout && followUpVResults && followUpVComposer ? (
-            <>
-              <TutorialFollowUpDim
-                maskId="mobile-tutorial-follow-up-dim-mask"
-                color="rgba(0, 0, 0, 0.65)"
-                holes={[
-                  { ...followUpVResults, rx: followUpBrResults },
-                  { ...followUpVComposer, rx: followUpBrComposer },
-                ]}
-              />
-              <div
-                className="mobile-tutorial-backdrop-cutout mobile-tutorial-backdrop-cutout--enter mobile-tutorial-backdrop-follow-up-results-ring"
-                data-scroll-anchor-y={backdropRect?.anchorY ?? 0}
-                style={{
-                  position: 'absolute',
-                  top: `${followUpVResults.top}px`,
-                  left: `${followUpVResults.left}px`,
-                  width: `${followUpVResults.width}px`,
-                  height: `${followUpVResults.height}px`,
-                  borderRadius: `${followUpBrResults}px`,
-                  boxShadow: tutorialFrameShadow,
-                  zIndex: 9999,
-                  pointerEvents: 'none',
-                  background: 'transparent',
-                }}
-              />
-              <div
-                className="mobile-tutorial-backdrop-cutout mobile-tutorial-backdrop-cutout--enter mobile-tutorial-backdrop-follow-up-composer-ring"
-                data-scroll-anchor-y={followUpComposerHoleRect?.anchorY ?? 0}
-                style={{
-                  position: 'absolute',
-                  top: `${followUpVComposer.top}px`,
-                  left: `${followUpVComposer.left}px`,
-                  width: `${followUpVComposer.width}px`,
-                  height: `${followUpVComposer.height}px`,
-                  borderRadius: `${followUpBrComposer}px`,
-                  boxShadow: tutorialFrameShadow,
-                  zIndex: 9999,
-                  pointerEvents: 'none',
-                  background: 'transparent',
-                }}
-              />
-            </>
-          ) : cutoutStyle ? (
+        ) : !isLoadingStreamingPhase && cutoutStyle && cutoutPlaced && cutoutTarget ? (
+          <>
+            {/* The dim is a mask hole, not a 9999px box-shadow. That shadow is
+                painted in the tutorial layer above the row, and on a phone
+                (especially a standalone window) it fills the hole until the
+                next tap. The mask leaves the target's own pixels untouched. */}
+            <TutorialFollowUpDim
+              maskId="mobile-tutorial-spotlight-dim-mask"
+              color="rgba(0, 0, 0, 0.65)"
+              holes={[
+                {
+                  top: cutoutPlaced.top,
+                  left: cutoutPlaced.left,
+                  width: cutoutTarget.width + cutoutPadding * 2,
+                  height: cutoutTarget.height + cutoutPadding * 2,
+                  rx: Number.parseFloat(String(cutoutStyle.borderRadius)) || 16,
+                },
+              ]}
+            />
             <div
               className={`mobile-tutorial-backdrop-cutout mobile-tutorial-backdrop-cutout--enter${fadeCutout ? ' mobile-tutorial-backdrop-cutout--transitioning' : ''}`}
-              style={cutoutStyle}
+              style={{ ...cutoutStyle, boxShadow: tutorialFrameShadow }}
             />
-          ) : (
-            <div className="mobile-tutorial-backdrop" />
-          )
+          </>
         ) : (
           <div className="mobile-tutorial-backdrop" />
         ))}
@@ -2451,6 +3178,12 @@ const MobileTutorialOverlay: React.FC<MobileTutorialOverlayProps> = ({
         <div
           className={`mobile-tutorial-scroll-indicator scroll-${scrollHintDirection}`}
           onClick={() => {
+            if (step === 'follow-up') {
+              const cue = readFollowUpComposerCue(getTutorialScrollRoot().getScrollTop())
+              const target = cue.scrollBack === 'up' ? cue.top : cue.bottom
+              ;(target ?? cue.element)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+              return
+            }
             const composer = tutorialStepFollowsComposer(step)
               ? getComposerElement()
               : targetElement

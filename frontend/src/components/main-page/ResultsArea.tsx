@@ -13,8 +13,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { isVerdictPanelEnabled } from '../../config/featureFlags'
 import type { ExportFormat } from '../../hooks/useExport'
+import type { TutorialStep } from '../../hooks/useTutorial'
 import { useVerdictPersistence } from '../../hooks/useVerdictPersistence'
-import type { Model, ActiveResultTabs, ResultTab } from '../../types'
+import type { Model, ActiveResultTabs, MessageType, ResultTab } from '../../types'
 import type { ModelConversation } from '../../types/conversation'
 import { modelDisplayLabel } from '../../utils/retiredConversationModels'
 import {
@@ -49,6 +50,8 @@ export interface ResultsAreaProps {
   isMobileLayout: boolean
   /** When true, disables all result action buttons (not model tabs or formatted/raw tabs) */
   isTutorialActive?: boolean
+  /** Current guided-tutorial step. Limits the mobile swipe pill to reply-reading steps. */
+  tutorialStep?: TutorialStep | null
 
   // Refs
   exportMenuRef: React.RefObject<HTMLDivElement>
@@ -67,7 +70,12 @@ export interface ResultsAreaProps {
   onSwitchTab: (modelId: string, tab: ResultTab) => void
   onBreakout: (modelId: string) => void
   onHideOthers: (modelId: string) => void
-  onCopyMessage: (modelId: string, messageId: string, content: string) => void
+  onCopyMessage: (
+    modelId: string,
+    messageId: string,
+    content: string,
+    messageType?: MessageType
+  ) => void
   streamingReasoningByModel?: Record<string, string>
   streamAnswerStartedByModel?: Record<string, boolean>
   /** Mobile capability demo: draw attention to model switcher tabs */
@@ -77,6 +85,8 @@ export interface ResultsAreaProps {
   tutorialSwipeHintNonce?: number
   /** Bumps when a capability-demo comparison finishes with tabbed multi-model results (Try a comparison). */
   capabilitySwipeHintNonce?: number
+  /** Signed-out user: show the mobile swipe pill until the first real swipe. */
+  showSignedOutSwipeHint?: boolean
   /** Open Help Me Choose, optionally scrolled to a category */
   onOpenHelpMeChoose?: (options?: { scrollToCategoryId?: string }) => void
   webSearchEnabled?: boolean
@@ -107,6 +117,7 @@ export function ResultsArea({
   showExportMenu,
   isMobileLayout,
   isTutorialActive = false,
+  tutorialStep = null,
 
   // Refs
   exportMenuRef,
@@ -132,6 +143,7 @@ export function ResultsArea({
   onDismissMobileCapabilityDemoModelTabsHighlight,
   tutorialSwipeHintNonce = 0,
   capabilitySwipeHintNonce = 0,
+  showSignedOutSwipeHint = false,
   onOpenHelpMeChoose,
   webSearchEnabled = false,
   verdictAuthenticated = false,
@@ -250,6 +262,7 @@ export function ResultsArea({
               onHideOthers={onHideOthers}
               onCopyMessage={onCopyMessage}
               isTutorialActive={isTutorialActive}
+              tutorialStep={tutorialStep}
               streamingReasoningByModel={streamingReasoningByModel}
               streamAnswerStartedByModel={streamAnswerStartedByModel}
               highlightMobileCapabilityDemoModelTabs={highlightMobileCapabilityDemoModelTabs}
@@ -258,6 +271,7 @@ export function ResultsArea({
               }
               tutorialSwipeHintNonce={tutorialSwipeHintNonce}
               capabilitySwipeHintNonce={capabilitySwipeHintNonce}
+              showSignedOutSwipeHint={showSignedOutSwipeHint}
               webSearchEnabled={webSearchEnabled}
               favoriteModelIds={favoriteModelIds}
               favoriteModelId={showVerdictControls ? favoriteModelId : null}

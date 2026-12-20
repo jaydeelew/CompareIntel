@@ -8,6 +8,7 @@ import { isThinkingModel } from '../../utils/thinkingModels'
 import { filterToVisionModels } from '../../utils/visionModels'
 import { ProviderIcon } from '../layout/ProviderCarousel'
 import { StyledTooltip } from '../shared'
+import { isTutorialSelectionAckLocked } from '../tutorial/useDeferredTutorialSelectionAdvance'
 
 import { ModelDetailsInfoModal } from './ModelDetailsInfoModal'
 import { ModelInfoPanelContent } from './ModelInfoPanelContent'
@@ -365,6 +366,14 @@ export interface ModelsSectionProps {
   hideModelInfoTooltips?: boolean
   /** Tutorial manages scroll; do not snap back after model checkbox focus/selection. */
   disableProviderToggleScrollRestore?: boolean
+  /**
+   * Mobile tutorial expand handoff. The matching provider keeps its highlight
+   * and, while expanding or collapsing, plays the height animation.
+   */
+  tutorialProviderReveal?: {
+    provider: string
+    phase: 'closed' | 'expanding' | 'expanded' | 'collapsing'
+  } | null
 }
 
 /**
@@ -392,6 +401,7 @@ export const ModelsSection: React.FC<ModelsSectionProps> = ({
   selectedModelsGridRef,
   hideModelInfoTooltips = false,
   disableProviderToggleScrollRestore = false,
+  tutorialProviderReveal = null,
   onToggleDropdown,
   onToggleModel,
   onToggleAllForProvider,
@@ -559,16 +569,31 @@ export const ModelsSection: React.FC<ModelsSectionProps> = ({
           }
 
           const hasSelectedModels = visibleModels.some(model => selectedModels.includes(model.id))
+          const revealHere = tutorialProviderReveal?.provider === provider
+          const revealMotion =
+            revealHere &&
+            (tutorialProviderReveal?.phase === 'expanding' ||
+              tutorialProviderReveal?.phase === 'collapsing')
+          const pinRevealHeader = revealHere && tutorialProviderReveal?.phase === 'closed'
 
           return (
             <div
               key={provider}
-              className={`provider-dropdown ${hasSelectedModels ? 'has-selected-models' : ''}`}
+              className={`provider-dropdown ${hasSelectedModels ? 'has-selected-models' : ''} ${
+                revealHere ? 'mobile-tutorial-highlight' : ''
+              } ${revealMotion ? 'tutorial-provider-reveal' : ''} ${
+                revealHere && tutorialProviderReveal?.phase === 'collapsing'
+                  ? 'tutorial-provider-reveal--collapse'
+                  : ''
+              }`}
               data-provider-name={provider}
+              data-tutorial-provider-reveal={revealHere ? tutorialProviderReveal?.phase : undefined}
+              data-tutorial-reveal-spotlight={pinRevealHeader ? 'header' : undefined}
             >
               <button
                 type="button"
                 className="provider-header"
+                data-tutorial-reveal-spotlight={pinRevealHeader ? 'header' : undefined}
                 onClick={() => onToggleDropdown(provider)}
                 onMouseDown={e => e.preventDefault()}
                 aria-expanded={openDropdowns.has(provider)}
@@ -645,6 +670,10 @@ export const ModelsSection: React.FC<ModelsSectionProps> = ({
                         className={`provider-select-all ${isDisabled ? 'disabled' : ''} ${allProviderModelsSelected ? 'all-selected' : ''}`}
                         onMouseDown={e => e.preventDefault()}
                         onClick={e => {
+                          // The provider header is the tutorial tap target. On a
+                          // phone the select-all control sits inside that header,
+                          // and its sheet used to open on top of the spotlight.
+                          if (hideModelInfoTooltips && useModalForTooltips) return
                           e.stopPropagation()
                           if (useModalForTooltips) {
                             if (getTooltipModalSuppressed('select-all')) {
@@ -737,6 +766,7 @@ export const ModelsSection: React.FC<ModelsSectionProps> = ({
                         }
                         return
                       }
+                      if (isSelected && isTutorialSelectionAckLocked(model.id)) return
                       if (!isDisabled) {
                         onToggleModel(model.id)
                       }
@@ -869,6 +899,7 @@ export const ModelsSection: React.FC<ModelsSectionProps> = ({
                                   className="web-search-indicator indicator-tappable"
                                   style={commonStyle}
                                   onClick={e => {
+                                    if (hideModelInfoTooltips) return
                                     e.preventDefault()
                                     e.stopPropagation()
                                     setShowWebSearchInfoModal(true)
@@ -950,6 +981,7 @@ export const ModelsSection: React.FC<ModelsSectionProps> = ({
                               cursor: 'pointer',
                             }}
                             onClick={e => {
+                              if (hideModelInfoTooltips) return
                               e.preventDefault()
                               e.stopPropagation()
                               setShowWebSearchInfoModal(true)
@@ -997,7 +1029,10 @@ export const ModelsSection: React.FC<ModelsSectionProps> = ({
                       <button
                         type="button"
                         className="remove-model-btn"
-                        onClick={() => onToggleModel(modelId)}
+                        onClick={() => {
+                          if (isTutorialSelectionAckLocked(modelId)) return
+                          onToggleModel(modelId)
+                        }}
                         onMouseDown={e => e.preventDefault()}
                         aria-label={`Remove ${model.name}`}
                       >
@@ -1033,6 +1068,7 @@ export const ModelsSection: React.FC<ModelsSectionProps> = ({
       />
 
       {selectAllModalProvider &&
+        !hideModelInfoTooltips &&
         (() => {
           const models = modelsByProvider[selectAllModalProvider] || []
           let visibleModels = getVisibleModelsAfterTierFilter(

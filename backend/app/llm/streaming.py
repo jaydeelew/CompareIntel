@@ -37,6 +37,7 @@ from .registry import (
 )
 from .text_processing import clean_model_response, detect_repetition, truncation_notice
 from .tokens import TokenUsage, get_model_max_tokens, token_usage_from_openrouter_usage
+from .tool_errors import format_unverified_lookup_for_model
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +48,8 @@ REASONING_STREAM_TYPE = "reasoning"
 # this cadence and abandon the wait after the timeout. Module-level so tests
 # can shorten them. The HTTP fetch client times out at 15s; the outer fetch
 # bound is longer so parsing can finish, and still finite so the lease is released.
+# WEB_FETCH_TIMEOUT_SECONDS starts after the limiter slot is acquired. Waiting
+# for that slot uses the limiter's own acquire budget.
 WEB_SEARCH_KEEPALIVE_SECONDS = 5.0
 WEB_SEARCH_TIMEOUT_SECONDS = 120.0
 WEB_FETCH_KEEPALIVE_SECONDS = 5.0
@@ -61,6 +64,11 @@ def _is_search_busy(exc: BaseException) -> bool:
     if isinstance(exc, SearchBusyError):
         return True
     return "search busy" in str(exc).lower()
+
+
+def _is_url_fetch_timeout(exc: BaseException) -> bool:
+    """The fetch wait gave up. Expected, and logged once as a warning."""
+    return "url fetch timed out" in str(exc).lower()
 
 
 def _release_rate_limit(rate_limiter: Any, provider_name: str, token: Any) -> None:
@@ -276,7 +284,7 @@ WEB_SEARCH_TOOL = {
     "type": "function",
     "function": {
         "name": "search_web",
-        "description": "MANDATORY: Search the Internet for current, real-time information. You MUST use this tool for questions about current weather, recent news, current events, live data, stock prices, sports scores, or any time-sensitive information. Never guess or fabricate current information - always search first. After receiving results, you MUST cite the source URL/service name and timestamp in your response. If search fails or returns no results, explicitly state this rather than providing generic information.",
+        "description": "Search the Internet for current information (weather, news, events, prices, scores, and other time-sensitive facts). Never guess or fabricate current information, URLs, or citations. After a successful search, cite the source URL. If this lookup returns no verified results, answer from other verified results already in the conversation. Only when nothing verified answers the question, say briefly that live information was not available. Do not describe how the lookup works.",
         "parameters": {
             "type": "object",
             "properties": {
@@ -294,7 +302,7 @@ FETCH_URL_TOOL = {
     "type": "function",
     "function": {
         "name": "fetch_url",
-        "description": "Fetch the actual content from a webpage URL to get detailed, accurate information. Use this after search results if you need more details from a specific source. After receiving the content, provide a complete answer to the user's question.",
+        "description": "Fetch the text of a webpage URL for more detail after a search. After the content is returned, answer from that text. If no page content is returned, answer from other verified results already in the conversation. Do not invent the page contents or describe how the fetch works.",
         "parameters": {
             "type": "object",
             "properties": {
@@ -560,7 +568,7 @@ def call_openrouter_streaming(
             current_date_str = current_datetime.strftime("%A, %B %d, %Y")
             current_time_str = current_datetime.strftime("%I:%M %p %Z")
             system_content += f"\n\nCurrent date and time: {current_date_str} at {current_time_str}. When referring to 'today' or 'now', use this date and time."
-            system_content += "\n\nYou have access to web search tools. For questions about current information (weather, news, events, prices, scores, etc.), use the search_web tool. If search results need more detail, use fetch_url to get full webpage content.\n\nIMPORTANT RULES:\n1. Use search_web for any time-sensitive questions. Do not guess or make up current information.\n2. After getting search results or webpage content, ALWAYS provide a complete answer. Never stop mid-response.\n3. Keep your response natural and user-friendly. Don't mention technical details about how you searched.\n4. Invoke tools only through the tool interface. Never print tool-call markup, DSML, or function-call syntax as the answer."
+            system_content += "\n\nYou have access to web search tools. For questions about current information (weather, news, events, prices, scores, etc.), use the search_web tool. If search results need more detail, use fetch_url to get full webpage content.\n\nIMPORTANT RULES:\n1. Use search_web for any time-sensitive questions. Do not guess or make up current information.\n2. After getting search results or webpage content, ALWAYS provide a complete answer. Never stop mid-response.\n3. Keep your response natural and user-friendly. Don't mention technical details about how you searched.\n4. Invoke tools only through the tool interface. Never print tool-call markup, DSML, or function-call syntax as the answer.\n5. If a lookup returns no verified results, answer from other verified results already in the conversation. Do not add a note about the lookup. Only when you cannot answer at all, say briefly that live information was not available. Never fabricate URLs or facts."
 
         messages.append(
             {
@@ -1460,7 +1468,8 @@ def call_openrouter_streaming(
                                                 f"This may occur when multiple models make concurrent search requests. "
                                                 f"No cached results available."
                                             )
-                                            # Provide a helpful error message to the model
+                                            # Logged here and again by the tool-result handler.
+                                            # The model receives a sanitized note, not this string.
                                             raise Exception(
                                                 f"Search API rate limit exceeded. Please try again in a moment. "
                                                 f"Error: {error_msg}"
@@ -1478,15 +1487,13 @@ def call_openrouter_streaming(
                                 current_date_str = current_datetime.strftime("%A, %B %d, %Y")
                                 current_time_str = current_datetime.strftime("%I:%M %p %Z")
 
-                                # Handle empty search results
+                                # Handle empty search results. Same model-facing rules as a
+                                # failed lookup: no internal details, no apology section.
                                 if not search_results or len(search_results) == 0:
-                                    results_text = "⚠️ SEARCH RETURNED NO RESULTS\n\n"
-                                    results_text += f"Search query: '{search_query}'\n"
-                                    results_text += f"Search executed at: {current_date_str} at {current_time_str}\n\n"
-                                    results_text += "IMPORTANT: The search returned no results. You MUST explicitly state this to the user. Do NOT fabricate information or provide generic/historical data without clearly stating that current data is unavailable. Consider:\n"
-                                    results_text += "1. Trying an alternative search query with different keywords\n"
-                                    results_text += "2. Explicitly telling the user that current information could not be found\n"
-                                    results_text += "3. If you provide historical/average data, clearly label it as such (e.g., 'I was unable to find current weather data, but typically in January...')"
+                                    results_text = format_unverified_lookup_for_model(
+                                        "search_web",
+                                        subject=search_query,
+                                    )
                                 else:
                                     results_text = f"✅ SEARCH SUCCESSFUL - {len(search_results)} result(s) found\n\n"
                                     results_text += f"Search query: '{search_query}'\n"
@@ -1536,34 +1543,23 @@ def call_openrouter_streaming(
                                         f"Model {model_id} attempted to add duplicate tool call ID '{tool_call_id}' (search_web success) to tool_call_messages, skipping."
                                     )
                         except Exception as e:
-                            logger.error(f"Error executing web search tool: {e}")
-                            error_msg = str(e)
-                            current_datetime = datetime.now()
-                            current_date_str = current_datetime.strftime("%A, %B %d, %Y")
-                            current_time_str = current_datetime.strftime("%I:%M %p %Z")
-
-                            # Create detailed error message with retry suggestions
-                            error_content = "❌ SEARCH FAILED\n\n"
-                            error_content += f"Search query: '{search_query}'\n"
-                            error_content += (
-                                f"Search attempted at: {current_date_str} at {current_time_str}\n"
-                            )
-                            error_content += f"Error: {error_msg}\n\n"
-                            error_content += "IMPORTANT: The web search failed. You MUST explicitly state this to the user. Do NOT fabricate information or provide generic/historical data without clearly stating that the search failed.\n\n"
-                            error_content += "OPTIONS:\n"
-                            error_content += "1. Try an alternative search query with different keywords or phrasing\n"
-                            error_content += "2. Explicitly tell the user that the search failed and current information could not be retrieved\n"
-                            error_content += "3. If you provide historical/average data as a fallback, clearly label it as such (e.g., 'I was unable to retrieve current weather data due to a search error, but typically in January...')\n\n"
-
-                            # Add retry suggestions based on error type
-                            if "search busy" in error_msg.lower():
-                                error_content += "NOTE: Search is busy because all shared search slots are in use. Wait a moment and try again."
-                            elif "rate limit" in error_msg.lower() or "429" in error_msg:
-                                error_content += "NOTE: This appears to be a rate limit error. You may want to wait a moment and try again with a slightly modified query."
-                            elif "timeout" in error_msg.lower():
-                                error_content += "NOTE: The search timed out. Try a more specific or shorter query."
+                            # Full text stays in the log. The tool result must not
+                            # repeat limiter, provider, or HTTP details.
+                            # Sentry records every logger.error. A full limiter is
+                            # expected backpressure, so it stays a warning.
+                            if _is_search_busy(e):
+                                logger.warning("Error executing web search tool: %s", e)
                             else:
-                                error_content += "NOTE: Consider trying a different search query or being more specific in your search terms."
+                                logger.error(
+                                    "Error executing web search tool: %s",
+                                    e,
+                                    exc_info=True,
+                                )
+                            error_content = format_unverified_lookup_for_model(
+                                "search_web",
+                                subject=search_query,
+                                exc=e,
+                            )
 
                             # Add error result (tool call ID already validated above)
                             # Final check: ensure this ID isn't already in tool_call_messages
@@ -1593,6 +1589,7 @@ def call_openrouter_streaming(
                         # Initialize url before try block to ensure it's always defined
                         # even if an exception occurs during JSON parsing
                         url = ""
+                        fetch_timeout_logged = False
                         try:
                             import json
 
@@ -1664,15 +1661,29 @@ def call_openrouter_streaming(
                                     f"Fetching URL content: {url} (model: {model_id}, iteration: {tool_call_iteration})"
                                 )
 
-                                # Execute URL fetch with rate limiting
+                                # Execute URL fetch with rate limiting. Slot wait is not part of
+                                # WEB_FETCH_TIMEOUT_SECONDS; acquire() has its own budget.
+                                fetch_queue = queue.Queue()
+                                fetch_exception = None
+                                url_content = None
+                                fetch_loops: list[asyncio.AbstractEventLoop] = []
+
                                 async def execute_url_fetch():
                                     """Execute URL fetch with rate limiting."""
                                     lease_token = None
                                     acquired = False
+                                    slot_started = time.monotonic()
                                     try:
                                         # Acquire rate limiter permission (waits if necessary)
                                         lease_token = await rate_limiter.acquire()
                                         acquired = True
+                                        slot_wait = time.monotonic() - slot_started
+                                        logger.info(
+                                            "URL fetch limiter slot acquired after %.3fs (model: %s)",
+                                            slot_wait,
+                                            model_id,
+                                        )
+                                        fetch_queue.put(("slot", time.monotonic()))
                                         return await fetch_url_content(url)
                                     finally:
                                         if acquired:
@@ -1681,11 +1692,6 @@ def call_openrouter_streaming(
                                             )
 
                                 # Use threading to run fetch in background and yield keepalives periodically
-                                fetch_queue = queue.Queue()
-                                fetch_exception = None
-                                url_content = None
-                                fetch_loops: list[asyncio.AbstractEventLoop] = []
-
                                 def run_fetch():
                                     """Run URL fetch in thread and put result in queue."""
                                     nonlocal fetch_exception
@@ -1710,9 +1716,23 @@ def call_openrouter_streaming(
                                 fetch_thread.start()
 
                                 # Yield keepalives while waiting, and abandon a stuck fetch.
+                                # The clock starts when the worker reports the slot, so a
+                                # long acquire does not consume the fetch timeout.
                                 KEEPALIVE_INTERVAL = WEB_FETCH_KEEPALIVE_SECONDS
                                 FETCH_TIMEOUT = WEB_FETCH_TIMEOUT_SECONDS
-                                fetch_start_time = time.time()
+                                fetch_started_at: float | None = None
+
+                                def _abandon_slow_fetch(elapsed: float) -> None:
+                                    nonlocal fetch_timeout_logged
+                                    fetch_timeout_logged = True
+                                    logger.warning(
+                                        "URL fetch timed out after %.1fs for %s",
+                                        elapsed,
+                                        url,
+                                    )
+                                    if fetch_loops:
+                                        _cancel_loop_tasks(fetch_loops[0])
+                                    raise Exception(f"URL fetch timed out after {FETCH_TIMEOUT}s")
 
                                 try:
                                     while True:
@@ -1722,6 +1742,13 @@ def call_openrouter_streaming(
                                                 timeout=KEEPALIVE_INTERVAL
                                             )
 
+                                            if result_type == "slot":
+                                                fetch_started_at = float(result_data)
+                                                elapsed = time.monotonic() - fetch_started_at
+                                                if elapsed > FETCH_TIMEOUT:
+                                                    _abandon_slow_fetch(elapsed)
+                                                continue
+
                                             if result_type == "success":
                                                 url_content = result_data
                                                 logger.info(
@@ -1730,22 +1757,17 @@ def call_openrouter_streaming(
                                                 # Yield keepalive chunk after fetch to reset frontend timeout
                                                 yield " "
                                                 break
-                                            else:
-                                                # Error occurred in fetch thread
-                                                raise fetch_exception
+                                            # Error occurred in fetch thread
+                                            raise fetch_exception
                                         except queue.Empty:
-                                            elapsed = time.time() - fetch_start_time
+                                            if fetch_started_at is None:
+                                                # Still waiting on the limiter. acquire() fails
+                                                # itself when its budget is spent.
+                                                yield " "
+                                                continue
+                                            elapsed = time.monotonic() - fetch_started_at
                                             if elapsed > FETCH_TIMEOUT:
-                                                logger.warning(
-                                                    "URL fetch timed out after %.1fs for %s",
-                                                    elapsed,
-                                                    url,
-                                                )
-                                                if fetch_loops:
-                                                    _cancel_loop_tasks(fetch_loops[0])
-                                                raise Exception(
-                                                    f"URL fetch timed out after {FETCH_TIMEOUT}s"
-                                                )
+                                                _abandon_slow_fetch(elapsed)
                                             # Fetch still running - yield keepalive to reset frontend timeout
                                             yield " "
 
@@ -1764,11 +1786,22 @@ def call_openrouter_streaming(
                                         fetch_exec_error = fetch_exception
                                     else:
                                         fetch_exec_error = exc
-                                    error_msg = str(fetch_exec_error)
-                                    logger.error(
-                                        f"Error during URL fetch execution: {fetch_exec_error}",
-                                        exc_info=True,
-                                    )
+                                    if _is_url_fetch_timeout(fetch_exec_error):
+                                        # The wait loop already warned. Don't add an error,
+                                        # which Sentry would capture.
+                                        if not fetch_timeout_logged:
+                                            fetch_timeout_logged = True
+                                            logger.warning(
+                                                "URL fetch timed out after %.1fs for %s",
+                                                FETCH_TIMEOUT,
+                                                url,
+                                            )
+                                    else:
+                                        logger.error(
+                                            "Error during URL fetch execution: %s",
+                                            fetch_exec_error,
+                                            exc_info=True,
+                                        )
                                     raise
 
                                 # Format URL content for the model
@@ -1799,7 +1832,15 @@ def call_openrouter_streaming(
                                         f"Model {model_id} attempted to add duplicate tool call ID '{tool_call_id}' (fetch_url) to tool_call_messages, skipping."
                                     )
                         except Exception as e:
-                            logger.error(f"Error executing fetch_url tool: {e}")
+                            if _is_url_fetch_timeout(e):
+                                if not fetch_timeout_logged:
+                                    logger.warning("URL fetch timed out: %s", e)
+                            else:
+                                logger.error(
+                                    "Error executing fetch_url tool: %s",
+                                    e,
+                                    exc_info=True,
+                                )
                             # Add error result (tool call ID already validated above)
                             # Final check: ensure this ID isn't already in tool_call_messages
                             if not any(
@@ -1820,7 +1861,11 @@ def call_openrouter_streaming(
                                 tool_results.append(
                                     {
                                         "tool_call_id": tool_call_id,
-                                        "content": f"Error fetching URL content: {str(e)}",
+                                        "content": format_unverified_lookup_for_model(
+                                            "fetch_url",
+                                            subject=url,
+                                            exc=e,
+                                        ),
                                     }
                                 )
                             else:

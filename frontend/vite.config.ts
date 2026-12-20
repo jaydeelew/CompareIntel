@@ -79,6 +79,18 @@ export default defineConfig({
   },
   plugins: [
     {
+      name: 'share-mount-dev-entry',
+      configureServer(server) {
+        server.middlewares.use((req, _res, next) => {
+          const pathOnly = req.url?.split('?')[0]
+          if (pathOnly === '/share-mount.js') {
+            req.url = '/src/share/mountShareResponses.tsx'
+          }
+          next()
+        })
+      },
+    },
+    {
       name: 'concise-startup',
       configureServer(server) {
         const printUrl = () => {
@@ -271,7 +283,7 @@ export default defineConfig({
         screenshots: [
           {
             src: '/brand/screenshot-desktop.png',
-            sizes: '1280x720',
+            sizes: '1680x1050',
             type: 'image/png',
             form_factor: 'wide',
             label: 'CompareIntel - Compare AI models side-by-side on desktop',
@@ -334,6 +346,8 @@ export default defineConfig({
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [
           /^\/api\//,
+          /^\/c\//,
+          /^\/share-mount\.js/,
           /^\/admin/,
           /^\/verify-email/,
           /^\/reset-password/,
@@ -379,6 +393,17 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: path => path.replace(/^\/geo\/photon/, ''),
       },
+      // Share permalinks are backend HTML (same as nginx). Other /c* paths stay on the SPA.
+      '/c': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
+        bypass(req) {
+          const pathOnly = (req.url ?? '').split('?')[0]
+          if (!/^\/c\/[A-Za-z0-9]+$/.test(pathOnly)) {
+            return req.url
+          }
+        },
+      },
       '/api': {
         target: 'http://127.0.0.1:8000',
         changeOrigin: true,
@@ -422,11 +447,17 @@ export default defineConfig({
     cssMinify: true,
     // Optimize chunk splitting
     rollupOptions: {
+      input: {
+        index: path.resolve(__dirname, 'index.html'),
+        'share-mount': path.resolve(__dirname, 'src/share/mountShareResponses.tsx'),
+      },
       // Fewer simultaneous file reads on the memory-capped production image build.
       ...(lowMemoryBuild ? { maxParallelFileOps: 2 } : {}),
       output: {
-        // Ensure JS files have content hashes for better caching
-        entryFileNames: 'assets/[name].[hash].js',
+        // share-mount.js is the stable URL embedded in permalink HTML.
+        // Other entries stay content-hashed. The HTML adds ?v=GIT_SHA.
+        entryFileNames: chunk =>
+          chunk.name === 'share-mount' ? 'share-mount.js' : 'assets/[name].[hash].js',
         chunkFileNames: 'assets/[name].[hash].js',
         assetFileNames: 'assets/[name].[hash].[ext]',
         // Manual chunk splitting for better caching and parallel loading
@@ -498,10 +529,18 @@ export default defineConfig({
           if (id.includes('/src/data/helpMeChooseRecommendations.ts')) {
             return 'help-me-choose-data';
           }
+          // The SEO catalog (model specs plus compare-pair facts) is imported by
+          // page metadata on the eager path. Left unsplit it lands in app-main
+          // and pushes that chunk over the 200KB gzip cap. Own initial chunk,
+          // still a static import, so titles resolve before first paint.
+          if (id.includes('/src/data/generated/seoCatalog.json')) {
+            return 'seo-catalog';
+          }
           // LatexRenderer: do NOT put in manualChunks - it's lazy-loaded and must share
           // the same React instance as the main app to avoid "Invalid hook call" errors.
-          // Split page components into separate chunk
-          if (id.includes('/src/components/pages/')) {
+          // Split page components into separate chunk. CSS imported by the
+          // share mount must stay out of this chunk or permalinks pull in the app.
+          if (id.includes('/src/components/pages/') && !id.includes('.css')) {
             return 'pages';
           }
         },

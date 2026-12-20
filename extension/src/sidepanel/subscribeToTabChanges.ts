@@ -18,7 +18,7 @@ function debounce(fn: () => void, ms: number): (() => void) & { cancel: () => vo
   return wrapped
 }
 
-function isUsefulTabUpdate(changeInfo: chrome.tabs.TabChangeInfo): boolean {
+function isUsefulTabUpdate(changeInfo: chrome.tabs.OnUpdatedInfo): boolean {
   return Boolean(
     changeInfo.status === 'complete' ||
       changeInfo.url ||
@@ -42,7 +42,7 @@ export function subscribeToTabChanges(
   }
 
   const run = debounce(onChange, debounceMs)
-  const onUpdated = (_tabId: number, changeInfo: chrome.tabs.TabChangeInfo) => {
+  const onUpdated = (_tabId: number, changeInfo: chrome.tabs.OnUpdatedInfo) => {
     if (isUsefulTabUpdate(changeInfo)) run()
   }
 

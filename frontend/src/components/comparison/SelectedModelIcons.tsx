@@ -3,8 +3,9 @@
  *
  * One carousel ProviderIcon per selected model, left-to-right in selection
  * order (duplicate providers each get their own icon). Desktop hover/focus
- * shows the exact model display name; mobile/tablet uses the existing
- * DisabledButtonInfoModal bottom-sheet pattern (no floating tooltip).
+ * titles the tooltip with the provider and shows the model display name in
+ * the body. Mobile/tablet uses the same split in a bottom sheet (no floating
+ * tooltip).
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
@@ -15,13 +16,21 @@ import type { ModelsByProvider } from '../../types'
 import { ProviderIcon } from '../layout/ProviderIcon'
 import { StyledTooltip } from '../shared'
 
-import { resolveSelectedModelIcons } from './resolveSelectedModelIcons'
+import { resolveSelectedModelIcons, type SelectedModelIconItem } from './resolveSelectedModelIcons'
 import { useSelectedModelIconTrackFit } from './useSelectedModelIconTrackFit'
 
 import './DisabledButtonInfoModal.css'
 import '../../styles/selectedModelIcons.css'
 
-function SelectedModelNameSheet({ name, onClose }: { name: string; onClose: () => void }) {
+function SelectedModelNameSheet({
+  provider,
+  modelName,
+  onClose,
+}: {
+  provider: string
+  modelName: string
+  onClose: () => void
+}) {
   const closeRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -45,16 +54,19 @@ function SelectedModelNameSheet({ name, onClose }: { name: string; onClose: () =
       role="dialog"
       aria-modal="true"
       aria-labelledby="selected-model-name-sheet-title"
+      aria-describedby="selected-model-name-sheet-message"
       data-testid="selected-model-name-sheet"
     >
       <div className="disabled-button-info-modal" onClick={e => e.stopPropagation()}>
         <div className="disabled-button-info-header">
-          <h3 id="selected-model-name-sheet-title">{name}</h3>
+          <h3 id="selected-model-name-sheet-title" className="disabled-button-info-title">
+            {provider}
+          </h3>
           <button
             ref={closeRef}
             className="disabled-button-info-close"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={`Close ${provider}`}
             type="button"
           >
             <svg
@@ -74,7 +86,7 @@ function SelectedModelNameSheet({ name, onClose }: { name: string; onClose: () =
           </button>
         </div>
         <div className="disabled-button-info-content">
-          <p>{name}</p>
+          <p id="selected-model-name-sheet-message">{modelName}</p>
         </div>
         <div className="disabled-button-info-footer">
           <button className="disabled-button-info-button" onClick={onClose} type="button">
@@ -94,7 +106,7 @@ interface SelectedModelIconsProps {
 
 export function SelectedModelIcons({ selectedModels, modelsByProvider }: SelectedModelIconsProps) {
   const { useModalForTooltips } = useResponsive()
-  const [sheetName, setSheetName] = useState<string | null>(null)
+  const [sheetItem, setSheetItem] = useState<SelectedModelIconItem | null>(null)
   const items = useMemo(
     () => resolveSelectedModelIcons(selectedModels, modelsByProvider),
     [selectedModels, modelsByProvider]
@@ -103,14 +115,14 @@ export function SelectedModelIcons({ selectedModels, modelsByProvider }: Selecte
   const containerRef = useRef<HTMLDivElement>(null)
   const fit = useSelectedModelIconTrackFit(items.length, containerRef)
 
-  const closeSheet = useCallback(() => setSheetName(null), [])
+  const closeSheet = useCallback(() => setSheetItem(null), [])
 
   const handleIconClick = useCallback(
-    (e: MouseEvent, displayName: string) => {
+    (e: MouseEvent, item: SelectedModelIconItem) => {
       if (!useModalForTooltips) return
       e.preventDefault()
       e.stopPropagation()
-      setSheetName(displayName)
+      setSheetItem(item)
     },
     [useModalForTooltips]
   )
@@ -166,7 +178,7 @@ export function SelectedModelIcons({ selectedModels, modelsByProvider }: Selecte
                 data-testid="selected-model-icon"
                 data-model-id={item.modelId}
                 data-provider={item.provider}
-                onClick={e => handleIconClick(e, item.displayName)}
+                onClick={e => handleIconClick(e, item)}
               >
                 <span
                   className="provider-carousel-item-inner selected-model-icon-inner"
@@ -182,7 +194,7 @@ export function SelectedModelIcons({ selectedModels, modelsByProvider }: Selecte
                 {useModalForTooltips ? (
                   button
                 ) : (
-                  <StyledTooltip usePortal text={item.displayName}>
+                  <StyledTooltip usePortal text={item.displayName} tooltipHeading={item.provider}>
                     {button}
                   </StyledTooltip>
                 )}
@@ -191,8 +203,12 @@ export function SelectedModelIcons({ selectedModels, modelsByProvider }: Selecte
           })}
         </ul>
       </div>
-      {useModalForTooltips && sheetName !== null && (
-        <SelectedModelNameSheet name={sheetName} onClose={closeSheet} />
+      {useModalForTooltips && sheetItem !== null && (
+        <SelectedModelNameSheet
+          provider={sheetItem.provider}
+          modelName={sheetItem.displayName}
+          onClose={closeSheet}
+        />
       )}
     </>
   )

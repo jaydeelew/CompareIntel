@@ -35,6 +35,21 @@ export async function expandTutorialProvider(
     await header.click({ timeout: 10000 })
   }
   await expect(header).toHaveAttribute('aria-expanded', 'true')
+  // Phone and desktop play a closed-header highlight, then the expand, before
+  // the next step. Wait until that handoff clears.
+  await page.waitForFunction(
+    () => {
+      const phase = document.documentElement.getAttribute('data-tutorial-provider-reveal')
+      return (
+        phase !== 'closed' &&
+        phase !== 'expanding' &&
+        phase !== 'expanded' &&
+        phase !== 'collapsing'
+      )
+    },
+    undefined,
+    { timeout: 8000 }
+  )
 }
 
 async function readTutorialTitle(page: Page): Promise<string> {
@@ -111,6 +126,12 @@ export async function selectTutorialModelCheckbox(
   await dismissMobileBlockers(page)
   await dismissBlockingModals(page)
 
+  // Steps 2 and 4 hold the check on screen before the tour moves. A checked
+  // box is not the end of those steps.
+  const stepBeforeSelect = await readTutorialCurrentStep(page)
+  const waitsForAdvance =
+    stepBeforeSelect === 'select-starter-model-1' || stepBeforeSelect === 'select-starter-model-2'
+
   const pollTimeout = isMobileE2eProject(testInfo.project.name) ? 45_000 : 12_000
 
   if (isMobileE2eProject(testInfo.project.name)) {
@@ -137,6 +158,11 @@ export async function selectTutorialModelCheckbox(
   await expect
     .poll(
       async () => {
+        const step = await readTutorialCurrentStep(page)
+        if (waitsForAdvance) {
+          return step != null && step !== stepBeforeSelect
+        }
+
         if (await isModelCheckedInDom(page, modelId)) {
           return true
         }
@@ -147,7 +173,6 @@ export async function selectTutorialModelCheckbox(
         }
 
         const header = await readTutorialHeaderText(page)
-        const step = await readTutorialCurrentStep(page)
         if (splitFlowAdvancedPastFirstModel(header, step)) {
           return true
         }
@@ -492,6 +517,45 @@ export async function expectTutorialStepTitle(
     .toBe(true)
 }
 
+/**
+ * Step 5 writes "Enter Your Prompt" into the card as soon as the step changes.
+ * On a phone that card stays at opacity 0 while the page eases up to the
+ * composer, and the previous step's inert mark stays on the hero until the
+ * interaction lock reapplies. Callers that read the composer have to wait
+ * until the scroll lock is gone and the card is opaque.
+ */
+export async function waitForTutorialPromptCard(
+  page: Page,
+  options?: { title?: string; timeout?: number }
+): Promise<void> {
+  const timeout = options?.timeout ?? 15_000
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(expectedTitle => {
+          const root = document.documentElement
+          if (root.hasAttribute('data-tutorial-prompt-scrolling')) return 'scrolling'
+          if (root.classList.contains('tutorial-spotlight-settling')) return 'settling'
+          const tip = document.querySelector(
+            '.mobile-tutorial-tooltip, .tutorial-tooltip'
+          ) as HTMLElement | null
+          if (!tip) return 'missing'
+          if (
+            tip.classList.contains('mobile-tutorial-tooltip--transitioning') ||
+            tip.classList.contains('tutorial-tooltip--settling')
+          ) {
+            return 'transitioning'
+          }
+          const opacity = Number(getComputedStyle(tip).opacity)
+          if (!Number.isFinite(opacity) || opacity <= 0.9) return 'faded'
+          if (expectedTitle && !(tip.textContent ?? '').includes(expectedTitle)) return 'title'
+          return 'ready'
+        }, options?.title ?? null),
+      { timeout, message: 'tutorial prompt card should be seated' }
+    )
+    .toBe('ready')
+}
+
 /** DOM click on the tutorial-highlighted submit (Firefox/WebKit pointer clicks can miss overlays). */
 async function clickTutorialCompareSubmitButton(page: Page, testInfo: TestInfo): Promise<void> {
   // The mobile submit control scales forever, so Playwright stability checks and
@@ -663,6 +727,10 @@ export async function completeTutorialPromptInput(
     await commitPrompt()
   }
   await expect(doneButton).toBeEnabled({ timeout: 20_000 })
+  // Step 5 eases the page up to the composer and swallows taps until the
+  // card is measured. The button is already enabled during that travel, so a
+  // click then never reaches it and is not retried.
+  await waitForTutorialPromptCard(page)
   await dismissBlockingModals(page)
   if (isMobileE2eProject(testInfo.project.name)) {
     await doneButton.tap({ force: true }).catch(() => {})

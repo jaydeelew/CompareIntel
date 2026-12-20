@@ -1,0 +1,39 @@
+{
+  "modelId": "z-ai/glm-5.4",
+  "modelName": "Z.ai: GLM 5.4",
+  "promptName": "05-complex-scenarios",
+  "promptText": "# Test Prompt: Complex Scenarios\n\nGenerate a response with challenging edge cases:\n\n## Scenario 1: Math in Lists with Formatting\n1. The **Pythagorean theorem** states that $a^2 + b^2 = c^2$\n2. For a *right triangle* with sides $a=3$ and $b=4$:\n   - Calculate: $c = \\sqrt{3^2 + 4^2} = \\sqrt{9 + 16} = \\sqrt{25} = 5$\n   - Therefore, $c = 5$ units\n\n## Scenario 2: Tables with Math\n| Formula | LaTeX | Result |\n|---------|-------|--------|\n| Quadratic | $ax^2 + bx + c = 0$ | $x = \\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}$ |\n| Sum | $\\sum_{i=1}^{n} i$ | $\\frac{n(n+1)}{2}$ |\n| Product | $\\prod_{i=1}^{n} i$ | $n!$ |\n\n## Scenario 3: Code and Math Mixed\n```python\n# Calculate area of circle with radius r\nimport math\n\ndef circle_area(r):\n    # Formula: A = \u03c0r\u00b2\n    return math.pi * r**2\n\nprint(f\"Area: {circle_area(5)}\")\n```\n\nThe mathematical formula is $A = \\pi r^2$ where $r$ is the radius.\n\n## Scenario 4: Horizontal Rules\nFirst section\n\n---\n\nSecond section with math: $\\int_{0}^{1} x dx = \\frac{1}{2}$\n\n---\n\nThird section\n\n## Scenario 5: Multiple Dollar Signs\nPrices: Computer costs $1,200, monitor $300, keyboard $50, mouse $25. Total: $1,575.\n\nMath: The formula $f(x) = x^2$ evaluates to $f(5) = 25$.\n",
+  "response": "# Edge Case Handling Demonstration\n\nGreat test suite! Here's a response that exercises these same challenges \u2014 with notes on where they tend to break.\n\n## 1. Math Nested in Lists and Emphasis\n\nThe **quadratic formula** appears when solving $ax^2 + bx + c = 0$:\n\n1. First compute the *discriminant*: $\\Delta = b^2 - 4ac$\n2. Then apply:\n   - If $\\Delta > 0$: two real roots, $x = \\frac{-b \\pm \\sqrt{\\Delta}}{2a}$\n   - If $\\Delta = 0$: one root, $x = -\\frac{b}{2a}$\n   - If $\\Delta < 0$: complex roots, $x = \\frac{-b \\pm i\\sqrt{-\\Delta}}{2a}$\n3. **Verify** with $a = 1, b = -3, c = 2$: roots are $x = 2$ and $x = 1$, and indeed $(x-2)(x-1) = x^2 - 3x + 2$ \u2713\n\n## 2. Tables with Inline Math\n\n| Identity | Statement | Check ($n = 3$) |\n|----------|-----------|-----------------|\n| Geometric sum | $\\sum_{k=0}^{n-1} 2^k = 2^n - 1$ | $1 + 2 + 4 = 7 = 8 - 1$ \u2713 |\n| Binomial theorem | $(x+y)^n = \\sum_{k=0}^{n} \\binom{n}{k} x^{n-k} y^k$ | $(x+y)^3 = x^3 + 3x^2y + 3xy^2 + y^3$ |\n| Euler's formula | $e^{i\\pi} + 1 = 0$ | \u2014 |\n\n\u26a0\ufe0f **Pitfall:** pipe characters inside table cells must be escaped (`\\|`) if they appear in math like $\\|v\\|$ \u2014 otherwise the table splits the column.\n\n## 3. Code and Math Coexisting\n\n```python\nimport math\n\ndef triangle_heron(a, b, c):\n    \"\"\"Heron's formula: A = sqrt(s(s-a)(s-b)(s-c))\"\"\"\n    s = (a + b + c) / 2  # semi-perimeter\n    return math.sqrt(s * (s - a) * (s - b) * (s - c))\n\n# Pythagorean check: sides 3, 4, 5 -> area should be 6\nprint(triangle_heron(3, 4, 5))  # 6.0\n```\n\nOutside the code block, the formula renders as math: $A = \\sqrt{s(s-a)(s-b)(s-c)}$ where $s = \\frac{a+b+c}{2}$. Inside the code block, the same characters stay literal \u2014 the fence protects them.\n\n## 4. Horizontal Rules Between Math Sections\n\nDerivatives section: $\\frac{d}{dx}\\left[e^x\\right] = e^x$\n\n---\n\nIntegrals section: $\\int_{0}^{\\pi} \\sin(x)\\, dx = 2$\n\n---\n\nLimits section: $\\lim_{x \\to 0} \\frac{\\sin x}{x} = 1$\n\n\u26a0\ufe0f **Pitfall:** `---` directly under a line of text makes an H2 heading (setext style), not a horizontal rule. Blank lines around the rule prevent surprises.\n\n## 5. The Dollar Sign Ambiguity \u2014 The Hardest Case\n\nThis is where naive renderers fail. Consider:\n\n> A \\$5 coupon plus \\$3 tax on a \\$20 item \u2014 mathematically, $f(x) = x - 5 + 3$ gives $f(20) = 18$.\n\n**Why this breaks:** a parser sees `\\$5 ... \\$3` and may try to render `5 coupon plus \\` as math. Three common fixes:\n\n1. **Escape currency:** `\\$5` forces a literal dollar sign\n2. **Spacing discipline:** require no space after opening `$` and no space before closing `$` \u2014 currency like `$ 5` or `costs $` then fails the math test\n2. **Alternative delimiters:** use `\\(...\\)` or `$$...$$` blocks for math and reserve `$` for currency\n\nMost modern renderers (KaTeX with auto-render, GitHub) use rule #2, which is why your original Scenario 5 renders correctly: `$1,200, monitor $300` has a space after the first `$`, so the parser declines to treat it as math.\n\n## Summary of Failure Modes\n\n| Edge case | Risk | Mitigation |\n|-----------|------|-------------|\n| `$` currency vs. math | High | Escape with `\\$` or rely on spacing heuristics |\n| `\\|` in table math | Medium | Escape as `\\|\\|` |\n| `---` after text | Medium | Insert blank line first |\n| `_` in math inside italics | Low | Use `\\_` or avoid `*...$a_i$...*` nesting |\n| Underscores in code comments | Low | Fenced code blocks protect them |\n\nYour test suite covers the right territory \u2014 Scenario 5 is the classic renderer-killer, and the fix usually lives in the parser's spacing rules rather than the author's input.",
+  "usage": {
+    "prompt_tokens": 434,
+    "completion_tokens": 1551,
+    "total_tokens": 1985,
+    "cost": 0.007432,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.007432,
+      "upstream_inference_prompt_cost": 0.0006076,
+      "upstream_inference_completions_cost": 0.0068244
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 388,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "cost": 0.007432,
+  "actualCost": 0.007432,
+  "timestamp": "2026-12-07T16:17:39.461Z",
+  "finishReason": "stop",
+  "nativeFinishReason": "stop",
+  "error": null,
+  "promptHash": "7184718463487f0ba62914f32c755191170d1c51d54c88e825f2020cf395cfe0",
+  "truncated": false,
+  "emptyVisible": false
+}

@@ -42,6 +42,21 @@ const FAQItem: React.FC<FAQItemProps> = ({ id, question, answer, isOpen, onToggl
   )
 }
 
+function reactNodeToPlainText(node: React.ReactNode): string {
+  if (node == null || typeof node === 'boolean') return ''
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (Array.isArray(node)) return node.map(reactNodeToPlainText).join('')
+  if (React.isValidElement(node)) {
+    const children = (node.props as { children?: React.ReactNode }).children
+    return reactNodeToPlainText(children)
+  }
+  return ''
+}
+
+function plainAnswer(node: React.ReactNode): string {
+  return reactNodeToPlainText(node).replace(/\s+/g, ' ').trim()
+}
+
 // Generate FAQ structured data for SEO
 const generateFAQStructuredData = () => {
   return {
@@ -52,10 +67,7 @@ const generateFAQStructuredData = () => {
       name: item.question,
       acceptedAnswer: {
         '@type': 'Answer',
-        text:
-          typeof item.answer === 'string'
-            ? item.answer
-            : 'See our FAQ page for the detailed answer.',
+        text: plainAnswer(item.answer),
       },
     })),
   }
@@ -120,9 +132,9 @@ export const FAQ: React.FC = () => {
           <header className="seo-page-header">
             <h1>Frequently Asked Questions</h1>
             <p className="seo-page-intro">
-              Find answers to common questions about CompareIntel, AI technology, and how to get the
-              most out of comparing AI models. Whether you're new to AI or an experienced user,
-              we've got you covered.
+              Answers about CompareIntel and about AI models. The step-by-step guide is{' '}
+              <Link to="/how-it-works">How it works</Link>. Plan prices are on the{' '}
+              <Link to="/pricing">pricing page</Link>.
             </p>
           </header>
 

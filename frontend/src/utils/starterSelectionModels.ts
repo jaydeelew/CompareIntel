@@ -10,11 +10,13 @@ export const DEFAULT_MODEL_PRIORITY = [
   'openai/gpt-5.2',
   'google/gemini-3.8-flash',
   'deepseek/deepseek-v4.1-flash-1017',
-  'deepseek/deepseek-v4-flash',
+  'deepseek/deepseek-v4.1-flash',
   'microsoft/phi-4',
   'deepseek/deepseek-v3.2',
   'google/gemma-4-31b-it',
   'qwen/qwen3-coder-next',
+  'deepseek/deepseek-v4.1-flash-1214',
+  'meta/muse-ember-1.1',
 ] as const
 
 /** Selectable unregistered text models from the current registry listing. */
