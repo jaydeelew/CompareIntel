@@ -26,6 +26,23 @@ def _normalize_tier_name(tier: str | None) -> str:
     return tier_mapping.get(normalized, normalized)
 
 
+_PAID_MODEL_LIMIT_TIERS = ("starter", "starter_plus", "pro", "pro_plus")
+
+
+def unregistered_model_limit_upgrade_message() -> str:
+    """Upgrade hint when an unregistered user selects too many models.
+
+    Free accounts allow the same number of models per comparison as signed-out
+    users, so the hint points at paid plans and MODEL_LIMITS.
+    """
+    paid_limits = [MODEL_LIMITS[tier] for tier in _PAID_MODEL_LIMIT_TIERS if tier in MODEL_LIMITS]
+    if not paid_limits:
+        return " Upgrade to a paid plan to compare more models at once."
+    low, high = min(paid_limits), max(paid_limits)
+    span = str(low) if low == high else f"{low}–{high}"
+    return f" Upgrade to a paid plan to compare up to {span} models at once."
+
+
 def get_model_limit(tier: str) -> int:
     """
     Get maximum models per comparison for a given subscription tier.

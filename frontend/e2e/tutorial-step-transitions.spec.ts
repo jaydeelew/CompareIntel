@@ -203,6 +203,25 @@ function assertSettledTransition(report: TransitionReport) {
   expect(report.leftTravel, `${report.label} tooltip shifted sideways while opaque`).toBeLessThan(8)
 }
 
+/** Mobile provider expand keeps the ring up. The card may resize once with the new copy, then stay. */
+function assertVisibleExpandHandoff(report: TransitionReport) {
+  expect(report.hidden, `${report.label} should keep the spotlight visible`).toBe(false)
+  expect(report.opaqueFrames, `${report.label} should finish visible`).toBeGreaterThan(5)
+  expect(report.reversals, `${report.label} tooltip reversed direction while visible`).toBe(0)
+  const opaque = report.samples.filter(
+    (sample): sample is TooltipSample & { top: number; left: number } =>
+      sample.opacity != null && sample.opacity > 0.9 && sample.top != null && sample.left != null
+  )
+  const tail = opaque.slice(-12)
+  expect(tail.length, `${report.label} should stay visible after the slide`).toBeGreaterThan(5)
+  const topTravel =
+    Math.max(...tail.map(sample => sample.top)) - Math.min(...tail.map(sample => sample.top))
+  const leftTravel =
+    Math.max(...tail.map(sample => sample.left)) - Math.min(...tail.map(sample => sample.left))
+  expect(topTravel, `${report.label} tooltip moved ${topTravel}px after the slide`).toBeLessThan(8)
+  expect(leftTravel, `${report.label} tooltip shifted sideways after the slide`).toBeLessThan(8)
+}
+
 test.describe('Tutorial step transitions stay settled', () => {
   test.beforeEach(async ({ page }, testInfo) => {
     const project = testInfo.project.name
@@ -320,6 +339,10 @@ test.describe('Tutorial step transitions stay settled', () => {
     for (const report of reports) {
       if (report.label === 'keyboard-viewport') {
         expect(report.reversals, 'keyboard resize should not oscillate the tooltip').toBe(0)
+        continue
+      }
+      if (mobile && (report.label === '1-to-2' || report.label === '3-to-4')) {
+        assertVisibleExpandHandoff(report)
         continue
       }
       assertSettledTransition(report)

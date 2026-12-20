@@ -2,8 +2,9 @@
 /**
  * Dynamic Sitemap Generator
  *
- * Generates sitemap.xml from the shared public-page list (static pages +
- * generated model pages). Same source as prerender and pageMetadata.ts.
+ * Generates sitemap.xml from the shared public-page list (static pages,
+ * generated model pages, and compare pages). Same source as prerender and
+ * pageMetadata.ts.
  *
  * Usage: node scripts/generate-sitemap.js
  */

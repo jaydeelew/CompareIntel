@@ -5,7 +5,7 @@
 import React from 'react'
 import { Link, useParams } from 'react-router-dom'
 
-import { getSeoModelBySlug, seoCatalog } from '../../data/seo/catalog'
+import { getComparePairsForModel, getSeoModelBySlug, seoCatalog } from '../../data/seo/catalog'
 
 import { JsonLd } from './JsonLd'
 import { NotFound } from './NotFound'
@@ -79,6 +79,7 @@ export const ModelPage: React.FC = () => {
 
   const snapshotDate = model.source.openrouterSnapshot || seoCatalog.sources.snapshotDate
   const ctaLabel = `Compare ${model.name} side by side`
+  const comparePairs = getComparePairsForModel(model.id)
 
   return (
     <div className="seo-page">
@@ -119,6 +120,24 @@ export const ModelPage: React.FC = () => {
                   ))}
                 </tbody>
               </table>
+            </section>
+          )}
+
+          {comparePairs.length > 0 && (
+            <section className="seo-section" aria-labelledby="compare-with-heading">
+              <h2 id="compare-with-heading">Compare with</h2>
+              <ul className="seo-list">
+                {comparePairs.map(pair => {
+                  const other = pair.models.find(item => item.id !== model.id) ?? pair.models[0]
+                  return (
+                    <li key={pair.path}>
+                      <Link to={pair.path}>
+                        {model.name} vs {other.name}
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
             </section>
           )}
 

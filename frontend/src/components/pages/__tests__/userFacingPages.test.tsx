@@ -62,12 +62,19 @@ describe('user-facing pages', () => {
     ).toBeInTheDocument()
     expect(screen.getByText(/copies a public link/i)).toBeInTheDocument()
     expect(screen.queryByText(/doesn't currently have a direct/i)).not.toBeInTheDocument()
-    expect(screen.getByText(/can keep 10 conversations in this browser/i)).toBeInTheDocument()
+    expect(screen.getByText(/can keep 3 conversations in this browser/i)).toBeInTheDocument()
     expect(screen.queryByText(/2 conversations/i)).not.toBeInTheDocument()
     expect(screen.getByText(/There is no separate extended mode/i)).toBeInTheDocument()
     expect(screen.queryByText(/4,000 tokens/i)).not.toBeInTheDocument()
     expect(screen.queryByText(/account dashboard/i)).not.toBeInTheDocument()
     expect(screen.getByText(/Save current model selection/i)).toBeInTheDocument()
+    expect(
+      screen.getAllByText(/Deleting a paid account cancels the Stripe subscription immediately/)
+        .length
+    ).toBeGreaterThan(0)
+    expect(
+      screen.queryByText(/has to be cancelled in Manage billing first/i)
+    ).not.toBeInTheDocument()
     const howItWorks = screen.getAllByRole('link', { name: 'How it works' })
     expect(howItWorks.length).toBeGreaterThan(0)
     expect(howItWorks[0]).toHaveAttribute('href', '/how-it-works')
@@ -141,15 +148,27 @@ describe('user-facing pages', () => {
 
   it('uses a fixed last-updated date on the legal pages', () => {
     const { unmount } = renderPage(<PrivacyPolicy />)
-    expect(screen.getByText('Last Updated: November 1, 2026')).toBeInTheDocument()
+    expect(screen.getByText('Last Updated: December 15, 2026')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        /Deleting a paid account cancels the Stripe subscription immediately\. The rest of the billing period is forfeited with no prorated refund\. Downgrading to the free plan instead keeps the plan until the period ends\./
+      )
+    ).toBeInTheDocument()
     unmount()
 
     renderPage(<TermsOfService />)
-    expect(screen.getByText('Last Updated: December 10, 2026')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'support@compareintel.com' })).toHaveAttribute(
-      'href',
-      'mailto:support@compareintel.com'
-    )
+    expect(screen.getByText('Last Updated: December 15, 2026')).toBeInTheDocument()
+    expect(document.getElementById('cancellation-and-refunds')).toBeTruthy()
+    expect(
+      screen.getByText(
+        /Deleting a paid account cancels the Stripe subscription immediately\. The rest of the billing period is forfeited with no prorated refund\. Downgrading to the free plan instead keeps the plan until the period ends\./
+      )
+    ).toBeInTheDocument()
+    const supportLinks = screen.getAllByRole('link', { name: 'support@compareintel.com' })
+    expect(supportLinks.length).toBeGreaterThan(0)
+    for (const link of supportLinks) {
+      expect(link).toHaveAttribute('href', 'mailto:support@compareintel.com')
+    }
     expect(screen.queryByText(/compareIntel\.com/)).not.toBeInTheDocument()
     expect(screen.getAllByText(/compareintel\.com/).length).toBeGreaterThan(0)
     expect(document.getElementById('use-license')).toBeTruthy()

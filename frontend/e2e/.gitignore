@@ -8,3 +8,6 @@
 *.jpg
 *.webm
 
+# Checked-in visual baselines (Linux, CI Playwright). See VISUAL_REGRESSION.md.
+!**/*-snapshots/*.png
+

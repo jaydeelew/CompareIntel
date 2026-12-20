@@ -51,6 +51,9 @@ export const NotFound: React.FC = () => {
                 <Link to="/models" className="text-link">
                   Models
                 </Link>
+                <Link to="/compare" className="text-link">
+                  Comparisons
+                </Link>
                 <Link to="/about" className="text-link">
                   About
                 </Link>

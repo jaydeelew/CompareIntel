@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-10",
+  "generated": "2026-12-18",
   "sources": {
     "registry": "backend/data/models_registry.json (master)",
     "renderer": "frontend/src/config/model_renderer_configs.json",
@@ -7,7 +7,7 @@
     "rankings": "https://openrouter.ai/rankings (fetched 2026-10-25)",
     "compareintel_api": "UNREACHABLE (no response)"
   },
-  "model_count": 96,
+  "model_count": 99,
   "models": [
 {
       "id": "anthropic/claude-haiku-4.5",
@@ -3124,11 +3124,122 @@
       "has_renderer_config": false,
       "openrouter_rankings_position": null,
       "in_openrouter": true
+    },
+{
+      "id": "openai/gpt-6.3-astra",
+      "slug": "gpt-6-3-astra",
+      "name": "GPT-6.3 Astra",
+      "provider": "OpenAI",
+      "category": "Language",
+      "description_registry": "GPT-6.3 Astra is the flagship model in the GPT-6.3 series from OpenAI, built for the hardest work.",
+      "description_openrouter": "GPT-6.3 Astra is the flagship model in the GPT-6.3 series from OpenAI, built for the hardest work. It is suited for agentic coding, frontend and physical engineering, and professional work,...",
+      "knowledge_cutoff": null,
+      "supports_web_search": true,
+      "supports_vision": null,
+      "supports_image_generation": false,
+      "is_thinking_model": true,
+      "available": null,
+      "context_length": 1050000,
+      "max_completion_tokens": 128000,
+      "input_modalities": [
+        "file",
+        "image",
+        "text",
+        "audio"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "price_input_usd_per_mtok": 8.0,
+      "price_output_usd_per_mtok": 40.0,
+      "price_per_image_usd": null,
+      "openrouter_created": "2026-12-11",
+      "openrouter_url": "https://openrouter.ai/openai/gpt-6.3-astra",
+      "has_renderer_config": true,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
+    },
+{
+      "id": "deepseek/deepseek-v4.1-flash-1214",
+      "slug": "deepseek-v4-1-flash-1214",
+      "name": "DeepSeek V4.1 Flash 1214",
+      "provider": "DeepSeek",
+      "category": "Language",
+      "description_registry": "DeepSeek V4.1 Flash 1214 is DeepSeek’s December 14 update for coding agents and computer use.",
+      "description_openrouter": "DeepSeek V4.1 Flash 1214 is DeepSeek’s December 14 update for coding agents and computer use. It can call tools in parallel, so an agent can gather results from independent tasks...",
+      "knowledge_cutoff": null,
+      "supports_web_search": true,
+      "supports_vision": null,
+      "supports_image_generation": false,
+      "is_thinking_model": true,
+      "available": null,
+      "context_length": 1048576,
+      "max_completion_tokens": 393216,
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "price_input_usd_per_mtok": 0.15,
+      "price_output_usd_per_mtok": 0.6,
+      "price_per_image_usd": null,
+      "openrouter_created": "2026-12-14",
+      "openrouter_url": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1214",
+      "has_renderer_config": true,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
+    },
+{
+      "id": "meta/muse-ember-1.1",
+      "slug": "muse-ember-1-1",
+      "name": "Muse Ember 1.1",
+      "provider": "Meta",
+      "category": "Language",
+      "description_registry": "Muse Ember 1.1 is a lightweight execution model from Meta and the successor to [Muse Ember](/meta/muse-ember).",
+      "description_openrouter": "Muse Ember 1.1 is a lightweight execution model from Meta and the successor to [Muse Ember](/meta/muse-ember). It is suited for high-volume coding and agent work, such as coding subtasks, document...",
+      "knowledge_cutoff": null,
+      "supports_web_search": true,
+      "supports_vision": null,
+      "supports_image_generation": false,
+      "is_thinking_model": true,
+      "available": null,
+      "context_length": 1048576,
+      "max_completion_tokens": 943718,
+      "input_modalities": [
+        "text",
+        "image",
+        "video",
+        "file",
+        "audio"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "price_input_usd_per_mtok": 0.07,
+      "price_output_usd_per_mtok": 0.35,
+      "price_per_image_usd": null,
+      "openrouter_created": "2026-12-08",
+      "openrouter_url": "https://openrouter.ai/meta/muse-ember-1.1",
+      "has_renderer_config": true,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
     }
   ],
   "compare_pairs": [
-    
-    
+    {
+      "a": "deepseek/deepseek-v4.1-flash",
+      "b": "moonshotai/kimi-k3",
+      "path": "/compare/deepseek-v4-1-flash-vs-kimi-k3",
+      "reason": "Open-weight models head to head; DeepSeek V4.1 Flash is #4 on the OpenRouter weekly token rankings"
+    },
+    {
+      "a": "deepseek/deepseek-v4.1-flash",
+      "b": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "path": "/compare/deepseek-v4-1-flash-vs-nemotron-3-ultra-550b-a55b",
+      "reason": "DeepSeek V4.1 Flash is #4 by weekly tokens on OpenRouter rankings; cheap or free open-weight options"
+    },
     {
       "a": "anthropic/claude-opus-5",
       "b": "openai/gpt-5.5",
@@ -3148,10 +3259,82 @@
       "reason": "Completes the big-three flagship triangle"
     },
     {
+      "a": "anthropic/claude-opus-5.5",
+      "b": "openai/gpt-5.5",
+      "path": "/compare/claude-opus-5-5-vs-gpt-5-5",
+      "reason": "Claude Opus 5.5 is Anthropic's flagship succeeding Claude Opus 5, matched here against OpenAI's GPT-5.5"
+    },
+    {
+      "a": "anthropic/claude-opus-5.5",
+      "b": "google/gemini-4-argon",
+      "path": "/compare/claude-opus-5-5-vs-gemini-4-argon",
+      "reason": "Claude Opus 5.5 against Google's Gemini 4 Argon flagship"
+    },
+    {
+      "a": "x-ai/grok-4.7",
+      "b": "openai/gpt-5.5",
+      "path": "/compare/grok-4-7-vs-gpt-5-5",
+      "reason": "Grok 4.7, xAI's flagship succeeding Grok 4.6, against OpenAI's GPT-5.5"
+    },
+    {
+      "a": "anthropic/claude-opus-5",
+      "b": "anthropic/claude-opus-5.5",
+      "path": "/compare/claude-opus-5-vs-claude-opus-5-5",
+      "reason": "Claude Opus 5.5 succeeds Claude Opus 5 as Anthropic's flagship"
+    },
+    {
+      "a": "openai/gpt-5.4",
+      "b": "openai/gpt-5.5",
+      "path": "/compare/gpt-5-4-vs-gpt-5-5",
+      "reason": "GPT-5.5 against its predecessor GPT-5.4"
+    },
+    {
+      "a": "x-ai/grok-4.5",
+      "b": "x-ai/grok-4.7",
+      "path": "/compare/grok-4-5-vs-grok-4-7",
+      "reason": "Grok 4.7, xAI's current flagship, next to the earlier Grok 4.5"
+    },
+    {
+      "a": "moonshotai/kimi-k3",
+      "b": "moonshotai/kimi-k3.1-pro",
+      "path": "/compare/kimi-k3-vs-kimi-k3-1-pro",
+      "reason": "Kimi K3.1 Pro is Moonshot AI's post-trained successor to Kimi K3"
+    },
+    {
+      "a": "google/gemini-3.6-flash",
+      "b": "google/gemini-3.8-flash",
+      "path": "/compare/gemini-3-6-flash-vs-gemini-3-8-flash",
+      "reason": "Gemini 3.8 Flash next to the earlier Gemini 3.6 Flash"
+    },
+    {
+      "a": "anthropic/claude-haiku-4.5",
+      "b": "anthropic/claude-haiku-5.5",
+      "path": "/compare/claude-haiku-4-5-vs-claude-haiku-5-5",
+      "reason": "Claude Haiku 5.5 against the earlier Haiku 4.5, Anthropic's small fast models"
+    },
+    {
       "a": "anthropic/claude-sonnet-4.6",
       "b": "openai/gpt-5.4",
       "path": "/compare/claude-sonnet-4-6-vs-gpt-5-4",
       "reason": "Mid-tier workhorse comparison; GPT-5.4 is among the most-mentioned hosted models"
+    },
+    {
+      "a": "anthropic/claude-sonnet-4.6",
+      "b": "google/gemini-3.6-flash",
+      "path": "/compare/claude-sonnet-4-6-vs-gemini-3-6-flash",
+      "reason": "Proposed by Spotlight: mid-tier vs fast tier"
+    },
+    {
+      "a": "openai/gpt-5-mini",
+      "b": "openai/gpt-5-nano",
+      "path": "/compare/gpt-5-mini-vs-gpt-5-nano",
+      "reason": "OpenAI's two smallest GPT-5 variants: Mini for lighter-weight work and Nano for lower latency"
+    },
+    {
+      "a": "openai/gpt-5-mini",
+      "b": "anthropic/claude-haiku-5.5",
+      "path": "/compare/gpt-5-mini-vs-claude-haiku-5-5",
+      "reason": "Lower-cost tiers across labs: GPT-5 Mini against Claude Haiku 5.5"
     },
     {
       "a": "moonshotai/kimi-k3",
@@ -3166,16 +3349,40 @@
       "reason": "Proposed by Spotlight: closed flagship vs open-weight flagship"
     },
     {
+      "a": "anthropic/claude-opus-5",
+      "b": "moonshotai/kimi-k3",
+      "path": "/compare/claude-opus-5-vs-kimi-k3",
+      "reason": "Anthropic's Claude Opus 5 against Moonshot's open-weight Kimi K3"
+    },
+    {
       "a": "x-ai/grok-4.5",
       "b": "openai/gpt-5.5",
       "path": "/compare/grok-4-5-vs-gpt-5-5",
       "reason": "Grok vs GPT is a high-interest brand matchup"
     },
     {
-      "a": "anthropic/claude-sonnet-4.6",
-      "b": "google/gemini-3.6-flash",
-      "path": "/compare/claude-sonnet-4-6-vs-gemini-3-6-flash",
-      "reason": "Proposed by Spotlight: mid-tier vs fast tier"
+      "a": "black-forest-labs/flux.2-pro",
+      "b": "black-forest-labs/flux.2-max",
+      "path": "/compare/flux-2-pro-vs-flux-2-max",
+      "reason": "FLUX.2 Pro against FLUX.2 Max, Black Forest Labs' top-tier image model"
+    },
+    {
+      "a": "openai/gpt-image-2.6-sunburst",
+      "b": "openai/gpt-image-2.6-flare",
+      "path": "/compare/gpt-image-2-6-sunburst-vs-gpt-image-2-6-flare",
+      "reason": "OpenAI image models: GPT Image 2.6 Sunburst for detail against GPT Image 2.6 Flare for speed"
+    },
+    {
+      "a": "google/gemini-nano-banana-2.1",
+      "b": "google/gemini-nano-banana-3",
+      "path": "/compare/gemini-nano-banana-2-1-vs-gemini-nano-banana-3",
+      "reason": "Nano Banana 3 succeeds Nano Banana 2.1 as Google's image generation model"
+    },
+    {
+      "a": "black-forest-labs/flux-3-1-image",
+      "b": "google/gemini-3-pro-image",
+      "path": "/compare/flux-3-1-image-vs-gemini-3-pro-image",
+      "reason": "Black Forest Labs FLUX 3.1 Image against Google's Gemini 3 Pro Image"
     }
   ]
 }

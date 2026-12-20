@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-13",
+  "generatedAt": "2026-12-18",
   "sources": {
     "registry": "backend/data/models_registry.json",
     "snapshot": "frontend/src/data/seo/modelDataSnapshot.json",
-    "snapshotDate": "2026-12-10"
+    "snapshotDate": "2026-12-18"
   },
   "skipIds": [
     "qwen/qwen3-next-80b-a3b-thinking",
@@ -15,6 +15,14 @@
     "description": "Browse high-interest AI models on CompareIntel, grouped by provider. Open a model page for specs, then compare it side by side with GPT-5.5, Claude, Gemini, and more.",
     "h1": "AI Models on CompareIntel",
     "priority": 0.9,
+    "changefreq": "weekly"
+  },
+  "compareIndex": {
+    "path": "/compare",
+    "title": "AI Model Comparisons - CompareIntel",
+    "description": "Browse side-by-side AI model comparisons on CompareIntel: flagship, fast-tier, open-weight, and image-model matchups, with links to run both models live.",
+    "h1": "AI model comparisons",
+    "priority": 0.8,
     "changefreq": "weekly"
   },
   "models": [
@@ -110,16 +118,16 @@
           "path": "/models/gemini-4-argon"
         },
         {
-          "id": "deepseek/deepseek-v4.1-flash",
-          "slug": "deepseek-v4-1-flash",
-          "name": "DeepSeek V4.1 Flash",
-          "provider": "DeepSeek",
-          "path": "/models/deepseek-v4-1-flash"
+          "id": "moonshotai/kimi-k3",
+          "slug": "kimi-k3",
+          "name": "Kimi K3",
+          "provider": "Moonshot AI",
+          "path": "/models/kimi-k3"
         }
       ],
       "source": {
         "registry": true,
-        "openrouterSnapshot": "2026-12-10",
+        "openrouterSnapshot": "2026-12-18",
         "openrouterUrl": "https://openrouter.ai/anthropic/claude-opus-5"
       }
     },
@@ -224,7 +232,7 @@
       ],
       "source": {
         "registry": true,
-        "openrouterSnapshot": "2026-12-10",
+        "openrouterSnapshot": "2026-12-18",
         "openrouterUrl": "https://openrouter.ai/openai/gpt-5.5"
       }
     },
@@ -329,7 +337,7 @@
       ],
       "source": {
         "registry": true,
-        "openrouterSnapshot": "2026-12-10",
+        "openrouterSnapshot": "2026-12-18",
         "openrouterUrl": "https://openrouter.ai/google/gemini-4-argon"
       }
     },
@@ -434,7 +442,7 @@
       ],
       "source": {
         "registry": true,
-        "openrouterSnapshot": "2026-12-10",
+        "openrouterSnapshot": "2026-12-18",
         "openrouterUrl": "https://openrouter.ai/anthropic/claude-sonnet-4.6"
       }
     },
@@ -499,6 +507,13 @@
       },
       "related": [
         {
+          "id": "moonshotai/kimi-k3",
+          "slug": "kimi-k3",
+          "name": "Kimi K3",
+          "provider": "Moonshot AI",
+          "path": "/models/kimi-k3"
+        },
+        {
           "id": "anthropic/claude-opus-5",
           "slug": "claude-opus-5",
           "name": "Claude Opus 5",
@@ -518,18 +533,11 @@
           "name": "Gemini 4 Argon",
           "provider": "Google",
           "path": "/models/gemini-4-argon"
-        },
-        {
-          "id": "anthropic/claude-sonnet-4.6",
-          "slug": "claude-sonnet-4-6",
-          "name": "Claude Sonnet 4.6",
-          "provider": "Anthropic",
-          "path": "/models/claude-sonnet-4-6"
         }
       ],
       "source": {
         "registry": true,
-        "openrouterSnapshot": "2026-12-10",
+        "openrouterSnapshot": "2026-12-18",
         "openrouterUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash"
       }
     },
@@ -599,6 +607,13 @@
       },
       "related": [
         {
+          "id": "deepseek/deepseek-v4.1-flash",
+          "slug": "deepseek-v4-1-flash",
+          "name": "DeepSeek V4.1 Flash",
+          "provider": "DeepSeek",
+          "path": "/models/deepseek-v4-1-flash"
+        },
+        {
           "id": "anthropic/claude-opus-5",
           "slug": "claude-opus-5",
           "name": "Claude Opus 5",
@@ -618,18 +633,11 @@
           "name": "Gemini 4 Argon",
           "provider": "Google",
           "path": "/models/gemini-4-argon"
-        },
-        {
-          "id": "anthropic/claude-sonnet-4.6",
-          "slug": "claude-sonnet-4-6",
-          "name": "Claude Sonnet 4.6",
-          "provider": "Anthropic",
-          "path": "/models/claude-sonnet-4-6"
         }
       ],
       "source": {
         "registry": true,
-        "openrouterSnapshot": "2026-12-10",
+        "openrouterSnapshot": "2026-12-18",
         "openrouterUrl": "https://openrouter.ai/moonshotai/kimi-k3"
       }
     },
@@ -729,7 +737,7 @@
       ],
       "source": {
         "registry": true,
-        "openrouterSnapshot": "2026-12-10",
+        "openrouterSnapshot": "2026-12-18",
         "openrouterUrl": "https://openrouter.ai/x-ai/grok-4.5"
       }
     },
@@ -829,59 +837,2075 @@
       ],
       "source": {
         "registry": true,
-        "openrouterSnapshot": "2026-12-10",
+        "openrouterSnapshot": "2026-12-18",
         "openrouterUrl": "https://openrouter.ai/openai/gpt-5.4"
       }
     }
   ],
   "comparePairs": [
     {
+      "a": "deepseek/deepseek-v4.1-flash",
+      "b": "moonshotai/kimi-k3",
+      "path": "/compare/deepseek-v4-1-flash-vs-kimi-k3",
+      "reason": "Open-weight models head to head; DeepSeek V4.1 Flash is #4 on the OpenRouter weekly token rankings",
+      "compareHref": "/?models=deepseek%2Fdeepseek-v4.1-flash%2Cmoonshotai%2Fkimi-k3",
+      "page": {
+        "path": "/compare/deepseek-v4-1-flash-vs-kimi-k3",
+        "title": "DeepSeek V4.1 Flash vs Kimi K3: side-by-side comparison | CompareIntel",
+        "description": "DeepSeek V4.1 Flash vs Kimi K3. Open-weight models head to head; DeepSeek V4.1 Flash is #4 on the OpenRouter weekly token rankings.",
+        "h1": "DeepSeek V4.1 Flash vs Kimi K3",
+        "priority": 0.7,
+        "changefreq": "weekly"
+      },
+      "models": [
+        {
+          "id": "deepseek/deepseek-v4.1-flash",
+          "slug": "deepseek-v4-1-flash",
+          "name": "DeepSeek V4.1 Flash",
+          "provider": "DeepSeek",
+          "modelPath": "/models/deepseek-v4-1-flash"
+        },
+        {
+          "id": "moonshotai/kimi-k3",
+          "slug": "kimi-k3",
+          "name": "Kimi K3",
+          "provider": "Moonshot AI",
+          "modelPath": "/models/kimi-k3"
+        }
+      ],
+      "rows": [
+        {
+          "key": "provider",
+          "label": "Provider",
+          "a": "DeepSeek",
+          "b": "Moonshot AI"
+        },
+        {
+          "key": "context",
+          "label": "Context window",
+          "a": "1.05M tokens",
+          "b": "1.05M tokens"
+        },
+        {
+          "key": "priceIn",
+          "label": "Price (input)",
+          "a": "$0.05 / 1M tokens",
+          "b": "$0.239 / 1M tokens"
+        },
+        {
+          "key": "priceOut",
+          "label": "Price (output)",
+          "a": "$0.48 / 1M tokens",
+          "b": "$10.80 / 1M tokens"
+        },
+        {
+          "key": "inputModalities",
+          "label": "Input modalities",
+          "a": "image, text",
+          "b": "image, text, video"
+        },
+        {
+          "key": "outputModalities",
+          "label": "Output modalities",
+          "a": "text",
+          "b": "text"
+        },
+        {
+          "key": "compareIntelAccess",
+          "label": "On CompareIntel",
+          "a": "Available without an account",
+          "b": "Paid plan"
+        }
+      ]
+    },
+    {
+      "a": "deepseek/deepseek-v4.1-flash",
+      "b": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "path": "/compare/deepseek-v4-1-flash-vs-nemotron-3-ultra-550b-a55b",
+      "reason": "DeepSeek V4.1 Flash is #4 by weekly tokens on OpenRouter rankings; cheap or free open-weight options",
+      "compareHref": "/?models=deepseek%2Fdeepseek-v4.1-flash%2Cnvidia%2Fnemotron-3-ultra-550b-a55b%3Afree",
+      "page": {
+        "path": "/compare/deepseek-v4-1-flash-vs-nemotron-3-ultra-550b-a55b",
+        "title": "DeepSeek V4.1 Flash vs Nemotron 3 Ultra 550B A55B:Free: side-by-side comparison | CompareIntel",
+        "description": "DeepSeek V4.1 Flash vs Nemotron 3 Ultra 550B A55B:Free. DeepSeek V4.1 Flash is #4 by weekly tokens on OpenRouter rankings; cheap or free open-weight options.",
+        "h1": "DeepSeek V4.1 Flash vs Nemotron 3 Ultra 550B A55B:Free",
+        "priority": 0.7,
+        "changefreq": "weekly"
+      },
+      "models": [
+        {
+          "id": "deepseek/deepseek-v4.1-flash",
+          "slug": "deepseek-v4-1-flash",
+          "name": "DeepSeek V4.1 Flash",
+          "provider": "DeepSeek",
+          "modelPath": "/models/deepseek-v4-1-flash"
+        },
+        {
+          "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+          "slug": "nemotron-3-ultra-550b-a55b",
+          "name": "Nemotron 3 Ultra 550B A55B:Free",
+          "provider": "Nvidia",
+          "modelPath": null
+        }
+      ],
+      "rows": [
+        {
+          "key": "provider",
+          "label": "Provider",
+          "a": "DeepSeek",
+          "b": "Nvidia"
+        },
+        {
+          "key": "context",
+          "label": "Context window",
+          "a": "1.05M tokens",
+          "b": "1M tokens"
+        },
+        {
+          "key": "priceIn",
+          "label": "Price (input)",
+          "a": "$0.05 / 1M tokens",
+          "b": "$0 / 1M tokens"
+        },
+        {
+          "key": "priceOut",
+          "label": "Price (output)",
+          "a": "$0.48 / 1M tokens",
+          "b": "$0 / 1M tokens"
+        },
+        {
+          "key": "inputModalities",
+          "label": "Input modalities",
+          "a": "image, text",
+          "b": "text"
+        },
+        {
+          "key": "outputModalities",
+          "label": "Output modalities",
+          "a": "text",
+          "b": "text"
+        },
+        {
+          "key": "knowledgeCutoff",
+          "label": "Knowledge cutoff",
+          "a": null,
+          "b": "September 2025"
+        },
+        {
+          "key": "compareIntelAccess",
+          "label": "On CompareIntel",
+          "a": "Available without an account",
+          "b": "Available without an account"
+        }
+      ]
+    },
+    {
       "a": "anthropic/claude-opus-5",
       "b": "openai/gpt-5.5",
       "path": "/compare/claude-opus-5-vs-gpt-5-5",
-      "reason": "Latest hosted flagships from the two biggest labs, the classic Claude vs GPT search"
+      "reason": "Latest hosted flagships from the two biggest labs, the classic Claude vs GPT search",
+      "compareHref": "/?models=anthropic%2Fclaude-opus-5%2Copenai%2Fgpt-5.5",
+      "page": {
+        "path": "/compare/claude-opus-5-vs-gpt-5-5",
+        "title": "Claude Opus 5 vs GPT-5.5: side-by-side comparison | CompareIntel",
+        "description": "Claude Opus 5 vs GPT-5.5. Latest hosted flagships from the two biggest labs, the classic Claude vs GPT search.",
+        "h1": "Claude Opus 5 vs GPT-5.5",
+        "priority": 0.7,
+        "changefreq": "weekly"
+      },
+      "models": [
+        {
+          "id": "anthropic/claude-opus-5",
+          "slug": "claude-opus-5",
+          "name": "Claude Opus 5",
+          "provider": "Anthropic",
+          "modelPath": "/models/claude-opus-5"
+        },
+        {
+          "id": "openai/gpt-5.5",
+          "slug": "gpt-5-5",
+          "name": "GPT-5.5",
+          "provider": "OpenAI",
+          "modelPath": "/models/gpt-5-5"
+        }
+      ],
+      "rows": [
+        {
+          "key": "provider",
+          "label": "Provider",
+          "a": "Anthropic",
+          "b": "OpenAI"
+        },
+        {
+          "key": "context",
+          "label": "Context window",
+          "a": "1M tokens",
+          "b": "1.05M tokens"
+        },
+        {
+          "key": "priceIn",
+          "label": "Price (input)",
+          "a": "$5.00 / 1M tokens",
+          "b": "$5.00 / 1M tokens"
+        },
+        {
+          "key": "priceOut",
+          "label": "Price (output)",
+          "a": "$25.00 / 1M tokens",
+          "b": "$30.00 / 1M tokens"
+        },
+        {
+          "key": "inputModalities",
+          "label": "Input modalities",
+          "a": "file, image, text",
+          "b": "file, image, text"
+        },
+        {
+          "key": "outputModalities",
+          "label": "Output modalities",
+          "a": "text",
+          "b": "text"
+        },
+        {
+          "key": "knowledgeCutoff",
+          "label": "Knowledge cutoff",
+          "a": "May 2026",
+          "b": "December 2025"
+        },
+        {
+          "key": "compareIntelAccess",
+          "label": "On CompareIntel",
+          "a": "Paid plan",
+          "b": "Paid plan"
+        }
+      ]
     },
     {
       "a": "openai/gpt-5.5",
       "b": "google/gemini-4-argon",
       "path": "/compare/gpt-5-5-vs-gemini-4-argon",
-      "reason": "GPT vs Gemini flagships; both among the most-mentioned hosted models on the rankings page"
+      "reason": "GPT vs Gemini flagships; both among the most-mentioned hosted models on the rankings page",
+      "compareHref": "/?models=openai%2Fgpt-5.5%2Cgoogle%2Fgemini-4-argon",
+      "page": {
+        "path": "/compare/gpt-5-5-vs-gemini-4-argon",
+        "title": "GPT-5.5 vs Gemini 4 Argon: side-by-side comparison | CompareIntel",
+        "description": "GPT-5.5 vs Gemini 4 Argon. GPT vs Gemini flagships; both among the most-mentioned hosted models on the rankings page.",
+        "h1": "GPT-5.5 vs Gemini 4 Argon",
+        "priority": 0.7,
+        "changefreq": "weekly"
+      },
+      "models": [
+        {
+          "id": "openai/gpt-5.5",
+          "slug": "gpt-5-5",
+          "name": "GPT-5.5",
+          "provider": "OpenAI",
+          "modelPath": "/models/gpt-5-5"
+        },
+        {
+          "id": "google/gemini-4-argon",
+          "slug": "gemini-4-argon",
+          "name": "Gemini 4 Argon",
+          "provider": "Google",
+          "modelPath": "/models/gemini-4-argon"
+        }
+      ],
+      "rows": [
+        {
+          "key": "provider",
+          "label": "Provider",
+          "a": "OpenAI",
+          "b": "Google"
+        },
+        {
+          "key": "context",
+          "label": "Context window",
+          "a": "1.05M tokens",
+          "b": "1.05M tokens"
+        },
+        {
+          "key": "priceIn",
+          "label": "Price (input)",
+          "a": "$5.00 / 1M tokens",
+          "b": "$2.00 / 1M tokens"
+        },
+        {
+          "key": "priceOut",
+          "label": "Price (output)",
+          "a": "$30.00 / 1M tokens",
+          "b": "$10.00 / 1M tokens"
+        },
+        {
+          "key": "inputModalities",
+          "label": "Input modalities",
+          "a": "file, image, text",
+          "b": "audio, file, image, text, video"
+        },
+        {
+          "key": "outputModalities",
+          "label": "Output modalities",
+          "a": "text",
+          "b": "text"
+        },
+        {
+          "key": "knowledgeCutoff",
+          "label": "Knowledge cutoff",
+          "a": "December 2025",
+          "b": "March 2026"
+        },
+        {
+          "key": "compareIntelAccess",
+          "label": "On CompareIntel",
+          "a": "Paid plan",
+          "b": "Paid plan"
+        }
+      ]
     },
     {
       "a": "anthropic/claude-opus-5",
       "b": "google/gemini-4-argon",
       "path": "/compare/claude-opus-5-vs-gemini-4-argon",
-      "reason": "Completes the big-three flagship triangle"
+      "reason": "Completes the big-three flagship triangle",
+      "compareHref": "/?models=anthropic%2Fclaude-opus-5%2Cgoogle%2Fgemini-4-argon",
+      "page": {
+        "path": "/compare/claude-opus-5-vs-gemini-4-argon",
+        "title": "Claude Opus 5 vs Gemini 4 Argon: side-by-side comparison | CompareIntel",
+        "description": "Claude Opus 5 vs Gemini 4 Argon. Completes the big-three flagship triangle. Side-by-side specs for provider, context window, pricing, modalities, knowledge cutoff, and CompareIntel availability.",
+        "h1": "Claude Opus 5 vs Gemini 4 Argon",
+        "priority": 0.7,
+        "changefreq": "weekly"
+      },
+      "models": [
+        {
+          "id": "anthropic/claude-opus-5",
+          "slug": "claude-opus-5",
+          "name": "Claude Opus 5",
+          "provider": "Anthropic",
+          "modelPath": "/models/claude-opus-5"
+        },
+        {
+          "id": "google/gemini-4-argon",
+          "slug": "gemini-4-argon",
+          "name": "Gemini 4 Argon",
+          "provider": "Google",
+          "modelPath": "/models/gemini-4-argon"
+        }
+      ],
+      "rows": [
+        {
+          "key": "provider",
+          "label": "Provider",
+          "a": "Anthropic",
+          "b": "Google"
+        },
+        {
+          "key": "context",
+          "label": "Context window",
+          "a": "1M tokens",
+          "b": "1.05M tokens"
+        },
+        {
+          "key": "priceIn",
+          "label": "Price (input)",
+          "a": "$5.00 / 1M tokens",
+          "b": "$2.00 / 1M tokens"
+        },
+        {
+          "key": "priceOut",
+          "label": "Price (output)",
+          "a": "$25.00 / 1M tokens",
+          "b": "$10.00 / 1M tokens"
+        },
+        {
+          "key": "inputModalities",
+          "label": "Input modalities",
+          "a": "file, image, text",
+          "b": "audio, file, image, text, video"
+        },
+        {
+          "key": "outputModalities",
+          "label": "Output modalities",
+          "a": "text",
+          "b": "text"
+        },
+        {
+          "key": "knowledgeCutoff",
+          "label": "Knowledge cutoff",
+          "a": "May 2026",
+          "b": "March 2026"
+        },
+        {
+          "key": "compareIntelAccess",
+          "label": "On CompareIntel",
+          "a": "Paid plan",
+          "b": "Paid plan"
+        }
+      ]
+    },
+    {
+      "a": "anthropic/claude-opus-5.5",
+      "b": "openai/gpt-5.5",
+      "path": "/compare/claude-opus-5-5-vs-gpt-5-5",
+      "reason": "Claude Opus 5.5 is Anthropic's flagship succeeding Claude Opus 5, matched here against OpenAI's GPT-5.5",
+      "compareHref": "/?models=anthropic%2Fclaude-opus-5.5%2Copenai%2Fgpt-5.5",
+      "page": {
+        "path": "/compare/claude-opus-5-5-vs-gpt-5-5",
+        "title": "Claude Opus 5.5 vs GPT-5.5: side-by-side comparison | CompareIntel",
+        "description": "Claude Opus 5.5 vs GPT-5.5. Claude Opus 5.5 is Anthropic's flagship succeeding Claude Opus 5, matched here against OpenAI's GPT-5.5.",
+        "h1": "Claude Opus 5.5 vs GPT-5.5",
+        "priority": 0.7,
+        "changefreq": "weekly"
+      },
+      "models": [
+        {
+          "id": "anthropic/claude-opus-5.5",
+          "slug": "claude-opus-5-5",
+          "name": "Claude Opus 5.5",
+          "provider": "Anthropic",
+          "modelPath": null
+        },
+        {
+          "id": "openai/gpt-5.5",
+          "slug": "gpt-5-5",
+          "name": "GPT-5.5",
+          "provider": "OpenAI",
+          "modelPath": "/models/gpt-5-5"
+        }
+      ],
+      "rows": [
+        {
+          "key": "provider",
+          "label": "Provider",
+          "a": "Anthropic",
+          "b": "OpenAI"
+        },
+        {
+          "key": "context",
+          "label": "Context window",
+          "a": null,
+          "b": "1.05M tokens"
+        },
+        {
+          "key": "priceIn",
+          "label": "Price (input)",
+          "a": null,
+          "b": "$5.00 / 1M tokens"
+        },
+        {
+          "key": "priceOut",
+          "label": "Price (output)",
+          "a": null,
+          "b": "$30.00 / 1M tokens"
+        },
+        {
+          "key": "inputModalities",
+          "label": "Input modalities",
+          "a": null,
+          "b": "file, image, text"
+        },
+        {
+          "key": "outputModalities",
+          "label": "Output modalities",
+          "a": null,
+          "b": "text"
+        },
+        {
+          "key": "knowledgeCutoff",
+          "label": "Knowledge cutoff",
+          "a": "June 2026",
+          "b": "December 2025"
+        },
+        {
+          "key": "compareIntelAccess",
+          "label": "On CompareIntel",
+          "a": "Paid plan",
+          "b": "Paid plan"
+        }
+      ]
+    },
+    {
+      "a": "anthropic/claude-opus-5.5",
+      "b": "google/gemini-4-argon",
+      "path": "/compare/claude-opus-5-5-vs-gemini-4-argon",
+      "reason": "Claude Opus 5.5 against Google's Gemini 4 Argon flagship",
+      "compareHref": "/?models=anthropic%2Fclaude-opus-5.5%2Cgoogle%2Fgemini-4-argon",
+      "page": {
+        "path": "/compare/claude-opus-5-5-vs-gemini-4-argon",
+        "title": "Claude Opus 5.5 vs Gemini 4 Argon: side-by-side comparison | CompareIntel",
+        "description": "Claude Opus 5.5 vs Gemini 4 Argon. Claude Opus 5.5 against Google's Gemini 4 Argon flagship.",
+        "h1": "Claude Opus 5.5 vs Gemini 4 Argon",
+        "priority": 0.7,
+        "changefreq": "weekly"
+      },
+      "models": [
+        {
+          "id": "anthropic/claude-opus-5.5",
+          "slug": "claude-opus-5-5",
+          "name": "Claude Opus 5.5",
+          "provider": "Anthropic",
+          "modelPath": null
+        },
+        {
+          "id": "google/gemini-4-argon",
+          "slug": "gemini-4-argon",
+          "name": "Gemini 4 Argon",
+          "provider": "Google",
+          "modelPath": "/models/gemini-4-argon"
+        }
+      ],
+      "rows": [
+        {
+          "key": "provider",
+          "label": "Provider",
+          "a": "Anthropic",
+          "b": "Google"
+        },
+        {
+          "key": "context",
+          "label": "Context window",
+          "a": null,
+          "b": "1.05M tokens"
+        },
+        {
+          "key": "priceIn",
+          "label": "Price (input)",
+          "a": null,
+          "b": "$2.00 / 1M tokens"
+        },
+        {
+          "key": "priceOut",
+          "label": "Price (output)",
+          "a": null,
+          "b": "$10.00 / 1M tokens"
+        },
+        {
+          "key": "inputModalities",
+          "label": "Input modalities",
+          "a": null,
+          "b": "audio, file, image, text, video"
+        },
+        {
+          "key": "outputModalities",
+          "label": "Output modalities",
+          "a": null,
+          "b": "text"
+        },
+        {
+          "key": "knowledgeCutoff",
+          "label": "Knowledge cutoff",
+          "a": "June 2026",
+          "b": "March 2026"
+        },
+        {
+          "key": "compareIntelAccess",
+          "label": "On CompareIntel",
+          "a": "Paid plan",
+          "b": "Paid plan"
+        }
+      ]
+    },
+    {
+      "a": "x-ai/grok-4.7",
+      "b": "openai/gpt-5.5",
+      "path": "/compare/grok-4-7-vs-gpt-5-5",
+      "reason": "Grok 4.7, xAI's flagship succeeding Grok 4.6, against OpenAI's GPT-5.5",
+      "compareHref": "/?models=x-ai%2Fgrok-4.7%2Copenai%2Fgpt-5.5",
+      "page": {
+        "path": "/compare/grok-4-7-vs-gpt-5-5",
+        "title": "Grok 4.7 vs GPT-5.5: side-by-side comparison | CompareIntel",
+        "description": "Grok 4.7 vs GPT-5.5. Grok 4.7, xAI's flagship succeeding Grok 4.6, against OpenAI's GPT-5.5.",
+        "h1": "Grok 4.7 vs GPT-5.5",
+        "priority": 0.7,
+        "changefreq": "weekly"
+      },
+      "models": [
+        {
+          "id": "x-ai/grok-4.7",
+          "slug": "grok-4-7",
+          "name": "Grok 4.7",
+          "provider": "xAI",
+          "modelPath": null
+        },
+        {
+          "id": "openai/gpt-5.5",
+          "slug": "gpt-5-5",
+          "name": "GPT-5.5",
+          "provider": "OpenAI",
+          "modelPath": "/models/gpt-5-5"
+        }
+      ],
+      "rows": [
+        {
+          "key": "provider",
+          "label": "Provider",
+          "a": "xAI",
+          "b": "OpenAI"
+        },
+        {
+          "key": "context",
+          "label": "Context window",
+          "a": null,
+          "b": "1.05M tokens"
+        },
+        {
+          "key": "priceIn",
+          "label": "Price (input)",
+          "a": null,
+          "b": "$5.00 / 1M tokens"
+        },
+        {
+          "key": "priceOut",
+          "label": "Price (output)",
+          "a": null,
+          "b": "$30.00 / 1M tokens"
+        },
+        {
+          "key": "inputModalities",
+          "label": "Input modalities",
+          "a": null,
+          "b": "file, image, text"
+        },
+        {
+          "key": "outputModalities",
+          "label": "Output modalities",
+          "a": null,
+          "b": "text"
+        },
+        {
+          "key": "knowledgeCutoff",
+          "label": "Knowledge cutoff",
+          "a": "May 2026",
+          "b": "December 2025"
+        },
+        {
+          "key": "compareIntelAccess",
+          "label": "On CompareIntel",
+          "a": "Paid plan",
+          "b": "Paid plan"
+        }
+      ]
+    },
+    {
+      "a": "anthropic/claude-opus-5",
+      "b": "anthropic/claude-opus-5.5",
+      "path": "/compare/claude-opus-5-vs-claude-opus-5-5",
+      "reason": "Claude Opus 5.5 succeeds Claude Opus 5 as Anthropic's flagship",
+      "compareHref": "/?models=anthropic%2Fclaude-opus-5%2Canthropic%2Fclaude-opus-5.5",
+      "page": {
+        "path": "/compare/claude-opus-5-vs-claude-opus-5-5",
+        "title": "Claude Opus 5 vs Claude Opus 5.5: side-by-side comparison | CompareIntel",
+        "description": "Claude Opus 5 vs Claude Opus 5.5. Claude Opus 5.5 succeeds Claude Opus 5 as Anthropic's flagship.",
+        "h1": "Claude Opus 5 vs Claude Opus 5.5",
+        "priority": 0.7,
+        "changefreq": "weekly"
+      },
+      "models": [
+        {
+          "id": "anthropic/claude-opus-5",
+          "slug": "claude-opus-5",
+          "name": "Claude Opus 5",
+          "provider": "Anthropic",
+          "modelPath": "/models/claude-opus-5"
+        },
+        {
+          "id": "anthropic/claude-opus-5.5",
+          "slug": "claude-opus-5-5",
+          "name": "Claude Opus 5.5",
+          "provider": "Anthropic",
+          "modelPath": null
+        }
+      ],
+      "rows": [
+        {
+          "key": "provider",
+          "label": "Provider",
+          "a": "Anthropic",
+          "b": "Anthropic"
+        },
+        {
+          "key": "context",
+          "label": "Context window",
+          "a": "1M tokens",
+          "b": null
+        },
+        {
+          "key": "priceIn",
+          "label": "Price (input)",
+          "a": "$5.00 / 1M tokens",
+          "b": null
+        },
+        {
+          "key": "priceOut",
+          "label": "Price (output)",
+          "a": "$25.00 / 1M tokens",
+          "b": null
+        },
+        {
+          "key": "inputModalities",
+          "label": "Input modalities",
+          "a": "file, image, text",
+          "b": null
+        },
+        {
+          "key": "outputModalities",
+          "label": "Output modalities",
+          "a": "text",
+          "b": null
+        },
+        {
+          "key": "knowledgeCutoff",
+          "label": "Knowledge cutoff",
+          "a": "May 2026",
+          "b": "June 2026"
+        },
+        {
+          "key": "compareIntelAccess",
+          "label": "On CompareIntel",
+          "a": "Paid plan",
+          "b": "Paid plan"
+        }
+      ]
+    },
+    {
+      "a": "openai/gpt-5.4",
+      "b": "openai/gpt-5.5",
+      "path": "/compare/gpt-5-4-vs-gpt-5-5",
+      "reason": "GPT-5.5 against its predecessor GPT-5.4",
+      "compareHref": "/?models=openai%2Fgpt-5.4%2Copenai%2Fgpt-5.5",
+      "page": {
+        "path": "/compare/gpt-5-4-vs-gpt-5-5",
+        "title": "GPT-5.4 vs GPT-5.5: side-by-side comparison | CompareIntel",
+        "description": "GPT-5.4 vs GPT-5.5. GPT-5.5 against its predecessor GPT-5.4. Side-by-side specs for provider, context window, pricing, modalities, knowledge cutoff, and CompareIntel availability.",
+        "h1": "GPT-5.4 vs GPT-5.5",
+        "priority": 0.7,
+        "changefreq": "weekly"
+      },
+      "models": [
+        {
+          "id": "openai/gpt-5.4",
+          "slug": "gpt-5-4",
+          "name": "GPT-5.4",
+          "provider": "OpenAI",
+          "modelPath": "/models/gpt-5-4"
+        },
+        {
+          "id": "openai/gpt-5.5",
+          "slug": "gpt-5-5",
+          "name": "GPT-5.5",
+          "provider": "OpenAI",
+          "modelPath": "/models/gpt-5-5"
+        }
+      ],
+      "rows": [
+        {
+          "key": "provider",
+          "label": "Provider",
+          "a": "OpenAI",
+          "b": "OpenAI"
+        },
+        {
+          "key": "context",
+          "label": "Context window",
+          "a": "1.05M tokens",
+          "b": "1.05M tokens"
+        },
+        {
+          "key": "priceIn",
+          "label": "Price (input)",
+          "a": "$2.50 / 1M tokens",
+          "b": "$5.00 / 1M tokens"
+        },
+        {
+          "key": "priceOut",
+          "label": "Price (output)",
+          "a": "$15.00 / 1M tokens",
+          "b": "$30.00 / 1M tokens"
+        },
+        {
+          "key": "inputModalities",
+          "label": "Input modalities",
+          "a": "file, image, text",
+          "b": "file, image, text"
+        },
+        {
+          "key": "outputModalities",
+          "label": "Output modalities",
+          "a": "text",
+          "b": "text"
+        },
+        {
+          "key": "knowledgeCutoff",
+          "label": "Knowledge cutoff",
+          "a": "August 2025",
+          "b": "December 2025"
+        },
+        {
+          "key": "compareIntelAccess",
+          "label": "On CompareIntel",
+          "a": "Paid plan",
+          "b": "Paid plan"
+        }
+      ]
+    },
+    {
+      "a": "x-ai/grok-4.5",
+      "b": "x-ai/grok-4.7",
+      "path": "/compare/grok-4-5-vs-grok-4-7",
+      "reason": "Grok 4.7, xAI's current flagship, next to the earlier Grok 4.5",
+      "compareHref": "/?models=x-ai%2Fgrok-4.5%2Cx-ai%2Fgrok-4.7",
+      "page": {
+        "path": "/compare/grok-4-5-vs-grok-4-7",
+        "title": "Grok 4.5 vs Grok 4.7: side-by-side comparison | CompareIntel",
+        "description": "Grok 4.5 vs Grok 4.7. Grok 4.7, xAI's current flagship, next to the earlier Grok 4.5.",
+        "h1": "Grok 4.5 vs Grok 4.7",
+        "priority": 0.7,
+        "changefreq": "weekly"
+      },
+      "models": [
+        {
+          "id": "x-ai/grok-4.5",
+          "slug": "grok-4-5",
+          "name": "Grok 4.5",
+          "provider": "xAI",
+          "modelPath": "/models/grok-4-5"
+        },
+        {
+          "id": "x-ai/grok-4.7",
+          "slug": "grok-4-7",
+          "name": "Grok 4.7",
+          "provider": "xAI",
+          "modelPath": null
+        }
+      ],
+      "rows": [
+        {
+          "key": "provider",
+          "label": "Provider",
+          "a": "xAI",
+          "b": "xAI"
+        },
+        {
+          "key": "context",
+          "label": "Context window",
+          "a": "500K tokens",
+          "b": null
+        },
+        {
+          "key": "priceIn",
+          "label": "Price (input)",
+          "a": "$2.00 / 1M tokens",
+          "b": null
+        },
+        {
+          "key": "priceOut",
+          "label": "Price (output)",
+          "a": "$6.00 / 1M tokens",
+          "b": null
+        },
+        {
+          "key": "inputModalities",
+          "label": "Input modalities",
+          "a": "file, image, text",
+          "b": null
+        },
+        {
+          "key": "outputModalities",
+          "label": "Output modalities",
+          "a": "text",
+          "b": null
+        },
+        {
+          "key": "knowledgeCutoff",
+          "label": "Knowledge cutoff",
+          "a": null,
+          "b": "May 2026"
+        },
+        {
+          "key": "compareIntelAccess",
+          "label": "On CompareIntel",
+          "a": "Paid plan",
+          "b": "Paid plan"
+        }
+      ]
+    },
+    {
+      "a": "moonshotai/kimi-k3",
+      "b": "moonshotai/kimi-k3.1-pro",
+      "path": "/compare/kimi-k3-vs-kimi-k3-1-pro",
+      "reason": "Kimi K3.1 Pro is Moonshot AI's post-trained successor to Kimi K3",
+      "compareHref": "/?models=moonshotai%2Fkimi-k3%2Cmoonshotai%2Fkimi-k3.1-pro",
+      "page": {
+        "path": "/compare/kimi-k3-vs-kimi-k3-1-pro",
+        "title": "Kimi K3 vs Kimi K3.1 Pro: side-by-side comparison | CompareIntel",
+        "description": "Kimi K3 vs Kimi K3.1 Pro. Kimi K3.1 Pro is Moonshot AI's post-trained successor to Kimi K3.",
+        "h1": "Kimi K3 vs Kimi K3.1 Pro",
+        "priority": 0.7,
+        "changefreq": "weekly"
+      },
+      "models": [
+        {
+          "id": "moonshotai/kimi-k3",
+          "slug": "kimi-k3",
+          "name": "Kimi K3",
+          "provider": "Moonshot AI",
+          "modelPath": "/models/kimi-k3"
+        },
+        {
+          "id": "moonshotai/kimi-k3.1-pro",
+          "slug": "kimi-k3-1-pro",
+          "name": "Kimi K3.1 Pro",
+          "provider": "Moonshot AI",
+          "modelPath": null
+        }
+      ],
+      "rows": [
+        {
+          "key": "provider",
+          "label": "Provider",
+          "a": "Moonshot AI",
+          "b": "Moonshot AI"
+        },
+        {
+          "key": "context",
+          "label": "Context window",
+          "a": "1.05M tokens",
+          "b": null
+        },
+        {
+          "key": "priceIn",
+          "label": "Price (input)",
+          "a": "$0.239 / 1M tokens",
+          "b": null
+        },
+        {
+          "key": "priceOut",
+          "label": "Price (output)",
+          "a": "$10.80 / 1M tokens",
+          "b": null
+        },
+        {
+          "key": "inputModalities",
+          "label": "Input modalities",
+          "a": "image, text, video",
+          "b": null
+        },
+        {
+          "key": "outputModalities",
+          "label": "Output modalities",
+          "a": "text",
+          "b": null
+        },
+        {
+          "key": "compareIntelAccess",
+          "label": "On CompareIntel",
+          "a": "Paid plan",
+          "b": "Paid plan"
+        }
+      ]
+    },
+    {
+      "a": "google/gemini-3.6-flash",
+      "b": "google/gemini-3.8-flash",
+      "path": "/compare/gemini-3-6-flash-vs-gemini-3-8-flash",
+      "reason": "Gemini 3.8 Flash next to the earlier Gemini 3.6 Flash",
+      "compareHref": "/?models=google%2Fgemini-3.6-flash%2Cgoogle%2Fgemini-3.8-flash",
+      "page": {
+        "path": "/compare/gemini-3-6-flash-vs-gemini-3-8-flash",
+        "title": "Gemini 3.6 Flash vs Gemini 3.8 Flash: side-by-side comparison | CompareIntel",
+        "description": "Gemini 3.6 Flash vs Gemini 3.8 Flash. Gemini 3.8 Flash next to the earlier Gemini 3.6 Flash.",
+        "h1": "Gemini 3.6 Flash vs Gemini 3.8 Flash",
+        "priority": 0.7,
+        "changefreq": "weekly"
+      },
+      "models": [
+        {
+          "id": "google/gemini-3.6-flash",
+          "slug": "gemini-3-6-flash",
+          "name": "Gemini 3.6 Flash",
+          "provider": "Google",
+          "modelPath": null
+        },
+        {
+          "id": "google/gemini-3.8-flash",
+          "slug": "gemini-3-8-flash",
+          "name": "Gemini 3.8 Flash",
+          "provider": "Google",
+          "modelPath": null
+        }
+      ],
+      "rows": [
+        {
+          "key": "provider",
+          "label": "Provider",
+          "a": "Google",
+          "b": "Google"
+        },
+        {
+          "key": "context",
+          "label": "Context window",
+          "a": "1.05M tokens",
+          "b": null
+        },
+        {
+          "key": "priceIn",
+          "label": "Price (input)",
+          "a": "$0.75 / 1M tokens",
+          "b": null
+        },
+        {
+          "key": "priceOut",
+          "label": "Price (output)",
+          "a": "$3.75 / 1M tokens",
+          "b": null
+        },
+        {
+          "key": "inputModalities",
+          "label": "Input modalities",
+          "a": "audio, file, image, text, video",
+          "b": null
+        },
+        {
+          "key": "outputModalities",
+          "label": "Output modalities",
+          "a": "text",
+          "b": null
+        },
+        {
+          "key": "knowledgeCutoff",
+          "label": "Knowledge cutoff",
+          "a": "March 2026",
+          "b": "March 2026"
+        },
+        {
+          "key": "compareIntelAccess",
+          "label": "On CompareIntel",
+          "a": "Free account",
+          "b": "Available without an account"
+        }
+      ]
+    },
+    {
+      "a": "anthropic/claude-haiku-4.5",
+      "b": "anthropic/claude-haiku-5.5",
+      "path": "/compare/claude-haiku-4-5-vs-claude-haiku-5-5",
+      "reason": "Claude Haiku 5.5 against the earlier Haiku 4.5, Anthropic's small fast models",
+      "compareHref": "/?models=anthropic%2Fclaude-haiku-4.5%2Canthropic%2Fclaude-haiku-5.5",
+      "page": {
+        "path": "/compare/claude-haiku-4-5-vs-claude-haiku-5-5",
+        "title": "Claude Haiku 4.5 vs Claude Haiku 5.5: side-by-side comparison | CompareIntel",
+        "description": "Claude Haiku 4.5 vs Claude Haiku 5.5. Claude Haiku 5.5 against the earlier Haiku 4.5, Anthropic's small fast models.",
+        "h1": "Claude Haiku 4.5 vs Claude Haiku 5.5",
+        "priority": 0.7,
+        "changefreq": "weekly"
+      },
+      "models": [
+        {
+          "id": "anthropic/claude-haiku-4.5",
+          "slug": "claude-haiku-4-5",
+          "name": "Claude Haiku 4.5",
+          "provider": "Anthropic",
+          "modelPath": null
+        },
+        {
+          "id": "anthropic/claude-haiku-5.5",
+          "slug": "claude-haiku-5-5",
+          "name": "Claude Haiku 5.5",
+          "provider": "Anthropic",
+          "modelPath": null
+        }
+      ],
+      "rows": [
+        {
+          "key": "provider",
+          "label": "Provider",
+          "a": "Anthropic",
+          "b": "Anthropic"
+        },
+        {
+          "key": "context",
+          "label": "Context window",
+          "a": "200K tokens",
+          "b": null
+        },
+        {
+          "key": "priceIn",
+          "label": "Price (input)",
+          "a": "$1.00 / 1M tokens",
+          "b": null
+        },
+        {
+          "key": "priceOut",
+          "label": "Price (output)",
+          "a": "$5.00 / 1M tokens",
+          "b": null
+        },
+        {
+          "key": "inputModalities",
+          "label": "Input modalities",
+          "a": "file, image, text",
+          "b": null
+        },
+        {
+          "key": "outputModalities",
+          "label": "Output modalities",
+          "a": "text",
+          "b": null
+        },
+        {
+          "key": "knowledgeCutoff",
+          "label": "Knowledge cutoff",
+          "a": "February 2025",
+          "b": "June 2026"
+        },
+        {
+          "key": "compareIntelAccess",
+          "label": "On CompareIntel",
+          "a": "Free account",
+          "b": "Available without an account"
+        }
+      ]
     },
     {
       "a": "anthropic/claude-sonnet-4.6",
       "b": "openai/gpt-5.4",
       "path": "/compare/claude-sonnet-4-6-vs-gpt-5-4",
-      "reason": "Mid-tier workhorse comparison; GPT-5.4 is among the most-mentioned hosted models"
-    },
-    {
-      "a": "moonshotai/kimi-k3",
-      "b": "z-ai/glm-5.2",
-      "path": "/compare/kimi-k3-vs-glm-5-2",
-      "reason": "Chinese open-weight frontier rivals; Kimi K3 is ranked #18 and GLM is a top-ranked family"
-    },
-    {
-      "a": "openai/gpt-5.5",
-      "b": "deepseek/deepseek-v4-pro",
-      "path": "/compare/gpt-5-5-vs-deepseek-v4-pro",
-      "reason": "Proposed by Spotlight: closed flagship vs open-weight flagship"
-    },
-    {
-      "a": "x-ai/grok-4.5",
-      "b": "openai/gpt-5.5",
-      "path": "/compare/grok-4-5-vs-gpt-5-5",
-      "reason": "Grok vs GPT is a high-interest brand matchup"
+      "reason": "Mid-tier workhorse comparison; GPT-5.4 is among the most-mentioned hosted models",
+      "compareHref": "/?models=anthropic%2Fclaude-sonnet-4.6%2Copenai%2Fgpt-5.4",
+      "page": {
+        "path": "/compare/claude-sonnet-4-6-vs-gpt-5-4",
+        "title": "Claude Sonnet 4.6 vs GPT-5.4: side-by-side comparison | CompareIntel",
+        "description": "Claude Sonnet 4.6 vs GPT-5.4. Mid-tier workhorse comparison; GPT-5.4 is among the most-mentioned hosted models.",
+        "h1": "Claude Sonnet 4.6 vs GPT-5.4",
+        "priority": 0.7,
+        "changefreq": "weekly"
+      },
+      "models": [
+        {
+          "id": "anthropic/claude-sonnet-4.6",
+          "slug": "claude-sonnet-4-6",
+          "name": "Claude Sonnet 4.6",
+          "provider": "Anthropic",
+          "modelPath": "/models/claude-sonnet-4-6"
+        },
+        {
+          "id": "openai/gpt-5.4",
+          "slug": "gpt-5-4",
+          "name": "GPT-5.4",
+          "provider": "OpenAI",
+          "modelPath": "/models/gpt-5-4"
+        }
+      ],
+      "rows": [
+        {
+          "key": "provider",
+          "label": "Provider",
+          "a": "Anthropic",
+          "b": "OpenAI"
+        },
+        {
+          "key": "context",
+          "label": "Context window",
+          "a": "1M tokens",
+          "b": "1.05M tokens"
+        },
+        {
+          "key": "priceIn",
+          "label": "Price (input)",
+          "a": "$3.00 / 1M tokens",
+          "b": "$2.50 / 1M tokens"
+        },
+        {
+          "key": "priceOut",
+          "label": "Price (output)",
+          "a": "$15.00 / 1M tokens",
+          "b": "$15.00 / 1M tokens"
+        },
+        {
+          "key": "inputModalities",
+          "label": "Input modalities",
+          "a": "file, image, text",
+          "b": "file, image, text"
+        },
+        {
+          "key": "outputModalities",
+          "label": "Output modalities",
+          "a": "text",
+          "b": "text"
+        },
+        {
+          "key": "knowledgeCutoff",
+          "label": "Knowledge cutoff",
+          "a": "May 2025",
+          "b": "August 2025"
+        },
+        {
+          "key": "compareIntelAccess",
+          "label": "On CompareIntel",
+          "a": "Paid plan",
+          "b": "Paid plan"
+        }
+      ]
     },
     {
       "a": "anthropic/claude-sonnet-4.6",
       "b": "google/gemini-3.6-flash",
       "path": "/compare/claude-sonnet-4-6-vs-gemini-3-6-flash",
-      "reason": "Proposed by Spotlight: mid-tier vs fast tier"
+      "reason": "Proposed by Spotlight: mid-tier vs fast tier",
+      "compareHref": "/?models=anthropic%2Fclaude-sonnet-4.6%2Cgoogle%2Fgemini-3.6-flash",
+      "page": {
+        "path": "/compare/claude-sonnet-4-6-vs-gemini-3-6-flash",
+        "title": "Claude Sonnet 4.6 vs Gemini 3.6 Flash: side-by-side comparison | CompareIntel",
+        "description": "Claude Sonnet 4.6 vs Gemini 3.6 Flash. Proposed by Spotlight: mid-tier vs fast tier.",
+        "h1": "Claude Sonnet 4.6 vs Gemini 3.6 Flash",
+        "priority": 0.7,
+        "changefreq": "weekly"
+      },
+      "models": [
+        {
+          "id": "anthropic/claude-sonnet-4.6",
+          "slug": "claude-sonnet-4-6",
+          "name": "Claude Sonnet 4.6",
+          "provider": "Anthropic",
+          "modelPath": "/models/claude-sonnet-4-6"
+        },
+        {
+          "id": "google/gemini-3.6-flash",
+          "slug": "gemini-3-6-flash",
+          "name": "Gemini 3.6 Flash",
+          "provider": "Google",
+          "modelPath": null
+        }
+      ],
+      "rows": [
+        {
+          "key": "provider",
+          "label": "Provider",
+          "a": "Anthropic",
+          "b": "Google"
+        },
+        {
+          "key": "context",
+          "label": "Context window",
+          "a": "1M tokens",
+          "b": "1.05M tokens"
+        },
+        {
+          "key": "priceIn",
+          "label": "Price (input)",
+          "a": "$3.00 / 1M tokens",
+          "b": "$0.75 / 1M tokens"
+        },
+        {
+          "key": "priceOut",
+          "label": "Price (output)",
+          "a": "$15.00 / 1M tokens",
+          "b": "$3.75 / 1M tokens"
+        },
+        {
+          "key": "inputModalities",
+          "label": "Input modalities",
+          "a": "file, image, text",
+          "b": "audio, file, image, text, video"
+        },
+        {
+          "key": "outputModalities",
+          "label": "Output modalities",
+          "a": "text",
+          "b": "text"
+        },
+        {
+          "key": "knowledgeCutoff",
+          "label": "Knowledge cutoff",
+          "a": "May 2025",
+          "b": "March 2026"
+        },
+        {
+          "key": "compareIntelAccess",
+          "label": "On CompareIntel",
+          "a": "Paid plan",
+          "b": "Free account"
+        }
+      ]
+    },
+    {
+      "a": "openai/gpt-5-mini",
+      "b": "openai/gpt-5-nano",
+      "path": "/compare/gpt-5-mini-vs-gpt-5-nano",
+      "reason": "OpenAI's two smallest GPT-5 variants: Mini for lighter-weight work and Nano for lower latency",
+      "compareHref": "/?models=openai%2Fgpt-5-mini%2Copenai%2Fgpt-5-nano",
+      "page": {
+        "path": "/compare/gpt-5-mini-vs-gpt-5-nano",
+        "title": "GPT-5 Mini vs GPT-5 Nano: side-by-side comparison | CompareIntel",
+        "description": "GPT-5 Mini vs GPT-5 Nano. OpenAI's two smallest GPT-5 variants: Mini for lighter-weight work and Nano for lower latency.",
+        "h1": "GPT-5 Mini vs GPT-5 Nano",
+        "priority": 0.7,
+        "changefreq": "weekly"
+      },
+      "models": [
+        {
+          "id": "openai/gpt-5-mini",
+          "slug": "gpt-5-mini",
+          "name": "GPT-5 Mini",
+          "provider": "OpenAI",
+          "modelPath": null
+        },
+        {
+          "id": "openai/gpt-5-nano",
+          "slug": "gpt-5-nano",
+          "name": "GPT-5 Nano",
+          "provider": "OpenAI",
+          "modelPath": null
+        }
+      ],
+      "rows": [
+        {
+          "key": "provider",
+          "label": "Provider",
+          "a": "OpenAI",
+          "b": "OpenAI"
+        },
+        {
+          "key": "context",
+          "label": "Context window",
+          "a": "400K tokens",
+          "b": "400K tokens"
+        },
+        {
+          "key": "priceIn",
+          "label": "Price (input)",
+          "a": "$0.25 / 1M tokens",
+          "b": "$0.05 / 1M tokens"
+        },
+        {
+          "key": "priceOut",
+          "label": "Price (output)",
+          "a": "$2.00 / 1M tokens",
+          "b": "$0.4 / 1M tokens"
+        },
+        {
+          "key": "inputModalities",
+          "label": "Input modalities",
+          "a": "file, image, text",
+          "b": "file, image, text"
+        },
+        {
+          "key": "outputModalities",
+          "label": "Output modalities",
+          "a": "text",
+          "b": "text"
+        },
+        {
+          "key": "knowledgeCutoff",
+          "label": "Knowledge cutoff",
+          "a": "September 2024",
+          "b": "September 2024"
+        },
+        {
+          "key": "compareIntelAccess",
+          "label": "On CompareIntel",
+          "a": "Free account",
+          "b": "Available without an account"
+        }
+      ]
+    },
+    {
+      "a": "openai/gpt-5-mini",
+      "b": "anthropic/claude-haiku-5.5",
+      "path": "/compare/gpt-5-mini-vs-claude-haiku-5-5",
+      "reason": "Lower-cost tiers across labs: GPT-5 Mini against Claude Haiku 5.5",
+      "compareHref": "/?models=openai%2Fgpt-5-mini%2Canthropic%2Fclaude-haiku-5.5",
+      "page": {
+        "path": "/compare/gpt-5-mini-vs-claude-haiku-5-5",
+        "title": "GPT-5 Mini vs Claude Haiku 5.5: side-by-side comparison | CompareIntel",
+        "description": "GPT-5 Mini vs Claude Haiku 5.5. Lower-cost tiers across labs: GPT-5 Mini against Claude Haiku 5.5.",
+        "h1": "GPT-5 Mini vs Claude Haiku 5.5",
+        "priority": 0.7,
+        "changefreq": "weekly"
+      },
+      "models": [
+        {
+          "id": "openai/gpt-5-mini",
+          "slug": "gpt-5-mini",
+          "name": "GPT-5 Mini",
+          "provider": "OpenAI",
+          "modelPath": null
+        },
+        {
+          "id": "anthropic/claude-haiku-5.5",
+          "slug": "claude-haiku-5-5",
+          "name": "Claude Haiku 5.5",
+          "provider": "Anthropic",
+          "modelPath": null
+        }
+      ],
+      "rows": [
+        {
+          "key": "provider",
+          "label": "Provider",
+          "a": "OpenAI",
+          "b": "Anthropic"
+        },
+        {
+          "key": "context",
+          "label": "Context window",
+          "a": "400K tokens",
+          "b": null
+        },
+        {
+          "key": "priceIn",
+          "label": "Price (input)",
+          "a": "$0.25 / 1M tokens",
+          "b": null
+        },
+        {
+          "key": "priceOut",
+          "label": "Price (output)",
+          "a": "$2.00 / 1M tokens",
+          "b": null
+        },
+        {
+          "key": "inputModalities",
+          "label": "Input modalities",
+          "a": "file, image, text",
+          "b": null
+        },
+        {
+          "key": "outputModalities",
+          "label": "Output modalities",
+          "a": "text",
+          "b": null
+        },
+        {
+          "key": "knowledgeCutoff",
+          "label": "Knowledge cutoff",
+          "a": "September 2024",
+          "b": "June 2026"
+        },
+        {
+          "key": "compareIntelAccess",
+          "label": "On CompareIntel",
+          "a": "Free account",
+          "b": "Available without an account"
+        }
+      ]
+    },
+    {
+      "a": "moonshotai/kimi-k3",
+      "b": "z-ai/glm-5.2",
+      "path": "/compare/kimi-k3-vs-glm-5-2",
+      "reason": "Chinese open-weight frontier rivals; Kimi K3 is ranked #18 and GLM is a top-ranked family",
+      "compareHref": "/?models=moonshotai%2Fkimi-k3%2Cz-ai%2Fglm-5.2",
+      "page": {
+        "path": "/compare/kimi-k3-vs-glm-5-2",
+        "title": "Kimi K3 vs Glm 5.2: side-by-side comparison | CompareIntel",
+        "description": "Kimi K3 vs Glm 5.2. Chinese open-weight frontier rivals; Kimi K3 is ranked #18 and GLM is a top-ranked family.",
+        "h1": "Kimi K3 vs Glm 5.2",
+        "priority": 0.7,
+        "changefreq": "weekly"
+      },
+      "models": [
+        {
+          "id": "moonshotai/kimi-k3",
+          "slug": "kimi-k3",
+          "name": "Kimi K3",
+          "provider": "Moonshot AI",
+          "modelPath": "/models/kimi-k3"
+        },
+        {
+          "id": "z-ai/glm-5.2",
+          "slug": "glm-5-2",
+          "name": "Glm 5.2",
+          "provider": "ZAi",
+          "modelPath": null
+        }
+      ],
+      "rows": [
+        {
+          "key": "provider",
+          "label": "Provider",
+          "a": "Moonshot AI",
+          "b": "ZAi"
+        },
+        {
+          "key": "context",
+          "label": "Context window",
+          "a": "1.05M tokens",
+          "b": "1.05M tokens"
+        },
+        {
+          "key": "priceIn",
+          "label": "Price (input)",
+          "a": "$0.239 / 1M tokens",
+          "b": "$0.034 / 1M tokens"
+        },
+        {
+          "key": "priceOut",
+          "label": "Price (output)",
+          "a": "$10.80 / 1M tokens",
+          "b": "$7.00 / 1M tokens"
+        },
+        {
+          "key": "inputModalities",
+          "label": "Input modalities",
+          "a": "image, text, video",
+          "b": "text"
+        },
+        {
+          "key": "outputModalities",
+          "label": "Output modalities",
+          "a": "text",
+          "b": "text"
+        },
+        {
+          "key": "compareIntelAccess",
+          "label": "On CompareIntel",
+          "a": "Paid plan",
+          "b": "Free account"
+        }
+      ]
+    },
+    {
+      "a": "openai/gpt-5.5",
+      "b": "deepseek/deepseek-v4-pro",
+      "path": "/compare/gpt-5-5-vs-deepseek-v4-pro",
+      "reason": "Proposed by Spotlight: closed flagship vs open-weight flagship",
+      "compareHref": "/?models=openai%2Fgpt-5.5%2Cdeepseek%2Fdeepseek-v4-pro",
+      "page": {
+        "path": "/compare/gpt-5-5-vs-deepseek-v4-pro",
+        "title": "GPT-5.5 vs Deepseek V4 Pro: side-by-side comparison | CompareIntel",
+        "description": "GPT-5.5 vs Deepseek V4 Pro. Proposed by Spotlight: closed flagship vs open-weight flagship.",
+        "h1": "GPT-5.5 vs Deepseek V4 Pro",
+        "priority": 0.7,
+        "changefreq": "weekly"
+      },
+      "models": [
+        {
+          "id": "openai/gpt-5.5",
+          "slug": "gpt-5-5",
+          "name": "GPT-5.5",
+          "provider": "OpenAI",
+          "modelPath": "/models/gpt-5-5"
+        },
+        {
+          "id": "deepseek/deepseek-v4-pro",
+          "slug": "deepseek-v4-pro",
+          "name": "Deepseek V4 Pro",
+          "provider": "DeepSeek",
+          "modelPath": null
+        }
+      ],
+      "rows": [
+        {
+          "key": "provider",
+          "label": "Provider",
+          "a": "OpenAI",
+          "b": "DeepSeek"
+        },
+        {
+          "key": "context",
+          "label": "Context window",
+          "a": "1.05M tokens",
+          "b": "1.05M tokens"
+        },
+        {
+          "key": "priceIn",
+          "label": "Price (input)",
+          "a": "$5.00 / 1M tokens",
+          "b": "$0.209 / 1M tokens"
+        },
+        {
+          "key": "priceOut",
+          "label": "Price (output)",
+          "a": "$30.00 / 1M tokens",
+          "b": "$0.418 / 1M tokens"
+        },
+        {
+          "key": "inputModalities",
+          "label": "Input modalities",
+          "a": "file, image, text",
+          "b": "text"
+        },
+        {
+          "key": "outputModalities",
+          "label": "Output modalities",
+          "a": "text",
+          "b": "text"
+        },
+        {
+          "key": "knowledgeCutoff",
+          "label": "Knowledge cutoff",
+          "a": "December 2025",
+          "b": null
+        },
+        {
+          "key": "compareIntelAccess",
+          "label": "On CompareIntel",
+          "a": "Paid plan",
+          "b": "Free account"
+        }
+      ]
+    },
+    {
+      "a": "anthropic/claude-opus-5",
+      "b": "moonshotai/kimi-k3",
+      "path": "/compare/claude-opus-5-vs-kimi-k3",
+      "reason": "Anthropic's Claude Opus 5 against Moonshot's open-weight Kimi K3",
+      "compareHref": "/?models=anthropic%2Fclaude-opus-5%2Cmoonshotai%2Fkimi-k3",
+      "page": {
+        "path": "/compare/claude-opus-5-vs-kimi-k3",
+        "title": "Claude Opus 5 vs Kimi K3: side-by-side comparison | CompareIntel",
+        "description": "Claude Opus 5 vs Kimi K3. Anthropic's Claude Opus 5 against Moonshot's open-weight Kimi K3.",
+        "h1": "Claude Opus 5 vs Kimi K3",
+        "priority": 0.7,
+        "changefreq": "weekly"
+      },
+      "models": [
+        {
+          "id": "anthropic/claude-opus-5",
+          "slug": "claude-opus-5",
+          "name": "Claude Opus 5",
+          "provider": "Anthropic",
+          "modelPath": "/models/claude-opus-5"
+        },
+        {
+          "id": "moonshotai/kimi-k3",
+          "slug": "kimi-k3",
+          "name": "Kimi K3",
+          "provider": "Moonshot AI",
+          "modelPath": "/models/kimi-k3"
+        }
+      ],
+      "rows": [
+        {
+          "key": "provider",
+          "label": "Provider",
+          "a": "Anthropic",
+          "b": "Moonshot AI"
+        },
+        {
+          "key": "context",
+          "label": "Context window",
+          "a": "1M tokens",
+          "b": "1.05M tokens"
+        },
+        {
+          "key": "priceIn",
+          "label": "Price (input)",
+          "a": "$5.00 / 1M tokens",
+          "b": "$0.239 / 1M tokens"
+        },
+        {
+          "key": "priceOut",
+          "label": "Price (output)",
+          "a": "$25.00 / 1M tokens",
+          "b": "$10.80 / 1M tokens"
+        },
+        {
+          "key": "inputModalities",
+          "label": "Input modalities",
+          "a": "file, image, text",
+          "b": "image, text, video"
+        },
+        {
+          "key": "outputModalities",
+          "label": "Output modalities",
+          "a": "text",
+          "b": "text"
+        },
+        {
+          "key": "knowledgeCutoff",
+          "label": "Knowledge cutoff",
+          "a": "May 2026",
+          "b": null
+        },
+        {
+          "key": "compareIntelAccess",
+          "label": "On CompareIntel",
+          "a": "Paid plan",
+          "b": "Paid plan"
+        }
+      ]
+    },
+    {
+      "a": "x-ai/grok-4.5",
+      "b": "openai/gpt-5.5",
+      "path": "/compare/grok-4-5-vs-gpt-5-5",
+      "reason": "Grok vs GPT is a high-interest brand matchup",
+      "compareHref": "/?models=x-ai%2Fgrok-4.5%2Copenai%2Fgpt-5.5",
+      "page": {
+        "path": "/compare/grok-4-5-vs-gpt-5-5",
+        "title": "Grok 4.5 vs GPT-5.5: side-by-side comparison | CompareIntel",
+        "description": "Grok 4.5 vs GPT-5.5. Grok vs GPT is a high-interest brand matchup. Side-by-side specs for provider, context window, pricing, modalities, knowledge cutoff, and CompareIntel availability.",
+        "h1": "Grok 4.5 vs GPT-5.5",
+        "priority": 0.7,
+        "changefreq": "weekly"
+      },
+      "models": [
+        {
+          "id": "x-ai/grok-4.5",
+          "slug": "grok-4-5",
+          "name": "Grok 4.5",
+          "provider": "xAI",
+          "modelPath": "/models/grok-4-5"
+        },
+        {
+          "id": "openai/gpt-5.5",
+          "slug": "gpt-5-5",
+          "name": "GPT-5.5",
+          "provider": "OpenAI",
+          "modelPath": "/models/gpt-5-5"
+        }
+      ],
+      "rows": [
+        {
+          "key": "provider",
+          "label": "Provider",
+          "a": "xAI",
+          "b": "OpenAI"
+        },
+        {
+          "key": "context",
+          "label": "Context window",
+          "a": "500K tokens",
+          "b": "1.05M tokens"
+        },
+        {
+          "key": "priceIn",
+          "label": "Price (input)",
+          "a": "$2.00 / 1M tokens",
+          "b": "$5.00 / 1M tokens"
+        },
+        {
+          "key": "priceOut",
+          "label": "Price (output)",
+          "a": "$6.00 / 1M tokens",
+          "b": "$30.00 / 1M tokens"
+        },
+        {
+          "key": "inputModalities",
+          "label": "Input modalities",
+          "a": "file, image, text",
+          "b": "file, image, text"
+        },
+        {
+          "key": "outputModalities",
+          "label": "Output modalities",
+          "a": "text",
+          "b": "text"
+        },
+        {
+          "key": "knowledgeCutoff",
+          "label": "Knowledge cutoff",
+          "a": null,
+          "b": "December 2025"
+        },
+        {
+          "key": "compareIntelAccess",
+          "label": "On CompareIntel",
+          "a": "Paid plan",
+          "b": "Paid plan"
+        }
+      ]
+    },
+    {
+      "a": "black-forest-labs/flux.2-pro",
+      "b": "black-forest-labs/flux.2-max",
+      "path": "/compare/flux-2-pro-vs-flux-2-max",
+      "reason": "FLUX.2 Pro against FLUX.2 Max, Black Forest Labs' top-tier image model",
+      "compareHref": "/?models=black-forest-labs%2Fflux.2-pro%2Cblack-forest-labs%2Fflux.2-max",
+      "page": {
+        "path": "/compare/flux-2-pro-vs-flux-2-max",
+        "title": "Flux 2 Pro vs Flux 2 Max: side-by-side comparison | CompareIntel",
+        "description": "Flux 2 Pro vs Flux 2 Max. FLUX.2 Pro against FLUX.2 Max, Black Forest Labs' top-tier image model.",
+        "h1": "Flux 2 Pro vs Flux 2 Max",
+        "priority": 0.7,
+        "changefreq": "weekly"
+      },
+      "models": [
+        {
+          "id": "black-forest-labs/flux.2-pro",
+          "slug": "flux-2-pro",
+          "name": "Flux 2 Pro",
+          "provider": "Black Forest Labs",
+          "modelPath": null
+        },
+        {
+          "id": "black-forest-labs/flux.2-max",
+          "slug": "flux-2-max",
+          "name": "Flux 2 Max",
+          "provider": "Black Forest Labs",
+          "modelPath": null
+        }
+      ],
+      "rows": [
+        {
+          "key": "provider",
+          "label": "Provider",
+          "a": "Black Forest Labs",
+          "b": "Black Forest Labs"
+        },
+        {
+          "key": "context",
+          "label": "Context window",
+          "a": "46.9K tokens",
+          "b": "46.9K tokens"
+        },
+        {
+          "key": "inputModalities",
+          "label": "Input modalities",
+          "a": "image, text",
+          "b": "image, text"
+        },
+        {
+          "key": "outputModalities",
+          "label": "Output modalities",
+          "a": "image",
+          "b": "image"
+        },
+        {
+          "key": "knowledgeCutoff",
+          "label": "Knowledge cutoff",
+          "a": "N/A",
+          "b": "N/A"
+        },
+        {
+          "key": "compareIntelAccess",
+          "label": "On CompareIntel",
+          "a": "Free account",
+          "b": "Paid plan"
+        }
+      ]
+    },
+    {
+      "a": "openai/gpt-image-2.6-sunburst",
+      "b": "openai/gpt-image-2.6-flare",
+      "path": "/compare/gpt-image-2-6-sunburst-vs-gpt-image-2-6-flare",
+      "reason": "OpenAI image models: GPT Image 2.6 Sunburst for detail against GPT Image 2.6 Flare for speed",
+      "compareHref": "/?models=openai%2Fgpt-image-2.6-sunburst%2Copenai%2Fgpt-image-2.6-flare",
+      "page": {
+        "path": "/compare/gpt-image-2-6-sunburst-vs-gpt-image-2-6-flare",
+        "title": "Gpt Image 2.6 Sunburst vs Gpt Image 2.6 Flare: side-by-side comparison | CompareIntel",
+        "description": "Gpt Image 2.6 Sunburst vs Gpt Image 2.6 Flare. OpenAI image models: GPT Image 2.6 Sunburst for detail against GPT Image 2.6 Flare for speed.",
+        "h1": "Gpt Image 2.6 Sunburst vs Gpt Image 2.6 Flare",
+        "priority": 0.7,
+        "changefreq": "weekly"
+      },
+      "models": [
+        {
+          "id": "openai/gpt-image-2.6-sunburst",
+          "slug": "gpt-image-2-6-sunburst",
+          "name": "Gpt Image 2.6 Sunburst",
+          "provider": "OpenAI",
+          "modelPath": null
+        },
+        {
+          "id": "openai/gpt-image-2.6-flare",
+          "slug": "gpt-image-2-6-flare",
+          "name": "Gpt Image 2.6 Flare",
+          "provider": "OpenAI",
+          "modelPath": null
+        }
+      ],
+      "rows": [
+        {
+          "key": "provider",
+          "label": "Provider",
+          "a": "OpenAI",
+          "b": "OpenAI"
+        },
+        {
+          "key": "context",
+          "label": "Context window",
+          "a": null,
+          "b": "400K tokens"
+        },
+        {
+          "key": "priceIn",
+          "label": "Price (input)",
+          "a": null,
+          "b": "$8.00 / 1M tokens"
+        },
+        {
+          "key": "priceOut",
+          "label": "Price (output)",
+          "a": null,
+          "b": "$8.00 / 1M tokens"
+        },
+        {
+          "key": "inputModalities",
+          "label": "Input modalities",
+          "a": null,
+          "b": "image, text"
+        },
+        {
+          "key": "outputModalities",
+          "label": "Output modalities",
+          "a": null,
+          "b": "image"
+        },
+        {
+          "key": "knowledgeCutoff",
+          "label": "Knowledge cutoff",
+          "a": "N/A",
+          "b": "N/A"
+        },
+        {
+          "key": "compareIntelAccess",
+          "label": "On CompareIntel",
+          "a": "Paid plan",
+          "b": "Paid plan"
+        }
+      ]
+    },
+    {
+      "a": "google/gemini-nano-banana-2.1",
+      "b": "google/gemini-nano-banana-3",
+      "path": "/compare/gemini-nano-banana-2-1-vs-gemini-nano-banana-3",
+      "reason": "Nano Banana 3 succeeds Nano Banana 2.1 as Google's image generation model",
+      "compareHref": "/?models=google%2Fgemini-nano-banana-2.1%2Cgoogle%2Fgemini-nano-banana-3",
+      "page": {
+        "path": "/compare/gemini-nano-banana-2-1-vs-gemini-nano-banana-3",
+        "title": "Gemini Nano Banana 2.1 vs Nano Banana 3: side-by-side comparison | CompareIntel",
+        "description": "Gemini Nano Banana 2.1 vs Nano Banana 3. Nano Banana 3 succeeds Nano Banana 2.1 as Google's image generation model.",
+        "h1": "Gemini Nano Banana 2.1 vs Nano Banana 3",
+        "priority": 0.7,
+        "changefreq": "weekly"
+      },
+      "models": [
+        {
+          "id": "google/gemini-nano-banana-2.1",
+          "slug": "gemini-nano-banana-2-1",
+          "name": "Gemini Nano Banana 2.1",
+          "provider": "Google",
+          "modelPath": null
+        },
+        {
+          "id": "google/gemini-nano-banana-3",
+          "slug": "gemini-nano-banana-3",
+          "name": "Nano Banana 3",
+          "provider": "Google",
+          "modelPath": null
+        }
+      ],
+      "rows": [
+        {
+          "key": "provider",
+          "label": "Provider",
+          "a": "Google",
+          "b": "Google"
+        },
+        {
+          "key": "context",
+          "label": "Context window",
+          "a": null,
+          "b": "131.1K tokens"
+        },
+        {
+          "key": "priceIn",
+          "label": "Price (input)",
+          "a": null,
+          "b": "$1.50 / 1M tokens"
+        },
+        {
+          "key": "priceOut",
+          "label": "Price (output)",
+          "a": null,
+          "b": "$7.50 / 1M tokens"
+        },
+        {
+          "key": "inputModalities",
+          "label": "Input modalities",
+          "a": null,
+          "b": "image, text"
+        },
+        {
+          "key": "outputModalities",
+          "label": "Output modalities",
+          "a": null,
+          "b": "image, text"
+        },
+        {
+          "key": "knowledgeCutoff",
+          "label": "Knowledge cutoff",
+          "a": "N/A",
+          "b": "N/A"
+        },
+        {
+          "key": "compareIntelAccess",
+          "label": "On CompareIntel",
+          "a": "Paid plan",
+          "b": "Paid plan"
+        }
+      ]
+    },
+    {
+      "a": "black-forest-labs/flux-3-1-image",
+      "b": "google/gemini-3-pro-image",
+      "path": "/compare/flux-3-1-image-vs-gemini-3-pro-image",
+      "reason": "Black Forest Labs FLUX 3.1 Image against Google's Gemini 3 Pro Image",
+      "compareHref": "/?models=black-forest-labs%2Fflux-3-1-image%2Cgoogle%2Fgemini-3-pro-image",
+      "page": {
+        "path": "/compare/flux-3-1-image-vs-gemini-3-pro-image",
+        "title": "FLUX 3.1 Image vs Gemini 3 Pro Image: side-by-side comparison | CompareIntel",
+        "description": "FLUX 3.1 Image vs Gemini 3 Pro Image. Black Forest Labs FLUX 3.1 Image against Google's Gemini 3 Pro Image.",
+        "h1": "FLUX 3.1 Image vs Gemini 3 Pro Image",
+        "priority": 0.7,
+        "changefreq": "weekly"
+      },
+      "models": [
+        {
+          "id": "black-forest-labs/flux-3-1-image",
+          "slug": "flux-3-1-image",
+          "name": "FLUX 3.1 Image",
+          "provider": "Black Forest Labs",
+          "modelPath": null
+        },
+        {
+          "id": "google/gemini-3-pro-image",
+          "slug": "gemini-3-pro-image",
+          "name": "Gemini 3 Pro Image",
+          "provider": "Google",
+          "modelPath": null
+        }
+      ],
+      "rows": [
+        {
+          "key": "provider",
+          "label": "Provider",
+          "a": "Black Forest Labs",
+          "b": "Google"
+        },
+        {
+          "key": "context",
+          "label": "Context window",
+          "a": "46.9K tokens",
+          "b": null
+        },
+        {
+          "key": "inputModalities",
+          "label": "Input modalities",
+          "a": "image, text",
+          "b": null
+        },
+        {
+          "key": "outputModalities",
+          "label": "Output modalities",
+          "a": "image",
+          "b": null
+        },
+        {
+          "key": "knowledgeCutoff",
+          "label": "Knowledge cutoff",
+          "a": "N/A",
+          "b": "N/A"
+        },
+        {
+          "key": "compareIntelAccess",
+          "label": "On CompareIntel",
+          "a": "Paid plan",
+          "b": "Paid plan"
+        }
+      ]
     }
   ],
   "modelsBySlug": {

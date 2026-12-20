@@ -66,7 +66,7 @@ Password rules, roles, and the anonymous credit limit are in [AUTH.md](AUTH.md).
 
 `POST /api/auth/reset-password` — `token`, `new_password`. 200 includes `message` and `email`.
 
-`DELETE /api/auth/delete-account` requires a verified user.
+`DELETE /api/auth/delete-account` requires a verified user. When the user has an active or trialing paid Stripe subscription (`subscription_tier` in the paid tiers, `stripe_subscription_id` set, status `active` or `trialing`) or `overage_enabled` is true, the API cancels that Stripe subscription immediately (`Subscription.cancel` with `prorate=false`, not `cancel_at_period_end`) before it deletes the user. That does not create a proration credit or a Refund. If `overage_credits_used_this_period` is greater than zero, the cancel call sets `invoice_now=true` so uninvoiced metered overage is billed. Overage is turned off. A subscription Stripe reports as already canceled or missing is treated as success. If the Stripe cancel call fails, the API returns 502 `We could not cancel your Stripe subscription, so your account was not deleted.` and leaves the user row in place. A free account, a cancelled subscription, or a comped paid tier with no Stripe subscription id is deleted without calling Stripe. On success the account is deleted and the auth cookies are cleared.
 
 `GET` and `POST /api/auth/unsubscribe` are HTML pages (omitted from the OpenAPI schema) for email-list links. `GET /api/auth/test` returns `{"message": "Auth router is working"}`.
 
@@ -83,6 +83,7 @@ Most handlers use FastAPI’s `{"detail": "<message>"}`. Request-body validation
 | 404 | Missing row, or any verdict route while `VERDICT_V2_ENABLED` is false |
 | 422 | Pydantic validation |
 | 429 | Login lockout, OpenRouter spend cap, or other limiter (may include `Retry-After`) |
+| 502 | Account deletion could not cancel the Stripe subscription, so the account was left in place |
 | 204 | Admin user delete, and unshare |
 
 ## Credits and limits

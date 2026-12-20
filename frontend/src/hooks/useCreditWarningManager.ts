@@ -1,9 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { OVERAGE_USD_PER_CREDIT } from '../config/constants'
+import { DAILY_CREDIT_LIMITS, OVERAGE_USD_PER_CREDIT } from '../config/constants'
 import { formatCreditsResetAtPhrase } from '../utils/date'
 
 type CreditWarningType = 'low' | 'insufficient' | 'none' | 'overage_active' | 'overage_cap_hit'
+
+/**
+ * Signed-out users and free accounts share the same models-per-comparison and
+ * history caps. A free account adds daily credits, free-tier models, and a trial.
+ */
+function unregisteredFreeAccountOffer(): string {
+  return (
+    `Credits will reset to ${DAILY_CREDIT_LIMITS.unregistered} tomorrow, or sign up for a free ` +
+    `account to get ${DAILY_CREDIT_LIMITS.free} daily credits, access to free-tier models, and ` +
+    'a 7-day trial of paid models.'
+  )
+}
 
 export interface OverageContext {
   overage_enabled?: boolean
@@ -74,9 +86,9 @@ export function useCreditWarningManager() {
 
       if (type === 'none') {
         if (tier === 'unregistered') {
-          return "You've run out of credits. Credits will reset to 50 tomorrow, or sign-up for a free account to get more credits, more models, and more history!"
+          return `You've run out of credits. ${unregisteredFreeAccountOffer()}`
         } else if (tier === 'free') {
-          return "You've run out of credits. Credits will reset to 100 tomorrow. Use Account → Upgrade plan for paid monthly pools."
+          return `You've run out of credits. Credits will reset to ${DAILY_CREDIT_LIMITS.free} tomorrow. Use Account → Upgrade plan for paid monthly pools.`
         } else if (isPaid && ov.overage_enabled) {
           const capped = ov.overage_limit_credits != null
           const tailing = capped
@@ -101,9 +113,9 @@ export function useCreditWarningManager() {
 
       // type === 'low'
       if (tier === 'unregistered') {
-        return `You have ${Math.round(creditsRemaining)} credits left for today. Credits will reset to 50 tomorrow, or sign-up for a free account to get more credits, more models, and more history!`
+        return `You have ${Math.round(creditsRemaining)} credits left for today. ${unregisteredFreeAccountOffer()}`
       } else if (tier === 'free') {
-        return `You have ${Math.round(creditsRemaining)} credits left for today. Credits will reset to 100 tomorrow. Paid plans add monthly pools — Account → Upgrade plan.`
+        return `You have ${Math.round(creditsRemaining)} credits left for today. Credits will reset to ${DAILY_CREDIT_LIMITS.free} tomorrow. Paid plans add monthly pools — Account → Upgrade plan.`
       } else if (isPaid && ov.overage_enabled) {
         const capped = ov.overage_limit_credits != null
         if (capped) {

@@ -850,6 +850,18 @@
   pointer-events: none;
 }
 
+/* WebKit paints this rotateY(180deg) face through the transparent front:
+   backface-visibility does not cull while .capability-tile's own transform is
+   none, even though hit-testing still lands on the front. Follow-up mode
+   already hides the face (visibility), which is why those tiles look right.
+   Drop it from paint until .flipped. The guard does not match Chromium, so
+   Chromium keeps opacity 1 and the same flip. */
+@supports (-webkit-hyphens: auto) {
+  .capability-tile:not(.flipped) .capability-tile-back {
+    opacity: 0;
+  }
+}
+
 .capability-tile.flipped .capability-tile-front {
   pointer-events: none;
 }
@@ -3967,59 +3979,102 @@ video.capability-tile-image-lightbox-img {
      0.875rem below the row midpoint. The return removes .flipped immediately
      and leaves --elevated for 750ms; this rule does not apply then, so the
      0.7s rotateY (cubic-bezier(0.4, 0, 0.2, 1), origin center) plays on the
-     icon back in its grid cell. */
+     icon back in its grid cell.
+
+     Width stays the designed square (--hero-flipped-card-size, which already
+     tracks svh through the gap scale). Height is at least that square and
+     grows with the back face. A fixed height plus overflow:hidden clipped the
+     copy on a short window (in-app browser chrome) exactly where the composer
+     starts. inline-size containment lets the body type scale with cqw without
+     freezing the block size, so the card can still grow instead of clipping. */
   .hero-section .hero-capabilities > .capability-tile-wrapper:has(.flipped) {
     position: absolute;
     left: 50%;
     top: calc(50% + 0.875rem);
     bottom: auto;
     transform: translate(-50%, -50%);
-    width: var(--hero-flipped-card-size);
-    height: var(--hero-flipped-card-size);
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    /* At least 15.5rem wide so a short square (the gap scale can drop this
+       under 190px) still fits the 0.95rem demo label on one line and the
+       body copy does not have to shrink below the normal phone sizes.
+       Taller phones already exceed 15.5rem, so their square is unchanged. */
+    width: min(max(var(--hero-flipped-card-size), 15.5rem), calc(100vw - 1.5rem));
+    height: auto;
+    min-height: var(--hero-flipped-card-size);
+    max-height: none;
     border-radius: 1.25rem;
     margin: 0;
+    container-type: inline-size;
+    container-name: hero-flipped-card;
   }
 
-  /* Fill the shared box. The 4px padding, translucent border, gradient rim,
-     and shadow stay on the shell from the 900px rules. The face below is
-     the only opaque layer. */
+  /* Both faces share one grid cell. The front stays display:none while
+     flipped (set at ≤900px), so the cell's height is the back face. The
+     wrapper's min-height is the designed square. flex: 1 0 auto lets that
+     floor stretch the face (the demo button keeps its centered gaps) and
+     lets a taller back face grow the card instead of being clipped.
+     flex-basis 0% / min-height 0 would shrink the copy below its text. */
   .hero-section
     .hero-capabilities
     > .capability-tile-wrapper:has(.flipped)
     .capability-tile.flipped {
     box-sizing: border-box;
+    display: grid;
+    flex: 1 0 auto;
+    align-self: stretch;
     width: 100%;
-    height: 100%;
+    height: auto;
+    min-height: auto;
     border-radius: 1.25rem;
   }
 
+  .hero-section .capability-tile.flipped .capability-tile-front,
   .hero-section .capability-tile.flipped .capability-tile-back {
-    flex: 1 1 auto;
+    grid-area: 1 / 1;
+  }
+
+  .hero-section .capability-tile.flipped .capability-tile-back {
+    flex: 1 0 auto;
     align-self: stretch;
-    width: 100%;
-    height: 100%;
-    min-height: 0;
+    justify-self: stretch;
+    width: auto;
+    height: auto;
+    min-height: auto;
+    min-width: 0;
     justify-content: center;
     align-items: center;
     border-radius: calc(1.25rem - 5px);
     background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    overflow: visible;
+  }
+
+  .hero-section .capability-tile.flipped .capability-tile-back-text-stack,
+  .hero-section .capability-tile.flipped .capability-tile-back-text {
+    flex-shrink: 0;
+    min-height: min-content;
+    overflow: visible;
+    max-height: none;
   }
 
   [data-theme='light'] .hero-section .capability-tile.flipped .capability-tile-back {
     background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
   }
 
-  /* Shorter phone card only (data-hero-compact, gap scale below 1). The
-     full-height card keeps the centered group above. Copy stays at the top.
-     The button's auto margins split the space under the text, so that gap
-     matches the gap above the inner face's bottom edge. The stack keeps its
-     own gap between the title and the body. */
+  /* Shrunk phone stack (gap scale below 1), including an installed app.
+     The title and body sit with the button as one group, centered in the
+     card, instead of pinned to the top with the button floating in the
+     leftover space. The stack keeps its own gap between the title and the
+     body. A short fixed margin keeps the button close to that copy. */
   html[data-hero-compact='true'] .hero-section .capability-tile.flipped .capability-tile-back {
-    justify-content: flex-start;
+    justify-content: center;
     gap: 0;
-    padding-bottom: 0;
+    /* Match the 1.25rem top padding so the group is centered in the card.
+       Shorter windows override this with the same clamp as padding-top. */
+    padding-bottom: 1.25rem;
   }
 
   html[data-hero-compact='true']
@@ -4030,10 +4085,164 @@ video.capability-tile-image-lightbox-img {
   }
 
   html[data-hero-compact='true'] .hero-section .capability-tile.flipped .capability-tile-demo-btn {
-    margin-top: auto;
-    margin-bottom: auto;
+    margin-top: 0.85rem;
+    margin-bottom: 0;
     flex-shrink: 0;
     max-width: 100%;
+  }
+
+  /* Phone browser tab, including when the stack already fits at scale 1.
+     The installed app does not get this attribute, so its taller card stays
+     on the rules above. Copy and the 36px button are one centered group.
+     The button is 36px instead of the 44px phone control: about a fifth
+     shorter, still a 36px touch target, with the same 0.95rem type centered
+     in the box. */
+  html[data-hero-browser-card='true'] .hero-section .capability-tile.flipped .capability-tile-back {
+    justify-content: center;
+    gap: 0;
+    padding-bottom: 1.25rem;
+  }
+
+  html[data-hero-browser-card='true']
+    .hero-section
+    .capability-tile.flipped
+    .capability-tile-back-text-stack {
+    gap: 0.3em;
+  }
+
+  html[data-hero-browser-card='true']
+    .hero-section
+    .capability-tile.flipped
+    .capability-tile-demo-btn {
+    margin-top: 0.85rem;
+    margin-bottom: 0;
+    flex-shrink: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    height: 36px;
+    min-height: 36px;
+    padding-top: 0;
+    padding-bottom: 0;
+    line-height: 1;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Very narrow card (under the 15.5rem width floor: a phone slimmer than
+     about 272px). Body type scales with the card width but never grows past
+     the phone sizes above. */
+  @container hero-flipped-card (max-width: 236px) {
+    .hero-section .capability-tile.flipped .capability-tile-back-text--lead {
+      font-size: clamp(0.82rem, 7.2cqw, 1.02rem);
+      line-height: 1.28;
+    }
+
+    .hero-section .capability-tile.flipped .capability-tile-back-text--rest {
+      font-size: clamp(0.72rem, 6.3cqw, 0.9rem);
+      line-height: 1.38;
+    }
+
+    html[data-hero-browser-card='true']
+      .hero-section
+      .capability-tile.flipped
+      .capability-tile-demo-btn,
+    html[data-hero-compact='true']
+      .hero-section
+      .capability-tile.flipped
+      .capability-tile-demo-btn {
+      padding-left: 0.85rem;
+      padding-right: 0.85rem;
+      white-space: nowrap;
+    }
+  }
+
+  /* Short window (in-app browser chrome, 360×640, and similar). The designed
+     square already ends above the composer. Full-size copy is taller than
+     that square, and letting the card grow past it drops the button onto the
+     composer. Scale the face padding and the body type with the viewport
+     height so the copy fits inside the square. 700px and taller — including
+     412×730, 411×750, 411×780, and 412×915 — keep the 1.02rem / 0.9rem type,
+     the 1.25rem padding, and the 36px / 0.95rem button. */
+  @media (max-height: 680px) {
+    .hero-section .capability-tile.flipped .capability-tile-back {
+      padding-top: clamp(0.4rem, 1.25svh, 1.25rem);
+      padding-left: clamp(0.7rem, 2svh, 1.25rem);
+      padding-right: clamp(0.7rem, 2svh, 1.25rem);
+    }
+
+    .hero-section .capability-tile.flipped .capability-tile-back-text--lead {
+      font-size: clamp(0.78rem, 2.05svh, 1.02rem);
+      line-height: 1.22;
+    }
+
+    .hero-section .capability-tile.flipped .capability-tile-back-text--rest {
+      font-size: clamp(0.68rem, 1.75svh, 0.9rem);
+      line-height: 1.28;
+    }
+
+    html[data-hero-browser-card='true']
+      .hero-section
+      .capability-tile.flipped
+      .capability-tile-back-text-stack,
+    html[data-hero-compact='true']
+      .hero-section
+      .capability-tile.flipped
+      .capability-tile-back-text-stack {
+      gap: 0.15em;
+    }
+
+    html[data-hero-browser-card='true']
+      .hero-section
+      .capability-tile.flipped
+      .capability-tile-demo-btn,
+    html[data-hero-compact='true']
+      .hero-section
+      .capability-tile.flipped
+      .capability-tile-demo-btn {
+      white-space: nowrap;
+    }
+
+    html[data-hero-browser-card='true']
+      .hero-section
+      .capability-tile.flipped
+      .capability-tile-back,
+    html[data-hero-compact='true'] .hero-section .capability-tile.flipped .capability-tile-back {
+      padding-bottom: clamp(0.4rem, 1.25svh, 1.25rem);
+    }
+  }
+
+  /* Below ~580px the gap scale collapses and the designed square is barely
+     taller than the 36px button. A wider card wraps the longest paragraph
+     onto fewer lines, and the type steps down again, so the face still fits
+     in that square instead of crossing the composer. */
+  @media (max-height: 580px) {
+    .hero-section .hero-capabilities > .capability-tile-wrapper:has(.flipped) {
+      width: min(22rem, calc(100vw - 1rem));
+    }
+
+    .hero-section .capability-tile.flipped .capability-tile-back {
+      padding-top: 0.35rem;
+      padding-left: 0.7rem;
+      padding-right: 0.7rem;
+    }
+
+    html[data-hero-browser-card='true']
+      .hero-section
+      .capability-tile.flipped
+      .capability-tile-back,
+    html[data-hero-compact='true'] .hero-section .capability-tile.flipped .capability-tile-back {
+      padding-bottom: 0.35rem;
+    }
+
+    .hero-section .capability-tile.flipped .capability-tile-back-text--lead {
+      font-size: clamp(0.7rem, 1.9svh, 0.82rem);
+      line-height: 1.2;
+    }
+
+    .hero-section .capability-tile.flipped .capability-tile-back-text--rest {
+      font-size: clamp(0.62rem, 1.6svh, 0.72rem);
+      line-height: 1.25;
+    }
   }
 
   .hero-capabilities > .capability-tile-wrapper {
@@ -4066,7 +4275,12 @@ video.capability-tile-image-lightbox-img {
   }
 
   .hero-view-toggle-wrap {
-    top: -34px;
+    /* At scale 1, -34px already puts the dot centers within a few px of the
+       midpoint between the icon tiles and the prompt heading. A shorter phone
+       shrinks the row, the margin under it, and the heading padding, and this
+       offset does not, so the dots drift up against the tiles. 1.4375rem is
+       that drift at scale 0; scale 1 adds nothing, so taller phones stay. */
+    top: calc(-34px + 1.4375rem * (1 - var(--hero-gap-scale, 1)));
   }
 
   .hero-section.hero-section--composer-focused .hero-centered-logo--with-arrows {
@@ -4081,6 +4295,41 @@ video.capability-tile-image-lightbox-img {
 
   .composer-toolbar .textarea-actions {
     gap: 4px;
+  }
+}
+
+/* Phone landscape and other short windows wider than the phone stack.
+   The in-flow flipped card (≤900px) starts under the title, so on a ~360px
+   tall window the copy sits below the fold. While the card is open, center
+   it in the visible viewport. The rule drops with .flipped, so the 0.7s
+   return still plays on the icon. Taller tablets and desktop are unchanged. */
+@media (min-width: 481px) and (max-width: 900px) and (max-height: 520px) {
+  /* fadeInUp's fill mode leaves translateY(0), which traps position:fixed
+     inside the icon row. Dropping only the fill (not the animation name)
+     releases the card to the viewport and does not replay the entrance
+     when the card closes. */
+  .hero-section:has(.capability-tile.flipped) .hero-content,
+  .hero-section:has(.capability-tile.flipped) .hero-capabilities {
+    animation-fill-mode: none;
+  }
+
+  .hero-section .hero-capabilities > .capability-tile-wrapper:has(.flipped) {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 250;
+    width: min(280px, calc(100vw - 2rem));
+    height: auto;
+    margin: 0;
+  }
+
+  .hero-section
+    .hero-capabilities
+    > .capability-tile-wrapper:has(.flipped)
+    .capability-tile.flipped {
+    width: 100%;
+    height: auto;
   }
 }
 

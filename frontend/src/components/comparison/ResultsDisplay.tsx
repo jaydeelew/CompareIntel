@@ -5,7 +5,9 @@ import {
   RESULT_GRID_LAYOUT_SLACK_PX,
   minResultsHostWidthForGridColumns,
 } from '../../config/constants'
+import { tutorialStepShowsModelSwipeHint } from '../../data/tutorialStepPlan'
 import { useResponsive } from '../../hooks'
+import type { TutorialStep } from '../../hooks/useTutorial'
 import { RESULT_TAB, createModelId } from '../../types'
 import type { ModelConversation, ActiveResultTabs, MessageType, ResultTab } from '../../types'
 import { isErrorMessage } from '../../utils/error'
@@ -156,17 +158,6 @@ function SwipeHintPill({
   )
 }
 
-/** Pill in its own row under the card header, above the You prompt. */
-function MobileModelSwipeHint({ pinTop }: { pinTop: number | null }) {
-  if (pinTop == null) return <SwipeHintPill pinned={false} pinTop={null} placeholder={false} />
-  return (
-    <>
-      <SwipeHintPill pinned={false} pinTop={null} placeholder />
-      {createPortal(<SwipeHintPill pinned pinTop={pinTop} placeholder={false} />, document.body)}
-    </>
-  )
-}
-
 export interface ResultsDisplayProps {
   conversations: ModelConversation[]
   closedCards: Set<string>
@@ -198,6 +189,12 @@ export interface ResultsDisplayProps {
   className?: string
   /** When true, disables card action buttons (not model tabs or formatted/raw tabs) */
   isTutorialActive?: boolean
+  /**
+   * Guided-tutorial step. The swipe pill is limited to the steps that ask the
+   * user to read each model's reply. Other steps, including history and save,
+   * leave it off.
+   */
+  tutorialStep?: TutorialStep | null
   streamingReasoningByModel?: Record<string, string>
   streamAnswerStartedByModel?: Record<string, boolean>
   highlightMobileCapabilityDemoModelTabs?: boolean
@@ -243,6 +240,7 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
   onCopyMessage,
   className = '',
   isTutorialActive = false,
+  tutorialStep = null,
   streamingReasoningByModel = {},
   streamAnswerStartedByModel = {},
   highlightMobileCapabilityDemoModelTabs = false,
@@ -752,12 +750,13 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
       void fontsReady
       mutation.disconnect()
       observer.disconnect()
-      clearMobilePagerGap(inner)
     }
   }, [isMobileLayout, useTabbedMultiModelResults, activeTabIndex])
 
+  const tutorialShowsSwipeHint = isTutorialActive && tutorialStepShowsModelSwipeHint(tutorialStep)
+
   const pinSwipeHint =
-    isTutorialActive &&
+    tutorialShowsSwipeHint &&
     visibleConversations.length >= 2 &&
     activeTabIndex >= 0 &&
     !tutorialFingerSwipeDismissed
@@ -855,7 +854,7 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
   const showFingerSwipeTutorialOverlay =
     activeTabIndex >= 0 &&
     !showAwaitingFirstPanel &&
-    isTutorialActive &&
+    tutorialShowsSwipeHint &&
     !tutorialFingerSwipeDismissed
 
   const showFingerSwipeCapabilityDemoOverlay =
@@ -878,6 +877,13 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
     (showFingerSwipeTutorialOverlay ||
       showFingerSwipeCapabilityDemoOverlay ||
       showFingerSwipeSignedOutOverlay)
+
+  // The fixed copy lives outside the card so a step change unmounts it in the
+  // same commit. Leaving it inside the hint row kept it on screen for the
+  // collapse animation, over the next tooltip.
+  const pinTutorialSwipeHint = showFingerSwipeTutorialOverlay && swipeHintPinTop != null
+  const hideTutorialSwipeHintImmediately =
+    isTutorialActive && !tutorialStepShowsModelSwipeHint(tutorialStep)
 
   const modelCount = visibleConversations.length
   const modelPager =
@@ -938,6 +944,12 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
 
   return (
     <section ref={sectionRef} className={sectionSurfaceClass}>
+      {pinTutorialSwipeHint
+        ? createPortal(
+            <SwipeHintPill pinned pinTop={swipeHintPinTop} placeholder={false} />,
+            document.body
+          )
+        : null}
       {metadataSection}
 
       {retiredNotice && (
@@ -1056,9 +1068,14 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
                   onCopyMessage={onCopyMessage}
                   showBreakoutButton={visibleConversations.length > 1 && !isError}
                   isTutorialActive={isTutorialActive}
+                  hideSwipeHintImmediately={hideTutorialSwipeHintImmediately}
                   swipeHint={
                     showFingerSwipeOverlay ? (
-                      <MobileModelSwipeHint pinTop={isTutorialActive ? swipeHintPinTop : null} />
+                      <SwipeHintPill
+                        pinned={false}
+                        pinTop={null}
+                        placeholder={pinTutorialSwipeHint}
+                      />
                     ) : null
                   }
                   streamingReasoning={getStreamingReasoningForModel(

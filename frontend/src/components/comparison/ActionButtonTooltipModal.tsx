@@ -2,11 +2,11 @@
  * Modal showing tooltip content for action buttons on touch.
  * Includes "Do not show again" checkbox. Reuses DisabledButtonInfoModal styling.
  *
- * Composer sheets keep the "Got it" label and only remember dismissal on confirm.
- * Web search, the model-header sheets, and the response-card header sheets pass
- * confirmLabel="Proceed", persist a checked dismissal on cancel, and trap the
- * phone Back button. Breakout passes showDontShowAgain={false} so that confirm
- * cannot be skipped.
+ * Voice and Submit keep the "Got it" label and only remember dismissal on confirm.
+ * Add File, web search, the model-header sheets, and the response-card header
+ * sheets pass confirmLabel="Proceed", persist a checked dismissal on cancel, and
+ * trap the phone Back button. Breakout passes showDontShowAgain={false} so that
+ * confirm cannot be skipped.
  *
  * A press that dismisses or confirms the sheet stays on the sheet until the
  * finger lifts. The rest of that gesture (pointerup, touchend, and the
@@ -61,7 +61,7 @@ interface ActionButtonTooltipModalProps {
   buttonId: string
   title: string
   message: string
-  /** Confirm button label. Composer sheets stay "Got it"; gated actions use "Proceed". */
+  /** Confirm button label. Voice and Submit stay "Got it"; gated actions use "Proceed". */
   confirmLabel?: string
   /**
    * When true, X, tapping outside, Escape, and Back store "Do not show again"
@@ -269,9 +269,13 @@ export const ActionButtonTooltipModal: React.FC<ActionButtonTooltipModalProps> =
     confirmFromPointerRef.current = false
     pendingDismissRef.current = false
     releaseSheetFocus(overlayRef.current)
-    if (fromPointer) swallowFollowThroughTap()
     rememberSuppression()
+    // Run the action before the follow-through guard. Add File's input.click()
+    // is an untrusted click in this same turn; installing the guard first calls
+    // preventDefault on it, so the file chooser never opens. The click has to
+    // stay inside this handler so mobile browsers still count it as a user gesture.
     onConfirm()
+    if (fromPointer) swallowFollowThroughTap()
     onClose()
   }
 

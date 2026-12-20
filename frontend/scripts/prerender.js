@@ -18,6 +18,8 @@ import { join, dirname } from 'path'
 import { fileURLToPath } from 'url'
 
 import { getPublicPages } from './loadPublicPages.js'
+import { PRERENDER_API_BODY, PRERENDER_API_STATUS } from './prerenderApiStub.js'
+import { canonicalUrlForPath, isPrerenderDomReady } from './prerenderReady.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
@@ -84,21 +86,46 @@ async function prerenderPages() {
   const browser = await chromium.launch()
   const context = await browser.newContext()
   const page = await context.newPage()
+  // Answer /api in the browser as well as in the preview server. A refused
+  // connection must not sit on the wire, and `networkidle` is not used below
+  // because fonts, hero video, and the service worker are not part of the HTML.
+  await page.route(/\/api(?:\/|\?|$)/, route => {
+    route.fulfill({
+      status: PRERENDER_API_STATUS,
+      contentType: 'application/json',
+      body: JSON.stringify(PRERENDER_API_BODY),
+    })
+  })
+  // Hero MP4s are multi-megabyte and get restarted while the tile primes.
+  // They are not part of the saved markup (posters cover the first frame).
+  await page.route(/\.(?:mp4|webm)(?:\?|$)/, route => route.abort())
 
   let successCount = 0
   let errorCount = 0
+  const pageTimings = []
+  const prerenderStarted = Date.now()
 
   for (const pageConfig of PUBLIC_PAGES) {
+    const pageStarted = Date.now()
     try {
       const url = `${serverUrl}${pageConfig.path}`
       console.log(`\n📄 Prerendering: ${pageConfig.path}`)
       console.log(`   URL: ${url}`)
 
-      // Navigate and wait for the page to be fully loaded
-      await page.goto(url, { waitUntil: 'networkidle' })
-
-      // Wait for React to hydrate and content to be visible
-      await page.waitForTimeout(1000)
+      // domcontentloaded, then the SEO DOM. Do not wait for networkidle:
+      // during the Docker build every /api call is refused, and fonts/video
+      // keep the network busy long after the markup is ready.
+      await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 })
+      await page.waitForFunction(
+        isPrerenderDomReady,
+        {
+          title: pageConfig.title,
+          h1: pageConfig.h1,
+          canonical: canonicalUrlForPath(pageConfig.path),
+          home: pageConfig.path === '/',
+        },
+        { timeout: 30000 }
+      )
 
       // Portals (welcome modal, toasts, etc.) render as direct children of <body>, outside
       // #root. createRoot() only replaces #root, so any portal markup saved here would stay
@@ -146,20 +173,47 @@ async function prerenderPages() {
         console.log(`   ✅ Saved to: ${pageConfig.path.slice(1)}/index.html`)
       }
 
+      const elapsed = Date.now() - pageStarted
+      pageTimings.push({ path: pageConfig.path, ms: elapsed })
+      console.log(`   ⏱  ${elapsed}ms`)
       successCount++
     } catch (error) {
-      console.error(`   ❌ Error prerendering ${pageConfig.path}:`, error.message)
+      const elapsed = Date.now() - pageStarted
+      pageTimings.push({ path: pageConfig.path, ms: elapsed, error: true })
+      const state = await page
+        .evaluate(() => ({
+          title: document.title,
+          h1: (document.querySelector('h1')?.textContent || '').replace(/\s+/g, ' ').trim(),
+          canonical: document.querySelector('link[rel="canonical"]')?.getAttribute('href') || '',
+          preload: document.documentElement.classList.contains('preload'),
+        }))
+        .catch(() => null)
+      console.error(`   ❌ Error prerendering ${pageConfig.path} after ${elapsed}ms:`, error.message)
+      if (state) {
+        console.error(`      title=${JSON.stringify(state.title)}`)
+        console.error(`      h1=${JSON.stringify(state.h1)}`)
+        console.error(`      canonical=${JSON.stringify(state.canonical)} preload=${state.preload}`)
+      }
       errorCount++
     }
   }
 
+  const notFoundStarted = Date.now()
   await prerenderNotFound(page, serverUrl, distPath)
+  pageTimings.push({ path: '/__prerender-not-found', ms: Date.now() - notFoundStarted })
 
   await browser.close()
+
+  const totalMs = Date.now() - prerenderStarted
+  const slowest = pageTimings.reduce((best, row) => (row.ms > best.ms ? row : best), pageTimings[0])
 
   console.log('\n' + '='.repeat(60))
   console.log(`✨ Prerender complete!`)
   console.log(`   Success: ${successCount}/${PUBLIC_PAGES.length}`)
+  console.log(`   Time: ${(totalMs / 1000).toFixed(1)}s for ${pageTimings.length} pages`)
+  if (slowest) {
+    console.log(`   Slowest: ${slowest.path} (${slowest.ms}ms)`)
+  }
   if (errorCount > 0) {
     console.log(`   Errors: ${errorCount}`)
   }
@@ -175,9 +229,10 @@ async function prerenderNotFound(page, serverUrl, distPath) {
   console.log('\n📄 Prerendering not-found page')
   console.log(`   URL: ${url}`)
 
-  await page.goto(url, { waitUntil: 'networkidle' })
+  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 })
   await page.waitForFunction(
     () => {
+      if (document.documentElement.classList.contains('preload')) return false
       const h1 = document.querySelector('h1')
       const robots = document.querySelector('meta[name="robots"]')
       const canonical = document.querySelector('link[rel="canonical"]')

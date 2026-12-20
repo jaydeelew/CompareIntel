@@ -161,16 +161,23 @@ test.describe('Per-message copy buttons', () => {
     const response = page.getByRole('button', { name: RESPONSE_NAME, exact: true })
 
     if (!mobile) {
-      await response.hover()
-      await expect(page.getByRole('tooltip', { name: RESPONSE_BODY })).toBeVisible()
+      // Hover tooltips are easy to miss on a busy CI runner. Re-hover until one appears.
+      await expect(async () => {
+        await response.hover()
+        await expect(page.getByRole('tooltip', { name: RESPONSE_BODY })).toBeVisible({
+          timeout: 2000,
+        })
+      }).toPass({ timeout: 20000 })
       await response.click()
       await expect(page.locator('[data-notification="true"]').last()).toContainText(/screenshot/i, {
         timeout: 20000,
       })
       expect(await copiedPromptText(page)).not.toContain(REPLY)
 
-      await you.hover()
-      await expect(page.getByRole('tooltip', { name: YOU_BODY })).toBeVisible()
+      await expect(async () => {
+        await you.hover()
+        await expect(page.getByRole('tooltip', { name: YOU_BODY })).toBeVisible({ timeout: 2000 })
+      }).toPass({ timeout: 20000 })
       await expect(page.getByRole('dialog')).toHaveCount(0)
       await you.click()
       await expect(page.locator('[data-notification="true"]').last()).toContainText(

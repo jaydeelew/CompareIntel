@@ -7,6 +7,7 @@ import {
   type StarterModelEntry,
 } from '../../data/tutorialStepPlan'
 import type { TutorialStep } from '../../hooks/useTutorial'
+import { readFollowUpComposerCue } from '../../utils/followUpActiveComposer'
 import { isFollowUpComposerReady } from '../../utils/followUpComposerReady'
 import {
   getTutorialScrollRoot,
@@ -112,6 +113,24 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({
         return
       }
       const scrollTop = getTutorialScrollRoot().getScrollTop()
+      if (step === 'follow-up') {
+        const cue = readFollowUpComposerCue(scrollTop)
+        if (cue.visible) {
+          seatedScrollRef.current = { step, top: scrollTop }
+          if (scrollBackRef.current != null) setScrollBack(null)
+          return
+        }
+        if (spotlightSettling || isLoadingStreamingPhase) {
+          if (scrollBackRef.current != null) setScrollBack(null)
+          return
+        }
+        const seatedFollowUp = seatedScrollRef.current
+        const followUpScrolledAway =
+          seatedFollowUp?.step === step && Math.abs(scrollTop - seatedFollowUp.top) > 24
+        const followUpHint = followUpScrolledAway ? cue.scrollBack : null
+        setScrollBack(prev => (prev === followUpHint ? prev : followUpHint))
+        return
+      }
       const target = readTutorialSpotlightRect(step, tutorialProviderNames)
       const targetOff = scrollBackDirectionForTarget(target, null, true)
       if (target && !targetOff) {
@@ -180,6 +199,15 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({
         <div
           className={`mobile-tutorial-scroll-indicator scroll-${scrollBack}`}
           onClick={() => {
+            if (step === 'follow-up') {
+              const cue = readFollowUpComposerCue(getTutorialScrollRoot().getScrollTop())
+              const node = cue.scrollBack === 'up' ? cue.top : cue.bottom
+              const rect = node?.getBoundingClientRect()
+              if (rect && rect.width > 1 && rect.height > 1) {
+                scrollTutorialRectToCenter(rect)
+                return
+              }
+            }
             const target = readTutorialSpotlightRect(step, tutorialProviderNames)
             if (target) scrollTutorialRectToCenter(target)
           }}

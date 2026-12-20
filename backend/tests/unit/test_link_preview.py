@@ -146,6 +146,29 @@ class TestMetadataParsing:
         kept = truncate_html_head(html)
         assert "landingImage" in kept
 
+    def test_prefers_og_image_over_twitter_image(self) -> None:
+        html = """
+        <html><head>
+        <meta property="og:image" content="https://cdn.example.com/og-ladder.jpg" />
+        <meta name="twitter:image" content="https://cdn.example.com/twitter-ladder.jpg" />
+        </head></html>
+        """
+        data = parse_link_preview_metadata(html, "https://www.lowes.com/pd/ladder")
+        assert data["image"] == "https://cdn.example.com/og-ladder.jpg"
+        assert data["image_kind"] == "product"
+
+    def test_uses_twitter_image_when_open_graph_image_is_missing(self) -> None:
+        html = """
+        <html><head>
+        <meta name="twitter:image" content="https://cdn.example.com/twitter-ladder.jpg" />
+        <meta name="twitter:title" content="Werner 12 ft Fiberglass Ladder" />
+        </head></html>
+        """
+        data = parse_link_preview_metadata(html, "https://www.homedepot.com/p/werner")
+        assert data["image"] == "https://cdn.example.com/twitter-ladder.jpg"
+        assert data["title"] == "Werner 12 ft Fiberglass Ladder"
+        assert data["image_kind"] == "product"
+
     def test_prefers_og_image_secure_url_and_unescapes_ampersands(self) -> None:
         html = """
         <html><head>

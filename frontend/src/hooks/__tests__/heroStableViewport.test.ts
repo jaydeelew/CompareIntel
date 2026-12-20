@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  applyHeroBrowserCard,
   applyHeroGapScale,
+  browserCardStackOverlap,
   browserVisibleHeightPx,
+  gapScaleForOverlap,
   installedVisibleHeightPx,
   isHeroTextEntryFocused,
   matchesInstalledDisplay,
+  shouldMarkHeroBrowserCard,
   shouldRefreshHeroPin,
   shouldUpdateHeroStableViewport,
   viewportSamplesAgree,
@@ -184,6 +188,63 @@ describe('shouldRefreshHeroPin', () => {
       )
     ).toBe(false)
   })
+
+  it('shrinks a browser pin taken while the address bar was hidden after a rotation', () => {
+    expect(
+      shouldRefreshHeroPin(
+        decision({
+          previousHeight: 820,
+          nextHeight: 730,
+          browserShrinkAllowed: true,
+          browserSamplesAgree: false,
+        })
+      )
+    ).toBe(true)
+  })
+
+  it('does not shrink that pin while a text field is focused', () => {
+    expect(
+      shouldRefreshHeroPin(
+        decision({
+          previousHeight: 820,
+          nextHeight: 400,
+          browserShrinkAllowed: true,
+          editableFocused: true,
+          browserSamplesAgree: true,
+        })
+      )
+    ).toBe(false)
+  })
+})
+
+describe('gapScaleForOverlap', () => {
+  it('shrinks in proportion to how far the full stack crosses the pricing line', () => {
+    // 412x730 first paint: overlap 31.41 at scale 1, -182.59 at scale 0.
+    expect(gapScaleForOverlap(31.41, -182.59)?.toFixed(4)).toBe('0.8532')
+    // 411x750 first paint.
+    expect(gapScaleForOverlap(11.06, -202.94)?.toFixed(4)).toBe('0.9483')
+  })
+
+  it('adds the browser-tab reserve to a resting overlap', () => {
+    expect(browserCardStackOverlap(-4)).toBe(36)
+    const withReserve = gapScaleForOverlap(
+      browserCardStackOverlap(-4),
+      browserCardStackOverlap(-218)
+    )
+    const without = gapScaleForOverlap(-4, -218)
+    expect(withReserve).not.toBeNull()
+    expect(without).toBeNull()
+    expect(withReserve!).toBeLessThan(1)
+  })
+
+  it('drops the scale when the stack already clears the pricing line', () => {
+    expect(gapScaleForOverlap(0.5, -200)).toBeNull()
+    expect(gapScaleForOverlap(-4, -200)).toBeNull()
+  })
+
+  it('collapses the scale when the closed stack still crosses the line', () => {
+    expect(gapScaleForOverlap(40, 2)).toBe(0)
+  })
 })
 
 describe('applyHeroGapScale', () => {
@@ -191,23 +252,64 @@ describe('applyHeroGapScale', () => {
 
   afterEach(() => {
     applyHeroGapScale(root, null)
+    applyHeroBrowserCard(root, false)
   })
 
   it('marks the shorter phone card when the scale is below 1', () => {
+    applyHeroBrowserCard(root, true)
     applyHeroGapScale(root, 0.8532)
     expect(root.style.getPropertyValue('--hero-gap-scale')).toBe('0.8532')
     expect(root.dataset.heroCompact).toBe('true')
+    expect(root.dataset.heroBrowserCard).toBe('true')
   })
 
   it('clears the mark at full scale and when the scale is removed', () => {
+    applyHeroBrowserCard(root, true)
     applyHeroGapScale(root, 0.5)
     applyHeroGapScale(root, 1)
     expect(root.dataset.heroCompact).toBeUndefined()
+    expect(root.dataset.heroBrowserCard).toBe('true')
     expect(root.style.getPropertyValue('--hero-gap-scale')).toBe('1.0000')
 
     applyHeroGapScale(root, null)
     expect(root.style.getPropertyValue('--hero-gap-scale')).toBe('')
     expect(root.dataset.heroCompact).toBeUndefined()
+    expect(root.dataset.heroBrowserCard).toBe('true')
+  })
+})
+
+describe('shouldMarkHeroBrowserCard', () => {
+  it('marks a phone browser tab and skips the installed app and wider layouts', () => {
+    expect(shouldMarkHeroBrowserCard(true, false)).toBe(true)
+    expect(shouldMarkHeroBrowserCard(true, true)).toBe(false)
+    expect(shouldMarkHeroBrowserCard(false, false)).toBe(false)
+    expect(shouldMarkHeroBrowserCard(false, true)).toBe(false)
+  })
+})
+
+describe('applyHeroBrowserCard', () => {
+  const root = document.documentElement
+
+  afterEach(() => {
+    applyHeroGapScale(root, null)
+    applyHeroBrowserCard(root, false)
+  })
+
+  it('sets the browser-card mark without changing the gap scale', () => {
+    applyHeroGapScale(root, 1)
+    applyHeroBrowserCard(root, true)
+    expect(root.dataset.heroBrowserCard).toBe('true')
+    expect(root.dataset.heroCompact).toBeUndefined()
+    expect(root.style.getPropertyValue('--hero-gap-scale')).toBe('1.0000')
+  })
+
+  it('clears the mark and leaves a compacted scale in place', () => {
+    applyHeroGapScale(root, 0.8532)
+    applyHeroBrowserCard(root, true)
+    applyHeroBrowserCard(root, false)
+    expect(root.dataset.heroBrowserCard).toBeUndefined()
+    expect(root.dataset.heroCompact).toBe('true')
+    expect(root.style.getPropertyValue('--hero-gap-scale')).toBe('0.8532')
   })
 })
 

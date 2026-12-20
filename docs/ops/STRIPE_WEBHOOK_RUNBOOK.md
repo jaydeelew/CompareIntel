@@ -28,7 +28,7 @@ Processed event IDs are stored in **`processed_stripe_webhooks`** (`ProcessedStr
 | `checkout.session.completed` | Sets `stripe_customer_id`; subscriptions load Subscription and `_apply_subscription_fields`; then cancels any other active/trialing subscriptions on that customer so tier switches do not leave duplicates. |
 | `invoice.paid` | Syncs subscription period; `allocate_monthly_credits` refills the monthly pool (does **not** overwrite Stripe period dates when `stripe_subscription_id` is set). |
 | `customer.subscription.updated` | Tier + period sync. |
-| `customer.subscription.deleted` | Sets `subscription_tier` to `free`, `subscription_status` to `active`, clears `stripe_subscription_id`, billing period fields, and overage fields, then `reset_daily_credits(..., "free")`. |
+| `customer.subscription.deleted` | If a user still has that `stripe_subscription_id`, sets `subscription_tier` to `free`, `subscription_status` to `active`, clears `stripe_subscription_id`, billing period fields, and overage fields, then `reset_daily_credits(..., "free")`. If no user has that subscription id (account deletion cancels Stripe and then removes the row), the handler logs and does nothing. |
 
 ## Local testing (Stripe CLI)
 
