@@ -305,6 +305,8 @@ export default defineConfig({
           '**/node_modules/**',
           '**/*.map',
           '**/screenshot-*.png',
+          // Bundle analyzer report is a CI artifact, not an app asset.
+          '**/stats.html',
           // Mermaid is a lazy diagram chunk (~3MB). Keep it out of the precache
           // so the service worker stays under Workbox's 2MB asset limit.
           '**/vendor-mermaid*.js',
