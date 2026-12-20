@@ -70,7 +70,7 @@ describe('useConversationHistory', () => {
         })
       )
 
-      expect(result.current.historyLimit).toBe(10)
+      expect(result.current.historyLimit).toBe(3)
     })
 
     it('should set correct history limit for free tier', () => {
@@ -274,31 +274,21 @@ describe('useConversationHistory', () => {
         }),
       ]
 
-      // Save 3 conversations
+      // Save one past the unregistered cap (3) so the oldest chat is trimmed
       await act(async () => {
-        await result.current.saveConversationToLocalStorage(
-          'input1',
-          [createModelId('gpt-4')],
-          conversations,
-          false
-        )
-        await result.current.saveConversationToLocalStorage(
-          'input2',
-          [createModelId('gpt-4')],
-          conversations,
-          false
-        )
-        await result.current.saveConversationToLocalStorage(
-          'input3',
-          [createModelId('gpt-4')],
-          conversations,
-          false
-        )
+        for (const input of ['input1', 'input2', 'input3', 'input4']) {
+          await result.current.saveConversationToLocalStorage(
+            input,
+            [createModelId('gpt-4')],
+            conversations,
+            false
+          )
+        }
       })
 
       const savedHistory = result.current.loadHistoryFromLocalStorage()
       expect(savedHistory.length).toBe(3)
-      expect(savedHistory[0].input_data).toBe('input3') // Most recent first
+      expect(savedHistory.map(item => item.input_data)).toEqual(['input4', 'input3', 'input2'])
     })
 
     it('should update existing conversation when isUpdate is true', async () => {

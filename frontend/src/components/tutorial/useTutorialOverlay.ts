@@ -16,15 +16,20 @@ import {
 } from '../../data/tutorialSteps'
 import type { TutorialStep } from '../../hooks/useTutorial'
 import {
+  armFollowUpComposerTracking,
+  readFollowUpComposerCue,
+  resetFollowUpComposerTracking,
+} from '../../utils/followUpActiveComposer'
+import {
   isFollowUpComposerReady,
   isFollowUpComposerUnavailable,
 } from '../../utils/followUpComposerReady'
+import { advanceFollowUpStreamingRound } from '../../utils/followUpStreamingRound'
 import logger from '../../utils/logger'
 import {
   getComposerElement,
   computeTextareaCutout,
   computeButtonCutout,
-  advanceFollowUpStreamingRound,
   applyStreamingComparisonHighlight,
   centerTutorialStepRect,
   clearTutorialScrollTail,
@@ -57,6 +62,11 @@ import {
   TUTORIAL_FRAME_OUTSET_PX,
   type TutorialProviderLayoutStep,
 } from '../../utils/tutorialPositioning'
+import {
+  animateTutorialScrollTop,
+  enterPromptScrollTarget,
+  tutorialStepEasesScroll,
+} from '../../utils/tutorialPromptScroll'
 import {
   focusTutorialPromptTextarea,
   setTutorialSpotlightSettling,
@@ -161,11 +171,20 @@ export function useTutorialOverlay(
   const initialScrollCompleteRef = useRef<boolean>(false)
   /** True only after this step's single scroll and viewport settle have been measured. */
   const spotlightSettledRef = useRef(false)
+  // The cue module publishes the seat as soon as anything measures it. The
+  // tooltip only moves when this ref still holds the seat we last painted.
+  const followUpPositionedSeatRef = useRef<'top' | 'bottom'>('bottom')
   const settledStepRef = useRef<TutorialStep | null>(null)
   /** Target rect captured when the fade-in starts. Later drift hides the tooltip before a remeasure. */
   const placedAnchorRef = useRef<{ top: number; left: number } | null>(null)
   /** Scroll captured when steps 9 and 10 finish centering. Dropdown resize must not move it. */
   const frozenPairScrollRef = useRef<{ step: TutorialStep; scrollTop: number } | null>(null)
+  /** Step 1 and step 5 ease. A new target must not restart travel that is already running. */
+  const activePromptScrollRef = useRef<{
+    step: TutorialStep
+    cancel: () => void
+    done: Promise<void>
+  } | null>(null)
   const [spotlightSettling, setSpotlightSettling] = useState(true)
   const spotlightSettlingRef = useRef(spotlightSettling)
   spotlightSettlingRef.current = spotlightSettling
@@ -519,16 +538,15 @@ export function useTutorialOverlay(
       const originalPaddingTop = computedStyle.paddingTop
       const originalPaddingBottom = computedStyle.paddingBottom
 
-      // Lock height and padding
+      // Publish the measured height before the lock class. The class rule uses
+      // contain:size, and an unset --hero-locked-height would collapse the hero.
+      document.documentElement.style.setProperty('--hero-locked-height', `${originalHeight}px`)
       heroSection.classList.add('tutorial-height-locked')
       heroSection.style.height = `${originalHeight}px`
       heroSection.style.maxHeight = `${originalHeight}px`
       heroSection.style.minHeight = `${originalHeight}px`
       heroSection.style.paddingTop = originalPaddingTop
       heroSection.style.paddingBottom = originalPaddingBottom
-
-      // Set CSS custom property
-      document.documentElement.style.setProperty('--hero-locked-height', `${originalHeight}px`)
 
       heroHeightLockedRef.current = true
 
@@ -945,6 +963,30 @@ export function useTutorialOverlay(
     }
 
     const scrollRoot = getTutorialScrollRoot()
+    let cancelPromptScroll = () => {}
+
+    const runPromptScroll = async (targetTop: number) => {
+      const active = activePromptScrollRef.current
+      if (active && active.step === step) {
+        cancelPromptScroll = active.cancel
+        try {
+          await active.done
+        } finally {
+          if (cancelPromptScroll === active.cancel) cancelPromptScroll = () => {}
+        }
+        return
+      }
+      const motion = animateTutorialScrollTop(targetTop)
+      const record = { step, cancel: motion.cancel, done: motion.done }
+      activePromptScrollRef.current = record
+      cancelPromptScroll = motion.cancel
+      try {
+        await motion.done
+      } finally {
+        if (activePromptScrollRef.current === record) activePromptScrollRef.current = null
+        if (cancelPromptScroll === motion.cancel) cancelPromptScroll = () => {}
+      }
+    }
 
     const scrollOnce = () => {
       const el = layoutTarget()
@@ -979,6 +1021,10 @@ export function useTutorialOverlay(
         }
       }
       initialScrollCompleteRef.current = true
+      if (step === 'follow-up') {
+        armFollowUpComposerTracking(getTutorialScrollRoot().getScrollTop())
+        followUpPositionedSeatRef.current = 'bottom'
+      }
       spotlightSettledRef.current = true
       settledStepRef.current = step
       freezeScrollOnCleanup = false
@@ -1032,6 +1078,57 @@ export function useTutorialOverlay(
             )
             if (cancelled || stepRef.current !== step) return
             if (seated) revealSettledStep()
+            return
+          }
+          // Step 1 eases from the hero to the first provider. Step 5 eases from
+          // the model list up to the composer. The spotlight stays a full dim
+          // until the scroller has arrived. Desktop uses the layout viewport:
+          // a phone keyboard shrinks the visual viewport, and this layout does not.
+          if (tutorialStepEasesScroll(step)) {
+            const liveSpotlight = () => layoutRectForStep()
+            let rect = liveSpotlight()
+            for (let attempt = 0; !rect || rect.width < 2 || rect.height < 2; attempt += 1) {
+              if (attempt >= 20 || cancelled || stepRef.current !== step) {
+                if (!cancelled && stepRef.current === step) revealSettledStep()
+                return
+              }
+              await new Promise<void>(resolve => window.setTimeout(resolve, 80))
+              rect = liveSpotlight()
+            }
+            const preferred = config.position === 'bottom' ? ('below' as const) : ('above' as const)
+            const tooltipHeight = () => {
+              const measured = overlayRef.current?.getBoundingClientRect().height ?? 0
+              if (measured > 1) return measured
+              return window.innerHeight < 700 ? 160 : 210
+            }
+            const seatTarget = (box: { top: number; bottom: number; height: number }) =>
+              enterPromptScrollTarget({
+                rect: box,
+                tooltipHeight: tooltipHeight(),
+                arrowSize: DESKTOP_TUTORIAL_ARROW_PX,
+                viewportHeight: window.innerHeight,
+                preferred,
+              })
+            await runPromptScroll(seatTarget(rect))
+            if (cancelled || stepRef.current !== step) return
+            if (step === 'enter-prompt') focusTutorialPromptTextarea()
+            await waitForTutorialLayoutSettle({ timeoutMs: 240, quietMs: 48 })
+            if (cancelled || stepRef.current !== step) return
+            await waitForRectStable(liveSpotlight, { timeoutMs: 200, quietMs: 48 })
+            if (cancelled || stepRef.current !== step) return
+            const seatedRect = liveSpotlight()
+            if (!seatedRect) {
+              revealSettledStep()
+              return
+            }
+            const corrected = seatTarget(seatedRect)
+            if (Math.abs(corrected - getTutorialScrollRoot().getScrollTop()) > 12) {
+              await runPromptScroll(corrected)
+              if (cancelled || stepRef.current !== step) return
+              await waitForRectStable(liveSpotlight, { timeoutMs: 160, quietMs: 48 })
+              if (cancelled || stepRef.current !== step) return
+            }
+            revealSettledStep()
             return
           }
           scrollOnce()
@@ -1105,6 +1202,13 @@ export function useTutorialOverlay(
         // The page stays where the user put it. Only the card moves, from
         // above the results to below them once the top edge leaves the view.
         updatePosition()
+      } else if (step === 'follow-up') {
+        const cue = readFollowUpComposerCue(getTutorialScrollRoot().getScrollTop())
+        if (cue.seat !== followUpPositionedSeatRef.current) {
+          followUpPositionedSeatRef.current = cue.seat
+          updatePosition()
+          window.dispatchEvent(new Event(TUTORIAL_FRAME_RESIZED_EVENT))
+        }
       }
     }
 
@@ -1120,7 +1224,18 @@ export function useTutorialOverlay(
       if (trackRaf !== 0) cancelAnimationFrame(trackRaf)
       if (trackTimer != null) window.clearTimeout(trackTimer)
       if (scrollDelayTimer !== null) clearTimeout(scrollDelayTimer)
-      if (freezeScrollOnCleanup) {
+      // Same step, target still mounted: a new target element re-ran this
+      // effect. Leave the ease running so the next run can finish the seat.
+      const keepPromptScroll =
+        stepRef.current === step && activePromptScrollRef.current?.step === step
+      if (!keepPromptScroll) {
+        cancelPromptScroll()
+        if (activePromptScrollRef.current?.step === step) {
+          activePromptScrollRef.current.cancel()
+          activePromptScrollRef.current = null
+        }
+      }
+      if (freezeScrollOnCleanup && !keepPromptScroll) {
         try {
           scrollRoot.scrollToTop(scrollRoot.getScrollTop(), 'auto')
         } catch {
@@ -1387,8 +1502,13 @@ export function useTutorialOverlay(
         // Step 7 anchors the card on the composer, so that composer gets the
         // same ring as the results frame. Step 8 leaves the composer dimmed.
         if (step === 'follow-up') {
-          const composerElement = getComposerElement()
-          if (composerElement) elementsToHighlight.push(composerElement)
+          const activeComposer =
+            readFollowUpComposerCue(getTutorialScrollRoot().getScrollTop()).element ??
+            getComposerElement()
+          if (activeComposer) elementsToHighlight.push(activeComposer)
+          for (const node of [getComposerElement(), getHeroMirrorComposerIfPresent()]) {
+            if (node && node !== activeComposer) node.classList.remove('tutorial-highlight')
+          }
         }
       } else if (step === 'submit-comparison' || step === 'submit-comparison-2') {
         const composerElement = getComposerElement()
@@ -1786,20 +1906,26 @@ export function useTutorialOverlay(
           resultsSection.style.pointerEvents = 'auto'
           resultsSection.style.position = 'relative'
         }
-        const composerElement = getComposerElement()
-        if (composerElement) {
-          composerElement.classList.add('tutorial-textarea-active')
-          composerElement.classList.add('tutorial-highlight')
-          composerElement.style.pointerEvents = 'auto'
-          composerElement.style.position = 'relative'
-          const mirrorComposer = getHeroMirrorComposerIfPresent()
-          if (mirrorComposer && mirrorComposer !== composerElement) {
-            mirrorComposer.classList.add('tutorial-highlight')
-            mirrorComposer.style.position = 'relative'
+        const activeComposer =
+          readFollowUpComposerCue(getTutorialScrollRoot().getScrollTop()).element ??
+          getComposerElement()
+        for (const node of [getComposerElement(), getHeroMirrorComposerIfPresent()]) {
+          if (!node) continue
+          const active = node === activeComposer
+          if (active) {
+            node.classList.add('tutorial-textarea-active')
+            node.classList.add('tutorial-highlight')
+            node.style.pointerEvents = 'auto'
+            node.style.position = 'relative'
+          } else {
+            node.classList.remove('tutorial-highlight')
+            node.classList.remove('tutorial-textarea-active')
+            node.style.pointerEvents = ''
+            node.style.position = ''
           }
-          // Backdrop holes and tooltip position are owned by the settle scroll effect.
-          // Do not call setTargetElement(composer) here — remounts retriggered the scroll effect.
         }
+        // Backdrop holes and tooltip position are owned by the settle scroll effect.
+        // Do not call setTargetElement(composer) here — remounts retriggered the scroll effect.
         return
       }
 
@@ -2468,6 +2594,12 @@ export function useTutorialOverlay(
     }
   }, [step])
 
+  useEffect(() => {
+    if (step === 'follow-up') return
+    followUpPositionedSeatRef.current = 'bottom'
+    resetFollowUpComposerTracking()
+  }, [step])
+
   // Step 7 keeps the results and composer holes in lockstep. Step 8 keeps only
   // the results hole, so the composer stays under the page dim.
   useEffect(() => {
@@ -2478,7 +2610,11 @@ export function useTutorialOverlay(
       const current = stepRef.current
       if (current !== 'follow-up' && current !== 'view-follow-up-results') return
       const resultsSection = document.querySelector('.results-section') as HTMLElement | null
-      const composerElement = current === 'follow-up' ? getComposerElement() : null
+      const composerElement =
+        current === 'follow-up'
+          ? (readFollowUpComposerCue(getTutorialScrollRoot().getScrollTop()).element ??
+            getComposerElement())
+          : null
 
       const targetCut = resultsSection != null ? computeTargetCutout([resultsSection], 8, 24) : null
 

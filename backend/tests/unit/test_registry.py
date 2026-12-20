@@ -95,7 +95,7 @@ class TestCatalogLineup:
 
     def test_lineup_refresh_swaps_superseded_models(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 99
+        assert len(ids) == 102
         for model_id in (
             "deepseek/deepseek-v4.1-flash-1017",
             "tencent/hy4",
@@ -120,7 +120,7 @@ class TestCatalogLineup:
 
     def test_november_16_lineup_lands_at_100(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 99
+        assert len(ids) == 102
         assert "mistralai/mistral-medium-3.1" not in ids
         assert "google/gemini-4-argon" in ids
         for model_id in (
@@ -166,7 +166,7 @@ class TestCatalogLineup:
 
     def test_november_23_lineup_lands_at_100(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 99
+        assert len(ids) == 102
         for model_id in (
             "openai/gpt-6.2-astra",
             "openai/gpt-6.2-sol",
@@ -215,7 +215,7 @@ class TestCatalogLineup:
 
     def test_xiaomi_v26_replaces_delisted_v25(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 99
+        assert len(ids) == 102
         assert "xiaomi/mimo-v2.6-flash" in ids
         assert "xiaomi/mimo-v2.6-pro" in ids
         assert "xiaomi/mimo-v2.5" not in ids
@@ -241,7 +241,7 @@ class TestCatalogLineup:
 
     def test_december_1_removes_delisted_models_and_adds_ranked_image_models(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 99
+        assert len(ids) == 102
         for model_id in (
             "google/gemini-2.5-flash",
             "google/gemini-2.5-pro",
@@ -369,7 +369,7 @@ class TestCatalogLineup:
 
     def test_december_7_lineup_swaps_and_adds_amazon(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 99
+        assert len(ids) == 102
         added = {
             "deepseek/deepseek-v4.1-flash",
             "z-ai/glm-5.4",
@@ -439,7 +439,7 @@ class TestCatalogLineup:
 
     def test_december_10_adds_nano_banana_3(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 99
+        assert len(ids) == 102
         added = "google/gemini-nano-banana-3"
         kept = "google/gemini-2.5-flash-image"
         assert added in ids
@@ -478,7 +478,7 @@ class TestCatalogLineup:
 
     def test_december_13_removes_unavailable_openrouter_models(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 99
+        assert len(ids) == 102
         removed = ("openai/o3", "openai/gpt-5-image")
         for model_id in removed:
             assert model_id not in ids
@@ -493,6 +493,102 @@ class TestCatalogLineup:
                 "image_unregistered_tier_models",
             ):
                 assert model_id not in data[key]
+
+    def test_december_14_adds_three_openrouter_models(self):
+        ids = registry.get_registry_model_ids()
+        assert len(ids) == 102
+        added = (
+            "openai/gpt-6.3-astra",
+            "deepseek/deepseek-v4.1-flash-1214",
+        )
+        kept = (
+            "openai/gpt-6.2-astra",
+            "deepseek/deepseek-v4.1-flash-1017",
+            "meta/muse-spark-1.3",
+            "nvidia/nemotron-3-ultra-550b-a55b:free",
+        )
+        for model_id in added + kept:
+            assert model_id in ids
+        data = registry.load_registry()
+        assert "deepseek/deepseek-v4.1-flash-1214" in data["unregistered_tier_models"]
+        assert "nvidia/nemotron-3-ultra-550b-a55b:free" in data["unregistered_tier_models"]
+        for model_id in (
+            "openai/gpt-6.3-astra",
+            "deepseek/deepseek-v4.1-flash-1214",
+        ):
+            assert model_id not in data["free_tier_additional_models"]
+            assert model_id not in data["image_free_tier_additional_models"]
+            assert model_id not in data["image_unregistered_tier_models"]
+        assert "openai/gpt-6.3-astra" not in data["unregistered_tier_models"]
+        openai = {model["id"]: model for model in data["models_by_provider"]["OpenAI"]}
+        astra = openai["openai/gpt-6.3-astra"]
+        assert astra["name"] == "GPT-6.3 Astra"
+        assert astra["provider"] == "OpenAI"
+        assert astra["is_thinking_model"] is True
+        assert astra["supports_web_search"] is True
+        assert astra["supports_image_generation"] is False
+        assert astra["knowledge_cutoff"] is None
+        assert "supports_vision_probed" not in astra
+        flash = next(
+            model
+            for model in data["models_by_provider"]["DeepSeek"]
+            if model["id"] == "deepseek/deepseek-v4.1-flash-1214"
+        )
+        predecessor = next(
+            model
+            for model in data["models_by_provider"]["DeepSeek"]
+            if model["id"] == "deepseek/deepseek-v4.1-flash-1017"
+        )
+        assert flash["name"] == "DeepSeek V4.1 Flash 1214"
+        assert predecessor["id"] in ids
+        assert flash["is_thinking_model"] is True
+        assert registry.is_model_available_for_tier("openai/gpt-6.3-astra", "unregistered") is False
+        assert (
+            registry.is_model_available_for_tier(
+                "deepseek/deepseek-v4.1-flash-1214", "unregistered"
+            )
+            is True
+        )
+
+    def test_december_18_replaces_unavailable_muse_ember_free(self):
+        """Paid meta/muse-ember-1.1 replaces the delisted :free id. Count stays 102."""
+        from app.routers.admin.lineup_parity import model_id_to_slug
+        from app.routers.admin.models_management import calculate_average_cost_per_million_tokens
+
+        removed = "meta/muse-ember-1.1:free"
+        added = "meta/muse-ember-1.1"
+        ids = registry.get_registry_model_ids()
+        assert len(ids) == 102
+        assert removed not in ids
+        assert added in ids
+        data = registry.load_registry()
+        assert added in data["unregistered_tier_models"]
+        assert removed not in data["unregistered_tier_models"]
+        for model_id in (removed, added):
+            assert model_id not in data["free_tier_additional_models"]
+            assert model_id not in data["image_free_tier_additional_models"]
+            assert model_id not in data["image_unregistered_tier_models"]
+        ember = next(model for model in data["models_by_provider"]["Meta"] if model["id"] == added)
+        assert ember["name"] == "Muse Ember 1.1"
+        assert ember["provider"] == "Meta"
+        assert ember["category"] == "Language"
+        assert ember["is_thinking_model"] is True
+        assert ember["supports_image_generation"] is False
+        assert ember["knowledge_cutoff"] is None
+        assert "supports_vision_probed" not in ember
+        assert registry.is_model_available_for_tier(added, "unregistered") is True
+        assert registry.is_model_available_for_tier(removed, "unregistered") is False
+        slug = model_id_to_slug(added)
+        assert slug == "muse-ember-1-1"
+        assert model_id_to_slug(removed) == slug
+        slugs = [model_id_to_slug(model_id) for model_id in ids]
+        assert slugs.count(slug) == 1
+        average = calculate_average_cost_per_million_tokens(
+            {"pricing": {"prompt": "0.00000007", "completion": "0.00000035"}}
+        )
+        assert average is not None
+        assert average < 0.5
+        assert average == pytest.approx(0.21)
 
     def test_verified_knowledge_cutoffs_fill_only_published_dates(self):
         """Published Month YYYY cutoffs replace null. Unpublished dates stay null."""
@@ -530,7 +626,10 @@ class TestCatalogLineup:
             "deepseek/deepseek-v4-pro",
             "deepseek/deepseek-v4.1-flash",
             "deepseek/deepseek-v4.1-flash-1017",
+            "deepseek/deepseek-v4.1-flash-1214",
+            "meta/muse-ember-1.1",
             "meta/muse-spark-1.3",
+            "openai/gpt-6.3-astra",
             "minimax/minimax-m3.1-flash",
             "minimax/minimax-m4",
             "mistralai/mistral-large-4-0",

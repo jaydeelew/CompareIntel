@@ -48,7 +48,8 @@ const MOCK_RESPONSE_TEXT = 'Test response from mocked API.'
  */
 export function buildMockComparisonStream(
   models: string[],
-  responseText: string = MOCK_RESPONSE_TEXT
+  responseText: string = MOCK_RESPONSE_TEXT,
+  completedAt: string = new Date().toISOString()
 ): string {
   const events: object[] = []
   for (const model of models) {
@@ -65,7 +66,7 @@ export function buildMockComparisonStream(
       models_requested: models.length,
       models_successful: models.length,
       models_failed: 0,
-      timestamp: new Date().toISOString(),
+      timestamp: completedAt,
       processing_time_ms: 10,
     },
   })
@@ -98,7 +99,7 @@ export async function mockModelsApi(page: Page, userTier: string = 'unregistered
 /**
  * Mocks POST /api/compare-stream with a successful response for every requested model.
  */
-export async function mockComparisonStream(page: Page): Promise<void> {
+export async function mockComparisonStream(page: Page, completedAt?: string): Promise<void> {
   await page.route('**/api/compare-stream', async route => {
     if (process.env.E2E_LOG_API_REQUESTS) {
       console.log(`[MOCK HIT] ${route.request().method()} ${route.request().url()}`)
@@ -113,7 +114,7 @@ export async function mockComparisonStream(page: Page): Promise<void> {
       status: 200,
       contentType: 'text/event-stream',
       headers: { 'Cache-Control': 'no-cache' },
-      body: buildMockComparisonStream(models),
+      body: buildMockComparisonStream(models, MOCK_RESPONSE_TEXT, completedAt),
     })
   })
 }

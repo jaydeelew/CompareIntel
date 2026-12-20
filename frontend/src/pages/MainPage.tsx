@@ -17,6 +17,10 @@ import { Navigation, MockModeBanner } from '../components/layout'
 import { ComparisonPageContent, ModalManager } from '../components/main-page'
 import { DoneSelectingCard } from '../components/shared'
 import {
+  isTutorialSelectionAckLocked,
+  lockTutorialSelectionAck,
+} from '../components/tutorial/useDeferredTutorialSelectionAdvance'
+import {
   getCreditAllocation,
   getDailyCreditLimit,
   OVERAGE_USD_PER_CREDIT,
@@ -92,6 +96,7 @@ import {
 } from '../utils/alignLatestUserPrompt'
 import { removePlaceholderFromInput } from '../utils/attachmentInputUtils'
 import { BILLING_UPDATED_EVENT } from '../utils/billingSync'
+import { UNVERIFIED_EMAIL_COMPARISON_ERROR } from '../utils/comparisonValidation'
 import { loadLocalConversationRecord } from '../utils/conversationAttachmentStore'
 import { isErrorMessage } from '../utils/error'
 import {
@@ -119,6 +124,7 @@ import {
   resolveStarterSelectionModelIds,
 } from '../utils/starterSelectionModels'
 import { applyTextComposerAdvancedSettings } from '../utils/textComposerAdvancedRestore'
+import { isReverseProviderExpandHandoff } from '../utils/tutorialProviderExpandHandoff'
 import {
   filterModelsByProviderToImage,
   filterModelsByProviderToText,
@@ -129,6 +135,11 @@ import {
 
 const TutorialManagerLazy = lazy(() =>
   import('../components/tutorial/TutorialManager').then(m => ({ default: m.TutorialManager }))
+)
+const MobileTutorialProviderRevealBridge = lazy(() =>
+  import('../components/tutorial/MobileTutorialProviderRevealBridge').then(m => ({
+    default: m.MobileTutorialProviderRevealBridge,
+  }))
 )
 
 export function MainPage() {
@@ -1173,12 +1184,43 @@ export function MainPage() {
     startTutorial(buildTutorialRuntimeStepSequence(tutorialSplitModelSteps))
   }, [startTutorial, tutorialSplitModelSteps, tutorialStarterEntries])
 
+  const idleProviderToggle = useCallback((_provider: string) => false, [])
+  const [providerRevealBridge, setProviderRevealBridge] = useState<{
+    deferProviderExpandCompletion: boolean
+    reveal: {
+      provider: string
+      phase: 'closed' | 'expanding' | 'expanded' | 'collapsing'
+    } | null
+    interceptProviderToggle: (provider: string) => boolean
+  }>({
+    deferProviderExpandCompletion: false,
+    reveal: null,
+    interceptProviderToggle: idleProviderToggle,
+  })
+  const deferProviderExpandCompletion = providerRevealBridge.deferProviderExpandCompletion
+  const tutorialProviderReveal = providerRevealBridge.reveal
+  const interceptProviderToggle = providerRevealBridge.interceptProviderToggle
+  useEffect(() => {
+    void import('../components/tutorial/MobileTutorialProviderRevealBridge')
+  }, [])
+
   const prevTutorialStepForDropdownRef = useRef<TutorialStep | null>(null)
   useEffect(() => {
     const step = tutorialState.currentStep
     const prevStep = prevTutorialStepForDropdownRef.current
     prevTutorialStepForDropdownRef.current = step
     if (!tutorialState.isActive) return
+
+    if (
+      isReverseProviderExpandHandoff(
+        prevStep,
+        step,
+        tutorialStarterEntries[0]?.provider ?? '',
+        tutorialStarterEntries[1]?.provider ?? ''
+      )
+    ) {
+      return
+    }
 
     if (step === 'expand-provider' && prevStep !== step && tutorialStarterEntries[0]?.provider) {
       const provider = tutorialStarterEntries[0].provider
@@ -2701,9 +2743,7 @@ export function MainPage() {
     setIsAnimatingTextarea(false)
 
     if (user && !user.is_verified) {
-      setError(
-        'Please verify your email address before making comparisons. Check your inbox for a verification link from CompareIntel.'
-      )
+      setError(UNVERIFIED_EMAIL_COMPARISON_ERROR)
       window.scrollTo({ top: 0, behavior: 'smooth' })
       return
     }
@@ -3201,6 +3241,7 @@ export function MainPage() {
             allModelsByProvider: modelsByProvider,
             imageModelsDisabledForUnregistered: modelMode === 'image' && !isAuthenticated,
             isTutorialActive: tutorialState.isActive,
+            tutorialProviderReveal,
             selectedModels,
             originalSelectedModels,
             openDropdowns,
@@ -3219,9 +3260,15 @@ export function MainPage() {
             conversations,
             modelsSectionRef,
             selectedModelsGridRef,
-            onToggleDropdown: toggleDropdown,
+            onToggleDropdown: provider => {
+              if (interceptProviderToggle(provider)) return
+              toggleDropdown(provider)
+            },
             onToggleModel: modelId => {
               const wouldAdd = !selectedModels.includes(modelId)
+              // The select-step pause keeps the check visible. A second tap
+              // would toggle it off and must be ignored until the step advances.
+              if (!wouldAdd && isTutorialSelectionAckLocked(modelId)) return
               if (
                 wouldAdd &&
                 hasAttachedImages &&
@@ -3249,6 +3296,13 @@ export function MainPage() {
                   return
                 }
               }
+              const step = tutorialState.currentStep
+              const ackTarget =
+                tutorialState.isActive &&
+                wouldAdd &&
+                ((step === 'select-starter-model-1' && modelId === tutorialModelIds[0]) ||
+                  (step === 'select-starter-model-2' && modelId === tutorialModelIds[1]))
+              if (ackTarget) lockTutorialSelectionAck(modelId)
               handleModelToggle(modelId)
               if (wouldAdd) {
                 const isImageGen = modelSupportsImageGeneration(modelId, modelsByProvider)
@@ -3348,6 +3402,7 @@ export function MainPage() {
             showExportMenu,
             isMobileLayout,
             isTutorialActive: tutorialState.isActive,
+            tutorialStep: tutorialState.currentStep,
             exportMenuRef,
             onToggleScrollLock: () => setIsScrollLocked(!isScrollLocked),
             onToggleExportMenu: () => setShowExportMenu(!showExportMenu),
@@ -3383,6 +3438,21 @@ export function MainPage() {
           }}
         />
 
+        {tutorialState.isActive ? (
+          <Suspense fallback={null}>
+            <MobileTutorialProviderRevealBridge
+              enabled
+              isActive
+              step={tutorialState.currentStep}
+              firstProvider={tutorialStarterEntries[0]?.provider ?? ''}
+              secondProvider={tutorialStarterEntries[1]?.provider ?? ''}
+              openDropdowns={openDropdowns}
+              setOpenDropdowns={setOpenDropdowns}
+              completeStep={completeStep}
+              onChange={setProviderRevealBridge}
+            />
+          </Suspense>
+        ) : null}
         <Suspense fallback={null}>
           <TutorialManagerLazy
             showWelcomeModal={showWelcomeModal}
@@ -3414,6 +3484,7 @@ export function MainPage() {
             isLoading={isLoading}
             streamAnswerStarted={streamAnswerStarted}
             followUpSubmitStarted={followUpSubmitStarted}
+            deferProviderExpandCompletion={deferProviderExpandCompletion}
             setTutorialHasCompletedComparison={setTutorialHasCompletedComparison}
             setTutorialHasBreakout={setTutorialHasBreakout}
             setTutorialHasSavedSelection={setTutorialHasSavedSelection}

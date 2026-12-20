@@ -123,6 +123,9 @@ jobs:
       - name: Check nginx www → apex redirect
         run: node scripts/check-nginx-www-redirect.js
 
+      - name: Install nginx for config checks
+        run: sudo apt-get update && sudo apt-get install -y nginx
+
       - name: Validate nginx.ssl.conf syntax (nginx -t)
         env:
           NGINX_T_REQUIRE: "1"

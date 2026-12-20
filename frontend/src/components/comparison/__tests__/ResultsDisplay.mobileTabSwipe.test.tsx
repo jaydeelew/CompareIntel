@@ -16,7 +16,7 @@ vi.mock('../ResultCard', () => ({
   ResultCard: ({ modelId, swipeHint }: { modelId: string; swipeHint?: React.ReactNode }) => (
     <div data-testid="result-card" className="result-card" data-model-id={modelId}>
       <div className="result-header">header</div>
-      {swipeHint}
+      {swipeHint != null ? <div className="results-tab-swipe-hint-slot">{swipeHint}</div> : null}
       <div className="conversation-content">
         <p className="mobile-swipe-touch-target">Streaming body for {modelId}</p>
         <pre className="code-block" data-testid={`code-${modelId}`}>
@@ -365,6 +365,7 @@ describe('ResultsDisplay mobile tab swipe', () => {
           [claude]: RESULT_TAB.FORMATTED,
         }}
         isTutorialActive
+        tutorialStep="follow-up"
         onCloseCard={vi.fn()}
         onSwitchTab={vi.fn()}
         onBreakout={vi.fn()}
@@ -457,5 +458,100 @@ describe('ResultsDisplay mobile tab swipe', () => {
       />
     )
     expect(screen.queryByRole('button', { name: 'Previous model' })).toBeNull()
+  })
+
+  it('keeps the swipe pill on reply steps and drops a pinned copy on history and save', () => {
+    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element
+    ) {
+      const box = {
+        x: 0,
+        y: 0,
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        width: 0,
+        height: 0,
+        toJSON() {
+          return {}
+        },
+      }
+      if (this.classList?.contains('results-tab-swipe-hint-slot')) {
+        return { ...box, top: -40, y: -40, bottom: 20, height: 60 }
+      }
+      if (this.classList?.contains('app-header-shell')) {
+        return { ...box, bottom: 64, height: 64 }
+      }
+      return box
+    })
+    const header = document.createElement('div')
+    header.className = 'app-header-shell'
+    document.body.appendChild(header)
+
+    const gpt = createModelId('gpt-4')
+    const claude = createModelId('claude-3')
+    const props = {
+      conversations: [
+        createMockModelConversation({ modelId: gpt, modelName: 'GPT-4' }),
+        createMockModelConversation({ modelId: claude, modelName: 'Claude' }),
+      ],
+      closedCards: new Set<string>(),
+      allModels: [
+        { id: gpt, name: 'GPT-4' },
+        { id: claude, name: 'Claude' },
+      ],
+      activeResultTabs: {
+        [gpt]: RESULT_TAB.FORMATTED,
+        [claude]: RESULT_TAB.FORMATTED,
+      },
+      onCloseCard: vi.fn(),
+      onSwitchTab: vi.fn(),
+      onBreakout: vi.fn(),
+      onHideOthers: vi.fn(),
+      onCopyMessage: vi.fn(),
+    }
+
+    try {
+      localStorage.removeItem(MOBILE_SWIPE_HINT_DISMISSED_KEY)
+      const { rerender } = render(
+        <ResultsDisplay {...props} isTutorialActive tutorialStep="submit-comparison" />
+      )
+      expect(screen.queryByTestId('results-tab-swipe-hint')).not.toBeInTheDocument()
+
+      rerender(<ResultsDisplay {...props} isTutorialActive tutorialStep="follow-up" />)
+      const pinned = screen.getByTestId('results-tab-swipe-hint')
+      expect(pinned).toHaveTextContent('Swipe to switch models')
+      expect(pinned).toHaveClass('results-tab-swipe-hint--pinned')
+      expect(document.body.contains(pinned)).toBe(true)
+      expect(document.querySelector('.result-card')?.contains(pinned)).toBe(false)
+
+      rerender(<ResultsDisplay {...props} isTutorialActive tutorialStep="view-follow-up-results" />)
+      expect(screen.getByTestId('results-tab-swipe-hint')).toBeInTheDocument()
+
+      rerender(<ResultsDisplay {...props} isTutorialActive tutorialStep="history-dropdown" />)
+      expect(screen.queryByTestId('results-tab-swipe-hint')).not.toBeInTheDocument()
+      fireEvent.scroll(window)
+      expect(screen.queryByTestId('results-tab-swipe-hint')).not.toBeInTheDocument()
+
+      rerender(<ResultsDisplay {...props} isTutorialActive tutorialStep="save-selection" />)
+      expect(screen.queryByTestId('results-tab-swipe-hint')).not.toBeInTheDocument()
+
+      rerender(
+        <ResultsDisplay
+          {...props}
+          isTutorialActive={false}
+          tutorialStep="history-dropdown"
+          showSignedOutSwipeHint
+        />
+      )
+      expect(screen.getByTestId('results-tab-swipe-hint')).toBeInTheDocument()
+      expect(screen.getByTestId('results-tab-swipe-hint')).not.toHaveClass(
+        'results-tab-swipe-hint--pinned'
+      )
+    } finally {
+      header.remove()
+      rect.mockRestore()
+    }
   })
 })

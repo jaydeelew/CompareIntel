@@ -169,6 +169,19 @@ class TestConfigHelpers:
 
         assert get_model_limit("unknown_tier") == 3
 
+    def test_unregistered_model_limit_upgrade_points_at_paid_plans(self):
+        """Free accounts do not raise the per-comparison model cap."""
+        from app.config.constants import MODEL_LIMITS
+        from app.config.helpers import unregistered_model_limit_upgrade_message
+
+        message = unregistered_model_limit_upgrade_message()
+        paid = [MODEL_LIMITS[tier] for tier in ("starter", "starter_plus", "pro", "pro_plus")]
+        low, high = min(paid), max(paid)
+        span = str(low) if low == high else f"{low}–{high}"
+        assert f"up to {span} models" in message
+        assert "free account" not in message.lower()
+        assert "Upgrade to a paid plan" in message
+
     def test_get_history_entry_limit_with_tier_variations(self):
         """Test get_history_entry_limit with pro+ and starter+ variations."""
         from app.config.helpers import get_history_entry_limit
@@ -199,6 +212,7 @@ class TestConfigHelpers:
         """Unknown tier names fall back to unregistered history cap."""
         from app.config.helpers import get_history_entry_limit
 
+        assert get_history_entry_limit("unregistered") == 3
         assert get_history_entry_limit("unknown") == get_history_entry_limit("unregistered")
 
 

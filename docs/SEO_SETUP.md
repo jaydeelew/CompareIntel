@@ -19,7 +19,7 @@ This guide covers the SEO implementation for CompareIntel and the steps needed t
 - ✅ References sitemap location
 
 ### 3. sitemap.xml (`frontend/public/sitemap.xml`)
-- ✅ Lists all public pages (including `/image-generation` and `/models/<slug>` pages)
+- ✅ Lists all public pages (including `/image-generation`, `/models/<slug>`, `/compare`, and `/compare/<a>-vs-<b>` pages)
 - ✅ Generated at build time from `frontend/src/config/staticPublicPages.json` plus the SEO catalog
 - ✅ Includes priority and change frequency
 - ✅ Proper XML schema
@@ -28,6 +28,10 @@ This guide covers the SEO implementation for CompareIntel and the steps needed t
 - ✅ Featured models are generated at build time by `frontend/scripts/generate-seo-catalog.js` from `backend/data/models_registry.json` plus `frontend/src/data/seo/modelDataSnapshot.json` (and `frontend/src/data/seo/featuredModels.json`). Output is `frontend/src/data/generated/seoCatalog.json`
 - ✅ Routes are added to the shared public-page list so prerender, sitemap, and `frontend/src/config/pageMetadata.ts` stay in sync. Per-page tags at runtime also use `frontend/src/utils/pageMeta.ts`
 - ✅ Unknown `/models/<slug>` URLs return HTTP 404. `location /` in `nginx/nginx.ssl.conf` and `nginx/nginx.prod.conf` uses `try_files $uri $uri/index.html =404`, and `error_page 404 /404.html` is internal. A prerendered `/models/<slug>/index.html` is a 200. `/models` is a 200 when `models/index.html` was prerendered (`scripts/check-nginx-spa-status.sh`)
+
+### 3c. Model comparison pages (`/compare` and `/compare/<a>-vs-<b>`)
+- ✅ Pairs come from `compare_pairs` in `frontend/src/data/seo/modelDataSnapshot.json`. `frontend/scripts/generate-seo-catalog.js` publishes a page only when both models are still in `backend/data/models_registry.json` (a missing model is skipped with a warning). A model without a `/models/<slug>` page still gets a compare page; the link to `/models/<slug>` is omitted.
+- ✅ Those paths are part of the same public-page list as model pages, so prerender, sitemap, and metadata stay in sync. Unknown `/compare/<pair>` URLs are not in that list and return the same HTTP 404 as an unknown model slug.
 
 ### 4. Nginx Configuration
 - ✅ Explicit handling for `robots.txt` and `sitemap.xml`
@@ -63,9 +67,27 @@ For step-by-step recrawl instructions (URL Inspection, Request Indexing, sitemap
 - **Recrawls**: Hours to days
 - **Index refresh**: 1–2 weeks
 
-### Automated Sitemap Ping (CI)
+### IndexNow
 
-On a push to `master`, the **Submit URLs to IndexNow (SEO)** job in `.github/workflows/ci.yml` runs `bash scripts/submit-indexnow.sh` when the `seo` path filter matches. That filter is `frontend/public/sitemap.xml`, `frontend/index.html`, `frontend/public/robots.txt`, and `frontend/src/utils/pageMeta.ts`. A docs-only change does not start that job. The workflow trigger also has `paths-ignore` for `**.md`, `docs/**`, and `.gitignore`, so a commit that only touches those paths does not start CI at all.
+The IndexNow key file is `frontend/public/<key>.txt`. The file name is the key, and the file body is the key alone (32 hex characters, no trailing newline). Vite copies `frontend/public/` into `frontend/dist/` during `npm run build`. Production deploy builds the nginx image from `frontend/Dockerfile` target `prod` (`scripts/deploy/build.sh`), which copies that dist tree to `/usr/share/nginx/html`. `location /` in `nginx/nginx.ssl.conf` and `nginx/nginx.prod.conf` serves the file with `try_files $uri`. `nginx/mime.types.custom` maps `.txt` to `text/plain`, so `https://compareintel.com/<key>.txt` is HTTP 200 `text/plain`. There is no separate nginx location for the key.
+
+`scripts/submit-indexnow.sh` reads `https://compareintel.com/sitemap.xml` and POSTs the URL list to `https://api.indexnow.org/indexnow`. Run it from the repo root. Before that POST it fetches the live key URL. If the response is not HTTP 200, or the body is not the key in the script, it prints a warning and exits 0 without submitting. That is the master CI case: the job runs when the commit lands on `master`, and the new file is not on the site until the next production deploy.
+
+When the live key matches:
+
+- HTTP 200 or 202: success. The script prints the response body.
+- HTTP 429, or no connection (status 000): warning, exit 0
+- any other 4xx (including 403 and 422): the script prints the response body and exits non-zero
+
+The **Submit URLs to IndexNow (SEO)** job in `.github/workflows/ci.yml` runs `bash scripts/submit-indexnow.sh` only on a push to `master` when the `seo` path filter matches (`frontend/public/sitemap.xml`, `frontend/index.html`, `frontend/public/robots.txt`, `frontend/src/utils/pageMeta.ts`). The step has no `continue-on-error` and is not wrapped in `|| true`, so a non-zero exit fails the job. A docs-only change does not select that filter.
+
+After the production deploy, from the repo root:
+
+```bash
+bash scripts/submit-indexnow.sh
+```
+
+Expect HTTP 200 or 202. Bing may need a few minutes to fetch a new key. If the live key file is correct and the API still returns 403, open `https://compareintel.com/<key>.txt` and confirm the body is the key.
 
 `scripts/ping-sitemap.sh` still pings the old Google and Bing sitemap URLs. Nothing in CI calls it. Run it by hand after a deploy if you want that ping:
 
@@ -73,7 +95,7 @@ On a push to `master`, the **Submit URLs to IndexNow (SEO)** job in `.github/wor
 bash scripts/ping-sitemap.sh
 ```
 
-**Note:** Google deprecated their sitemap ping endpoint (2024); it may return 404. Bing's ping may still work. The primary way to notify search engines is via Search Console (resubmit sitemap, request indexing) and IndexNow (`scripts/submit-indexnow.sh`).
+**Note:** Google deprecated their sitemap ping endpoint (2024); it may return 404. Bing's ping may still work. The primary way to notify search engines is via Search Console (resubmit sitemap, request indexing) and IndexNow (`bash scripts/submit-indexnow.sh` after deploy).
 
 ---
 

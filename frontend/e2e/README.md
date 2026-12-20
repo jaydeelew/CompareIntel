@@ -46,6 +46,8 @@ Tests are organized by user journey and functionality:
 
 CI runs a **focused Chromium subset** (`ci.yml`) matching these journeys (see `--grep=` in **E2E Tests — Critical User Flows**), split into two shards. Full **`npm run test:e2e`** still exercises every spec locally and in cross-browser jobs. Those jobs run chromium, firefox, webkit, Mobile Safari (iPhone 12), and Mobile Chrome (Pixel 5), each split into four shards, on both pull requests and pushes to `master`.
 
+`visual-regression.spec.ts` is the paint check (Playwright `toHaveScreenshot`) for the hero, one mobile tutorial step, and a mocked comparison. It runs inside the cross-browser job on desktop WebKit, Mobile Safari (iPhone 12), and Pixel 5, and skips the other projects. How to update the Linux baselines: [VISUAL_REGRESSION.md](./VISUAL_REGRESSION.md).
+
 ## E2E Test Coverage
 
 Comprehensive E2E test coverage includes:

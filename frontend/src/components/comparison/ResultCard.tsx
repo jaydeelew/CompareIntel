@@ -38,23 +38,36 @@ function prefersReducedMotion(): boolean {
 }
 
 /** In-flow row under the card header. Collapses when the hint is dismissed. */
-function SwipeHintRow({ hint }: { hint: React.ReactNode }) {
+function SwipeHintRow({
+  hint,
+  hideImmediately = false,
+}: {
+  hint: React.ReactNode
+  hideImmediately?: boolean
+}) {
   const visible = hint != null
   const retainedRef = useRef(hint)
   if (visible) retainedRef.current = hint
   const [phase, setPhase] = useState<'off' | 'open' | 'closing'>(visible ? 'open' : 'off')
+
+  // A tutorial step change must drop the pill before paint. The close
+  // animation is for a real swipe, and it would keep a fixed copy on screen
+  // over the next tooltip.
+  if (!visible && hideImmediately && phase !== 'off') {
+    setPhase('off')
+  }
 
   useEffect(() => {
     if (visible) {
       setPhase('open')
       return
     }
-    if (prefersReducedMotion()) {
+    if (hideImmediately || prefersReducedMotion()) {
       setPhase('off')
       return
     }
     setPhase(current => (current === 'off' ? 'off' : 'closing'))
-  }, [visible])
+  }, [visible, hideImmediately])
 
   useEffect(() => {
     if (phase !== 'closing') return
@@ -131,6 +144,8 @@ export interface ResultCardProps {
    * outside the scrolling response.
    */
   swipeHint?: React.ReactNode
+  /** Drop the hint row before paint instead of playing the swipe-dismiss collapse. */
+  hideSwipeHintImmediately?: boolean
 }
 
 // Single model result card with formatted/raw toggle
@@ -161,6 +176,7 @@ export const ResultCard: React.FC<ResultCardProps> = ({
   streamAnswerStarted = false,
   retired = false,
   swipeHint = null,
+  hideSwipeHintImmediately = false,
 }) => {
   const safeMessages = messages && Array.isArray(messages) ? messages : []
   const lastAssistantIndex = safeMessages.reduce(
@@ -479,7 +495,7 @@ export const ResultCard: React.FC<ResultCardProps> = ({
           <span className={`status ${statusClass}`}>{statusText}</span>
         </div>
       </div>
-      <SwipeHintRow hint={swipeHint} />
+      <SwipeHintRow hint={swipeHint} hideImmediately={hideSwipeHintImmediately} />
       <div className="result-card-response">
         {showBestResponse && favoriteSelected ? (
           <LogoExpandFlash active className="result-card-logo-flash" testId="logo-expand-flash" />

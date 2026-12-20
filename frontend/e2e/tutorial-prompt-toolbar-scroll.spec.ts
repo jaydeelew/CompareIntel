@@ -10,6 +10,7 @@ import {
   expandTutorialProvider,
   selectTutorialModelCheckbox,
   tutorialTooltip,
+  waitForTutorialPromptCard,
 } from './helpers/tutorialFlow'
 
 const mockModel = (id: string, name: string, provider: string) => ({
@@ -66,9 +67,9 @@ async function reachEnterPrompt(page: Page, testInfo: TestInfo): Promise<void> {
   await selectTutorialModelCheckbox(page, TUTORIAL_MODEL_IDS[1]!, second, testInfo, {
     requireMinSelected: 2,
   })
-  await expect(tutorialTooltip(page).first()).toContainText('Enter Your Prompt', {
-    timeout: 15_000,
-  })
+  // The title is in the DOM while the card is still hidden and the hero is
+  // still inert from step 4. Read the toolbar only after the scroll seats.
+  await waitForTutorialPromptCard(page, { title: 'Enter Your Prompt' })
 }
 
 async function openAddFileModal(page: Page): Promise<void> {
@@ -135,9 +136,12 @@ test('step 5 locks unused toolbar buttons and the cutout follows the composer', 
     await expect(page.getByRole('heading', { name: 'Add File' })).toHaveCount(0)
 
     await openAddFileModal(page)
-    const chooser = page.waitForEvent('filechooser', { timeout: 4_000 }).catch(() => null)
+    const confirmDialog = page.getByRole('dialog', { name: 'Add File' })
+    await expect(confirmDialog.getByRole('button', { name: 'Proceed' })).toBeVisible()
+    await expect(confirmDialog.getByRole('button', { name: 'Got it' })).toHaveCount(0)
+    const chooserPromise = page.waitForEvent('filechooser', { timeout: 4_000 })
     await page.getByTestId('action-tooltip-modal-confirm').click()
-    await chooser
+    await chooserPromise
     await expect(page.getByRole('heading', { name: 'Add File' })).toHaveCount(0)
   }
 

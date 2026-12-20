@@ -138,6 +138,11 @@ export interface ModelsAreaProps {
   imageModelsDisabledForUnregistered?: boolean
   /** When true, disable info tooltips on model dropdowns (e.g. during tutorial) */
   isTutorialActive?: boolean
+  /** Mobile tutorial: highlight and animate one provider dropdown. */
+  tutorialProviderReveal?: {
+    provider: string
+    phase: 'closed' | 'expanding' | 'expanded' | 'collapsing'
+  } | null
 }
 
 export function ModelsArea({
@@ -219,6 +224,7 @@ export function ModelsArea({
   onRemoveAttachedImages,
   imageModelsDisabledForUnregistered = false,
   isTutorialActive = false,
+  tutorialProviderReveal = null,
 }: ModelsAreaProps) {
   const [imageSignupBannerDismissed, setImageSignupBannerDismissed] = useState(false)
   const { userTier } = useMemo(
@@ -266,7 +272,10 @@ export function ModelsArea({
 
   return (
     <ErrorBoundary>
-      <section className="models-section" ref={modelsSectionRef}>
+      <section
+        className={`models-section${isTutorialActive ? ' tutorial-provider-pinned' : ''}`}
+        ref={modelsSectionRef}
+      >
         <ModelsSectionHeader
           selectedModels={selectedModels}
           maxModelsLimit={maxModelsLimit}
@@ -486,6 +495,7 @@ export function ModelsArea({
               selectedModelsGridRef={selectedModelsGridRef}
               hideModelInfoTooltips={isTutorialActive}
               disableProviderToggleScrollRestore={isTutorialActive}
+              tutorialProviderReveal={tutorialProviderReveal}
               onToggleDropdown={onToggleDropdown}
               onToggleModel={onToggleModel}
               onToggleAllForProvider={onToggleAllForProvider}

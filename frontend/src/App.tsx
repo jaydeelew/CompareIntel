@@ -12,6 +12,7 @@ import './styles/responsive.css'
 import './App.css'
 
 import { Layout, ThemeSync } from './components'
+import { AccountDeletedNotice } from './components/auth/AccountDeletedNotice'
 import { ErrorBoundary, LoadingSpinner } from './components/shared'
 import { isVerdictPanelEnabled } from './config/featureFlags'
 import { AuthProvider } from './contexts/AuthContext'
@@ -68,12 +69,19 @@ const ModelsIndex = lazy(() =>
 const ModelPage = lazy(() =>
   import('./components/pages/ModelPage').then(module => ({ default: module.ModelPage }))
 )
+const CompareIndex = lazy(() =>
+  import('./components/pages/ComparePage').then(module => ({ default: module.CompareIndex }))
+)
+const ComparePage = lazy(() =>
+  import('./components/pages/ComparePage').then(module => ({ default: module.ComparePage }))
+)
 
 function App() {
   return (
     <ErrorBoundary>
       <ThemeProvider>
         <AuthProvider>
+          <AccountDeletedNotice />
           <PWAInstallProvider>
             <ThemeSync />
             <Routes>
@@ -183,6 +191,22 @@ function App() {
                   element={
                     <Suspense fallback={<LoadingSpinner />}>
                       <ModelPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/compare"
+                  element={
+                    <Suspense fallback={<LoadingSpinner />}>
+                      <CompareIndex />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/compare/:pair"
+                  element={
+                    <Suspense fallback={<LoadingSpinner />}>
+                      <ComparePage />
                     </Suspense>
                   }
                 />

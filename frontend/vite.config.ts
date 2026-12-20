@@ -283,7 +283,7 @@ export default defineConfig({
         screenshots: [
           {
             src: '/brand/screenshot-desktop.png',
-            sizes: '1280x720',
+            sizes: '1680x1050',
             type: 'image/png',
             form_factor: 'wide',
             label: 'CompareIntel - Compare AI models side-by-side on desktop',
@@ -528,6 +528,13 @@ export default defineConfig({
           // initial chunk (still a static import, same runtime behavior).
           if (id.includes('/src/data/helpMeChooseRecommendations.ts')) {
             return 'help-me-choose-data';
+          }
+          // The SEO catalog (model specs plus compare-pair facts) is imported by
+          // page metadata on the eager path. Left unsplit it lands in app-main
+          // and pushes that chunk over the 200KB gzip cap. Own initial chunk,
+          // still a static import, so titles resolve before first paint.
+          if (id.includes('/src/data/generated/seoCatalog.json')) {
+            return 'seo-catalog';
           }
           // LatexRenderer: do NOT put in manualChunks - it's lazy-loaded and must share
           // the same React instance as the main app to avoid "Invalid hook call" errors.

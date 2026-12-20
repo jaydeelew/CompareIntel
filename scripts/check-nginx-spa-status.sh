@@ -157,6 +157,7 @@ assert_routes() {
   check "$base/terms" 200 HOMEPAGE_MARKER NOT_FOUND_MARKER "$@"
   check "$base/assets/app.js" 200 JS_MARKER NOT_FOUND_MARKER "$@"
   check "$base/models/does-not-exist" 404 NOT_FOUND_MARKER 'rel="canonical" href="https://compareintel.com/"' "$@"
+  check "$base/compare/not-a-real-pair" 404 NOT_FOUND_MARKER 'rel="canonical" href="https://compareintel.com/"' "$@"
   check "$base/random-page" 404 NOT_FOUND_MARKER HOMEPAGE_MARKER "$@"
   check "$base/about/extra" 404 NOT_FOUND_MARKER HOMEPAGE_MARKER "$@"
   check "$base/admin/extra" 404 NOT_FOUND_MARKER HOMEPAGE_MARKER "$@"
@@ -234,6 +235,21 @@ prepare_local_conf() {
     exit 1
   fi
 }
+
+# Same Docker Hub auth failure as check-nginx-ssl-syntax.sh. A failed pull is
+# not a routing failure; local nginx still checks the status codes.
+if [ "$have_docker" -eq 1 ] && ! docker pull nginx:alpine; then
+  echo "⚠️  docker pull nginx:alpine failed; using local nginx"
+  have_docker=0
+fi
+if [ "$have_docker" -eq 0 ] && [ "$have_nginx" -eq 0 ]; then
+  if [ "$REQUIRE" = "1" ]; then
+    echo "❌ nginx status check required but neither docker nor nginx is available"
+    exit 1
+  fi
+  echo "⚠️  nginx and docker not available; skipping SPA status check"
+  exit 0
+fi
 
 if [ "$have_docker" -eq 1 ]; then
   echo "Using docker nginx:alpine"

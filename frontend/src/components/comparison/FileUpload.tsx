@@ -53,7 +53,11 @@ export interface FileUploadProps {
 
 export interface FileUploadHandle {
   processFile: (file: File) => Promise<boolean>
-  /** Opens the file picker (used when modal confirms on mobile) */
+  /**
+   * Opens the file picker. Callers must invoke this synchronously inside the
+   * tap handler, before any follow-through click guard, so mobile browsers
+   * still treat it as a user gesture.
+   */
   openFilePicker: () => void
 }
 
@@ -499,7 +503,12 @@ const FileUploadComponent = forwardRef<FileUploadHandle, FileUploadProps>(functi
     ref,
     () => ({
       processFile,
-      openFilePicker: () => fileInputRef.current?.click(),
+      openFilePicker: () => {
+        // Keep this synchronous. Mobile browsers only open the picker when
+        // click() runs inside the tap, and a follow-through guard installed
+        // first would preventDefault that click.
+        fileInputRef.current?.click()
+      },
     }),
     [processFile]
   )

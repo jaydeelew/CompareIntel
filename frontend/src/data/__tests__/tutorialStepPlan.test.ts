@@ -9,6 +9,7 @@ import {
   resolveStarterModelEntries,
   resolveTutorialStepConfig,
   tutorialStepFollowsComposer,
+  tutorialStepShowsModelSwipeHint,
   tutorialStepUsesFramedCutoutShadow,
   tutorialUsesSplitModelSteps,
 } from '../tutorialStepPlan'
@@ -56,6 +57,17 @@ describe('tutorialStepPlan', () => {
     expect(tutorialStepFollowsComposer('history-dropdown')).toBe(false)
     expect(tutorialStepFollowsComposer('save-selection')).toBe(false)
     expect(tutorialStepFollowsComposer('view-follow-up-results')).toBe(false)
+  })
+
+  it('shows the mobile swipe pill only while the user is reading model replies', () => {
+    expect(tutorialStepShowsModelSwipeHint('follow-up')).toBe(true)
+    expect(tutorialStepShowsModelSwipeHint('view-follow-up-results')).toBe(true)
+    expect(tutorialStepShowsModelSwipeHint('history-dropdown')).toBe(false)
+    expect(tutorialStepShowsModelSwipeHint('save-selection')).toBe(false)
+    expect(tutorialStepShowsModelSwipeHint('submit-comparison')).toBe(false)
+    expect(tutorialStepShowsModelSwipeHint('enter-prompt')).toBe(false)
+    expect(tutorialStepShowsModelSwipeHint('expand-provider')).toBe(false)
+    expect(tutorialStepShowsModelSwipeHint(null)).toBe(false)
   })
 
   it('classifies provider step handoffs for smooth overlay transitions', () => {

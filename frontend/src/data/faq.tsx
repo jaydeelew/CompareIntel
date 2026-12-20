@@ -792,9 +792,51 @@ export const faqData: FAQItemData[] = [
           our control.
         </p>
         <p>
-          To delete your account, email{' '}
-          <a href="mailto:support@compareintel.com">support@compareintel.com</a>. Settings can
-          delete comparison history, but there is not currently a delete-account button in the app.
+          To delete your account, open the account menu, choose Settings, and use{' '}
+          <strong>Delete account</strong> in the Danger Zone. Deletion is permanent. You confirm by
+          typing DELETE or your email address. A verified email is required. Settings can still{' '}
+          <strong>delete comparison history</strong> without deleting the account.
+        </p>
+        <p>
+          Deleting a paid account cancels the Stripe subscription immediately. The rest of the
+          billing period is forfeited with no prorated refund. Downgrading to the free plan instead
+          keeps the plan until the period ends. Use <strong>Manage billing</strong> in the
+          confirmation dialog for that downgrade. Pay-as-you-go is turned off, and overage you have
+          already used is billed on that cancellation. There is no separate refund or credit. See{' '}
+          <a href="#cancellation-and-refunds">cancellation and refunds</a>.
+        </p>
+        <p>
+          If you need help, email{' '}
+          <a href="mailto:support@compareintel.com">support@compareintel.com</a>.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'cancellation-and-refunds',
+    question: 'How do I cancel a paid plan, and can I get a refund?',
+    answer: (
+      <>
+        <p>
+          Deleting a paid account cancels the Stripe subscription immediately. The rest of the
+          billing period is forfeited with no prorated refund. Downgrading to the free plan instead
+          keeps the plan until the period ends.
+        </p>
+        <p>
+          Open the account menu and use <strong>Manage billing</strong> to downgrade in the Stripe
+          Customer Portal. That keeps the plan you already paid for until the billing period ends.
+          Deleting the account from Settings does not do that: it cancels Stripe immediately, turns
+          off pay-as-you-go, and bills overage you have already used. CompareIntel does not issue a
+          prorated refund or account credit for the unused days.
+        </p>
+        <p>
+          If Stripe cannot cancel the subscription, the account stays in place so you are not
+          deleted while a charge can still go through. The same rules are in{' '}
+          <Link to="/terms-of-service#cancellation-and-refunds">
+            section 13 of the Terms of Service
+          </Link>
+          . Email <a href="mailto:support@compareintel.com">support@compareintel.com</a> if you need
+          help.
         </p>
       </>
     ),

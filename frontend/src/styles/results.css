@@ -616,8 +616,10 @@ html[data-onboarding-tutorial-active] .results-tab-swipe-hint-slot {
  * section's bottom padding, and the outer results card's bottom padding.
  * Drop the shell margin and the outer rim. ResultsDisplay then sets the inner
  * section's bottom padding so the pager sits halfway between the visible card
- * bottom (the Best Response button when it is showing, otherwise the response
- * box) and the card edge. Desktop keeps the section padding.
+ * bottom (the Best Response button when it is showing, otherwise the reply
+ * scrollport) and the card edge. Empty space inside the scrollport, including
+ * follow-up prompt-align padding, is not copied under the buttons. Desktop
+ * keeps the section padding.
  */
 @media (max-width: 768px) {
   .results-section-tabbed .results-tabs-container:has(.results-model-pager) {
@@ -1501,7 +1503,11 @@ html[data-theme='light'] .code-block-direct::-webkit-scrollbar-thumb:hover {
   box-sizing: border-box;
 }
 
-/* Inline code styling */
+/* Inline code styling.
+   Long unbroken tokens must wrap inside the message column at every width.
+   `white-space: nowrap` let one `code.inline-code` paint past a 960px page.
+   Phone already wrapped under max-width: 768px. Fenced code keeps
+   `white-space: pre` and its own horizontal scroller. */
 .message-content .latex-content .inline-code {
   background: rgba(60, 60, 60, 0.8);
   color: #ffffff;
@@ -1512,9 +1518,14 @@ html[data-theme='light'] .code-block-direct::-webkit-scrollbar-thumb:hover {
   font-size: 85%;
   font-weight: normal;
   border: 1px solid rgba(110, 118, 129, 0.2);
-  white-space: nowrap;
-  /* Prevent breaking inline code inappropriately */
-  display: inline;
+  display: inline-block;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  vertical-align: baseline;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   box-decoration-break: clone;
 }
 

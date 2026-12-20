@@ -19,6 +19,8 @@ describe('PUBLIC_PAGES shared route list', () => {
       ...staticPublicPages.map(page => page.path),
       seoCatalog.index.path,
       ...seoCatalog.models.map(model => model.path),
+      seoCatalog.compareIndex.path,
+      ...seoCatalog.comparePairs.map(pair => pair.path),
     ])
   })
 
@@ -40,10 +42,46 @@ describe('PUBLIC_PAGES shared route list', () => {
     }
   })
 
-  it('keeps compare-pair data ready for later /compare/<a>-vs-<b> pages', () => {
-    expect(seoCatalog.comparePairs.length).toBeGreaterThan(0)
-    expect(seoCatalog.comparePairs[0].path).toMatch(/^\/compare\/.+-vs-.+$/)
-    expect(PUBLIC_PAGES.some(page => page.path.startsWith('/compare/'))).toBe(false)
+  it('includes the compare index and every generated compare pair', () => {
+    expect(seoCatalog.comparePairs.length).toBeGreaterThanOrEqual(15)
+    expect(seoCatalog.comparePairs.length).toBeLessThanOrEqual(30)
+    expect(PUBLIC_PAGES.map(page => page.path)).toContain('/compare')
+    for (const pair of seoCatalog.comparePairs) {
+      expect(pair.path).toMatch(/^\/compare\/.+-vs-.+$/)
+      expect(PUBLIC_PAGES.map(page => page.path)).toContain(pair.path)
+      expect(pair.page.title).toBe(`${pair.page.h1}: side-by-side comparison | CompareIntel`)
+      expect(pair.page.path).toBe(pair.path)
+      expect(pair.models).toHaveLength(2)
+    }
+    const flagship = seoCatalog.comparePairs.find(
+      pair => pair.path === '/compare/claude-opus-5-vs-gpt-5-5'
+    )
+    expect(flagship?.page.title).toBe(
+      'Claude Opus 5 vs GPT-5.5: side-by-side comparison | CompareIntel'
+    )
+    expect(flagship?.page.description.length).toBeGreaterThan(40)
+  })
+
+  it('publishes the DeepSeek V4.1 Flash head-to-head pairs', () => {
+    const byPath = new Map(seoCatalog.comparePairs.map(pair => [pair.path, pair]))
+    const kimi = byPath.get('/compare/deepseek-v4-1-flash-vs-kimi-k3')
+    const nemotron = byPath.get('/compare/deepseek-v4-1-flash-vs-nemotron-3-ultra-550b-a55b')
+    expect(kimi).toMatchObject({
+      a: 'deepseek/deepseek-v4.1-flash',
+      b: 'moonshotai/kimi-k3',
+    })
+    expect(nemotron).toMatchObject({
+      a: 'deepseek/deepseek-v4.1-flash',
+      b: 'nvidia/nemotron-3-ultra-550b-a55b:free',
+    })
+    expect(kimi?.reason).toBeTruthy()
+    expect(nemotron?.reason).toBeTruthy()
+    expect(PUBLIC_PAGES.map(page => page.path)).toEqual(
+      expect.arrayContaining([
+        '/compare/deepseek-v4-1-flash-vs-kimi-k3',
+        '/compare/deepseek-v4-1-flash-vs-nemotron-3-ultra-550b-a55b',
+      ])
+    )
   })
 })
 
@@ -72,8 +110,18 @@ describe('getPageMetadata', () => {
     expect(privacy?.aliases).toContain('/privacy')
   })
 
-  it('returns undefined for unknown model slugs', () => {
+  it('returns compare page metadata including a self canonical path', () => {
+    const meta = getPageMetadata('/compare/claude-opus-5-vs-gpt-5-5')
+    expect(meta?.path).toBe('/compare/claude-opus-5-vs-gpt-5-5')
+    expect(meta?.title).toBe('Claude Opus 5 vs GPT-5.5: side-by-side comparison | CompareIntel')
+    expect(meta?.h1).toBe('Claude Opus 5 vs GPT-5.5')
+    expect(getPageMetadata('/compare')?.path).toBe('/compare')
+  })
+
+  it('returns undefined for unknown model slugs and unknown compare pairs', () => {
     expect(getPageMetadata('/models/not-a-real-model')).toBeUndefined()
     expect(getPageTitle('/models/not-a-real-model')).toBe('CompareIntel')
+    expect(getPageMetadata('/compare/not-a-real-pair')).toBeUndefined()
+    expect(getPageTitle('/compare/not-a-real-pair')).toBe('CompareIntel')
   })
 })

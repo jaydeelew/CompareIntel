@@ -359,7 +359,7 @@ describe('ComparisonForm web search touch sheet', () => {
     expect(getTooltipModalSuppressed('web-search')).toBe(false)
   })
 
-  it('keeps Got it on the other composer sheets', async () => {
+  it('keeps Got it on the voice sheet', async () => {
     const user = userEvent.setup()
     useMobileLayout()
     speechStub.isSupported = true
