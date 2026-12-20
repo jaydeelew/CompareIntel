@@ -178,6 +178,21 @@ export function tutorialStepFollowsComposer(step: TutorialStep | null | undefine
   return step === 'enter-prompt' || step === 'enter-prompt-2' || step === 'follow-up'
 }
 
+/**
+ * Mobile "Swipe to switch models" pill.
+ * Follow-up tells the user to swipe between models. The review step still asks
+ * them to read each model's reply. History, save, and the prompt/submit steps
+ * are about something else, so the pill stays off — including the fixed copy
+ * that would otherwise float over those tooltips once the results row scrolls
+ * above the header.
+ *
+ * On the 10-step split tour that is steps 7 and 8. Steps 9 (history) and 10
+ * (save) do not show it.
+ */
+export function tutorialStepShowsModelSwipeHint(step: TutorialStep | null | undefined): boolean {
+  return step === 'follow-up' || step === 'view-follow-up-results'
+}
+
 export function isSingleProviderSpotlightStep(step: TutorialStep | null | undefined): boolean {
   return (
     isExpandProviderTutorialStep(step) ||

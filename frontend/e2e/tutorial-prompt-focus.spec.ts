@@ -55,31 +55,82 @@ function projectAllowed(project: string): boolean {
   )
 }
 
-/** Click the visible prompt field and type, the way a tap opens the keyboard. */
+/**
+ * Tap the visible prompt once it is the element under the finger, then type.
+ * A mouse click at a point measured a frame earlier misses on Mobile Safari:
+ * the follow-up field is still moving, the shield is still on top, and WebKit
+ * does not move `document.activeElement` for that mouse event. The tap is
+ * retried only until the field itself is focused.
+ */
 async function focusAndType(page: Page, text: string): Promise<void> {
-  const point = await page.evaluate(() => {
-    const areas = Array.from(
-      document.querySelectorAll('[data-testid="comparison-input-textarea"]')
-    ) as HTMLTextAreaElement[]
-    const textarea = areas.find(el => {
-      const rect = el.getBoundingClientRect()
-      return rect.width > 2 && rect.height > 2 && el.closest('[aria-hidden="true"]') == null
-    })
-    if (!textarea) return null
-    const rect = textarea.getBoundingClientRect()
-    return {
-      x: rect.left + Math.min(rect.width / 2, 48),
-      y: rect.top + Math.min(rect.height / 2, 18),
-    }
-  })
-  expect(point, 'visible prompt textarea').not.toBeNull()
-  await page.mouse.click(point!.x, point!.y)
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () => document.activeElement?.getAttribute('data-testid') === 'comparison-input-textarea'
-      )
+  const hasTouch = await page.evaluate(() => navigator.maxTouchPoints > 0)
+  const promptIsFocused = () =>
+    page.evaluate(
+      () => document.activeElement?.getAttribute('data-testid') === 'comparison-input-textarea'
     )
+  const stableTapPoint = () =>
+    page.evaluate(() => {
+      return new Promise<{ x: number; y: number } | null>(resolve => {
+        let lastKey = ''
+        let matched = 0
+        const started = performance.now()
+        const timer = window.setInterval(() => {
+          const areas = Array.from(
+            document.querySelectorAll('[data-testid="comparison-input-textarea"]')
+          ) as HTMLTextAreaElement[]
+          const textarea = areas.find(el => {
+            const rect = el.getBoundingClientRect()
+            return (
+              rect.width > 2 &&
+              rect.height > 2 &&
+              !el.disabled &&
+              !el.readOnly &&
+              el.closest('[aria-hidden="true"]') == null
+            )
+          })
+          const pointFor = (rect: DOMRect) => {
+            const candidates = [
+              [rect.left + rect.width / 2, rect.top + rect.height / 2],
+              [rect.left + Math.min(rect.width / 2, 48), rect.top + Math.min(rect.height / 2, 18)],
+              [rect.left + 16, rect.top + rect.height / 2],
+            ]
+            for (const [rawX, rawY] of candidates) {
+              const x = Math.min(window.innerWidth - 2, Math.max(1, rawX ?? 1))
+              const y = Math.min(window.innerHeight - 2, Math.max(1, rawY ?? 1))
+              const hit = document.elementFromPoint(x, y)
+              if (hit === textarea || (hit != null && textarea!.contains(hit))) return { x, y }
+            }
+            return null
+          }
+          const rect = textarea?.getBoundingClientRect()
+          const point = rect ? pointFor(rect) : null
+          const key = point
+            ? `${Math.round(rect!.top)}:${Math.round(rect!.left)}:${Math.round(rect!.height)}`
+            : ''
+          if (point && key === lastKey) matched += 1
+          else matched = point ? 1 : 0
+          lastKey = key
+          if (point && matched >= 2) {
+            window.clearInterval(timer)
+            resolve(point)
+            return
+          }
+          if (performance.now() - started > 2000) {
+            window.clearInterval(timer)
+            resolve(null)
+          }
+        }, 32)
+      })
+    })
+
+  await expect
+    .poll(async () => {
+      const point = await stableTapPoint()
+      if (!point) return promptIsFocused()
+      if (hasTouch) await page.touchscreen.tap(point.x, point.y)
+      else await page.mouse.click(point.x, point.y)
+      return promptIsFocused()
+    })
     .toBe(true)
   await page.keyboard.type(text)
 }

@@ -239,6 +239,60 @@ function mergeIndentedQuotesIntoItems(text: string): string {
   return out.join('\n')
 }
 
+function injectNestedTaskItem(ownerLine: string, li: string): string {
+  const task = ownerLine.match(/^(__TASK_(?:checked|unchecked)__)([\s\S]*)(__\/TASK__)$/)
+  const bullet = ownerLine.match(/^(__(?:UL_\d+|OL_\d+_\d+)__)([\s\S]*)(__\/(?:UL|OL)__)$/)
+  const match = task || bullet
+  if (!match) return ownerLine
+  const content = match[2]
+  const updated = content.includes('<ul class="task-list">')
+    ? content.replace(/<\/ul>(?![\s\S]*<\/ul>)/, `${li}</ul>`)
+    : `${content}<ul class="task-list">${li}</ul>`
+  return `${match[1]}${updated}${match[3]}`
+}
+
+/**
+ * Attach an indented task item to the list item above it. A column-0 task
+ * stays a `__TASK_` placeholder. An indented one becomes a nested
+ * `<ul class="task-list">` inside that item.
+ */
+function foldNestedTaskItems(text: string): string {
+  const lines = text.split('\n')
+  const out: string[] = []
+  const nestedRe = /^__NESTED_TASK_(\d+)__(.*)__\/NESTED_TASK__$/
+  for (const line of lines) {
+    const nested = line.match(nestedRe)
+    if (!nested) {
+      out.push(line)
+      continue
+    }
+    const li = nested[2]
+    let owner = -1
+    for (let i = out.length - 1; i >= 0; i--) {
+      if (out[i].trim() === '') continue
+      if (
+        /^__TASK_(?:checked|unchecked)__/.test(out[i]) ||
+        /^__UL_\d+__/.test(out[i]) ||
+        /^__OL_\d+_/.test(out[i])
+      ) {
+        owner = i
+      }
+      break
+    }
+    if (owner < 0) {
+      const checked = /\schecked(?:\s|>)/.test(li) ? 'checked' : 'unchecked'
+      const inner = li
+        .replace(/^<li[^>]*>/, '')
+        .replace(/<\/li>$/, '')
+        .replace(/^<input[^>]*>\s*/, '')
+      out.push(`__TASK_${checked}__${inner}__/TASK__`)
+      continue
+    }
+    out[owner] = injectNestedTaskItem(out[owner], li)
+  }
+  return out.join('\n')
+}
+
 export function processMarkdownLists(text: string): string {
   let processed = text
 
@@ -309,11 +363,24 @@ export function processMarkdownLists(text: string): string {
   processed = mergeDisplayMathIntoListItems(processed)
   processed = mergeIndentedQuotesIntoItems(processed)
 
-  processed = processed.replace(/^- \[([ x])\] (.+)$/gm, (_, checked, text) => {
-    const isChecked = checked === 'x'
+  processed = processed.replace(/^- \[([ xX])\][ \t]+(.+)$/gm, (_, checked, text) => {
+    const isChecked = checked.toLowerCase() === 'x'
     const processedText = processListContent(text)
     return `__TASK_${isChecked ? 'checked' : 'unchecked'}__${processedText}__/TASK__`
   })
+
+  // Indented `- [x]` / `- [ ]` is a nested GFM task item, not leftover text.
+  processed = processed.replace(
+    /^([ \t]+)- \[([ xX])\][ \t]+(.+)$/gm,
+    (_, indent: string, checked: string, text: string) => {
+      const isChecked = checked.toLowerCase() === 'x'
+      const processedText = processListContent(text)
+      const checkedAttr = isChecked ? ' checked' : ''
+      const li = `<li class="task-list-item"><input type="checkbox"${checkedAttr} disabled> ${processedText}</li>`
+      return `__NESTED_TASK_${indent.length}__${li}__/NESTED_TASK__`
+    }
+  )
+  processed = foldNestedTaskItems(processed)
 
   processed = processed.replace(/^([ \t]*)- (?!\[[ x]\])(.+)$/gm, (_, indent, content) => {
     const level = indent.length

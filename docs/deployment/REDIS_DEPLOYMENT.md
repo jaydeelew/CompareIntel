@@ -13,9 +13,11 @@ This guide covers deploying the distributed rate limiting system with Redis supp
 ### 1. Pull Latest Code
 
 ```bash
-cd /home/ubuntu/compareintel
+cd /home/ubuntu/CompareIntel
 git pull origin master
 ```
+
+That path is the default `PROD_APP_DIR` in `.github/workflows/ops.yml`. `./deploy-production.sh` is the supported way to pull and restart; the steps below are the Redis-specific checks.
 
 ### 2. Update Environment Variables
 
@@ -28,53 +30,42 @@ REDIS_ENABLED=true
 
 ### 3. Verify Docker Compose Configuration
 
-Check that `docker-compose.prod.yml` includes the Redis service:
+Both `docker-compose.ssl.yml` (what `./deploy-production.sh` uses) and `docker-compose.prod.yml` define the same Redis service. The command and limits in those files are:
 
 ```yaml
-redis:
-  image: redis:7-alpine
-  restart: unless-stopped
-  mem_limit: 96m
-  mem_reservation: 32m
-  logging:
-    driver: json-file
-    options:
-      max-size: "10m"
-      max-file: "3"
-  volumes:
-    - redis_data:/data
-  command: redis-server --appendonly yes --maxmemory 64mb --maxmemory-policy volatile-lru
-  healthcheck:
-    test: ["CMD", "redis-cli", "ping"]
-    interval: 10s
-    timeout: 5s
-    retries: 5
+command: redis-server --appendonly yes --maxmemory 64mb --maxmemory-policy volatile-lru
+mem_limit: 96m
+mem_reservation: 32m
+healthcheck:
+  test: ["CMD", "redis-cli", "ping"]
+  interval: 5s
+  timeout: 3s
+  retries: 5
 ```
 
-`volatile-lru` is the safe eviction policy for this workload: search cache, anonymous credit keys, and per-minute rate-limit keys all have TTLs (so they can be evicted under pressure), while the tiny concurrent-slot counters have no TTL and must not disappear (a Redis `DECR` on a missing key would go negative). Expected usage is well under 10 MB; 64 MB leaves headroom on the 2 GB host.
+Logging uses the file's `x-logging` anchor (`json-file`, `max-size` 10m, `max-file` 3). Talk to Redis as the Compose service `redis`.
+
+`volatile-lru` is the eviction policy for this workload: search cache, anonymous credit keys, and per-minute rate-limit keys all have TTLs (so they can be evicted under pressure), while the tiny concurrent-slot counters have no TTL and must not disappear (a Redis `DECR` on a missing key would go negative). Expected usage is well under 10 MB; 64 MB leaves headroom on the 2 GB host.
 
 ### 4. Deploy Services
 
+Production deploys use the Compose v2 plugin and `docker-compose.ssl.yml`:
+
 ```bash
-# Stop existing services
-docker-compose -f docker-compose.prod.yml down
-
-# Start services with Redis
-docker-compose -f docker-compose.prod.yml up -d
-
-# Verify all services are running
-docker-compose -f docker-compose.prod.yml ps
+docker compose -f docker-compose.ssl.yml ps
 ```
+
+`docker-compose.prod.yml` is the alternate file (nginx on port 8080). Prefer `./deploy-production.sh` for a full restart so image tags and health checks stay in the deploy scripts.
 
 ### 5. Verify Redis Connection
 
 ```bash
 # Check Redis is responding
-docker exec compareintel-redis redis-cli ping
+docker compose -f docker-compose.ssl.yml exec redis redis-cli ping
 # Expected output: PONG
 
-# Check backend can connect
-docker logs compareintel-backend 2>&1 | grep -i redis
+# Check backend logs for Redis
+docker compose -f docker-compose.ssl.yml logs --tail 100 backend | grep -i redis
 ```
 
 ### 6. Test Rate Limiting
@@ -86,28 +77,28 @@ Make a test search request and verify rate limiting is working across workers.
 ### Check Redis Status
 
 ```bash
-docker exec compareintel-redis redis-cli info
+docker compose -f docker-compose.ssl.yml exec redis redis-cli info
 ```
 
 ### View Rate Limiter State
 
 ```bash
-docker exec compareintel-redis redis-cli keys "*rate*"
+docker compose -f docker-compose.ssl.yml exec redis redis-cli keys "*rate*"
 ```
 
 ### View Logs
 
 ```bash
-docker logs compareintel-backend --tail 100
-docker logs compareintel-redis --tail 100
+docker compose -f docker-compose.ssl.yml logs --tail 100 backend
+docker compose -f docker-compose.ssl.yml logs --tail 100 redis
 ```
 
 ## Troubleshooting
 
 ### Redis Connection Failed
 
-1. Verify Redis container is running: `docker ps | grep redis`
-2. Check Redis logs: `docker logs compareintel-redis`
+1. Verify the Redis service is running: `docker compose -f docker-compose.ssl.yml ps redis`
+2. Check Redis logs: `docker compose -f docker-compose.ssl.yml logs redis`
 3. Verify `REDIS_URL` in environment variables
 4. Ensure Redis is on the same Docker network
 
@@ -121,9 +112,9 @@ docker logs compareintel-redis --tail 100
 
 Redis stores rate limit state and cache entries in memory. If memory usage is high:
 
-1. Check TTL on keys: `docker exec compareintel-redis redis-cli ttl <key>`
-2. View memory usage: `docker exec compareintel-redis redis-cli info memory`
-3. Confirm `maxmemory-policy` is `volatile-lru` so only expiring keys are evicted`
+1. Check TTL on keys: `docker compose -f docker-compose.ssl.yml exec redis redis-cli ttl <key>`
+2. View memory usage: `docker compose -f docker-compose.ssl.yml exec redis redis-cli info memory`
+3. Confirm `maxmemory-policy` is `volatile-lru` so only expiring keys are evicted
 
 ## Rollback
 

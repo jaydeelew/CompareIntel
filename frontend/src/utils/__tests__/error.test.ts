@@ -6,6 +6,16 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
 import { showNotification, formatError, isOutputTruncated } from '../error'
 
+/** jsdom 24 kept hex colors; jsdom 29 serializes the same values as rgb(). */
+function backgroundHasColor(background: string, hex: string): boolean {
+  if (background.toLowerCase().includes(hex.toLowerCase())) return true
+  const value = hex.replace('#', '')
+  const r = Number.parseInt(value.slice(0, 2), 16)
+  const g = Number.parseInt(value.slice(2, 4), 16)
+  const b = Number.parseInt(value.slice(4, 6), 16)
+  return background.includes(`rgb(${r}, ${g}, ${b})`) || background.includes(`rgb(${r},${g},${b})`)
+}
+
 describe('error utilities', () => {
   beforeEach(() => {
     // Clear DOM
@@ -45,6 +55,31 @@ describe('error utilities', () => {
       const notification = document.querySelector('[style*="position: fixed"]')
       expect(notification?.textContent).toContain('Error message')
       expect(notification?.textContent).toContain('✕')
+    })
+
+    it('should display a neutral info notification instead of an error style', () => {
+      showNotification('Image downloaded — clipboard unavailable.', 'info')
+      const notification = document.querySelector('[data-notification="true"]') as HTMLElement
+      const icon = notification.firstElementChild?.firstElementChild
+
+      expect(notification.textContent).toContain('Image downloaded — clipboard unavailable.')
+      expect(icon?.innerHTML).toBe('ℹ')
+      expect(backgroundHasColor(notification.style.background, '#334155')).toBe(true)
+      expect(backgroundHasColor(notification.style.background, '#ef4444')).toBe(false)
+      expect(backgroundHasColor(notification.style.background, '#d97706')).toBe(false)
+      expect(backgroundHasColor(notification.style.background, '#2563eb')).toBe(false)
+    })
+
+    it('should restyle an in-place update to the neutral info toast', () => {
+      const controller = showNotification('Copying screenshot...', 'success')
+      controller.update('Image downloaded — clipboard copy failed.', 'info')
+      const notification = document.querySelector('[data-notification="true"]') as HTMLElement
+      const icon = notification.firstElementChild?.firstElementChild
+
+      expect(notification.textContent).toContain('Image downloaded — clipboard copy failed.')
+      expect(icon?.innerHTML).toBe('ℹ')
+      expect(backgroundHasColor(notification.style.background, '#475569')).toBe(true)
+      expect(backgroundHasColor(notification.style.background, '#ef4444')).toBe(false)
     })
 
     it('should remove notification after timeout', () => {

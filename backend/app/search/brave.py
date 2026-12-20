@@ -8,6 +8,7 @@ import logging
 
 import httpx
 
+from ..services.brave_link_preview import remember_brave_web_results
 from .base import SearchProvider, SearchResult
 from .retry import RetryConfig, execute_with_retry
 
@@ -80,11 +81,18 @@ class BraveSearchProvider(SearchProvider):
 
                 data = response.json()
 
-                # Extract results from Brave API response
+                # Extract results from Brave API response. Thumbnails and page
+                # text are cached for link previews before we drop them into
+                # SearchResult (which only carries title, url, and snippet).
                 results = []
                 web_results = data.get("web", {}).get("results", [])
+                selected = web_results[:max_results]
+                try:
+                    remember_brave_web_results(selected)
+                except Exception:
+                    logger.warning("Failed to cache Brave preview metadata", exc_info=True)
 
-                for item in web_results[:max_results]:
+                for item in selected:
                     result = SearchResult(
                         title=item.get("title", ""),
                         url=item.get("url", ""),

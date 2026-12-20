@@ -17,6 +17,10 @@ import { Navigation, MockModeBanner } from '../components/layout'
 import { ComparisonPageContent, ModalManager } from '../components/main-page'
 import { DoneSelectingCard } from '../components/shared'
 import {
+  isTutorialSelectionAckLocked,
+  lockTutorialSelectionAck,
+} from '../components/tutorial/useDeferredTutorialSelectionAdvance'
+import {
   getCreditAllocation,
   getDailyCreditLimit,
   OVERAGE_USD_PER_CREDIT,
@@ -71,6 +75,7 @@ import {
   ANONYMOUS_STARTER_SYSTEM_KEY,
   isStarterSelectionDismissed,
   markStarterSelectionDismissed,
+  clearStarterSelectionDismissed,
 } from '../hooks'
 import type { TutorialStep } from '../hooks/useTutorial'
 import { ApiError, isCancellationError } from '../services/api/errors'
@@ -91,6 +96,7 @@ import {
 } from '../utils/alignLatestUserPrompt'
 import { removePlaceholderFromInput } from '../utils/attachmentInputUtils'
 import { BILLING_UPDATED_EVENT } from '../utils/billingSync'
+import { UNVERIFIED_EMAIL_COMPARISON_ERROR } from '../utils/comparisonValidation'
 import { loadLocalConversationRecord } from '../utils/conversationAttachmentStore'
 import { isErrorMessage } from '../utils/error'
 import {
@@ -118,6 +124,7 @@ import {
   resolveStarterSelectionModelIds,
 } from '../utils/starterSelectionModels'
 import { applyTextComposerAdvancedSettings } from '../utils/textComposerAdvancedRestore'
+import { isReverseProviderExpandHandoff } from '../utils/tutorialProviderExpandHandoff'
 import {
   filterModelsByProviderToImage,
   filterModelsByProviderToText,
@@ -128,6 +135,11 @@ import {
 
 const TutorialManagerLazy = lazy(() =>
   import('../components/tutorial/TutorialManager').then(m => ({ default: m.TutorialManager }))
+)
+const MobileTutorialProviderRevealBridge = lazy(() =>
+  import('../components/tutorial/MobileTutorialProviderRevealBridge').then(m => ({
+    default: m.MobileTutorialProviderRevealBridge,
+  }))
 )
 
 export function MainPage() {
@@ -374,6 +386,11 @@ export function MainPage() {
   const [capabilityDemoComposerPause, setCapabilityDemoComposerPause] = useState(false)
   const capabilityDemoSubmitTimeoutRef = useRef<ReturnType<typeof window.setTimeout> | null>(null)
   const capabilityDemoScheduledPromptRef = useRef<string | null>(null)
+  // Model ids the capability demo just applied. Matching selections must not
+  // dismiss Starter Selection; a later user edit clears this.
+  const demoOverrideKeyRef = useRef<string | null>(null)
+  // Set only when the user clears the selection themselves. A demo must not.
+  const userDismissedStarterRef = useRef(false)
   const capabilityDemoWantTabsAttentionAfterThisRunRef = useRef(false)
   const capabilityDemoComparisonLoadingSeenRef = useRef(false)
   const prevIsLoadingForCapabilityDemoTabsRef = useRef(isLoading)
@@ -384,7 +401,6 @@ export function MainPage() {
     useState(false)
   const [capabilityDemoTabsAttentionEpoch, setCapabilityDemoTabsAttentionEpoch] = useState(0)
   const [capabilitySwipeHintNonce, setCapabilitySwipeHintNonce] = useState(0)
-  const [showPremiumModelsToggleModal, setShowPremiumModelsToggleModal] = useState(false)
   const [showCreditsInfoModal, setShowCreditsInfoModal] = useState(false)
   const [disabledButtonInfo, setDisabledButtonInfo] = useState<{
     button: 'collapse-all' | 'clear-all' | null
@@ -464,6 +480,7 @@ export function MainPage() {
     setError,
     accurateInputTokens,
     onDeselectToEmpty: () => {
+      userDismissedStarterRef.current = true
       setDefaultSelectionOverridden(true)
       markStarterSelectionDismissed()
     },
@@ -1167,12 +1184,43 @@ export function MainPage() {
     startTutorial(buildTutorialRuntimeStepSequence(tutorialSplitModelSteps))
   }, [startTutorial, tutorialSplitModelSteps, tutorialStarterEntries])
 
+  const idleProviderToggle = useCallback((_provider: string) => false, [])
+  const [providerRevealBridge, setProviderRevealBridge] = useState<{
+    deferProviderExpandCompletion: boolean
+    reveal: {
+      provider: string
+      phase: 'closed' | 'expanding' | 'expanded' | 'collapsing'
+    } | null
+    interceptProviderToggle: (provider: string) => boolean
+  }>({
+    deferProviderExpandCompletion: false,
+    reveal: null,
+    interceptProviderToggle: idleProviderToggle,
+  })
+  const deferProviderExpandCompletion = providerRevealBridge.deferProviderExpandCompletion
+  const tutorialProviderReveal = providerRevealBridge.reveal
+  const interceptProviderToggle = providerRevealBridge.interceptProviderToggle
+  useEffect(() => {
+    void import('../components/tutorial/MobileTutorialProviderRevealBridge')
+  }, [])
+
   const prevTutorialStepForDropdownRef = useRef<TutorialStep | null>(null)
   useEffect(() => {
     const step = tutorialState.currentStep
     const prevStep = prevTutorialStepForDropdownRef.current
     prevTutorialStepForDropdownRef.current = step
     if (!tutorialState.isActive) return
+
+    if (
+      isReverseProviderExpandHandoff(
+        prevStep,
+        step,
+        tutorialStarterEntries[0]?.provider ?? '',
+        tutorialStarterEntries[1]?.provider ?? ''
+      )
+    ) {
+      return
+    }
 
     if (step === 'expand-provider' && prevStep !== step && tutorialStarterEntries[0]?.provider) {
       const provider = tutorialStarterEntries[0].provider
@@ -2328,6 +2376,16 @@ export function MainPage() {
   // during initial load (models still loading), do not set overridden=true so the
   // Load default selection effect can run first and populate selectedModels.
   useEffect(() => {
+    const selectionKey = [...selectedModels]
+      .map(id => String(id))
+      .sort()
+      .join('\0')
+    const demoDriven =
+      demoOverrideKeyRef.current !== null && demoOverrideKeyRef.current === selectionKey
+    if (!demoDriven) {
+      demoOverrideKeyRef.current = null
+    }
+
     const defaultSelection = getDefaultSelection()
     if (!defaultSelection) {
       return
@@ -2340,11 +2398,9 @@ export function MainPage() {
       if (stillLoading) {
         return
       }
-      // User deselected all models - hide default name since selection doesn't match
+      // Hide the default name. Do not dismiss Starter Selection here: this also
+      // runs when Start over or a demo clears the row, and that must still reload.
       setDefaultSelectionOverridden(true)
-      if (defaultSelection.systemKey === ANONYMOUS_STARTER_SYSTEM_KEY) {
-        markStarterSelectionDismissed()
-      }
       return
     }
 
@@ -2359,7 +2415,10 @@ export function MainPage() {
       setDefaultSelectionOverridden(false)
     } else {
       setDefaultSelectionOverridden(true)
-      if (defaultSelection.systemKey === ANONYMOUS_STARTER_SYSTEM_KEY) {
+      // A real change away from Starter Selection has to survive in-app
+      // navigation. A capability demo does not, and Start over clears a demo
+      // flag unless the user emptied the selection themselves.
+      if (!demoDriven && defaultSelection.systemKey === ANONYMOUS_STARTER_SYSTEM_KEY) {
         markStarterSelectionDismissed()
       }
     }
@@ -2409,16 +2468,32 @@ export function MainPage() {
   const handleNewComparison = () => {
     setIsFollowUpMode(false)
     setInput('')
+    // The selection effect used to mark Starter Selection dismissed whenever the
+    // models were not the starter, including a capability demo. That flag then
+    // made this handler skip the reload. Only an explicit deselect keeps it.
+    if (!userDismissedStarterRef.current) {
+      clearStarterSelectionDismissed()
+    }
+    demoOverrideKeyRef.current = null
     setDefaultSelectionOverridden(false)
-    setSelectedModels([])
+    // Empty the per-mode caches before applying the default, so a mode switch
+    // cannot restore the demo pair or an empty cache over the load.
+    clearAllModeCachesRef.current()
+    setOriginalSelectedModels([])
+    const defaultSelection = getDefaultSelection()
+    const starterBlocked =
+      defaultSelection?.systemKey === ANONYMOUS_STARTER_SYSTEM_KEY && isStarterSelectionDismissed()
+    if (defaultSelection && !starterBlocked) {
+      handleLoadModelSelection(defaultSelection.id)
+    } else {
+      setSelectedModels([])
+    }
     collapseAllDropdowns()
     clearStreamingReasoningUi()
     setConversations([])
     setResponse(null)
     setClosedCards(new Set())
     setError(null)
-    setOriginalSelectedModels([])
-    clearAllModeCachesRef.current()
     setIsModelsHidden(false)
     setCurrentVisibleComparisonId(null)
     setModelErrors({})
@@ -2668,9 +2743,7 @@ export function MainPage() {
     setIsAnimatingTextarea(false)
 
     if (user && !user.is_verified) {
-      setError(
-        'Please verify your email address before making comparisons. Check your inbox for a verification link from CompareIntel.'
-      )
+      setError(UNVERIFIED_EMAIL_COMPARISON_ERROR)
       window.scrollTo({ top: 0, behavior: 'smooth' })
       return
     }
@@ -2759,7 +2832,7 @@ export function MainPage() {
 
   const handleCapabilityDemo = useCallback(
     (tileId: string) => {
-      if (isLoading || tutorialState.isActive) return
+      if (isLoading || tutorialState.isActive || isFollowUpMode) return
       const preset = CAPABILITY_DEMO_PRESETS[tileId]
       if (!preset) return
 
@@ -2775,6 +2848,10 @@ export function MainPage() {
 
       clearCapabilityDemoPendingSubmit()
 
+      demoOverrideKeyRef.current = [...pair]
+        .map(id => String(id))
+        .sort()
+        .join('\0')
       flushSync(() => {
         setInput(preset.prompt)
         setSelectedModels(pair!)
@@ -2811,6 +2888,7 @@ export function MainPage() {
     },
     [
       isLoading,
+      isFollowUpMode,
       tutorialState.isActive,
       modelsByProvider,
       isAuthenticated,
@@ -3030,18 +3108,6 @@ export function MainPage() {
           onVerificationComplete={handleVerified}
           onVerificationSuccessModalClose={() => setShowVerificationSuccessModal(false)}
           onPasswordResetClose={handlePasswordResetClose}
-          showPremiumModelsToggleModal={showPremiumModelsToggleModal}
-          onPremiumModelsModalClose={() => {
-            setShowPremiumModelsToggleModal(false)
-            setHidePremiumModels(!hidePremiumModels)
-          }}
-          onPremiumModelsDontShowAgain={checked => {
-            if (checked) {
-              localStorage.setItem('premium-models-toggle-info-dismissed', 'true')
-            } else {
-              localStorage.removeItem('premium-models-toggle-info-dismissed')
-            }
-          }}
           disabledButtonInfo={disabledButtonInfo}
           onDisabledButtonInfoClose={() => setDisabledButtonInfo({ button: null, message: '' })}
           showTrialWelcomeModal={showTrialWelcomeModal}
@@ -3175,6 +3241,7 @@ export function MainPage() {
             allModelsByProvider: modelsByProvider,
             imageModelsDisabledForUnregistered: modelMode === 'image' && !isAuthenticated,
             isTutorialActive: tutorialState.isActive,
+            tutorialProviderReveal,
             selectedModels,
             originalSelectedModels,
             openDropdowns,
@@ -3193,9 +3260,15 @@ export function MainPage() {
             conversations,
             modelsSectionRef,
             selectedModelsGridRef,
-            onToggleDropdown: toggleDropdown,
+            onToggleDropdown: provider => {
+              if (interceptProviderToggle(provider)) return
+              toggleDropdown(provider)
+            },
             onToggleModel: modelId => {
               const wouldAdd = !selectedModels.includes(modelId)
+              // The select-step pause keeps the check visible. A second tap
+              // would toggle it off and must be ignored until the step advances.
+              if (!wouldAdd && isTutorialSelectionAckLocked(modelId)) return
               if (
                 wouldAdd &&
                 hasAttachedImages &&
@@ -3223,6 +3296,13 @@ export function MainPage() {
                   return
                 }
               }
+              const step = tutorialState.currentStep
+              const ackTarget =
+                tutorialState.isActive &&
+                wouldAdd &&
+                ((step === 'select-starter-model-1' && modelId === tutorialModelIds[0]) ||
+                  (step === 'select-starter-model-2' && modelId === tutorialModelIds[1]))
+              if (ackTarget) lockTutorialSelectionAck(modelId)
               handleModelToggle(modelId)
               if (wouldAdd) {
                 const isImageGen = modelSupportsImageGeneration(modelId, modelsByProvider)
@@ -3258,10 +3338,14 @@ export function MainPage() {
             onToggleAllForProvider: toggleAllForProvider,
             onToggleModelsHidden: () => setIsModelsHidden(!isModelsHidden),
             onToggleHidePremiumModels: () => setHidePremiumModels(!hidePremiumModels),
-            onShowPremiumModelsModal: () => setShowPremiumModelsToggleModal(true),
             onCollapseAllDropdowns: collapseAllDropdowns,
             onShowDisabledButtonInfo: setDisabledButtonInfo,
-            onClearAllModels: () => setSelectedModels([]),
+            onClearAllModels: () => {
+              userDismissedStarterRef.current = true
+              setDefaultSelectionOverridden(true)
+              markStarterSelectionDismissed()
+              setSelectedModels([])
+            },
             onSetDefaultSelectionOverridden: setDefaultSelectionOverridden,
             onClearConversations: () => {
               clearStreamingReasoningUi()
@@ -3318,6 +3402,7 @@ export function MainPage() {
             showExportMenu,
             isMobileLayout,
             isTutorialActive: tutorialState.isActive,
+            tutorialStep: tutorialState.currentStep,
             exportMenuRef,
             onToggleScrollLock: () => setIsScrollLocked(!isScrollLocked),
             onToggleExportMenu: () => setShowExportMenu(!showExportMenu),
@@ -3341,6 +3426,7 @@ export function MainPage() {
               dismissMobileCapabilityDemoModelTabsHighlight,
             tutorialSwipeHintNonce,
             capabilitySwipeHintNonce,
+            showSignedOutSwipeHint: !isAuthenticated,
             onOpenHelpMeChoose: openHelpMeChoose,
             webSearchEnabled,
             verdictAuthenticated: isAuthenticated,
@@ -3352,6 +3438,21 @@ export function MainPage() {
           }}
         />
 
+        {tutorialState.isActive ? (
+          <Suspense fallback={null}>
+            <MobileTutorialProviderRevealBridge
+              enabled
+              isActive
+              step={tutorialState.currentStep}
+              firstProvider={tutorialStarterEntries[0]?.provider ?? ''}
+              secondProvider={tutorialStarterEntries[1]?.provider ?? ''}
+              openDropdowns={openDropdowns}
+              setOpenDropdowns={setOpenDropdowns}
+              completeStep={completeStep}
+              onChange={setProviderRevealBridge}
+            />
+          </Suspense>
+        ) : null}
         <Suspense fallback={null}>
           <TutorialManagerLazy
             showWelcomeModal={showWelcomeModal}
@@ -3383,6 +3484,7 @@ export function MainPage() {
             isLoading={isLoading}
             streamAnswerStarted={streamAnswerStarted}
             followUpSubmitStarted={followUpSubmitStarted}
+            deferProviderExpandCompletion={deferProviderExpandCompletion}
             setTutorialHasCompletedComparison={setTutorialHasCompletedComparison}
             setTutorialHasBreakout={setTutorialHasBreakout}
             setTutorialHasSavedSelection={setTutorialHasSavedSelection}

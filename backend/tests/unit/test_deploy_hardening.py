@@ -82,6 +82,7 @@ class TestBackendEnvCheck:
         example = ENV_EXAMPLE.read_text()
         assert "OPENROUTER_API_KEY=" in example
         assert "METRICS_TOKEN=" in example
+        assert "OPS_STATS_TOKEN=" in example
         assert "SPEND_ALERT_EMAIL=" in example
         assert "OPENROUTER_DAILY_SPEND_CAP_USD=" in example
         assert "OPENROUTER_MONTHLY_SPEND_CAP_USD=" in example
@@ -129,6 +130,7 @@ class TestBackendEnvCheck:
         combined = result.stdout + result.stderr + log.read_text()
         assert "OPENROUTER_API_KEY is set" in combined
         assert "METRICS_TOKEN is missing" in combined
+        assert "OPS_STATS_TOKEN is missing" in combined
         assert "SPEND_ALERT_EMAIL is missing" in combined
         assert "SPEND_CAP_USD is missing" in combined
         assert secret not in combined
@@ -174,6 +176,10 @@ class TestNginxSslSpaRouting:
         assert "return 301 /privacy-policy$is_args$args;" in text
         assert "location ~ ^/c/[A-Za-z0-9]+$" in text
         assert "location = /internal/metrics/host" in text
+        assert "location = /internal/ops-stats" in text
+        prod = (REPO_ROOT / "nginx" / "nginx.prod.conf").read_text()
+        assert "location = /internal/ops-stats" in prod
+        assert "location = /internal/metrics/host" in prod
         assert "location ~* \\.(js|css)$" in text
 
     def test_nginx_helper_tests_before_reload(self):

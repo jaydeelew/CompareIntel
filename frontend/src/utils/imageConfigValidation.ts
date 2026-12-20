@@ -15,7 +15,9 @@ const KNOWN_MODEL_IMAGE_CAPABILITIES: Record<
   { image_aspect_ratios?: string[]; image_sizes?: string[] }
 > = {
   // Black Forest Labs - Flux 2 family: 2K only (1K/4K RES_MISMATCH)
-  'black-forest-labs/flux.2-flex': { image_sizes: ['2K'] },
+  // FLUX 3.1 Image and MiniMax H3 Image: add-model fallback 1K and 2K. Not probe-validated.
+  'black-forest-labs/flux-3-1-image': { image_sizes: ['1K', '2K'] },
+  'minimax/minimax-h3-image': { image_sizes: ['1K', '2K'] },
   'black-forest-labs/flux.2-pro': { image_sizes: ['2K'] },
   'black-forest-labs/flux.2-klein-4b': { image_sizes: ['2K'] },
   'black-forest-labs/flux.2-max': { image_sizes: ['2K'] },
@@ -36,6 +38,8 @@ const KNOWN_MODEL_IMAGE_CAPABILITIES: Record<
   // Live check 2026-12-01: all 10 ratios work at 1K. The provider rejects 2K and 4K.
   'google/gemini-3.1-flash-lite-image': { image_sizes: ['1K'] },
   'google/gemini-nano-banana-2.1': { image_sizes: ['1K', '2K'] },
+  // Probe-validated 2026-12-10: 1K and 2K. 4K returned no image.
+  'google/gemini-nano-banana-3': { image_sizes: ['1K', '2K'] },
 
   // Black Forest Labs - Flux 3
   'black-forest-labs/flux-3-image': { image_sizes: ['1K', '2K'] },
@@ -43,8 +47,6 @@ const KNOWN_MODEL_IMAGE_CAPABILITIES: Record<
   // ByteDance Seed - Seedream 5.0 Flash
   'bytedance-seed/seedream-5-0-flash': { image_sizes: ['1K', '2K'] },
 
-  // OpenAI - 1:1 @ 1K only
-  'openai/gpt-5-image': { image_aspect_ratios: ['1:1'], image_sizes: ['1K'] },
   'openai/gpt-image-2.6-sunburst': { image_sizes: ['1K', '2K'] },
   // Copied from GPT Image 2.6 Sunburst (1K and 2K). Not probe-validated.
   'openai/gpt-image-2.6-flare': { image_sizes: ['1K', '2K'] },

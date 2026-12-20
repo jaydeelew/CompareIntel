@@ -8,6 +8,8 @@ Tests cover:
 - _calculate_wait_time with Retry-After and exponential backoff
 """
 
+import logging
+
 import pytest
 
 pytestmark = pytest.mark.unit
@@ -70,7 +72,7 @@ class TestExecuteWithRetry:
         assert result == "result"
 
     @pytest.mark.asyncio
-    async def test_429_retry_then_success(self):
+    async def test_429_retry_then_success(self, caplog: pytest.LogCaptureFixture):
         """Test 429 rate limit triggers retry, then success."""
         call_count = 0
 
@@ -86,13 +88,22 @@ class TestExecuteWithRetry:
             return "success"
 
         config = RetryConfig(max_retries=3, initial_delay=0.01, max_delay=0.1)
-        with patch("app.search.retry.asyncio.sleep", new_callable=AsyncMock):
+        with (
+            caplog.at_level(logging.DEBUG, logger="app.search.retry"),
+            patch("app.search.retry.asyncio.sleep", new_callable=AsyncMock),
+        ):
             result = await execute_with_retry(flaky_coro, config, "test query")
         assert result == "success"
         assert call_count == 2
+        retry_records = [record for record in caplog.records if record.name == "app.search.retry"]
+        assert any(
+            record.levelno == logging.WARNING and "429" in record.getMessage()
+            for record in retry_records
+        )
+        assert not any(record.levelno >= logging.ERROR for record in retry_records)
 
     @pytest.mark.asyncio
-    async def test_429_exhaust_retries(self):
+    async def test_429_exhaust_retries(self, caplog: pytest.LogCaptureFixture):
         """Test 429 exhausts all retries and raises."""
 
         async def always_429():
@@ -103,9 +114,21 @@ class TestExecuteWithRetry:
             raise httpx.HTTPStatusError("429", request=MagicMock(), response=response)
 
         config = RetryConfig(max_retries=2, initial_delay=0.01)
-        with patch("app.search.retry.asyncio.sleep", new_callable=AsyncMock):
+        with (
+            caplog.at_level(logging.DEBUG, logger="app.search.retry"),
+            patch("app.search.retry.asyncio.sleep", new_callable=AsyncMock),
+        ):
             with pytest.raises(Exception, match="rate limit exceeded"):
                 await execute_with_retry(always_429, config)
+        retry_records = [record for record in caplog.records if record.name == "app.search.retry"]
+        assert any(
+            record.levelno == logging.WARNING and "429" in record.getMessage()
+            for record in retry_records
+        )
+        assert any(
+            record.levelno >= logging.ERROR and "rate limit exceeded" in record.getMessage()
+            for record in retry_records
+        )
 
     @pytest.mark.asyncio
     async def test_5xx_retry_then_success(self):

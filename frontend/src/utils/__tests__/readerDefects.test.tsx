@@ -21,6 +21,7 @@ import {
   signatureFromHtml,
   type Diff,
 } from './renderingAudit'
+import { corpusModelIdForRegistry } from './renderingAudit/harnessModelAliases'
 import { REFERENCE_ALLOWLIST } from './renderingAudit/referenceAllowlist'
 
 const ALLOWED = new Map(
@@ -47,7 +48,7 @@ const DEFECTS: Array<[string, string]> = [
   ['openai/gpt-oss-120b', '05-complex-scenarios'],
   ['qwen/qwen3-30b-a3b-instruct-2507', '01-math-basics'],
   ['qwen/qwen3-next-80b-a3b-instruct', '06-edge-cases-boundaries'],
-  ['stepfun/step-5-preview', '02-markdown-formatting'],
+  ['stepfun/step-5', '02-markdown-formatting'],
   ['xiaomi/mimo-v2.5', '04-mixed-markdown-latex'],
   ['z-ai/glm-5.3-flash', '06-edge-cases-boundaries'],
 ]
@@ -79,10 +80,11 @@ function loadReply(modelId: string, promptName: string): string {
     'rendering-harness/runs/2026-11-08-21-incomplete/unique-partial-82-models-rollup.json'
   )
   const data = JSON.parse(fs.readFileSync(rollup, 'utf8')) as { cells: SavedCell[] }
+  const lookupId = corpusModelIdForRegistry(modelId)
   const cell = data.cells.find(
-    entry => entry.modelId === modelId && entry.promptName === promptName
+    entry => entry.modelId === lookupId && entry.promptName === promptName
   )
-  if (!cell) throw new Error(`rollup has no ${modelId} ${promptName}`)
+  if (!cell) throw new Error(`rollup has no ${lookupId} ${promptName}`)
   const saved = JSON.parse(fs.readFileSync(replyPath(cell), 'utf8')) as { response?: string }
   if (!saved.response) throw new Error(`empty response for ${modelId} ${promptName}`)
   return saved.response

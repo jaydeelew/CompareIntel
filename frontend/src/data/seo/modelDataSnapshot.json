@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-16",
+  "generated": "2026-12-18",
   "sources": {
     "registry": "backend/data/models_registry.json (master)",
     "renderer": "frontend/src/config/model_renderer_configs.json",
@@ -7,7 +7,7 @@
     "rankings": "https://openrouter.ai/rankings (fetched 2026-10-25)",
     "compareintel_api": "UNREACHABLE (no response)"
   },
-  "model_count": 95,
+  "model_count": 99,
   "models": [
 {
       "id": "anthropic/claude-haiku-4.5",
@@ -307,38 +307,6 @@
       "in_openrouter": true
     },
 {
-      "id": "black-forest-labs/flux.2-flex",
-      "slug": "flux-2-flex",
-      "name": "Flux 2 Flex",
-      "provider": "Black Forest Labs",
-      "category": "Image",
-      "description_registry": "Flexible image generation model for balanced quality and speed.",
-      "description_openrouter": "FLUX.2 [flex] excels at rendering complex text, typography, and fine details, and supports multi-reference editing in the same unified architecture. Pricing is as follows, [per the docs](https://bfl.ai/pricing?category=flux.2): We charge $0.06...",
-      "knowledge_cutoff": "N/A",
-      "supports_web_search": false,
-      "supports_vision": null,
-      "supports_image_generation": true,
-      "is_thinking_model": null,
-      "available": null,
-      "context_length": 67344,
-      "max_completion_tokens": 60609,
-      "input_modalities": [
-        "text",
-        "image"
-      ],
-      "output_modalities": [
-        "image"
-      ],
-      "price_input_usd_per_mtok": 0.0,
-      "price_output_usd_per_mtok": 0.0,
-      "price_per_image_usd": null,
-      "openrouter_created": "2025-11-25",
-      "openrouter_url": "https://openrouter.ai/black-forest-labs/flux.2-flex",
-      "has_renderer_config": false,
-      "openrouter_rankings_position": null,
-      "in_openrouter": true
-    },
-{
       "id": "black-forest-labs/flux.2-pro",
       "slug": "flux-2-pro",
       "name": "Flux 2 Pro",
@@ -590,37 +558,6 @@
       "in_openrouter": true
     },
 {
-      "id": "deepseek/deepseek-v4-flash",
-      "slug": "deepseek-v4-flash",
-      "name": "Deepseek V4 Flash",
-      "provider": "DeepSeek",
-      "category": "Language",
-      "description_registry": "DeepSeek V4 Flash is an efficiency-optimized Mixture-of-Experts model from DeepSeek with 284B total parameters and 13B activated parameters, supporting a 1M-token context window.",
-      "description_openrouter": "DeepSeek V4 Flash is an efficiency-optimized Mixture-of-Experts model from DeepSeek with 284B total parameters and 13B activated parameters, supporting a 1M-token context window. It is designed for fast inference and...",
-      "knowledge_cutoff": null,
-      "supports_web_search": true,
-      "supports_vision": false,
-      "supports_image_generation": false,
-      "is_thinking_model": true,
-      "available": null,
-      "context_length": 1048576,
-      "max_completion_tokens": 943717,
-      "input_modalities": [
-        "text"
-      ],
-      "output_modalities": [
-        "text"
-      ],
-      "price_input_usd_per_mtok": 0.091,
-      "price_output_usd_per_mtok": 0.182,
-      "price_per_image_usd": null,
-      "openrouter_created": "2026-04-24",
-      "openrouter_url": "https://openrouter.ai/deepseek/deepseek-v4-flash",
-      "has_renderer_config": true,
-      "openrouter_rankings_position": 7,
-      "in_openrouter": true
-    },
-{
       "id": "deepseek/deepseek-v4-pro",
       "slug": "deepseek-v4-pro",
       "name": "Deepseek V4 Pro",
@@ -651,6 +588,39 @@
       "openrouter_rankings_position": null,
       "in_openrouter": true
     },
+{
+      "id": "google/gemini-nano-banana-3",
+      "slug": "gemini-nano-banana-3",
+      "name": "Nano Banana 3",
+      "provider": "Google",
+      "category": "Image",
+      "description_registry": "Nano Banana 3 (Gemini Nano Banana 3) is Google's image generation and editing model, succeeding Nano Banana 2.1.",
+      "description_openrouter": "Nano Banana 3 (Gemini Nano Banana 3) is Google's image generation and editing model, succeeding Nano Banana 2.1. It accepts text and image inputs and returns images with optional text....",
+      "knowledge_cutoff": "N/A",
+      "supports_web_search": false,
+      "supports_vision": null,
+      "supports_image_generation": true,
+      "is_thinking_model": null,
+      "available": null,
+      "context_length": 131072,
+      "max_completion_tokens": 65536,
+      "input_modalities": [
+        "image",
+        "text"
+      ],
+      "output_modalities": [
+        "image",
+        "text"
+      ],
+      "price_input_usd_per_mtok": 1.5,
+      "price_output_usd_per_mtok": 7.5,
+      "price_per_image_usd": null,
+      "openrouter_created": "2026-12-08",
+      "openrouter_url": "https://openrouter.ai/google/gemini-nano-banana-3",
+      "has_renderer_config": false,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
+},
 {
       "id": "google/gemini-2.5-flash-image",
       "slug": "gemini-2-5-flash-image",
@@ -973,37 +943,6 @@
       "price_per_image_usd": null,
       "openrouter_created": "2025-01-10",
       "openrouter_url": "https://openrouter.ai/microsoft/phi-4",
-      "has_renderer_config": true,
-      "openrouter_rankings_position": null,
-      "in_openrouter": true
-    },
-{
-      "id": "minimax/minimax-m2.5",
-      "slug": "minimax-m2-5",
-      "name": "Minimax M2.5",
-      "provider": "Minimax",
-      "category": "Language",
-      "description_registry": "MiniMax-M2.5 is a SOTA large language model designed for real-world productivity.",
-      "description_openrouter": "MiniMax-M2.5 is a SOTA large language model designed for real-world productivity. Trained in a diverse range of complex real-world digital working environments, M2.5 builds upon the coding expertise of M2.1...",
-      "knowledge_cutoff": null,
-      "supports_web_search": true,
-      "supports_vision": false,
-      "supports_image_generation": null,
-      "is_thinking_model": null,
-      "available": null,
-      "context_length": 204800,
-      "max_completion_tokens": 131072,
-      "input_modalities": [
-        "text"
-      ],
-      "output_modalities": [
-        "text"
-      ],
-      "price_input_usd_per_mtok": 0.3,
-      "price_output_usd_per_mtok": 1.2,
-      "price_per_image_usd": null,
-      "openrouter_created": "2026-02-12",
-      "openrouter_url": "https://openrouter.ai/minimax/minimax-m2.5",
       "has_renderer_config": true,
       "openrouter_rankings_position": null,
       "in_openrouter": true
@@ -1425,39 +1364,6 @@
       "in_openrouter": true
     },
 {
-      "id": "openai/o3",
-      "slug": "o3",
-      "name": "o3",
-      "provider": "OpenAI",
-      "category": "Reasoning",
-      "description_registry": "OpenAI's advanced reasoning model with state-of-the-art performance across math, science, and coding benchmarks.",
-      "description_openrouter": "o3 is a well-rounded and powerful model across domains. It sets a new standard for math, science, coding, and visual reasoning tasks. It also excels at technical writing and instruction-following....",
-      "knowledge_cutoff": "October 2023",
-      "supports_web_search": true,
-      "supports_vision": true,
-      "supports_image_generation": null,
-      "is_thinking_model": true,
-      "available": null,
-      "context_length": 200000,
-      "max_completion_tokens": 100000,
-      "input_modalities": [
-        "image",
-        "text",
-        "file"
-      ],
-      "output_modalities": [
-        "text"
-      ],
-      "price_input_usd_per_mtok": 2.0,
-      "price_output_usd_per_mtok": 8.0,
-      "price_per_image_usd": null,
-      "openrouter_created": "2025-04-16",
-      "openrouter_url": "https://openrouter.ai/openai/o3",
-      "has_renderer_config": true,
-      "openrouter_rankings_position": null,
-      "in_openrouter": true
-    },
-{
       "id": "openai/gpt-4o-mini",
       "slug": "gpt-4o-mini",
       "name": "Gpt 4o Mini",
@@ -1520,40 +1426,6 @@
       "openrouter_created": "2025-08-07",
       "openrouter_url": "https://openrouter.ai/openai/gpt-5",
       "has_renderer_config": true,
-      "openrouter_rankings_position": null,
-      "in_openrouter": true
-    },
-{
-      "id": "openai/gpt-5-image",
-      "slug": "gpt-5-image",
-      "name": "GPT-5 Image",
-      "provider": "OpenAI",
-      "category": "Image",
-      "description_registry": "OpenAI's GPT-5 combined with state-of-the-art image generation capabilities.",
-      "description_openrouter": "[GPT-5](https://openrouter.ai/openai/gpt-5) Image combines OpenAI's GPT-5 model with state-of-the-art image generation capabilities. It offers major improvements in reasoning, code quality, and user experience while incorporating GPT Image 1's superior instruction following,...",
-      "knowledge_cutoff": "N/A",
-      "supports_web_search": false,
-      "supports_vision": null,
-      "supports_image_generation": true,
-      "is_thinking_model": null,
-      "available": null,
-      "context_length": 400000,
-      "max_completion_tokens": 128000,
-      "input_modalities": [
-        "image",
-        "text",
-        "file"
-      ],
-      "output_modalities": [
-        "image",
-        "text"
-      ],
-      "price_input_usd_per_mtok": 10.0,
-      "price_output_usd_per_mtok": 10.0,
-      "price_per_image_usd": null,
-      "openrouter_created": "2025-10-14",
-      "openrouter_url": "https://openrouter.ai/openai/gpt-5-image",
-      "has_renderer_config": false,
       "openrouter_rankings_position": null,
       "in_openrouter": true
     },
@@ -1949,37 +1821,6 @@
       "in_openrouter": true
     },
 {
-      "id": "qwen/qwen3-30b-a3b-instruct-2507",
-      "slug": "qwen3-30b-a3b-instruct-2507",
-      "name": "Qwen3 30B A3B Instruct 2507",
-      "provider": "Qwen",
-      "category": "Language",
-      "description_registry": "A 30.5B MoE model with 3.3B active parameters for efficient instruction-following and chat.",
-      "description_openrouter": "Qwen3-30B-A3B-Instruct-2507 is a 30.5B-parameter mixture-of-experts language model from Qwen, with 3.3B active parameters per inference. It operates in non-thinking mode and is designed for high-quality instruction following, multilingual understanding, and...",
-      "knowledge_cutoff": "July 2025",
-      "supports_web_search": true,
-      "supports_vision": false,
-      "supports_image_generation": null,
-      "is_thinking_model": null,
-      "available": null,
-      "context_length": 262144,
-      "max_completion_tokens": 235929,
-      "input_modalities": [
-        "text"
-      ],
-      "output_modalities": [
-        "text"
-      ],
-      "price_input_usd_per_mtok": 0.09,
-      "price_output_usd_per_mtok": 0.3,
-      "price_per_image_usd": null,
-      "openrouter_created": "2025-07-29",
-      "openrouter_url": "https://openrouter.ai/qwen/qwen3-30b-a3b-instruct-2507",
-      "has_renderer_config": true,
-      "openrouter_rankings_position": null,
-      "in_openrouter": true
-    },
-{
       "id": "qwen/qwen3-coder-flash",
       "slug": "qwen3-coder-flash",
       "name": "Qwen3 Coder Flash",
@@ -2365,37 +2206,6 @@
       "openrouter_created": "2026-09-21",
       "openrouter_url": "https://openrouter.ai/xiaomi/mimo-v2.6-pro",
       "has_renderer_config": true,
-      "openrouter_rankings_position": null,
-      "in_openrouter": true
-    },
-{
-      "id": "z-ai/glm-5",
-      "slug": "glm-5",
-      "name": "Glm 5",
-      "provider": "ZAi",
-      "category": "Language",
-      "description_registry": "GLM-5 is Z.ai’s flagship open-source foundation model engineered for complex systems design and long-horizon agent workflows.",
-      "description_openrouter": "GLM-5 is Z.ai’s flagship open-source foundation model engineered for complex systems design and long-horizon agent workflows. Built for expert developers, it delivers production-grade performance on large-scale programming tasks, rivaling leading...",
-      "knowledge_cutoff": null,
-      "supports_web_search": true,
-      "supports_vision": false,
-      "supports_image_generation": null,
-      "is_thinking_model": null,
-      "available": null,
-      "context_length": 204800,
-      "max_completion_tokens": 131072,
-      "input_modalities": [
-        "text"
-      ],
-      "output_modalities": [
-        "text"
-      ],
-      "price_input_usd_per_mtok": 1.0,
-      "price_output_usd_per_mtok": 3.1999999999999997,
-      "price_per_image_usd": null,
-      "openrouter_created": "2026-02-11",
-      "openrouter_url": "https://openrouter.ai/z-ai/glm-5",
-      "has_renderer_config": false,
       "openrouter_rankings_position": null,
       "in_openrouter": true
     },
@@ -3088,20 +2898,347 @@
       "has_renderer_config": false,
       "openrouter_rankings_position": null,
       "in_openrouter": true
+    },
+{
+      "id": "deepseek/deepseek-v4.1-flash",
+      "slug": "deepseek-v4-1-flash",
+      "name": "DeepSeek V4.1 Flash",
+      "provider": "DeepSeek",
+      "category": "Language",
+      "description_registry": "DeepSeek V4.1 Flash is a sparse mixture-of-experts model from DeepSeek, and the first built on the company's Causal Encoder-Decoder (CED) architecture.",
+      "description_openrouter": "DeepSeek V4.1 Flash is a sparse mixture-of-experts model from DeepSeek, and the first built on the company's Causal Encoder-Decoder (CED) architecture. It activates 8B parameters on input and 16B on...",
+      "knowledge_cutoff": null,
+      "supports_web_search": true,
+      "supports_vision": null,
+      "supports_image_generation": false,
+      "is_thinking_model": true,
+      "available": null,
+      "context_length": 1048576,
+      "max_completion_tokens": 943718,
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "price_input_usd_per_mtok": 0.0503,
+      "price_output_usd_per_mtok": 0.48,
+      "price_per_image_usd": null,
+      "openrouter_created": "2026-09-10",
+      "openrouter_url": "https://openrouter.ai/deepseek/deepseek-v4.1-flash",
+      "has_renderer_config": true,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
+    },
+{
+      "id": "z-ai/glm-5.4",
+      "slug": "glm-5-4",
+      "name": "GLM 5.4",
+      "provider": "ZAi",
+      "category": "Language",
+      "description_registry": "GLM-5.4 is Z.ai's first flagship model with native vision capabilities, featuring Z.ai's first Loop Transformer architecture with enhanced reasoning and generalized coding capabilities.",
+      "description_openrouter": "GLM-5.4 is Z.ai's first flagship model with native vision capabilities, featuring Z.ai's first Loop Transformer architecture with enhanced reasoning and generalized coding capabilities.",
+      "knowledge_cutoff": null,
+      "supports_web_search": true,
+      "supports_vision": null,
+      "supports_image_generation": false,
+      "is_thinking_model": true,
+      "available": null,
+      "context_length": 1048576,
+      "max_completion_tokens": 943718,
+      "input_modalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "price_input_usd_per_mtok": 1.4,
+      "price_output_usd_per_mtok": 4.4,
+      "price_per_image_usd": null,
+      "openrouter_created": "2026-12-02",
+      "openrouter_url": "https://openrouter.ai/z-ai/glm-5.4",
+      "has_renderer_config": true,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
+    },
+{
+      "id": "minimax/minimax-m4",
+      "slug": "minimax-m4",
+      "name": "MiniMax M4",
+      "provider": "Minimax",
+      "category": "Language",
+      "description_registry": "MiniMax M4 is a flagship open-weight multimodal reasoning model from MiniMax, with 66B active / 2.74T total parameters.",
+      "description_openrouter": "MiniMax M4 is a flagship open-weight multimodal reasoning model from MiniMax, with 66B active / 2.74T total parameters. It is suited for demanding agentic workloads, including complex software engineering, long-horizon...",
+      "knowledge_cutoff": null,
+      "supports_web_search": true,
+      "supports_vision": null,
+      "supports_image_generation": false,
+      "is_thinking_model": true,
+      "available": null,
+      "context_length": 1000000,
+      "max_completion_tokens": 524288,
+      "input_modalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "price_input_usd_per_mtok": 0.8,
+      "price_output_usd_per_mtok": 3.1,
+      "price_per_image_usd": null,
+      "openrouter_created": "2026-12-03",
+      "openrouter_url": "https://openrouter.ai/minimax/minimax-m4",
+      "has_renderer_config": true,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
+    },
+{
+      "id": "qwen/qwen4-35b-a3b",
+      "slug": "qwen4-35b-a3b",
+      "name": "Qwen4 35B A3B",
+      "provider": "Qwen",
+      "category": "Language",
+      "description_registry": "Qwen4-35B-A3B is an open-weight multimodal model from Alibaba's Qwen team, built on the same architecture as Qwen4 Max.",
+      "description_openrouter": "Qwen4-35B-A3B is an open-weight multimodal model from Alibaba's Qwen team, built on the same architecture as Qwen4 Max. It is suited for coding, tool-driven agents, and long-running knowledge work, and...",
+      "knowledge_cutoff": null,
+      "supports_web_search": true,
+      "supports_vision": null,
+      "supports_image_generation": false,
+      "is_thinking_model": true,
+      "available": null,
+      "context_length": 1048576,
+      "max_completion_tokens": 65536,
+      "input_modalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "price_input_usd_per_mtok": 0.06,
+      "price_output_usd_per_mtok": 0.36,
+      "price_per_image_usd": null,
+      "openrouter_created": "2026-12-04",
+      "openrouter_url": "https://openrouter.ai/qwen/qwen4-35b-a3b",
+      "has_renderer_config": true,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
+    },
+{
+      "id": "black-forest-labs/flux-3-1-image",
+      "slug": "flux-3-1-image",
+      "name": "FLUX 3.1 Image",
+      "provider": "Black Forest Labs",
+      "category": "Image",
+      "description_registry": "FLUX 3.1 Image is Black Forest Labs' image generation and editing model.",
+      "description_openrouter": "FLUX 3.1 Image is Black Forest Labs' image generation and editing model. It supports text-to-image and multi-reference editing with up to 10 input images, across six resolution tiers from 1K...",
+      "knowledge_cutoff": "N/A",
+      "supports_web_search": false,
+      "supports_vision": null,
+      "supports_image_generation": true,
+      "is_thinking_model": null,
+      "available": null,
+      "context_length": 46864,
+      "max_completion_tokens": 42177,
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "image"
+      ],
+      "price_input_usd_per_mtok": 0.0,
+      "price_output_usd_per_mtok": 0.0,
+      "price_per_image_usd": null,
+      "openrouter_created": "2026-12-03",
+      "openrouter_url": "https://openrouter.ai/black-forest-labs/flux-3-1-image",
+      "has_renderer_config": false,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
+    },
+{
+      "id": "minimax/minimax-h3-image",
+      "slug": "minimax-h3-image",
+      "name": "MiniMax H3 Image",
+      "provider": "Minimax",
+      "category": "Image",
+      "description_registry": "MiniMax H3 Image is MiniMax's image generation and editing model.",
+      "description_openrouter": "MiniMax H3 Image is MiniMax's image generation and editing model. It creates images from text prompts and edits or composes images from 1 to 16 reference images, with output up...",
+      "knowledge_cutoff": "N/A",
+      "supports_web_search": false,
+      "supports_vision": null,
+      "supports_image_generation": true,
+      "is_thinking_model": null,
+      "available": null,
+      "context_length": 4096,
+      "max_completion_tokens": 3686,
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "image"
+      ],
+      "price_input_usd_per_mtok": 2.3,
+      "price_output_usd_per_mtok": 0.0,
+      "price_per_image_usd": null,
+      "openrouter_created": "2026-11-10",
+      "openrouter_url": "https://openrouter.ai/minimax/minimax-h3-image",
+      "has_renderer_config": false,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
+    },
+{
+      "id": "amazon/ergo-1.0",
+      "slug": "ergo-1-0",
+      "name": "Ergo",
+      "provider": "Amazon",
+      "category": "Language",
+      "description_registry": "Amazon Ergo is an open-weight agentic reasoning model built for enterprise agent and software development work.",
+      "description_openrouter": "Amazon Ergo is an open-weight agentic reasoning model built for enterprise agent and software development work. It is a mixture-of-experts transformer with 1.1T total and 55B active parameters. The weights...",
+      "knowledge_cutoff": null,
+      "supports_web_search": true,
+      "supports_vision": null,
+      "supports_image_generation": false,
+      "is_thinking_model": true,
+      "available": null,
+      "context_length": 1048576,
+      "max_completion_tokens": 131072,
+      "input_modalities": [
+        "text"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "price_input_usd_per_mtok": 1.0,
+      "price_output_usd_per_mtok": 3.0,
+      "price_per_image_usd": null,
+      "openrouter_created": "2026-12-01",
+      "openrouter_url": "https://openrouter.ai/amazon/ergo-1.0",
+      "has_renderer_config": false,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
+    },
+{
+      "id": "openai/gpt-6.3-astra",
+      "slug": "gpt-6-3-astra",
+      "name": "GPT-6.3 Astra",
+      "provider": "OpenAI",
+      "category": "Language",
+      "description_registry": "GPT-6.3 Astra is the flagship model in the GPT-6.3 series from OpenAI, built for the hardest work.",
+      "description_openrouter": "GPT-6.3 Astra is the flagship model in the GPT-6.3 series from OpenAI, built for the hardest work. It is suited for agentic coding, frontend and physical engineering, and professional work,...",
+      "knowledge_cutoff": null,
+      "supports_web_search": true,
+      "supports_vision": null,
+      "supports_image_generation": false,
+      "is_thinking_model": true,
+      "available": null,
+      "context_length": 1050000,
+      "max_completion_tokens": 128000,
+      "input_modalities": [
+        "file",
+        "image",
+        "text",
+        "audio"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "price_input_usd_per_mtok": 8.0,
+      "price_output_usd_per_mtok": 40.0,
+      "price_per_image_usd": null,
+      "openrouter_created": "2026-12-11",
+      "openrouter_url": "https://openrouter.ai/openai/gpt-6.3-astra",
+      "has_renderer_config": true,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
+    },
+{
+      "id": "deepseek/deepseek-v4.1-flash-1214",
+      "slug": "deepseek-v4-1-flash-1214",
+      "name": "DeepSeek V4.1 Flash 1214",
+      "provider": "DeepSeek",
+      "category": "Language",
+      "description_registry": "DeepSeek V4.1 Flash 1214 is DeepSeek’s December 14 update for coding agents and computer use.",
+      "description_openrouter": "DeepSeek V4.1 Flash 1214 is DeepSeek’s December 14 update for coding agents and computer use. It can call tools in parallel, so an agent can gather results from independent tasks...",
+      "knowledge_cutoff": null,
+      "supports_web_search": true,
+      "supports_vision": null,
+      "supports_image_generation": false,
+      "is_thinking_model": true,
+      "available": null,
+      "context_length": 1048576,
+      "max_completion_tokens": 393216,
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "price_input_usd_per_mtok": 0.15,
+      "price_output_usd_per_mtok": 0.6,
+      "price_per_image_usd": null,
+      "openrouter_created": "2026-12-14",
+      "openrouter_url": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1214",
+      "has_renderer_config": true,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
+    },
+{
+      "id": "meta/muse-ember-1.1",
+      "slug": "muse-ember-1-1",
+      "name": "Muse Ember 1.1",
+      "provider": "Meta",
+      "category": "Language",
+      "description_registry": "Muse Ember 1.1 is a lightweight execution model from Meta and the successor to [Muse Ember](/meta/muse-ember).",
+      "description_openrouter": "Muse Ember 1.1 is a lightweight execution model from Meta and the successor to [Muse Ember](/meta/muse-ember). It is suited for high-volume coding and agent work, such as coding subtasks, document...",
+      "knowledge_cutoff": null,
+      "supports_web_search": true,
+      "supports_vision": null,
+      "supports_image_generation": false,
+      "is_thinking_model": true,
+      "available": null,
+      "context_length": 1048576,
+      "max_completion_tokens": 943718,
+      "input_modalities": [
+        "text",
+        "image",
+        "video",
+        "file",
+        "audio"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "price_input_usd_per_mtok": 0.07,
+      "price_output_usd_per_mtok": 0.35,
+      "price_per_image_usd": null,
+      "openrouter_created": "2026-12-08",
+      "openrouter_url": "https://openrouter.ai/meta/muse-ember-1.1",
+      "has_renderer_config": true,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
     }
   ],
   "compare_pairs": [
     {
-      "a": "deepseek/deepseek-v4-flash",
+      "a": "deepseek/deepseek-v4.1-flash",
       "b": "moonshotai/kimi-k3",
-      "path": "/compare/deepseek-v4-flash-vs-kimi-k3",
-      "reason": "The two highest-volume CompareIntel models on OpenRouter rankings (#7 and #18): open-weight models head to head"
+      "path": "/compare/deepseek-v4-1-flash-vs-kimi-k3",
+      "reason": "Open-weight models head to head; DeepSeek V4.1 Flash is #4 on the OpenRouter weekly token rankings"
     },
     {
-      "a": "deepseek/deepseek-v4-flash",
+      "a": "deepseek/deepseek-v4.1-flash",
       "b": "nvidia/nemotron-3-ultra-550b-a55b:free",
-      "path": "/compare/deepseek-v4-flash-vs-nemotron-3-ultra-550b-a55b",
-      "reason": "Hosted models ranked #7 and #9 by tokens; cheap or free open-weight options"
+      "path": "/compare/deepseek-v4-1-flash-vs-nemotron-3-ultra-550b-a55b",
+      "reason": "DeepSeek V4.1 Flash is #4 by weekly tokens on OpenRouter rankings; cheap or free open-weight options"
     },
     {
       "a": "anthropic/claude-opus-5",
@@ -3122,10 +3259,82 @@
       "reason": "Completes the big-three flagship triangle"
     },
     {
+      "a": "anthropic/claude-opus-5.5",
+      "b": "openai/gpt-5.5",
+      "path": "/compare/claude-opus-5-5-vs-gpt-5-5",
+      "reason": "Claude Opus 5.5 is Anthropic's flagship succeeding Claude Opus 5, matched here against OpenAI's GPT-5.5"
+    },
+    {
+      "a": "anthropic/claude-opus-5.5",
+      "b": "google/gemini-4-argon",
+      "path": "/compare/claude-opus-5-5-vs-gemini-4-argon",
+      "reason": "Claude Opus 5.5 against Google's Gemini 4 Argon flagship"
+    },
+    {
+      "a": "x-ai/grok-4.7",
+      "b": "openai/gpt-5.5",
+      "path": "/compare/grok-4-7-vs-gpt-5-5",
+      "reason": "Grok 4.7, xAI's flagship succeeding Grok 4.6, against OpenAI's GPT-5.5"
+    },
+    {
+      "a": "anthropic/claude-opus-5",
+      "b": "anthropic/claude-opus-5.5",
+      "path": "/compare/claude-opus-5-vs-claude-opus-5-5",
+      "reason": "Claude Opus 5.5 succeeds Claude Opus 5 as Anthropic's flagship"
+    },
+    {
+      "a": "openai/gpt-5.4",
+      "b": "openai/gpt-5.5",
+      "path": "/compare/gpt-5-4-vs-gpt-5-5",
+      "reason": "GPT-5.5 against its predecessor GPT-5.4"
+    },
+    {
+      "a": "x-ai/grok-4.5",
+      "b": "x-ai/grok-4.7",
+      "path": "/compare/grok-4-5-vs-grok-4-7",
+      "reason": "Grok 4.7, xAI's current flagship, next to the earlier Grok 4.5"
+    },
+    {
+      "a": "moonshotai/kimi-k3",
+      "b": "moonshotai/kimi-k3.1-pro",
+      "path": "/compare/kimi-k3-vs-kimi-k3-1-pro",
+      "reason": "Kimi K3.1 Pro is Moonshot AI's post-trained successor to Kimi K3"
+    },
+    {
+      "a": "google/gemini-3.6-flash",
+      "b": "google/gemini-3.8-flash",
+      "path": "/compare/gemini-3-6-flash-vs-gemini-3-8-flash",
+      "reason": "Gemini 3.8 Flash next to the earlier Gemini 3.6 Flash"
+    },
+    {
+      "a": "anthropic/claude-haiku-4.5",
+      "b": "anthropic/claude-haiku-5.5",
+      "path": "/compare/claude-haiku-4-5-vs-claude-haiku-5-5",
+      "reason": "Claude Haiku 5.5 against the earlier Haiku 4.5, Anthropic's small fast models"
+    },
+    {
       "a": "anthropic/claude-sonnet-4.6",
       "b": "openai/gpt-5.4",
       "path": "/compare/claude-sonnet-4-6-vs-gpt-5-4",
       "reason": "Mid-tier workhorse comparison; GPT-5.4 is among the most-mentioned hosted models"
+    },
+    {
+      "a": "anthropic/claude-sonnet-4.6",
+      "b": "google/gemini-3.6-flash",
+      "path": "/compare/claude-sonnet-4-6-vs-gemini-3-6-flash",
+      "reason": "Proposed by Spotlight: mid-tier vs fast tier"
+    },
+    {
+      "a": "openai/gpt-5-mini",
+      "b": "openai/gpt-5-nano",
+      "path": "/compare/gpt-5-mini-vs-gpt-5-nano",
+      "reason": "OpenAI's two smallest GPT-5 variants: Mini for lighter-weight work and Nano for lower latency"
+    },
+    {
+      "a": "openai/gpt-5-mini",
+      "b": "anthropic/claude-haiku-5.5",
+      "path": "/compare/gpt-5-mini-vs-claude-haiku-5-5",
+      "reason": "Lower-cost tiers across labs: GPT-5 Mini against Claude Haiku 5.5"
     },
     {
       "a": "moonshotai/kimi-k3",
@@ -3140,16 +3349,40 @@
       "reason": "Proposed by Spotlight: closed flagship vs open-weight flagship"
     },
     {
+      "a": "anthropic/claude-opus-5",
+      "b": "moonshotai/kimi-k3",
+      "path": "/compare/claude-opus-5-vs-kimi-k3",
+      "reason": "Anthropic's Claude Opus 5 against Moonshot's open-weight Kimi K3"
+    },
+    {
       "a": "x-ai/grok-4.5",
       "b": "openai/gpt-5.5",
       "path": "/compare/grok-4-5-vs-gpt-5-5",
       "reason": "Grok vs GPT is a high-interest brand matchup"
     },
     {
-      "a": "anthropic/claude-sonnet-4.6",
-      "b": "google/gemini-3.6-flash",
-      "path": "/compare/claude-sonnet-4-6-vs-gemini-3-6-flash",
-      "reason": "Proposed by Spotlight: mid-tier vs fast tier"
+      "a": "black-forest-labs/flux.2-pro",
+      "b": "black-forest-labs/flux.2-max",
+      "path": "/compare/flux-2-pro-vs-flux-2-max",
+      "reason": "FLUX.2 Pro against FLUX.2 Max, Black Forest Labs' top-tier image model"
+    },
+    {
+      "a": "openai/gpt-image-2.6-sunburst",
+      "b": "openai/gpt-image-2.6-flare",
+      "path": "/compare/gpt-image-2-6-sunburst-vs-gpt-image-2-6-flare",
+      "reason": "OpenAI image models: GPT Image 2.6 Sunburst for detail against GPT Image 2.6 Flare for speed"
+    },
+    {
+      "a": "google/gemini-nano-banana-2.1",
+      "b": "google/gemini-nano-banana-3",
+      "path": "/compare/gemini-nano-banana-2-1-vs-gemini-nano-banana-3",
+      "reason": "Nano Banana 3 succeeds Nano Banana 2.1 as Google's image generation model"
+    },
+    {
+      "a": "black-forest-labs/flux-3-1-image",
+      "b": "google/gemini-3-pro-image",
+      "path": "/compare/flux-3-1-image-vs-gemini-3-pro-image",
+      "reason": "Black Forest Labs FLUX 3.1 Image against Google's Gemini 3 Pro Image"
     }
   ]
 }

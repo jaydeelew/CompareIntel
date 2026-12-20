@@ -49,6 +49,7 @@ import {
   preserveMathLineBreaks,
   sortMathDelimiters,
   normalizeInlineMathDelimiters,
+  normalizeDisplayMathDelimiters,
   isInsideRenderedMathHtml,
   collapseDoubleEscapedDelimiters,
   normalizeBackslashSpaceBeforeInlineDelim,
@@ -83,6 +84,7 @@ import {
   replaceSingleUnderscoreEm,
 } from '../utils/latex/emphasis'
 import { extractFootnoteDefinitions, renderFootnotes } from '../utils/latex/footnotes'
+import { shieldAuthorHtmlTags } from '../utils/latex/htmlTags'
 import { renderMermaidFallback } from '../utils/latex/mermaidBlocks'
 import {
   mermaidThemeFromDocument,
@@ -193,6 +195,12 @@ interface LatexRendererProps {
    * reply leaves this unset and renders the original string.
    */
   streaming?: boolean
+  /**
+   * Optional HTML pass applied after markdown/math rendering and before
+   * innerHTML. Public share pages use this to drop unsafe URLs and markup.
+   * The main comparison view leaves it unset.
+   */
+  sanitizeHtml?: (html: string) => string
 }
 
 const LatexRenderer: React.FC<LatexRendererProps> = ({
@@ -200,6 +208,7 @@ const LatexRenderer: React.FC<LatexRendererProps> = ({
   className = '',
   modelId,
   streaming = false,
+  sanitizeHtml,
 }) => {
   // All hooks must be called before any early returns (Rules of Hooks)
 
@@ -224,7 +233,7 @@ const LatexRenderer: React.FC<LatexRendererProps> = ({
 
   const mathRendererConfig = useMemo(
     () => ({
-      displayMathDelimiters: config.displayMathDelimiters,
+      displayMathDelimiters: normalizeDisplayMathDelimiters(config.displayMathDelimiters),
       inlineMathDelimiters: normalizeInlineMathDelimiters(config.inlineMathDelimiters),
       katexOptions: config.katexOptions,
     }),
@@ -836,6 +845,13 @@ const LatexRenderer: React.FC<LatexRendererProps> = ({
         processed = releaseDisplayMathWrappedInInlineDelimiters(processed)
         processed = unescapeLeftoverBracketParenDelimiters(processed)
 
+        // Malformed MathML / <frac> cleanup needs the original tags. Author
+        // HTML is then lifted out so later passes, including the setext
+        // heading and <hr> we insert below, cannot rewrite tag names.
+        processed = cleanMalformedContent(processed, config.preprocessing || {})
+        const authorHtml = shieldAuthorHtmlTags(processed)
+        processed = authorHtml.text
+
         // Stage 0.7: Process horizontal rules VERY EARLY (before any preprocessing)
         // This ensures horizontal rules are converted before any text modification
         // Extract and protect horizontal rules by converting them to placeholders first
@@ -868,9 +884,6 @@ const LatexRenderer: React.FC<LatexRendererProps> = ({
           }
           processed = rebuilt.join('\n')
         }
-
-        // Stage 2: Clean malformed content (using model-specific preprocessing)
-        processed = cleanMalformedContent(processed, config.preprocessing || {})
 
         // Stage 2.5: Restore horizontal rules after preprocessing
         if (markdownRules.processHorizontalRules !== false && hrPlaceholders.length > 0) {
@@ -909,6 +922,7 @@ const LatexRenderer: React.FC<LatexRendererProps> = ({
 
         // Stage 6: Render math content (using model-specific delimiters and KaTeX options)
         processed = renderMathContent(processed, mathRendererConfig)
+        processed = authorHtml.restore(processed)
 
         // Stage 6.5: Preserve line breaks between consecutive math expressions
         processed = preserveMathLineBreaks(processed)
@@ -942,7 +956,9 @@ const LatexRenderer: React.FC<LatexRendererProps> = ({
 
         // Stage 8.4: Render display math that was restored in Stage 8.3
         // Display math blocks restored here need to be rendered since they weren't rendered in Stage 6
-        const displayDelimiters = sortMathDelimiters(config.displayMathDelimiters)
+        const displayDelimiters = sortMathDelimiters(
+          normalizeDisplayMathDelimiters(config.displayMathDelimiters)
+        )
         displayDelimiters.forEach(({ pattern }) => {
           processed = processed.replace(pattern, (fullMatch, math, ...rest) => {
             const offset = rest[rest.length - 2]
@@ -1253,6 +1269,16 @@ const LatexRenderer: React.FC<LatexRendererProps> = ({
     return renderLatex(children)
   }, [children, isValidChildren, renderLatex, streaming])
 
+  const displayHtml = useMemo(() => {
+    if (!sanitizeHtml) return processedContent
+    try {
+      const next = sanitizeHtml(processedContent)
+      return typeof next === 'string' ? next : ''
+    } catch {
+      return ''
+    }
+  }, [processedContent, sanitizeHtml])
+
   // Extract languages from code blocks in the content
   const detectedLanguages = useMemo(() => {
     if (!isValidChildren) return []
@@ -1344,7 +1370,7 @@ const LatexRenderer: React.FC<LatexRendererProps> = ({
     return () => {
       cancelled = true
     }
-  }, [processedContent, mermaidTheme])
+  }, [displayHtml, mermaidTheme])
 
   // Load Prism.js dynamically when code blocks are detected
 
@@ -1420,7 +1446,7 @@ const LatexRenderer: React.FC<LatexRendererProps> = ({
     <div
       ref={contentRef}
       className={`latex-content ${className}`}
-      dangerouslySetInnerHTML={{ __html: processedContent }}
+      dangerouslySetInnerHTML={{ __html: displayHtml }}
       style={{
         whiteSpace: 'normal',
         fontFamily: 'inherit',

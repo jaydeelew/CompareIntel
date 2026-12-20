@@ -4,6 +4,17 @@
 **Evaluation Date:** January 2026  
 **Standards:** WCAG 2.1 Level AA, 2026 PWA Best Practices
 
+**Snapshot.** This report describes the install prompt as reviewed in January 2026. Line numbers (`base.css:42-49`, `InstallPrompt.tsx:189-232`) are from that review. The findings below are the reviewer's notes, kept as history.
+
+**Code as of December 2026** (see [PWA_ACCESSIBILITY_IMPROVEMENTS.md](PWA_ACCESSIBILITY_IMPROVEMENTS.md)):
+
+- `frontend/src/styles/base.css` still clears the mouse outline on `button`, and sets `button:focus-visible` to a 2px primary outline.
+- `frontend/src/styles/banners.css` adds `:focus-visible` and `:focus:not(:active)` outlines on `.install-prompt-button`, `.install-prompt-dismiss`, and `.install-prompt-close`.
+- `frontend/src/components/layout/InstallPrompt.tsx` traps Tab inside the iOS instructions modal, handles Enter, Space, and Escape, and returns focus when the banner is dismissed.
+- The manifest in `frontend/vite.config.ts` sets `lang: 'en'`, `dir: 'ltr'`, `prefer_related_applications: false`, and a `shortcuts` entry for "New Comparison". There is no `share_target`.
+- `frontend/src/components/layout/MainLayout.tsx` renders `<main id="main-content">`. There is no skip link in the app.
+- Playwright accessibility coverage is `frontend/e2e/10-accessibility.spec.ts` (`test.describe('Accessibility Tests')`). CI runs it as the job `e2e-test-accessibility` in `.github/workflows/ci.yml`. The repo Lighthouse command is `cd frontend && npm run lighthouse:ci` (`lhci autorun`). The `lighthouse` CLI in the testing section below is a separate tool.
+
 ---
 
 ## Executive Summary

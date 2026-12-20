@@ -8,7 +8,7 @@ A text model is in the product only after three files agree and the rendering ha
 
 Image models (`category` exactly `"Image"`) skip the renderer config and the harness. See [Image generation](../features/IMAGE_GENERATION.md).
 
-CI checks this without calling a model API. `python3 backend/scripts/check_model_catalog.py` runs on every pull request. The rendering-harness job still re-renders new models offline when the registry, renderer, or harness paths change. Neither check spends OpenRouter credit.
+CI checks this without calling a model API. `python3 backend/scripts/check_model_catalog.py` runs in the CI workflow whenever that workflow starts. Docs-only pull requests do not start CI (`.github/workflows/ci.yml` ignores `docs/**` and `**.md`). The rendering-harness job re-renders offline when its path filter matches, including `backend/data/models_registry.json`, `frontend/src/config/model_renderer_configs.json`, and `rendering-harness/**`. Neither check spends OpenRouter credit.
 
 ## What the add writes
 
@@ -26,7 +26,7 @@ Adding a model in the admin UI calls `add_model` / `add_model_stream` in `backen
 For a text model the handler:
 
 1. Checks OpenRouter's `/api/v1/models/<id>/endpoints` list before anything is written. An empty list or a delisted model is refused. If that request cannot be read, the add continues and the summary includes a warning.
-2. Builds the registry row in memory, including image tier lists for image models. Under $0.50 joins `image_unregistered_tier_models`. Every added image model joins `image_free_tier_additional_models`, including paid image models, and paid image models stay off the text free and unregistered lists. It does not write `models_registry.json` yet.
+2. Builds the registry row in memory, including image tier lists for image models. `classify_model_by_pricing` treats an average cost under $0.50 per million tokens as the unregistered tier. An unregistered image model joins both `image_unregistered_tier_models` and `unregistered_tier_models`. Every added image model joins `image_free_tier_additional_models`, including paid image models. Paid image models stay off the text free and unregistered lists. It does not write `models_registry.json` yet.
 3. Runs `python scripts/setup_model_renderer.py <model_id> --defer-coverage --defer-config-write --proposal-out <temp>`.
 4. That script calls OpenRouter with the eight files in `rendering-harness/prompts` only when a complete saved reply is missing. It validates the model id before that call. It pattern-analyzes the replies and returns a renderer config in the proposal file. It does not write the registry or `model_renderer_configs.json`.
 5. It renders the saved replies offline (`npm run harness -- --render-only`) when `npm` and `rendering-harness/node_modules` are available.

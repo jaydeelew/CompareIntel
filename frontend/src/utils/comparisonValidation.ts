@@ -20,6 +20,10 @@ export interface ValidationParams {
 
 export type ValidationResult = { valid: true } | { valid: false; error: string }
 
+/** Shown when a signed-in user tries to compare before entering the 6-digit email code. */
+export const UNVERIFIED_EMAIL_COMPARISON_ERROR =
+  'Please verify your email address before making comparisons. Check your inbox for a verification code from CompareIntel.'
+
 export function validateComparisonInput(params: ValidationParams): ValidationResult {
   const { user, input, selectedModels, modelsByProvider, accurateInputTokens, hasAttachedImages } =
     params
@@ -27,8 +31,7 @@ export function validateComparisonInput(params: ValidationParams): ValidationRes
   if (user && !user.is_verified) {
     return {
       valid: false,
-      error:
-        'Please verify your email address before making comparisons. Check your inbox for a verification link from CompareIntel.',
+      error: UNVERIFIED_EMAIL_COMPARISON_ERROR,
     }
   }
 

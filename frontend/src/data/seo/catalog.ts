@@ -34,11 +34,31 @@ export interface SeoModelPage {
   }
 }
 
+export interface SeoCompareModel {
+  id: string
+  slug: string
+  name: string
+  provider: string
+  /** Set only when this model has a prerendered /models/<slug> page. */
+  modelPath: string | null
+}
+
+export interface SeoCompareFactRow {
+  key: string
+  label: string
+  a: string | null
+  b: string | null
+}
+
 export interface SeoComparePair {
   a: string
   b: string
   path: string
   reason: string | null
+  compareHref: string
+  page: PageMetadata
+  models: SeoCompareModel[]
+  rows: SeoCompareFactRow[]
 }
 
 export interface SeoCatalog {
@@ -50,6 +70,7 @@ export interface SeoCatalog {
   }
   skipIds: string[]
   index: PageMetadata
+  compareIndex: PageMetadata
   models: SeoModelPage[]
   comparePairs: SeoComparePair[]
   modelsBySlug: Record<string, string>
@@ -85,4 +106,13 @@ export function getFeaturedModelsGroupedByProvider(): Array<{
 
 export function isFeaturedModelSlug(slug: string): boolean {
   return Boolean(seoCatalog.modelsBySlug[slug])
+}
+
+export function getComparePairBySlug(pairSlug: string): SeoComparePair | undefined {
+  const path = `/compare/${pairSlug}`
+  return seoCatalog.comparePairs.find(pair => pair.path === path)
+}
+
+export function getComparePairsForModel(modelId: string): SeoComparePair[] {
+  return seoCatalog.comparePairs.filter(pair => pair.a === modelId || pair.b === modelId)
 }

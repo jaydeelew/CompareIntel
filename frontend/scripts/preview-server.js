@@ -6,6 +6,7 @@ import { dirname, join } from 'path'
 import { readFileSync, existsSync } from 'fs'
 
 import { getPathAliases, getPublicPaths } from './loadPublicPages.js'
+import { prerenderApiMiddleware } from './prerenderApiStub.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -13,42 +14,50 @@ const __dirname = dirname(__filename)
 const app = express()
 const PORT = process.env.PORT || 4173
 const BACKEND_URL = process.env.BACKEND_URL || 'http://127.0.0.1:8000'
+// Set by build-with-prerender.js. The Docker image has no API process; do not
+// dial it. `npm run preview` (local preview and prerender E2E) still proxies.
+const PRERENDER_BUILD = process.env.PRERENDER_BUILD === '1' || process.env.PRERENDER_BUILD === 'true'
 
 // Match nginx prod config: 11 min for extended AI comparisons (SSE streaming)
 const PROXY_TIMEOUT_MS = 11 * 60 * 1000
 
-// Proxy /api requests to backend (matches Vite dev server behavior)
-// pathFilter ensures full path /api/* is forwarded (app.use('/api', ...) would strip)
-app.use(
-  createProxyMiddleware({
-    pathFilter: '/api',
-    target: BACKEND_URL,
-    changeOrigin: true,
-    proxyTimeout: PROXY_TIMEOUT_MS,
-    cookieDomainRewrite: { '*': '' },
-    onProxyRes: (proxyRes) => {
-      const cookies = proxyRes.headers['set-cookie']
-      if (cookies) {
-        proxyRes.headers['set-cookie'] = cookies.map((c) =>
-          c.replace(/;\s*Secure/gi, '')
-        )
-      }
-    },
-    on: {
-      error: (err, req, res) => {
-        console.error('[Proxy] Backend unreachable:', err.message)
-        if (!res.headersSent) {
-          res.writeHead(502, { 'Content-Type': 'application/json' })
-          res.end(
-            JSON.stringify({
-              detail: 'Backend unavailable. Ensure the backend is running (python3 -m uvicorn app.main:app --port 8000)',
-            })
+if (PRERENDER_BUILD) {
+  console.log('Prerender build: /api is answered locally (backend is not contacted)')
+  app.use(prerenderApiMiddleware)
+} else {
+  // Proxy /api requests to backend (matches Vite dev server behavior)
+  // pathFilter ensures full path /api/* is forwarded (app.use('/api', ...) would strip)
+  app.use(
+    createProxyMiddleware({
+      pathFilter: '/api',
+      target: BACKEND_URL,
+      changeOrigin: true,
+      proxyTimeout: PROXY_TIMEOUT_MS,
+      cookieDomainRewrite: { '*': '' },
+      onProxyRes: (proxyRes) => {
+        const cookies = proxyRes.headers['set-cookie']
+        if (cookies) {
+          proxyRes.headers['set-cookie'] = cookies.map((c) =>
+            c.replace(/;\s*Secure/gi, '')
           )
         }
       },
-    },
-  })
-)
+      on: {
+        error: (err, req, res) => {
+          console.error('[Proxy] Backend unreachable:', err.message)
+          if (res && !res.headersSent && typeof res.writeHead === 'function') {
+            res.writeHead(502, { 'Content-Type': 'application/json' })
+            res.end(
+              JSON.stringify({
+                detail: 'Backend unavailable. Ensure the backend is running (python3 -m uvicorn app.main:app --port 8000)',
+              })
+            )
+          }
+        },
+      },
+    })
+  )
+}
 
 // Enable compression for all responses
 app.use(compression({
@@ -145,8 +154,12 @@ app.get('/{*splat}', (req, res) => {
 app.listen(PORT, () => {
   console.log(`\n${'='.repeat(60)}`)
   console.log(`✨ Preview server running at http://localhost:${PORT}`)
-  console.log(`   API proxy: ${BACKEND_URL}`)
+  console.log(
+    PRERENDER_BUILD ? '   API: local prerender stub (no backend)' : `   API proxy: ${BACKEND_URL}`
+  )
   console.log(`${'='.repeat(60)}\n`)
-  console.log('💡 Tip: Ensure the backend is running:')
-  console.log('   python3 -m uvicorn app.main:app --port 8000\n')
+  if (!PRERENDER_BUILD) {
+    console.log('💡 Tip: Ensure the backend is running:')
+    console.log('   python3 -m uvicorn app.main:app --port 8000\n')
+  }
 })

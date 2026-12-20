@@ -2,11 +2,12 @@
  * Tests for TutorialTooltip component
  */
 
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, it, expect, vi } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 
-import type { StepConfig } from '../../../data/tutorialSteps'
+import { TUTORIAL_STEPS_CONFIG, type StepConfig } from '../../../data/tutorialSteps'
+import { publishFollowUpComposerSeat } from '../../../utils/followUpComposerSeat'
 import { TutorialTooltip } from '../TutorialTooltip'
 
 const mockConfig: StepConfig = {
@@ -213,5 +214,44 @@ describe('TutorialTooltip', () => {
     const { container } = render(<TutorialTooltip {...defaultProps} effectivePosition="bottom" />)
     const tooltip = container.querySelector('.tutorial-tooltip')
     expect(tooltip).toHaveClass('tutorial-tooltip-bottom')
+  })
+
+  describe('follow-up response direction', () => {
+    const followUpConfig: StepConfig = TUTORIAL_STEPS_CONFIG['follow-up']
+
+    afterEach(() => {
+      publishFollowUpComposerSeat('bottom')
+    })
+
+    it('says the replies are above when anchored to the composer under the results', () => {
+      publishFollowUpComposerSeat('bottom')
+      render(<TutorialTooltip {...defaultProps} step="follow-up" config={followUpConfig} />)
+      expect(screen.getByText(/models above/)).toBeInTheDocument()
+      expect(screen.queryByText(/models below/)).not.toBeInTheDocument()
+    })
+
+    it('says the replies are below when the seat moves to the hero composer', () => {
+      publishFollowUpComposerSeat('bottom')
+      render(<TutorialTooltip {...defaultProps} step="follow-up" config={followUpConfig} />)
+      expect(screen.getByText(/models above/)).toBeInTheDocument()
+
+      act(() => {
+        publishFollowUpComposerSeat('top')
+      })
+      expect(screen.getByText(/models below/)).toBeInTheDocument()
+      expect(screen.queryByText(/models above/)).not.toBeInTheDocument()
+    })
+
+    it('does not rewrite a different step that says below', () => {
+      publishFollowUpComposerSeat('top')
+      render(
+        <TutorialTooltip
+          {...defaultProps}
+          step="enter-prompt-2"
+          config={TUTORIAL_STEPS_CONFIG['enter-prompt-2']}
+        />
+      )
+      expect(screen.getByText(/text area below/)).toBeInTheDocument()
+    })
   })
 })

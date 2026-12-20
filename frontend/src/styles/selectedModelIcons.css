@@ -9,6 +9,7 @@
  * prompt moves that border down and the line keeps its gap.
  */
 
+/* Empty selection keeps this same box (see .selected-model-icons--reserved). */
 .selected-model-icons,
 .usage-preview-container > .selected-model-icons {
   display: flex;
@@ -30,6 +31,12 @@
   line-height: 0;
   color: inherit;
   max-width: 100%;
+}
+
+.selected-model-icons--reserved,
+.selected-model-icons--reserved .selected-model-icons-track {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .selected-model-icons-track {

@@ -26,8 +26,9 @@ export interface FormattedAnswerWithInlinePreviewsProps {
 }
 
 /**
- * Renders formatted markdown in blocks; inserts a preview card after each block
+ * Renders formatted markdown in blocks; inserts link previews after each block
  * that contains a first-occurrence external link (when web search previews are enabled).
+ * Photo cards and compact fallback pills share that row and group themselves in CSS.
  */
 export const FormattedAnswerWithInlinePreviews: React.FC<
   FormattedAnswerWithInlinePreviewsProps

@@ -242,13 +242,13 @@ The job summary includes:
 
 ### Status
 
-Shows the current state of all production services (nginx, backend, redis, postgres).
+Runs `./deploy-production.sh status`, which calls `scripts/deploy/status.sh` against `docker-compose.ssl.yml`.
 
-**Typical output:**
-- Service status (running/stopped)
-- Health check results
-- Container uptime
-- Image versions
+**Output:**
+- `docker compose ps` (service state and image)
+- certbot timer or crontab, when present
+- Last 20 lines of Compose logs
+- `df -h /`, `free -h`, and the disk/swap warnings from `scripts/deploy/utils.sh` (`check_host_resources`)
 
 **When to use:**
 - Quick check of service health
@@ -258,11 +258,9 @@ Shows the current state of all production services (nginx, backend, redis, postg
 
 ### Logs
 
-Displays recent application logs for debugging and monitoring.
+The workflow SSHes `./deploy-production.sh logs`. That command is `docker compose -f docker-compose.ssl.yml logs -f --tail=100` (`deploy-production.sh`), which follows the log stream until the SSH session ends.
 
-**Output includes:**
-- Last 100 lines from deployment script
-- Last 200 lines from Docker Compose logs (all services)
+After that command returns, the workflow runs a second SSH command: `docker compose -f docker-compose.ssl.yml logs --tail=200`. The follow (`-f`) has to stop before that second dump runs. The job `timeout-minutes` is 30.
 
 **When to use:**
 - Investigating errors or issues

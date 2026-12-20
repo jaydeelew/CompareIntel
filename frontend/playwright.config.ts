@@ -41,10 +41,21 @@ export default defineConfig({
   timeout: process.env.CI ? 90 * 1000 : 30 * 1000, // 90s per test in CI (increased for slower CI environment), 30s locally
   expect: {
     timeout: process.env.CI ? 15 * 1000 : 10 * 1000, // 15s for assertions in CI, 10s locally
+    toHaveScreenshot: {
+      animations: 'disabled',
+      caret: 'hide',
+      scale: 'css',
+      // 1% of the viewport. Same-OS antialiasing stays under this; a mirrored
+      // hero tile does not. See frontend/e2e/VISUAL_REGRESSION.md.
+      maxDiffPixelRatio: 0.01,
+    },
   },
   /* Global timeout for entire test run */
   // Increased to 2 hours in CI to accommodate all browser/device combinations
-  // With 13 projects and sequential execution, tests can take 90-120 minutes
+  // With 13 projects and sequential execution, tests can take 90-120 minutes.
+  // Sharded CI does not use this value: e2e-test-browsers passes
+  // --global-timeout=2100000 (35 min), under that job's 40m step / 45m job
+  // caps. 120 minutes would not fire before GitHub cancelled the job.
   globalTimeout: process.env.CI ? 120 * 60 * 1000 : 30 * 60 * 1000, // 120min in CI, 30min locally
 
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */

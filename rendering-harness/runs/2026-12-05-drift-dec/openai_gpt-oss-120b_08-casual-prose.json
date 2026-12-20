@@ -1,0 +1,37 @@
+{
+  "modelId": "openai/gpt-oss-120b",
+  "modelName": "OpenAI: gpt-oss-120b",
+  "promptName": "08-casual-prose",
+  "promptText": "# Test Prompt: Casual Plain-Text Math\n\nA student texted you: why is tan(60°) equal to the square root of 3, and why is sin(60°) that same square root over 2? They also asked about a unit cube (the face diagonal and the space diagonal) and about an equilateral triangle with side length 2, whose height they think is the square root of 3.\n\nReply like a helpful tutor in an informal chat. Use ordinary sentences only. Do not use markdown, LaTeX dollar signs, backslash-paren delimiters, or any other special formatting — type the math the way you would in a plain text message. Please include the height, the two diagonals, tan(60°), and sin(60°) in those sentences.\n\nAlong the way, mention that a poster of the 30-60-90 triangle costs $3 plus $1.50 shipping, and that the same square-root value is what Python prints for math.sqrt(3).",
+  "response": "Hey! Let me walk you through those numbers.\n\nFirst, think about a 30‑60‑90 right triangle. Its sides are in the ratio 1 : sqrt(3) : 2. If the longest side (the hypotenuse) is 2, the short leg is 1 and the long leg – which is the height of an equilateral triangle with side length 2 – is sqrt(3). That’s why the height you heard about is sqrt(3).\n\nNow for the trig bits. In that same triangle the angle opposite the long leg is 60°, so tan(60°) is opposite over adjacent = sqrt(3)/1 = sqrt(3). And sin(60°) is opposite over hypotenuse = sqrt(3)/2. So you’ll see tan(60°)=sqrt(3) and sin(60°)=sqrt(3)/2.\n\nA unit cube gives you similar “sqrt” results. Each edge is 1, so a diagonal across a face runs across two edges: its length is sqrt(1²+1²)=sqrt(2). The diagonal that goes through the whole cube (the space diagonal) connects opposite corners and has length sqrt(1²+1²+1²)=sqrt(3). So the two diagonals you asked about are sqrt(2) for the face diagonal and sqrt(3) for the space diagonal.\n\nSide note – if you ever want a printable poster of that handy 30‑60‑90 triangle, you can get one for $3 plus $1.50 shipping. And if you’re curious what the computer says, Python prints the same sqrt(3) value when you run math.sqrt(3); you’ll see about 1.7320508075688772.\n\nHope that clears it up! Let me know if any other geometry puzzles pop up.",
+  "generationId": "gen-1796530691-mYyHrFDEVvFQjQKL8eyl",
+  "usage": {
+    "prompt_tokens": 276,
+    "completion_tokens": 649,
+    "total_tokens": 925,
+    "cost": 0.00025848,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 64,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.00025848,
+      "upstream_inference_prompt_cost": 0.00002484,
+      "upstream_inference_completions_cost": 0.00023364
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 256,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "cost": 0.00025848,
+  "actualCost": 0.00025848,
+  "timestamp": "2026-12-06T04:18:13.732Z",
+  "finishReason": "stop",
+  "nativeFinishReason": "stop",
+  "error": null
+}

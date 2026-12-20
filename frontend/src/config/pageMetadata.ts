@@ -3,10 +3,11 @@
  * Central source of truth for page titles, descriptions, and metadata
  * Used for both client-side SEO and static prerendering.
  *
- * Static marketing pages live in staticPublicPages.json. Model pages are
- * generated at build time into src/data/generated/seoCatalog.json. Sitemap,
- * prerender, and the preview server read the same two files via
- * scripts/loadPublicPages.js — do not hard-code a third copy of this list.
+ * Static marketing pages live in staticPublicPages.json. Model pages and
+ * model-vs-model compare pages are generated at build time into
+ * src/data/generated/seoCatalog.json. Sitemap, prerender, and the preview
+ * server read the same files via scripts/loadPublicPages.js — do not
+ * hard-code a third copy of this list.
  */
 
 import seoCatalogJson from '../data/generated/seoCatalog.json'
@@ -39,7 +40,9 @@ for (const page of staticPagesWithAliases) {
 }
 const seoCatalog = seoCatalogJson as {
   index: PageMetadata
+  compareIndex?: PageMetadata
   models: Array<{ page: PageMetadata }>
+  comparePairs?: Array<{ page?: PageMetadata }>
 }
 
 /**
@@ -50,6 +53,8 @@ export const PUBLIC_PAGES: readonly PageMetadata[] = [
   ...staticPublicPages,
   seoCatalog.index,
   ...seoCatalog.models.map(model => model.page),
+  ...(seoCatalog.compareIndex ? [seoCatalog.compareIndex] : []),
+  ...(seoCatalog.comparePairs ?? []).flatMap(pair => (pair.page ? [pair.page] : [])),
 ]
 
 /**

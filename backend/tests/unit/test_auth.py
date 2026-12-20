@@ -19,6 +19,15 @@ from fastapi import status
 from app.models import User
 
 
+def _login(client, user) -> None:
+    login_response = client.post(
+        "/api/auth/login", json={"email": user.email, "password": "test_password_123"}
+    )
+    assert login_response.status_code == status.HTTP_200_OK
+    token = login_response.json()["access_token"]
+    client.headers = {"Authorization": f"Bearer {token}"}
+
+
 class TestUserRegistration:
     """Tests for user registration endpoint."""
 
@@ -435,9 +444,368 @@ class TestUserInfo:
         response = client.delete("/api/auth/delete-account")
         assert response.status_code == status.HTTP_200_OK
 
+        # Auth cookies are cleared on the response. Logout cannot do this afterward
+        # because the user row is already gone.
+        cookie_blob = "; ".join(response.headers.get_list("set-cookie"))
+        assert "access_token=" in cookie_blob
+        assert "refresh_token=" in cookie_blob
+        assert "Max-Age=0" in cookie_blob
+
         # Verify user is deleted
         deleted_user = db_session.query(User).filter(User.id == user.id).first()
         assert deleted_user is None
+
+    def test_delete_account_cancels_active_paid_subscription_without_refund(
+        self, client, db_session, monkeypatch
+    ):
+        """A paying user is canceled in Stripe immediately, with no refund, then deleted."""
+        from unittest.mock import patch
+
+        from app.config.settings import settings
+        from app.routers.billing import ACCOUNT_DELETION_STRIPE_CANCEL_FAILED
+        from tests.factories import create_user
+
+        user = create_user(
+            db_session,
+            email="paid-active@example.com",
+            is_verified=True,
+            subscription_tier="pro",
+            subscription_status="active",
+            stripe_subscription_id="sub_paid_active",
+            overage_enabled=False,
+            overage_credits_used_this_period=0,
+        )
+        _login(client, user)
+        monkeypatch.setattr(settings, "stripe_secret_key", "sk_test_account_delete", raising=False)
+
+        seen_during_cancel: list[int | None] = []
+
+        def _cancel(subscription_id, **kwargs):
+            still_there = db_session.query(User).filter(User.id == user.id).first()
+            seen_during_cancel.append(still_there.id if still_there else None)
+            assert subscription_id == "sub_paid_active"
+            assert kwargs == {"prorate": False, "invoice_now": False}
+            return {"id": subscription_id, "status": "canceled"}
+
+        with (
+            patch("stripe.Subscription.cancel", side_effect=_cancel) as cancel,
+            patch("stripe.Refund.create") as refund,
+            patch("stripe.Subscription.modify") as modify,
+            patch("stripe.Subscription.delete") as delete_sub,
+        ):
+            response = client.delete("/api/auth/delete-account")
+
+        assert response.status_code == status.HTTP_200_OK
+        cancel.assert_called_once_with(
+            "sub_paid_active",
+            prorate=False,
+            invoice_now=False,
+        )
+        refund.assert_not_called()
+        modify.assert_not_called()
+        delete_sub.assert_not_called()
+        assert seen_during_cancel == [user.id]
+        assert ACCOUNT_DELETION_STRIPE_CANCEL_FAILED not in response.text
+        db_session.expire_all()
+        assert db_session.query(User).filter(User.id == user.id).first() is None
+
+    def test_delete_account_invoices_pending_overage_and_does_not_refund(
+        self, client, db_session, monkeypatch
+    ):
+        """Pending metered overage is billed on cancel. Unused time is not credited."""
+        from unittest.mock import patch
+
+        from app.config.settings import settings
+        from tests.factories import create_user
+
+        user = create_user(
+            db_session,
+            email="paid-overage@example.com",
+            is_verified=True,
+            subscription_tier="pro",
+            subscription_status="active",
+            stripe_subscription_id="sub_paid_overage",
+            overage_enabled=True,
+            overage_credits_used_this_period=18,
+            overage_spend_limit_cents=2500,
+        )
+        _login(client, user)
+        monkeypatch.setattr(settings, "stripe_secret_key", "sk_test_account_delete", raising=False)
+
+        with (
+            patch("stripe.Subscription.cancel", return_value={"status": "canceled"}) as cancel,
+            patch("stripe.Refund.create") as refund,
+        ):
+            response = client.delete("/api/auth/delete-account")
+
+        assert response.status_code == status.HTTP_200_OK
+        cancel.assert_called_once_with(
+            "sub_paid_overage",
+            prorate=False,
+            invoice_now=True,
+        )
+        refund.assert_not_called()
+        db_session.expire_all()
+        assert db_session.query(User).filter(User.id == user.id).first() is None
+
+    def test_delete_account_cancels_trialing_subscription(self, client, db_session, monkeypatch):
+        """A trialing Stripe subscription is canceled immediately, not left to start billing."""
+        from unittest.mock import patch
+
+        from app.config.settings import settings
+        from tests.factories import create_user
+
+        user = create_user(
+            db_session,
+            email="paid-trialing@example.com",
+            is_verified=True,
+            subscription_tier="starter",
+            stripe_subscription_id="sub_paid_trial",
+        )
+        user.subscription_status = "trialing"
+        db_session.commit()
+        _login(client, user)
+        monkeypatch.setattr(settings, "stripe_secret_key", "sk_test_account_delete", raising=False)
+
+        with (
+            patch("stripe.Subscription.cancel", return_value={"status": "canceled"}) as cancel,
+            patch("stripe.Refund.create") as refund,
+        ):
+            response = client.delete("/api/auth/delete-account")
+
+        assert response.status_code == status.HTTP_200_OK
+        cancel.assert_called_once_with("sub_paid_trial", prorate=False, invoice_now=False)
+        refund.assert_not_called()
+        db_session.expire_all()
+        assert db_session.query(User).filter(User.id == user.id).first() is None
+
+    def test_delete_account_stripe_failure_leaves_account_intact(
+        self, client, db_session, monkeypatch
+    ):
+        """A failed Stripe cancel must not delete the user or turn overage off."""
+        from unittest.mock import patch
+
+        from stripe import StripeError
+
+        from app.config.settings import settings
+        from app.routers.billing import ACCOUNT_DELETION_STRIPE_CANCEL_FAILED
+        from tests.factories import create_user
+
+        user = create_user(
+            db_session,
+            email="paid-stripe-down@example.com",
+            is_verified=True,
+            subscription_tier="pro",
+            subscription_status="active",
+            stripe_subscription_id="sub_paid_down",
+            overage_enabled=True,
+            overage_credits_used_this_period=4,
+        )
+        _login(client, user)
+        monkeypatch.setattr(settings, "stripe_secret_key", "sk_test_account_delete", raising=False)
+
+        with (
+            patch(
+                "stripe.Subscription.cancel",
+                side_effect=StripeError("Stripe is unavailable"),
+            ) as cancel,
+            patch("stripe.Refund.create") as refund,
+        ):
+            response = client.delete("/api/auth/delete-account")
+
+        assert response.status_code == status.HTTP_502_BAD_GATEWAY
+        assert response.json()["detail"] == ACCOUNT_DELETION_STRIPE_CANCEL_FAILED
+        assert "Max-Age=0" not in "; ".join(response.headers.get_list("set-cookie"))
+        cancel.assert_called_once_with("sub_paid_down", prorate=False, invoice_now=True)
+        refund.assert_not_called()
+
+        db_session.expire_all()
+        still_there = db_session.query(User).filter(User.id == user.id).first()
+        assert still_there is not None
+        assert still_there.overage_enabled is True
+        assert still_there.stripe_subscription_id == "sub_paid_down"
+
+    def test_delete_account_treats_missing_or_canceled_subscription_as_success(
+        self, client, db_session, monkeypatch
+    ):
+        """Stripe resource_missing and already-canceled both allow the account to be deleted."""
+        from unittest.mock import patch
+
+        from stripe import StripeError
+
+        from app.config.settings import settings
+        from tests.factories import create_user
+
+        monkeypatch.setattr(settings, "stripe_secret_key", "sk_test_account_delete", raising=False)
+
+        missing = create_user(
+            db_session,
+            email="paid-missing@example.com",
+            is_verified=True,
+            subscription_tier="pro",
+            subscription_status="active",
+            stripe_subscription_id="sub_missing",
+        )
+        _login(client, missing)
+        missing_error = StripeError("No such subscription: 'sub_missing'")
+        missing_error.code = "resource_missing"
+        missing_error.http_status = 404
+        with patch("stripe.Subscription.cancel", side_effect=missing_error):
+            missing_response = client.delete("/api/auth/delete-account")
+        assert missing_response.status_code == status.HTTP_200_OK
+        db_session.expire_all()
+        assert db_session.query(User).filter(User.id == missing.id).first() is None
+
+        already = create_user(
+            db_session,
+            email="paid-already@example.com",
+            is_verified=True,
+            subscription_tier="starter_plus",
+            subscription_status="active",
+            stripe_subscription_id="sub_already",
+        )
+        _login(client, already)
+        already_error = StripeError(
+            "You cannot cancel a subscription that is canceled or incomplete_expired."
+        )
+        with patch("stripe.Subscription.cancel", side_effect=already_error) as cancel:
+            already_response = client.delete("/api/auth/delete-account")
+        assert already_response.status_code == status.HTTP_200_OK
+        cancel.assert_called_once_with("sub_already", prorate=False, invoice_now=False)
+        db_session.expire_all()
+        assert db_session.query(User).filter(User.id == already.id).first() is None
+
+    def test_delete_account_overage_without_subscription_does_not_call_stripe(
+        self, client, db_session, monkeypatch
+    ):
+        """Overage with no Stripe subscription id turns billing off by deleting the row."""
+        from unittest.mock import patch
+
+        from app.config.settings import settings
+        from tests.factories import create_user
+
+        user = create_user(
+            db_session,
+            email="overage-on@example.com",
+            is_verified=True,
+            subscription_tier="free",
+            overage_enabled=True,
+            stripe_subscription_id=None,
+        )
+        _login(client, user)
+        monkeypatch.setattr(settings, "stripe_secret_key", "sk_test_account_delete", raising=False)
+
+        with patch("stripe.Subscription.cancel") as cancel, patch("stripe.Refund.create") as refund:
+            response = client.delete("/api/auth/delete-account")
+
+        assert response.status_code == status.HTTP_200_OK
+        cancel.assert_not_called()
+        refund.assert_not_called()
+        db_session.expire_all()
+        assert db_session.query(User).filter(User.id == user.id).first() is None
+
+    def test_delete_account_free_user_never_calls_stripe(self, client, db_session, monkeypatch):
+        """A free account is deleted locally. Stripe is not contacted."""
+        from unittest.mock import patch
+
+        from app.config.settings import settings
+        from tests.factories import create_user
+
+        user = create_user(db_session, email="free-delete@example.com", is_verified=True)
+        _login(client, user)
+        monkeypatch.setattr(settings, "stripe_secret_key", "sk_test_account_delete", raising=False)
+
+        with patch("stripe.Subscription.cancel") as cancel, patch("stripe.Refund.create") as refund:
+            response = client.delete("/api/auth/delete-account")
+
+        assert response.status_code == status.HTTP_200_OK
+        cancel.assert_not_called()
+        refund.assert_not_called()
+        db_session.expire_all()
+        assert db_session.query(User).filter(User.id == user.id).first() is None
+
+    def test_delete_account_stripe_not_configured_leaves_paying_user(
+        self, client, db_session, monkeypatch
+    ):
+        """Missing Stripe config is a failed cancel: the paying account stays."""
+        from app.config.settings import settings
+        from app.routers.billing import ACCOUNT_DELETION_STRIPE_CANCEL_FAILED
+        from tests.factories import create_user
+
+        user = create_user(
+            db_session,
+            email="paid-unconfigured@example.com",
+            is_verified=True,
+            subscription_tier="pro_plus",
+            subscription_status="active",
+            stripe_subscription_id="sub_unconfigured",
+        )
+        _login(client, user)
+        monkeypatch.setattr(settings, "stripe_secret_key", None, raising=False)
+
+        response = client.delete("/api/auth/delete-account")
+        assert response.status_code == status.HTTP_502_BAD_GATEWAY
+        assert response.json()["detail"] == ACCOUNT_DELETION_STRIPE_CANCEL_FAILED
+        db_session.expire_all()
+        assert db_session.query(User).filter(User.id == user.id).first() is not None
+
+    def test_delete_account_allows_cancelled_paid_subscription(
+        self, client, db_session, monkeypatch
+    ):
+        """A cancelled Stripe subscription is no longer charging, so deletion does not call Stripe."""
+        from unittest.mock import patch
+
+        from app.config.settings import settings
+        from tests.factories import create_user
+
+        user = create_user(
+            db_session,
+            email="paid-cancelled@example.com",
+            is_verified=True,
+            subscription_tier="pro",
+            subscription_status="cancelled",
+            stripe_subscription_id="sub_cancelled",
+            overage_enabled=False,
+        )
+        _login(client, user)
+        monkeypatch.setattr(settings, "stripe_secret_key", "sk_test_account_delete", raising=False)
+
+        with patch("stripe.Subscription.cancel") as cancel:
+            response = client.delete("/api/auth/delete-account")
+
+        assert response.status_code == status.HTTP_200_OK
+        cancel.assert_not_called()
+        db_session.expire_all()
+        assert db_session.query(User).filter(User.id == user.id).first() is None
+
+    def test_delete_account_allows_comped_paid_tier_without_stripe(
+        self, client, db_session, monkeypatch
+    ):
+        """A paid tier with no Stripe subscription is not a live charge."""
+        from unittest.mock import patch
+
+        from app.config.settings import settings
+        from tests.factories import create_user
+
+        user = create_user(
+            db_session,
+            email="comped-pro@example.com",
+            is_verified=True,
+            subscription_tier="pro_plus",
+            subscription_status="active",
+            stripe_subscription_id=None,
+            overage_enabled=False,
+        )
+        _login(client, user)
+        monkeypatch.setattr(settings, "stripe_secret_key", "sk_test_account_delete", raising=False)
+
+        with patch("stripe.Subscription.cancel") as cancel:
+            response = client.delete("/api/auth/delete-account")
+
+        assert response.status_code == status.HTTP_200_OK
+        cancel.assert_not_called()
+        db_session.expire_all()
+        assert db_session.query(User).filter(User.id == user.id).first() is None
 
     def test_delete_account_unverified(self, client, db_session):
         """Test account deletion requires verified email."""

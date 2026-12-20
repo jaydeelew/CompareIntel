@@ -8,11 +8,7 @@ export const BLOCKED_URL_PREFIXES = [
   'moz-extension://',
 ]
 
-export const RESTRICTED_PAGE_MESSAGE =
-  "CompareIntel can't read this page. Chrome blocks extensions on chrome:// pages, the Chrome Web Store, and similar restricted pages. Open a normal website and try again."
-
-export const INVOKE_TO_READ_MESSAGE =
-  'Click the CompareIntel toolbar icon on this tab to use it as page context. Chrome also blocks chrome:// pages and the Chrome Web Store.'
+export const RESTRICTED_PAGE_MESSAGE = "Chrome doesn't allow reading this page."
 
 export function isChromeWebStoreUrl(url: string): boolean {
   try {
@@ -41,9 +37,11 @@ export function canExtractTab(url: string | undefined): boolean {
   return url.startsWith('http://') || url.startsWith('https://')
 }
 
-/** User-facing reason we cannot read a tab, or null when extraction may proceed. */
+/**
+ * User-facing reason we cannot read a tab, or null when extraction may proceed.
+ * An unknown URL is not a restriction: the toolbar click attaches the tab it can see.
+ */
 export function pageAccessMessage(url: string | undefined): string | null {
-  if (!url) return INVOKE_TO_READ_MESSAGE
-  if (!canExtractTab(url)) return RESTRICTED_PAGE_MESSAGE
-  return null
+  if (!url || canExtractTab(url)) return null
+  return RESTRICTED_PAGE_MESSAGE
 }

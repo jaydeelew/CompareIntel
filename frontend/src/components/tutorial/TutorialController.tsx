@@ -5,6 +5,7 @@ import type { TutorialStep, TutorialState } from '../../hooks/useTutorial'
 import { isFollowUpComposerReady } from '../../utils/followUpComposerReady'
 
 import { useAdvanceSubmitWhenFollowUpComposerReady } from './useAdvanceSubmitWhenFollowUpComposerReady'
+import { useDeferredTutorialSelectionAdvance } from './useDeferredTutorialSelectionAdvance'
 
 // Lazy load TutorialOverlay to prevent blocking React mount
 // This fixes the module export error that was preventing React from initializing
@@ -32,6 +33,7 @@ interface TutorialControllerProps {
   secondModelSelected?: boolean
   bothModelsSelected?: boolean
   tutorialProviderNames?: readonly string[]
+  tutorialModelIds?: readonly string[]
   tutorialVisibleStepOrder?: readonly TutorialStep[]
   tutorialStarterEntries?: readonly StarterModelEntry[]
   tutorialSplitModelSteps?: boolean
@@ -46,6 +48,8 @@ interface TutorialControllerProps {
   streamAnswerStarted?: boolean
   /** Set once the user has submitted a follow-up on step 5. */
   followUpSubmitStarted?: boolean
+  /** Slide-open is still playing; opening the list must not advance the step. */
+  deferProviderExpandCompletion?: boolean
   // Callbacks for when user performs actions
   onProviderExpanded?: () => void
   onModelsSelected?: () => void
@@ -67,6 +71,7 @@ export const TutorialController: React.FC<TutorialControllerProps> = ({
   secondModelSelected,
   bothModelsSelected,
   tutorialVisibleStepOrder = [],
+  tutorialModelIds = [],
   tutorialStarterEntries = [],
   tutorialSplitModelSteps = false,
   hasPromptText,
@@ -78,6 +83,7 @@ export const TutorialController: React.FC<TutorialControllerProps> = ({
   isLoading,
   streamAnswerStarted,
   followUpSubmitStarted,
+  deferProviderExpandCompletion = false,
   tutorialProviderNames = [],
   onProviderExpanded,
   onModelsSelected,
@@ -95,6 +101,33 @@ export const TutorialController: React.FC<TutorialControllerProps> = ({
   // That clear is not visible until the next render, so the selection still looks chosen
   // on entry. Completing here would skip the step before the user picks a model.
   const selectionClearedOnStepRef = useRef(false)
+
+  useDeferredTutorialSelectionAdvance({
+    enabled:
+      tutorialState.isActive &&
+      tutorialState.currentStep === 'select-starter-model-1' &&
+      Boolean(firstModelSelected) &&
+      selectionClearedOnStepRef.current &&
+      !tutorialState.completedSteps.has('select-starter-model-1'),
+    modelId: tutorialModelIds[0] ?? null,
+    onAdvance: () => {
+      completeStep('select-starter-model-1')
+      onModelsSelected?.()
+    },
+  })
+  useDeferredTutorialSelectionAdvance({
+    enabled:
+      tutorialState.isActive &&
+      tutorialState.currentStep === 'select-starter-model-2' &&
+      Boolean(firstModelSelected) &&
+      Boolean(secondModelSelected) &&
+      !tutorialState.completedSteps.has('select-starter-model-2'),
+    modelId: tutorialModelIds[1] ?? null,
+    onAdvance: () => {
+      completeStep('select-starter-model-2')
+      onModelsSelected?.()
+    },
+  })
 
   // Increment session key when tutorial restarts (step goes to first step from any other state)
   // This handles both:
@@ -135,6 +168,7 @@ export const TutorialController: React.FC<TutorialControllerProps> = ({
     const currentStep = tutorialState.currentStep
 
     if (
+      !deferProviderExpandCompletion &&
       currentStep === 'expand-provider' &&
       firstStarterProviderExpanded &&
       !previousStateRef.current.firstStarterProviderExpanded
@@ -144,6 +178,7 @@ export const TutorialController: React.FC<TutorialControllerProps> = ({
     }
 
     if (
+      !deferProviderExpandCompletion &&
       currentStep === 'expand-starter-provider-2' &&
       secondStarterProviderExpanded &&
       !previousStateRef.current.secondStarterProviderExpanded
@@ -161,26 +196,6 @@ export const TutorialController: React.FC<TutorialControllerProps> = ({
       (currentStep === 'select-models' && !bothModelsSelected)
     ) {
       selectionClearedOnStepRef.current = true
-    }
-
-    if (
-      currentStep === 'select-starter-model-1' &&
-      firstModelSelected &&
-      selectionClearedOnStepRef.current &&
-      !completed.has('select-starter-model-1')
-    ) {
-      completeStep('select-starter-model-1')
-      onModelsSelected?.()
-    }
-
-    if (
-      currentStep === 'select-starter-model-2' &&
-      secondModelSelected &&
-      firstModelSelected &&
-      !completed.has('select-starter-model-2')
-    ) {
-      completeStep('select-starter-model-2')
-      onModelsSelected?.()
     }
 
     if (
@@ -260,6 +275,7 @@ export const TutorialController: React.FC<TutorialControllerProps> = ({
     tutorialState.completedSteps,
     firstStarterProviderExpanded,
     secondStarterProviderExpanded,
+    deferProviderExpandCompletion,
     firstModelSelected,
     secondModelSelected,
     bothModelsSelected,

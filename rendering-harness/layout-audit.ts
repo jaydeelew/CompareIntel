@@ -8,7 +8,8 @@
  *   npm run layout-audit -- --limit=8
  */
 
-import fs from 'fs/promises'
+import fs from 'fs'
+import fsPromises from 'fs/promises'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { chromium, type Page, type Route } from 'playwright'
@@ -28,6 +29,50 @@ import { stackBeforeAfter } from './stack-shot.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const OUT_DIR = path.join(__dirname, 'layout-audit')
+
+interface LayoutAuditAllowEntry {
+  modelId: string
+  promptName: string
+  mode: 'phone' | 'dark'
+  issueKind: LayoutIssue['kind']
+  reason: string
+}
+
+function loadLayoutAuditAllowlist(): LayoutAuditAllowEntry[] {
+  const allowPath = path.join(__dirname, 'layout-audit-allowlist.json')
+  if (!fs.existsSync(allowPath)) return []
+  const parsed = JSON.parse(fs.readFileSync(allowPath, 'utf8')) as {
+    entries?: LayoutAuditAllowEntry[]
+  }
+  const entries = parsed.entries ?? []
+  for (const entry of entries) {
+    if (!entry.modelId || !entry.promptName || !entry.mode || !entry.issueKind) {
+      throw new Error('layout-audit-allowlist.json entry needs modelId, promptName, mode, issueKind')
+    }
+    if (!entry.reason?.trim()) {
+      throw new Error(`layout-audit-allowlist.json entry for ${entry.modelId} needs a reason`)
+    }
+  }
+  return entries
+}
+
+function filterAllowedLayoutIssues(
+  cell: SavedCell,
+  mode: 'phone' | 'dark',
+  issues: LayoutIssue[],
+  allowlist: LayoutAuditAllowEntry[]
+): LayoutIssue[] {
+  return issues.filter(issue => {
+    const allowed = allowlist.some(
+      entry =>
+        entry.modelId === cell.modelId &&
+        entry.promptName === cell.promptName &&
+        entry.mode === mode &&
+        entry.issueKind === issue.kind
+    )
+    return !allowed
+  })
+}
 
 interface CellFailure {
   modelId: string
@@ -84,12 +129,13 @@ async function evidenceFor(
 async function main() {
   const limitArg = argValue('limit')
   const limit = limitArg ? Number(limitArg) : Infinity
+  const layoutAllowlist = loadLayoutAuditAllowlist()
   const cells = await loadUniqueSavedCells()
   const selected = cells.slice(0, Number.isFinite(limit) ? limit : cells.length)
   console.log(`Unique saved cells: ${cells.length}. Auditing ${selected.length}.`)
 
-  await fs.rm(OUT_DIR, { recursive: true, force: true })
-  await fs.mkdir(path.join(OUT_DIR, 'evidence'), { recursive: true })
+  await fsPromises.rm(OUT_DIR, { recursive: true, force: true })
+  await fsPromises.mkdir(path.join(OUT_DIR, 'evidence'), { recursive: true })
 
   const vite = await launchVite()
   const browser = await chromium.launch()
@@ -132,9 +178,11 @@ async function main() {
         const generation = `${cell.modelId}:${cell.promptName}:${rendered}`
         const readyTimeoutMs = cell.promptName === '02-markdown-formatting' ? 120_000 : 30_000
         await renderOnPage(phonePage, cell.modelId, cell.response, `${generation}:phone`, readyTimeoutMs)
-        const phoneFound = await phonePage.evaluate(collectLayoutIssues, 'phone' as const)
+        const phoneRaw = await phonePage.evaluate(collectLayoutIssues, 'phone' as const)
+        const phoneFound = filterAllowedLayoutIssues(cell, 'phone', phoneRaw, layoutAllowlist)
         await renderOnPage(darkPage, cell.modelId, cell.response, `${generation}:dark`, readyTimeoutMs)
-        const darkFound = await darkPage.evaluate(collectLayoutIssues, 'dark' as const)
+        const darkRaw = await darkPage.evaluate(collectLayoutIssues, 'dark' as const)
+        const darkFound = filterAllowedLayoutIssues(cell, 'dark', darkRaw, layoutAllowlist)
         rendered += 1
         if (phoneFound.length > 0) {
           const evidence = await evidenceFor(cell, phoneFound, 'phone', pages)
@@ -183,7 +231,7 @@ async function main() {
     darkFailures,
     errors,
   }
-  await fs.writeFile(path.join(OUT_DIR, 'report.json'), JSON.stringify(report, null, 2))
+  await fsPromises.writeFile(path.join(OUT_DIR, 'report.json'), JSON.stringify(report, null, 2))
   console.log(
     JSON.stringify(
       {

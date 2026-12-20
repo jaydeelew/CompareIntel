@@ -32,38 +32,39 @@ The backend test suite uses **pytest** with async support for FastAPI testing. T
 
 ### Testing Framework Stack
 
-- **pytest** 8.0+ - Test runner
-- **pytest-asyncio** - Async test support
-- **pytest-cov** - Coverage reporting
-- **pytest-mock** - Mocking utilities
-- **httpx** - FastAPI test client
-- **pytest-timeout** - Test timeout management
+Versions below are the minimums in `backend/requirements-dev.txt` (httpx is pinned in `backend/requirements.txt`):
+
+- **pytest** >= 9.2.0 - Test runner
+- **pytest-asyncio** >= 0.23.0 - Async test support
+- **pytest-cov** >= 7.1.0 - Coverage reporting
+- **pytest-mock** >= 3.14.0 - Mocking utilities
+- **httpx** == 0.29.0 - HTTP client used by the FastAPI test client
+- **pytest-timeout** >= 2.4.0 - Test timeout management
+- **pytest-xdist** >= 3.8.0 - Optional parallel runs (`pytest -n auto`); listed in `requirements-dev.txt` under a local-only comment
 
 ## Test Structure
 
 ```
 backend/tests/
-├── __init__.py
 ├── conftest.py              # Shared fixtures and test configuration
 ├── factories.py             # Test data factories
-├── unit/                    # Unit tests
-│   ├── test_auth.py
-│   ├── test_auth_edge_cases.py
-│   ├── test_rate_limiting.py
-│   ├── test_rate_limiting_edge_cases.py
-│   ├── test_model_runner.py
-│   ├── test_model_runner_edge_cases.py
-│   ├── test_utils.py
-│   └── test_search_providers.py      # Web search tests
-├── integration/             # Integration tests
-│   ├── test_api.py
-│   ├── test_comparison.py
-│   ├── test_comparison_edge_cases.py
-│   ├── test_admin.py
-│   └── test_websearch.py              # Web search integration tests
-└── e2e/                     # End-to-end tests
-    └── test_workflows.py
+├── unit/                    # pytest tests/unit/  (many test_*.py files)
+├── integration/             # pytest tests/integration/
+├── e2e/                     # pytest tests/e2e/test_workflows.py
+├── probes/                  # Manual probes (leak, limits, race). CI does not run this directory
+└── load/                    # locustfile.py. CI does not run this directory
 ```
+
+Files the sections below name, all present:
+
+- `tests/unit/test_auth.py`, `test_auth_edge_cases.py`
+- `tests/unit/test_rate_limiting.py`, `test_rate_limiting_edge_cases.py`
+- `tests/unit/test_model_runner.py`, `test_model_runner_edge_cases.py`
+- `tests/unit/test_search_providers.py`, `tests/unit/test_utils.py`
+- `tests/integration/test_api.py`, `test_comparison.py`, `test_comparison_edge_cases.py`, `test_comparison_attachments.py`, `test_admin.py`, `test_websearch.py`, `test_streaming.py`, `test_billing.py`
+- `tests/e2e/test_workflows.py`
+
+`tests/unit/` has many more modules than this list (spend cap, Stripe overage, CORS, verdicts, and others). List the directory when you need the full set.
 
 ## Setup and Prerequisites
 
@@ -74,14 +75,7 @@ cd backend
 pip install -r requirements-dev.txt
 ```
 
-Required testing packages (included in requirements-dev.txt):
-- `pytest>=8.0.0`
-- `pytest-asyncio>=0.23.0`
-- `pytest-cov>=5.0.0`
-- `pytest-mock>=3.14.0`
-- `httpx>=0.27.0` (for FastAPI testing - also in production requirements)
-- `pytest-timeout>=2.3.0`
-- Optional parallel local runs: `pip install pytest-xdist` then `pytest -n auto -m unit`
+Required testing packages are in `requirements-dev.txt` (see versions in [Testing Framework Stack](#testing-framework-stack)). `httpx` is also pinned in `requirements.txt`. Parallel runs: `pytest -n auto -m unit` (`pytest-xdist` is already in `requirements-dev.txt`).
 
 ### Environment Setup
 
@@ -170,62 +164,36 @@ pytest --cov=app --cov-report=html --cov-report=xml --cov-report=term-missing
 
 ## CI/CD Integration
 
-Backend tests run automatically in CI/CD pipelines via GitHub Actions. The CI workflow includes comprehensive backend testing with coverage reporting.
+Backend tests run in GitHub Actions (`.github/workflows/ci.yml`), job `backend-test` (**Backend Tests**), working directory `backend/`.
 
-**GitHub Actions Workflow:**
+That job runs, in order:
 
-The backend tests are part of the **CI Workflow** (`.github/workflows/ci.yml`), specifically the `backend-test` job, which runs:
-- Backend unit tests
-- Backend integration tests
-- Backend E2E tests
-- Coverage reporting and artifact uploads (uploaded to Codecov and as GitHub Actions artifacts)
+- `pytest tests/unit/ -v --cov=app --cov-report=xml --cov-report=term-missing`
+- `python scripts/sync_help_me_choose_with_registry.py`
+- `pytest tests/integration/ -v --cov=app --cov-report=xml --cov-report=term-missing --cov-append`
+- `pytest tests/e2e/ -v --no-cov`
+- Alembic upgrade, downgrade one step, upgrade again against the Postgres service
+- `python -m coverage report --precision=6 --fail-under=69.99`
+- HTML coverage under `htmlcov/` (uploaded as an artifact)
+- Codecov upload (`codecov/codecov-action@v7`, flag `backend-coverage`)
 
-**When Workflows Trigger:**
+Redis and Postgres service containers are defined on the job. `tests/probes/` and `tests/load/` are not part of these steps.
 
-- **Push events**: On pushes to `master` branch (excluding markdown/docs changes)
-- **Pull requests**: On all pull requests to `master` branch
-- **Manual triggers**: Via `workflow_dispatch` (always runs, cannot be skipped)
+**When the job runs:**
 
-**Skipping CI/CD Workflows:**
+- Push to `master` and pull requests to `master` start the workflow, except when `paths-ignore` matches the whole diff: `**.md`, `docs/**`, `.gitignore`. A docs-only change does not create a CI run.
+- When the workflow starts, `backend-test` runs if the `backend` path filter matches (`backend/**`, `frontend/src/data/**`, `.github/workflows/ci.yml`, `.github/actions/**`) or the event is `workflow_dispatch`.
+- `workflow_dispatch` runs the job even when the path filter is false.
 
-Sometimes you may want to push commits without triggering tests (e.g., documentation updates, minor fixes, work-in-progress commits). You can skip GitHub Actions by including one of these patterns in your commit message:
+**Skipping a run:**
 
-- `[skip ci]`
-- `[ci skip]`
-- `[no ci]`
-- `[skip actions]`
-- `***NO_CI***`
+GitHub skips workflows triggered by `push` and `pull_request` when the commit message contains one of: `[skip ci]`, `[ci skip]`, `[no ci]`, `[skip actions]`, `[actions skip]`. That check is the commit message. `workflow_dispatch` still runs.
 
-**Examples:**
+**Coverage artifacts:**
 
-```bash
-# Skip CI for documentation updates
-git commit -m "Update API docs [skip ci]"
-git push origin master
-
-# Skip CI for minor fixes
-git commit -m "Fix typo in comments [no ci]"
-git push origin master
-
-# Skip CI for work-in-progress commits
-git commit -m "WIP: experimental feature [skip actions]"
-git push origin master
-```
-
-**Notes:**
-
-- Skip patterns are case-sensitive and must match exactly
-- For pull requests, skip patterns are checked in both the PR title and body
-- Manual triggers (`workflow_dispatch`) always run regardless of commit messages
-- If you don't include a skip pattern, workflows will run normally
-- Use skip patterns sparingly - tests help catch issues early
-
-**CI/CD Coverage Reports:**
-
-Coverage reports are automatically generated and uploaded as artifacts in GitHub Actions:
-- HTML coverage report: Available in workflow artifacts
-- XML coverage report: Uploaded to Codecov for tracking
-- Terminal output: Shows coverage summary in workflow logs
+- HTML report: workflow artifact from `htmlcov/`
+- XML report: Codecov and the coverage artifact
+- Terminal: the `coverage report` step in the job log
 
 ## Test Configuration
 
@@ -399,24 +367,24 @@ def test_authenticated_endpoint(authenticated_client):
     assert response.status_code == 200
 ```
 
-**Other authenticated client fixtures:**
-- `authenticated_client_starter`: Starter tier user
-- `authenticated_client_pro`: Pro tier user
-- `authenticated_client_admin`: Admin user
-- `authenticated_client_super_admin`: Super admin user
+**Other authenticated client fixtures** (each returns `(client, user, access_token, refresh_token)`):
+- `authenticated_client_starter`
+- `authenticated_client_pro`
+- `authenticated_client_admin`
+- `authenticated_client_super_admin`
+
+There is no `authenticated_client_starter_plus` or `authenticated_client_pro_plus`. Build those with `create_authenticated_client` in `conftest.py` and `create_starter_plus_user` / `create_pro_plus_user`.
 
 ### User Fixtures
 
 Available user fixtures for different subscription tiers:
 
-```python
-def test_with_user(test_user_free):      # Free tier
-def test_with_user(test_user_starter):   # Starter tier
-def test_with_user(test_user_pro):       # Pro tier
-def test_with_user(test_user_admin):     # Admin role
-def test_with_user(test_user_unverified): # Unverified user
-def test_with_user(test_user_inactive):   # Inactive user
-```
+User fixtures in `conftest.py`:
+
+- `test_user` and `test_user_free`
+- `test_user_starter`, `test_user_starter_plus`, `test_user_pro`, `test_user_pro_plus`, `test_user_premium`
+- `test_user_admin`, `test_user_super_admin`, `test_user_moderator`
+- `test_user_unverified`, `test_user_inactive`
 
 ## Test Factories
 
@@ -487,21 +455,7 @@ def test_example(db_session):
 - Edge cases (malformed tokens, expired tokens, etc.)
 
 **Example**:
-```python
-@pytest.mark.unit
-def test_user_registration(client, db_session):
-    """Test user registration flow."""
-    response = client.post(
-        "/api/auth/register",
-        json={
-            "email": "test@example.com",
-            "password": "SecurePassword123!",
-            "full_name": "Test User"
-        }
-    )
-    assert response.status_code == 201
-    assert response.json()["email"] == "test@example.com"
-```
+The live test is `TestUserRegistration.test_register_new_user` in `tests/unit/test_auth.py`. It posts `/api/auth/register` with `email` and `password` (reCAPTCHA is patched), expects HTTP 201, and reads the email from `response.json()["user"]["email"]`. The handler also returns `access_token`.
 
 ### 2. Model Comparison Testing
 
@@ -597,20 +551,13 @@ async def test_search_provider_search():
 - Concurrent access
 
 **Example**:
-```python
-@pytest.mark.unit
-def test_rate_limit_enforcement(db_session):
-    """Test rate limit enforcement."""
-    user = create_free_user(db_session)
-    
-    # Make requests up to limit
-    for _ in range(3):  # Free tier limit
-        assert check_user_credits(user.id, db_session) is True
-        deduct_user_credits(user.id, 1, db_session)
-    
-    # Next request should fail
-    assert check_user_credits(user.id, db_session) is False
-```
+Credit helpers in `backend/app/rate_limiting.py` and `backend/app/credit_manager.py`:
+
+- `check_user_credits(user, required_credits, db) -> tuple[bool, int, int]`
+- `deduct_user_credits(user, ...)`
+- `get_user_credits(user_id, db) -> int`
+
+Free-tier daily credits are `DAILY_CREDIT_LIMITS["free"]` (100) in `backend/app/config/constants.py`. The model cap for that tier is 3 (`SUBSCRIPTION_CONFIG`), which is separate from the credit pool. See `tests/unit/test_rate_limiting.py`.
 
 ### 5. Credit System Testing
 
@@ -650,33 +597,11 @@ def test_credit_deduction(authenticated_client, db_session):
 
 ### 6. Attachments and vision inputs (compare payload)
 
-**Location**: Compare API accepts **JSON** `attached_images` (base64 + mime) on `/api/compare` and `/api/compare-stream` — there is no separate multipart `upload-file` integration test module.
+**Location**: `tests/integration/test_comparison_attachments.py`
 
-**Coverage**:
-- Image attachment validation and vision-model behavior are covered via comparison integration tests and unit tests around message building; extend with `tests/integration/test_comparison_attachments.py` when adding dedicated attachment edge cases.
+Compare requests are JSON. `CompareRequest` in `backend/app/routers/api/core.py` takes `attached_images` as a list of `{mime_type, base64_data, filename, placeholder}`. There is no multipart upload route for that payload.
 
-**Example** (shape only — adjust to match your schema):
-
-```python
-@pytest.mark.integration
-def test_compare_with_attached_image(client, auth_headers, vision_model_id):
-    response = client.post(
-        "/api/compare-stream",
-        headers=auth_headers,
-        json={
-            "input_data": "What is in this image?",
-            "models": [vision_model_id],
-            "attached_images": [
-                {
-                    "mime_type": "image/png",
-                    "base64_data": "<base64>",
-                    "filename": "pixel.png",
-                }
-            ],
-        },
-    )
-    assert response.status_code == 200
-```
+The integration module covers a missing `mime_type` (HTTP 422) and an empty `attached_images` list. Vision message building is also covered by unit tests around `backend/app/llm/streaming.py`.
 
 ### 7. Conversation History Testing
 
@@ -690,25 +615,14 @@ def test_compare_with_attached_image(client, auth_headers, vision_model_id):
 - Conversation message storage
 - Per-model conversation tracking
 
-**Example**:
-```python
-@pytest.mark.integration
-def test_conversation_creation(authenticated_client, db_session):
-    """Test conversation creation."""
-    client, user, token, _ = authenticated_client
-    
-    response = client.post(
-        "/api/conversations",
-        headers={"Authorization": f"Bearer {token}"},
-        json={
-            "title": "Test Conversation",
-            "input_data": "Test prompt"
-        }
-    )
-    
-    assert response.status_code == 201
-    assert response.json()["title"] == "Test Conversation"
-```
+Routes in `backend/app/routers/api/conversations.py` (mounted at `/api` and `/api/v1`):
+
+- `GET /conversations` and `GET /conversations/{conversation_id}`
+- `PATCH /conversations/{conversation_id}`
+- `DELETE /conversations/{conversation_id}` and `DELETE /conversations/all` (both HTTP 200)
+- `POST /conversations/import` and `POST /conversations/breakout`
+
+There is no `POST /conversations` that creates a row from a title. Comparisons persist conversation rows from the compare flow. Factories: `create_conversation` and `create_conversation_message` in `tests/factories.py`.
 
 ### 8. Admin Functionality Testing
 
@@ -868,7 +782,7 @@ def test_admin_user_list(authenticated_client_admin):
 
 ---
 
-**Last Updated**: January 2025  
-**Test Framework**: pytest 8.0+  
+**Last Updated**: December 2026  
+**Test Framework**: pytest >= 9.2 (`backend/requirements-dev.txt`)  
 **Coverage Tool**: pytest-cov  
-**Target Coverage**: ~70%+ on `app/` (CI enforces **`coverage report --fail-under=69.99`**)
+**Target Coverage**: CI enforces `python -m coverage report --precision=6 --fail-under=69.99` on `app/`

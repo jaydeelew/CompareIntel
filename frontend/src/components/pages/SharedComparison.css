@@ -1,7 +1,6 @@
 .shared-comparison-prompt,
-.shared-comparison-response {
-  white-space: pre-wrap;
-  word-break: break-word;
+.shared-comparison-raw,
+.latex-content.shared-comparison-formatted {
   background: var(--bg-secondary, #f8fafc);
   border: 1px solid var(--border-color, #e2e8f0);
   border-radius: 0.75rem;
@@ -9,6 +8,88 @@
   font-family: inherit;
   font-size: 0.95rem;
   line-height: 1.6;
+}
+
+.shared-comparison-prompt,
+.shared-comparison-raw {
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0;
+}
+
+.share-response-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.share-response-tabs button {
+  border: 1px solid var(--border-color, #cbd5e1);
+  background: #fff;
+  color: #334155;
+  border-radius: 999px;
+  padding: 0.3rem 0.8rem;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.share-response-tabs button.active {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #fff;
+}
+
+.latex-content.shared-comparison-formatted {
+  white-space: normal;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+
+.latex-content.shared-comparison-formatted h1,
+.latex-content.shared-comparison-formatted h2,
+.latex-content.shared-comparison-formatted h3,
+.latex-content.shared-comparison-formatted h4 {
+  margin: 1rem 0 0.5rem;
+  line-height: 1.3;
+  font-size: 1.15rem;
+}
+
+.latex-content.shared-comparison-formatted p,
+.latex-content.shared-comparison-formatted ul,
+.latex-content.shared-comparison-formatted ol {
+  margin: 0.75rem 0;
+}
+
+.latex-content.shared-comparison-formatted ul,
+.latex-content.shared-comparison-formatted ol {
+  padding-inline-start: 1.25rem;
+}
+
+.latex-content.shared-comparison-formatted a {
+  color: #1d4ed8;
+  text-decoration: underline;
+}
+
+.latex-content.shared-comparison-formatted table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+  display: block;
+  overflow-x: auto;
+}
+
+.latex-content.shared-comparison-formatted th,
+.latex-content.shared-comparison-formatted td {
+  border: 1px solid var(--border-color, #e2e8f0);
+  padding: 0.4rem 0.6rem;
+  text-align: start;
+}
+
+.latex-content.shared-comparison-formatted pre {
+  overflow-x: auto;
+  max-width: 100%;
 }
 
 .shared-comparison-note {

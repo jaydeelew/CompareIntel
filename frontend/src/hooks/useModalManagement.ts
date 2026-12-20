@@ -45,11 +45,6 @@ export interface UseModalManagementReturn {
   openTrialWelcomeModal: () => void
   closeTrialWelcomeModal: () => void
 
-  // Premium models toggle modal
-  showPremiumModelsToggleModal: boolean
-  openPremiumModelsToggleModal: () => void
-  closePremiumModelsToggleModal: () => void
-
   // Disabled button info modal
   disabledButtonInfo: { button: 'collapse-all' | 'clear-all' | null; message: string }
   setDisabledButtonInfo: (info: {
@@ -89,9 +84,6 @@ export function useModalManagement(
 
   // Trial welcome modal
   const [showTrialWelcomeModal, setShowTrialWelcomeModal] = useState(false)
-
-  // Premium models toggle modal
-  const [showPremiumModelsToggleModal, setShowPremiumModelsToggleModal] = useState(false)
 
   // Disabled button info modal
   const [disabledButtonInfo, setDisabledButtonInfo] = useState<{
@@ -171,15 +163,6 @@ export function useModalManagement(
     setShowTrialWelcomeModal(false)
   }, [])
 
-  // Premium models toggle modal handlers
-  const openPremiumModelsToggleModal = useCallback(() => {
-    setShowPremiumModelsToggleModal(true)
-  }, [])
-
-  const closePremiumModelsToggleModal = useCallback(() => {
-    setShowPremiumModelsToggleModal(false)
-  }, [])
-
   // Disabled button modal handler
   const closeDisabledButtonModal = useCallback(() => {
     setDisabledButtonInfo({ button: null, message: '' })
@@ -209,11 +192,6 @@ export function useModalManagement(
     showTrialWelcomeModal,
     openTrialWelcomeModal,
     closeTrialWelcomeModal,
-
-    // Premium models toggle modal
-    showPremiumModelsToggleModal,
-    openPremiumModelsToggleModal,
-    closePremiumModelsToggleModal,
 
     // Disabled button info modal
     disabledButtonInfo,

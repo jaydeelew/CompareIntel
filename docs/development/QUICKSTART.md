@@ -8,15 +8,15 @@ Minimal "clone → install → run → first comparison" guide for CompareIntel.
 
 ## Prerequisites
 
-- **Node.js** ≥ 18.x
-- **Python** ≥ 3.11
+- **Node.js 24** (`.nvmrc`; CI `NODE_VERSION` is 24)
+- **Python 3.11** (CI `PYTHON_VERSION`). `backend/requirements.txt` was compiled with Python 3.12
 
 ---
 
 ## 1. Clone and Install
 
 ```bash
-git clone https://github.com/your-username/CompareIntel.git
+git clone https://github.com/jaydeelew/CompareIntel.git
 cd CompareIntel
 
 # Backend
@@ -27,6 +27,10 @@ pip install -r requirements-dev.txt
 
 # Frontend
 cd ../frontend
+npm install
+
+# Repo root: Husky commit hooks and the npm workspaces
+cd ..
 npm install
 ```
 
@@ -46,7 +50,7 @@ Edit `backend/.env` and set:
 | `SECRET_KEY` | Yes | `python3 -c "import secrets; print(secrets.token_urlsafe(32))"` |
 | `OPENROUTER_API_KEY` | Yes | [openrouter.ai/keys](https://openrouter.ai/keys) |
 
-For local development, SQLite is used by default. No database setup needed.
+Local development uses SQLite (`database_url` in `backend/app/config/settings.py`). The app creates tables on startup. For PostgreSQL, from `backend/` run `alembic upgrade head`. See [../../backend/migrations/README.md](../../backend/migrations/README.md).
 
 ---
 
@@ -77,7 +81,7 @@ The comparison **Verdict** logo, favorites, and `/verdict-methodology` are on wh
 3. Click **Compare**
 4. View streaming results side-by-side
 
-You can use the app as an anonymous user. Create an account for conversation history, saved selections, and more credits.
+You can run a comparison without an account (50 credits/day in `DAILY_CREDIT_LIMITS`). A free account has 100 credits/day. Those numbers live in `backend/app/config/constants.py`.
 
 ---
 
@@ -94,5 +98,6 @@ Access at **http://localhost:8080** (via Nginx). Ensure `backend/.env` is config
 ## Next Steps
 
 - [ENVIRONMENT_SETUP.md](ENVIRONMENT_SETUP.md) — Full env variable reference
+- [../../CONTRIBUTING.md](../../CONTRIBUTING.md) — Tests, `./check-ci.sh`, and pull requests
 - [WORKFLOW.md](WORKFLOW.md) — Dev environments, deployment
-- [ARCHITECTURE.md](../ARCHITECTURE.md) — Codebase structure
+- [../README.md](../README.md) — Map of the docs folder

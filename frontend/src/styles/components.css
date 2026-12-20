@@ -519,6 +519,31 @@
   max-width: min(320px, calc(100vw - 2rem));
 }
 
+.tooltip-content-title {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--text-primary);
+  font-weight: var(--font-semibold, 600);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.tooltip-content-body {
+  display: block;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.tooltip-content-line {
+  display: block;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.tooltip-content-line + .tooltip-content-line {
+  margin-top: 0.25rem;
+}
+
 .tooltip-content::after {
   content: '';
   position: absolute;
@@ -530,6 +555,21 @@
 }
 
 .tooltip:hover .tooltip-content {
+  visibility: visible;
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Sustained-hover tooltips stay hidden until JS adds .tooltip--open. */
+.tooltip.tooltip--delayed:hover .tooltip-content,
+.tooltip.tooltip--delayed:focus-within .tooltip-content {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(-4px);
+}
+
+.tooltip.tooltip--delayed.tooltip--open .tooltip-content {
   visibility: visible;
   opacity: 1;
   transform: translateX(-50%) translateY(0);

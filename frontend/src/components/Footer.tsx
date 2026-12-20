@@ -58,6 +58,9 @@ export const Footer: React.FC = () => {
         <Link to="/models" style={linkStyle} onClick={scrollToTop}>
           Models
         </Link>
+        <Link to="/compare" style={linkStyle} onClick={scrollToTop}>
+          Comparisons
+        </Link>
         <Link to="/image-generation" style={linkStyle} onClick={scrollToTop}>
           Image Generation
         </Link>

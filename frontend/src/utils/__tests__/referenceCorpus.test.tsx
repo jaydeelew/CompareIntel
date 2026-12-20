@@ -24,6 +24,7 @@ import {
   filterProseLatexEnhancementDiffs,
   type Diff,
 } from './renderingAudit'
+import { registryModelIdForCorpus } from './renderingAudit/harnessModelAliases'
 import { proseLatexEnhancementFields } from './renderingAudit/proseLatexEnhancement'
 import { REFERENCE_ALLOWLIST, allowlistKey } from './renderingAudit/referenceAllowlist'
 
@@ -160,7 +161,9 @@ function failureMessage(
 }
 
 function assertAllowlistShape(): void {
-  const corpusKeys = new Set(CORPUS.map(cell => allowlistKey(cell.modelId, cell.promptName)))
+  const corpusKeys = new Set(
+    CORPUS.map(cell => allowlistKey(registryModelIdForCorpus(cell.modelId), cell.promptName))
+  )
   expect(corpusKeys.size, 'saved cells are unique').toBe(CORPUS.length)
   const seen = new Set<string>()
   for (const entry of REFERENCE_ALLOWLIST) {
@@ -204,8 +207,9 @@ describe('saved replies match the markdown-it + KaTeX reference', () => {
       const started = Date.now()
 
       for (const cell of cells) {
+        const renderModelId = registryModelIdForCorpus(cell.modelId)
         const { container, unmount } = render(
-          <LatexRenderer modelId={cell.modelId}>{cell.markdown}</LatexRenderer>
+          <LatexRenderer modelId={renderModelId}>{cell.markdown}</LatexRenderer>
         )
         try {
           const root = container.querySelector('.latex-content') as HTMLElement | null
@@ -223,7 +227,9 @@ describe('saved replies match the markdown-it + KaTeX reference', () => {
             actualSig
           )
           const fields = diffs.map(diff => diff.field).sort()
-          const entry = ALLOWED.get(allowlistKey(cell.modelId, cell.promptName))
+          const entry = ALLOWED.get(
+            allowlistKey(registryModelIdForCorpus(cell.modelId), cell.promptName)
+          )
           if (fields.length === 0) {
             if (entry && proseLatexEnhancementFields(cell.markdown).size === 0) {
               failures.push(

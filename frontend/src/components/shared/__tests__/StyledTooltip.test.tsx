@@ -80,6 +80,42 @@ describe('StyledTooltip', () => {
       expect(screen.queryByText('Test tooltip')).not.toBeInTheDocument()
     })
 
+    it('titles the sheet Info when no modal title is provided', async () => {
+      const user = userEvent.setup()
+
+      render(
+        <StyledTooltip text="Test tooltip content">
+          <button type="button">Info</button>
+        </StyledTooltip>
+      )
+
+      await user.click(screen.getByRole('button', { name: 'Info' }))
+
+      expect(screen.getByRole('heading', { name: 'Info' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument()
+    })
+
+    it('uses modalTitle for the sheet heading and close label', async () => {
+      const user = userEvent.setup()
+      const longName = 'Weekly research stack for writing and code review'
+
+      render(
+        <StyledTooltip text="Claude Sonnet 5.5, GPT 5.2" modalTitle={longName}>
+          <button type="button">Models</button>
+        </StyledTooltip>
+      )
+
+      await user.click(screen.getByRole('button', { name: 'Models' }))
+
+      const dialog = screen.getByRole('dialog', { name: longName })
+      expect(screen.getByRole('heading', { name: longName })).toHaveClass(
+        'disabled-button-info-title'
+      )
+      expect(screen.queryByRole('heading', { name: 'Info' })).not.toBeInTheDocument()
+      expect(dialog).toHaveTextContent('Claude Sonnet 5.5, GPT 5.2')
+      expect(screen.getByRole('button', { name: `Close ${longName}` })).toBeInTheDocument()
+    })
+
     it('shows modal when trigger is clicked', async () => {
       const user = userEvent.setup()
 
@@ -168,6 +204,24 @@ describe('StyledTooltip', () => {
       await waitFor(() => {
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
       })
+    })
+  })
+
+  describe('Hover tooltip heading', () => {
+    it('renders tooltipHeading above the tooltip text', async () => {
+      const user = userEvent.setup()
+      render(
+        <StyledTooltip text="Claude Sonnet 5.5, GPT 5.2" tooltipHeading="Daily" usePortal>
+          <button type="button">Models</button>
+        </StyledTooltip>
+      )
+
+      await user.hover(screen.getByRole('button', { name: 'Models' }))
+
+      const tooltip = await screen.findByRole('tooltip')
+      expect(tooltip.querySelector('.tooltip-content-title')).toHaveTextContent('Daily')
+      expect(tooltip).toHaveTextContent('Claude Sonnet 5.5, GPT 5.2')
+      expect(tooltip).not.toHaveTextContent('Info')
     })
   })
 

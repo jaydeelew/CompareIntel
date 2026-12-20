@@ -22,9 +22,9 @@
       "summary": "Claude Sonnet 4.6 is Anthropic's workhorse Sonnet: frontier-level coding and agent performance at a mid-tier price. It is a common pick when you want strong results without jumping to Opus, and it pairs well against GPT-5.4 and faster Gemini models."
     },
     {
-      "id": "deepseek/deepseek-v4-flash",
-      "displayName": "DeepSeek V4 Flash",
-      "summary": "DeepSeek V4 Flash is an efficiency-focused Mixture-of-Experts model—284B parameters total with 13B active—plus a 1M-token window and very low per-token prices. It is a strong open-weight option when you want speed and cost control without giving up long context."
+      "id": "deepseek/deepseek-v4.1-flash",
+      "displayName": "DeepSeek V4.1 Flash",
+      "summary": "DeepSeek V4.1 Flash is a sparse mixture-of-experts model from DeepSeek, and the first built on the company's Causal Encoder-Decoder (CED) architecture. It keeps a 1M-token window and a low per-token price, so it is a practical open-weight option when you want long context without a frontier bill."
     },
     {
       "id": "moonshotai/kimi-k3",

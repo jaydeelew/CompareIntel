@@ -39,6 +39,8 @@ interface TutorialManagerProps {
   isLoading: boolean
   streamAnswerStarted: boolean
   followUpSubmitStarted: boolean
+  /** Mobile expand handoff is playing; do not advance the expand step yet. */
+  deferProviderExpandCompletion?: boolean
   setTutorialHasCompletedComparison: (value: boolean) => void
   setTutorialHasBreakout: (value: boolean) => void
   setTutorialHasSavedSelection: (value: boolean) => void
@@ -75,6 +77,7 @@ export function TutorialManager({
   isLoading,
   streamAnswerStarted,
   followUpSubmitStarted,
+  deferProviderExpandCompletion = false,
   setTutorialHasCompletedComparison,
   setTutorialHasBreakout,
   setTutorialHasSavedSelection,
@@ -185,11 +188,17 @@ export function TutorialManager({
       )}
 
       {currentView === 'main' && !isMobileLayout && (
-        <TutorialController {...sharedControllerProps} />
+        <TutorialController
+          {...sharedControllerProps}
+          deferProviderExpandCompletion={deferProviderExpandCompletion}
+        />
       )}
 
       {currentView === 'main' && isMobileLayout && (
-        <MobileTutorialController {...sharedControllerProps} />
+        <MobileTutorialController
+          {...sharedControllerProps}
+          deferProviderExpandCompletion={deferProviderExpandCompletion}
+        />
       )}
     </>
   )

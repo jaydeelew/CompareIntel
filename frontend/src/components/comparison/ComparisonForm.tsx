@@ -6,6 +6,7 @@ import React, {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type Dispatch,
   type SetStateAction,
 } from 'react'
@@ -21,9 +22,11 @@ import type { User, ModelConversation } from '../../types'
 import type { ModelsByProvider } from '../../types/models'
 import { getFirstFileFromClipboard } from '../../utils/clipboardFiles'
 import { showNotification } from '../../utils/error'
+import { followUpHeroSeatActive, subscribeFollowUpHeroSeat } from '../../utils/tutorialPositioning'
 import { StyledTooltip } from '../shared'
 
 import { ActionButtonTooltipModal, type ComposerTooltipButtonId } from './ActionButtonTooltipModal'
+import { addFileInfoSheetMessage } from './addFileInfoSheetMessage'
 import { AttachmentChips } from './AttachmentChips'
 import type { FileProps, HistoryProps, SelectionProps } from './ComparisonFormTypes'
 import { ContextWarning } from './ContextWarning'
@@ -41,6 +44,17 @@ import { SavedSelectionsDropdown } from './SavedSelectionsDropdown'
 import { SelectedModelIcons } from './SelectedModelIcons'
 import { TokenUsageDisplay, type TokenUsageInfo } from './TokenUsageDisplay'
 import { getTooltipModalSuppressed } from './tooltipModalStorage'
+
+/** Add File and web search ask before they act. Voice and Submit still say Got it. */
+function composerSheetConfirmsWithProceed(buttonId: ComposerTooltipButtonId): boolean {
+  return buttonId === 'add-file' || buttonId === 'web-search'
+}
+
+/** Touch sheet for turning web search on. Same shape as the clear/collapse hints. */
+export const WEB_SEARCH_ENABLE_SHEET_MESSAGE = 'Enables web search for this comparison.'
+
+/** Used if the sheet is open while web search is already on. */
+export const WEB_SEARCH_DISABLE_SHEET_MESSAGE = 'Disables web search for this comparison.'
 
 function submitIncompleteComposerTooltip(hasPrompt: boolean, hasModels: boolean): string {
   if (!hasPrompt && !hasModels) return 'Enter your input, and select models below'
@@ -187,10 +201,20 @@ export const ComparisonForm = memo<ComparisonFormProps>(
     lockReviewComposerRef.current = lockReviewComposer
     lockComposerTextRef.current = lockComposerText
 
+    const followUpHeroSeat = useSyncExternalStore(subscribeFollowUpHeroSeat, followUpHeroSeatActive)
+    const heroMirrorFollowUpLive =
+      tutorialIsActive && tutorialStep === 'follow-up' && followUpHeroSeat
     const allowHeroMirrorTutorialPointer =
       tutorialIsActive && (tutorialStep === 'history-dropdown' || tutorialStep === 'save-selection')
+    const heroMirrorInteractive = allowHeroMirrorTutorialPointer || heroMirrorFollowUpLive
 
     const { showHistoryDropdown, setShowHistoryDropdown } = historyProps
+    const [savedSelectionsCloseRequest, setSavedSelectionsCloseRequest] = useState(0)
+    const handleStartOver = () => {
+      setShowHistoryDropdown(false)
+      setSavedSelectionsCloseRequest(request => request + 1)
+      onNewComparison()
+    }
     const { attachedFiles, setAttachedFiles, onExpandFiles } = fileProps
 
     const [webSearchEnabledInternal, setWebSearchEnabledInternal] = useState(false)
@@ -367,7 +391,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
       (buttonId: ComposerTooltipButtonId): { title: string; message: string } => {
         switch (buttonId) {
           case 'add-file':
-            return { title: 'Add File', message: 'Select or drag text and image files here' }
+            return { title: 'Add File', message: addFileInfoSheetMessage(useModalForTooltips) }
           case 'voice':
             return {
               title: 'Voice Input',
@@ -380,7 +404,9 @@ export const ComparisonForm = memo<ComparisonFormProps>(
                 ? webSearchFollowUpTooltip
                 : !canEnableWebSearch
                   ? 'Select a web-enabled model'
-                  : 'Web search enabled',
+                  : webSearchEnabled
+                    ? WEB_SEARCH_DISABLE_SHEET_MESSAGE
+                    : WEB_SEARCH_ENABLE_SHEET_MESSAGE,
             }
           case 'submit':
             return {
@@ -406,8 +432,10 @@ export const ComparisonForm = memo<ComparisonFormProps>(
         }
       },
       [
+        useModalForTooltips,
         isSpeechListening,
         canEnableWebSearch,
+        webSearchEnabled,
         webSearchLocked,
         webSearchFollowUpTooltip,
         creditsRemaining,
@@ -838,8 +866,9 @@ export const ComparisonForm = memo<ComparisonFormProps>(
         (tutorialStep === 'history-dropdown' || tutorialStep === 'save-selection')
       // React owns this class. Adding it with classList and letting the next
       // render strip it restarts the floating composer's 20px entrance.
+      const mirrorFollowUpEditable = mirror && heroMirrorFollowUpLive
       const followUpComposerSpotlight =
-        !mirror && tutorialIsActive && isMobileLayout && tutorialStep === 'follow-up'
+        tutorialIsActive && tutorialStep === 'follow-up' && mirror === followUpHeroSeat
       const historyToggleSpotlight =
         !mirror && tutorialIsActive && tutorialStep === 'history-dropdown'
       const saveButtonSpotlight = !mirror && tutorialIsActive && tutorialStep === 'save-selection'
@@ -894,18 +923,22 @@ export const ComparisonForm = memo<ComparisonFormProps>(
                 mirror ? mirrorTextareaRef : (textareaRef as React.RefObject<HTMLTextAreaElement>)
               }
               value={input}
-              onChange={mirror || lockComposerInput ? undefined : e => setInput(e.target.value)}
+              onChange={
+                (mirror && !mirrorFollowUpEditable) || lockComposerInput
+                  ? undefined
+                  : e => setInput(e.target.value)
+              }
               onBeforeInput={lockComposerInput ? event => event.preventDefault() : undefined}
               onPaste={lockComposerInput ? event => event.preventDefault() : undefined}
               onPointerDown={lockComposerInput ? event => event.preventDefault() : undefined}
               onFocus={lockComposerInput ? event => event.currentTarget.blur() : undefined}
-              readOnly={mirror || lockComposerInput}
+              readOnly={(mirror && !mirrorFollowUpEditable) || lockComposerInput}
               disabled={!mirror && followUpUnavailable}
-              tabIndex={mirror || lockComposerInput ? -1 : undefined}
+              tabIndex={(mirror && !mirrorFollowUpEditable) || lockComposerInput ? -1 : undefined}
               inputMode={lockComposerInput ? 'none' : undefined}
               aria-readonly={lockComposerInput || undefined}
               onKeyDown={
-                mirror
+                mirror && !mirrorFollowUpEditable
                   ? undefined
                   : e => {
                       if (lockComposerInput) {
@@ -1011,6 +1044,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
               }
               hideTooltip={!showComposerStyledTooltips}
               tooltipUsePortal={showComposerStyledTooltips}
+              closeRequest={savedSelectionsCloseRequest}
             />
 
             <div className="textarea-actions">
@@ -1053,6 +1087,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
                   hideTooltip={!showComposerStyledTooltips}
                   tooltipUsePortal={showComposerStyledTooltips}
                   isMobileLayout={useTouchFirstComposerChrome}
+                  hideIndicator={isMobileLayout}
                 />
               )}
 
@@ -1183,6 +1218,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
                     if (webSearchControlDisabled && isTouchDevice) {
                       handleDisabledButtonTap('websearch')
                     } else if (!webSearchControlDisabled) {
+                      // Turning web search off is immediate. The sheet only gates turning it on.
                       if (webSearchEnabled) {
                         setWebSearchEnabled(false)
                       } else if (getTooltipModalSuppressed('web-search')) {
@@ -1437,7 +1473,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
           selectedModels={selectedModels}
           isLoading={isLoading}
           tutorialIsActive={tutorialIsActive}
-          onNewComparison={onNewComparison}
+          onNewComparison={handleStartOver}
           modelsSectionRef={modelsSectionRef}
           onOpenHelpMeChoose={onOpenHelpMeChoose}
         />
@@ -1453,7 +1489,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
           selectedModels={selectedModels}
           isLoading={isLoading}
           tutorialIsActive={tutorialIsActive}
-          onNewComparison={onNewComparison}
+          onNewComparison={handleStartOver}
           modelsSectionRef={modelsSectionRef}
           onOpenHelpMeChoose={onOpenHelpMeChoose}
           interactive={false}
@@ -1503,8 +1539,8 @@ export const ComparisonForm = memo<ComparisonFormProps>(
                   ? 'composer-hero-mirror composer-hero-mirror--tutorial-pointer'
                   : 'composer-hero-mirror'
               }
-              inert={allowHeroMirrorTutorialPointer ? undefined : ''}
-              aria-hidden={!allowHeroMirrorTutorialPointer}
+              inert={heroMirrorInteractive ? undefined : ''}
+              aria-hidden={!heroMirrorInteractive}
             >
               {heroMirrorUnit}
             </div>
@@ -1545,6 +1581,11 @@ export const ComparisonForm = memo<ComparisonFormProps>(
             buttonId={tooltipModalButton}
             title={getTooltipModalConfig(tooltipModalButton).title}
             message={getTooltipModalConfig(tooltipModalButton).message}
+            confirmLabel={
+              composerSheetConfirmsWithProceed(tooltipModalButton) ? 'Proceed' : 'Got it'
+            }
+            persistSuppressionOnDismiss={composerSheetConfirmsWithProceed(tooltipModalButton)}
+            cancelOnBack={composerSheetConfirmsWithProceed(tooltipModalButton)}
           />
         )}
       </>

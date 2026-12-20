@@ -1,0 +1,37 @@
+{
+  "modelId": "qwen/qwen3-30b-a3b-instruct-2507",
+  "modelName": "Qwen: Qwen3 30B A3B Instruct 2507",
+  "promptName": "08-casual-prose",
+  "promptText": "# Test Prompt: Casual Plain-Text Math\n\nA student texted you: why is tan(60°) equal to the square root of 3, and why is sin(60°) that same square root over 2? They also asked about a unit cube (the face diagonal and the space diagonal) and about an equilateral triangle with side length 2, whose height they think is the square root of 3.\n\nReply like a helpful tutor in an informal chat. Use ordinary sentences only. Do not use markdown, LaTeX dollar signs, backslash-paren delimiters, or any other special formatting — type the math the way you would in a plain text message. Please include the height, the two diagonals, tan(60°), and sin(60°) in those sentences.\n\nAlong the way, mention that a poster of the 30-60-90 triangle costs $3 plus $1.50 shipping, and that the same square-root value is what Python prints for math.sqrt(3).",
+  "response": "Hey! Great questions — I love when people dig into the why behind the math.\n\nSo first, let’s talk about the equilateral triangle with side length 2. If you split it down the middle, you get two right triangles, each with a base of 1, a hypotenuse of 2, and the height is the side opposite the 60 degree angle. Using the Pythagorean theorem: height squared plus 1 squared equals 2 squared. So height squared is 4 minus 1, which is 3. That means the height is the square root of 3. Yep, you’re totally right — the height is sqrt(3).\n\nNow, in that same triangle, sin(60°) is opposite over hypotenuse, so that’s sqrt(3) over 2. That’s why sin(60°) equals sqrt(3)/2.\n\nAnd tan(60°) is opposite over adjacent, so that’s sqrt(3) over 1, which is just sqrt(3). So tan(60°) = sqrt(3). Makes sense?\n\nNow, about the unit cube — that’s a cube with side length 1. The face diagonal is the diagonal across one face. Using the Pythagorean theorem again: 1 squared plus 1 squared is 2, so the face diagonal is sqrt(2). The space diagonal goes from one corner of the cube to the opposite corner through the inside. That one is sqrt(1 squared + 1 squared + 1 squared) = sqrt(3). So space diagonal is sqrt(3) too.\n\nOh, and fun fact — if you ever want to remember the 30-60-90 triangle ratios, there’s a poster that’s only $3 plus $1.50 shipping — super cheap and super helpful. It shows the sides as 1, sqrt(3), and 2 — perfect for visual learners.\n\nAnd just to tie it all together, if you type math.sqrt(3) in Python, it’ll give you the same number you see in all these answers — about 1.732. So yeah, the square root of 3 shows up everywhere in geometry, and it’s not magic — it’s just math doing its thing.\n\nLet me know if you want a sketch or a diagram!",
+  "generationId": "gen-1796530820-wqf6u9a6OiMVSQo4e8tq",
+  "usage": {
+    "prompt_tokens": 223,
+    "completion_tokens": 485,
+    "total_tokens": 708,
+    "cost": 0.0001678,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.0001678,
+      "upstream_inference_prompt_cost": 0.0000223,
+      "upstream_inference_completions_cost": 0.0001455
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "cost": 0.0001678,
+  "actualCost": 0.0001678,
+  "timestamp": "2026-12-06T04:20:32.830Z",
+  "finishReason": "stop",
+  "nativeFinishReason": "stop",
+  "error": null
+}

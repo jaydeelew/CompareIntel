@@ -2,9 +2,9 @@ import browser from 'webextension-polyfill'
 
 import type { ExtensionShellPersistedState } from '../sidepanel/types/shellState'
 import { chatTitleFromPrompt, promptDedupeKey } from './chatTitle'
-import { trimRecentChats } from './recentChatLimits'
+import { MAX_STORED_RECENT_CHATS, trimRecentChats } from './recentChatLimits'
 
-export { MAX_RECENT_CHATS } from './recentChatLimits'
+export { getRecentChatLimit, MAX_STORED_RECENT_CHATS } from './recentChatLimits'
 
 export interface RecentChat {
   id: string
@@ -98,13 +98,16 @@ function dedupeStoredChats(chats: RecentChat[]): RecentChat[] {
   return result
 }
 
-async function persistChats(chats: RecentChat[]): Promise<RecentChat[]> {
-  const next = trimRecentChats(dedupeStoredChats(chats))
+async function persistChats(
+  chats: RecentChat[],
+  max = MAX_STORED_RECENT_CHATS
+): Promise<RecentChat[]> {
+  const next = trimRecentChats(dedupeStoredChats(chats), max)
   await browser.storage.local.set({ [STORAGE_KEY]: next })
   return next
 }
 
-async function readStoredChats(): Promise<RecentChat[]> {
+async function readStoredChats(max = MAX_STORED_RECENT_CHATS): Promise<RecentChat[]> {
   const result = await browser.storage.local.get(STORAGE_KEY)
   const chats = result[STORAGE_KEY]
   if (!Array.isArray(chats)) return []
@@ -123,9 +126,9 @@ async function readStoredChats(): Promise<RecentChat[]> {
         chat.saved === true ||
         (chat.state.conversationId != null && savedIds.has(chat.state.conversationId)),
     }))
-  const trimmed = trimRecentChats(dedupeStoredChats(normalized))
+  const trimmed = trimRecentChats(dedupeStoredChats(normalized), max)
   if (chatFingerprint(normalized) !== chatFingerprint(trimmed)) {
-    await persistChats(trimmed)
+    await persistChats(trimmed, max)
   }
   return trimmed
 }
@@ -150,12 +153,14 @@ async function persistSavedServerIds(ids: number[]): Promise<number[]> {
   return next
 }
 
-export async function listRecentChats(): Promise<RecentChat[]> {
-  return readStoredChats()
+export async function listRecentChats(max = MAX_STORED_RECENT_CHATS): Promise<RecentChat[]> {
+  return readStoredChats(max)
 }
 
-export async function listRecentChatSummaries(): Promise<RecentChatSummary[]> {
-  const chats = await readStoredChats()
+export async function listRecentChatSummaries(
+  max = MAX_STORED_RECENT_CHATS
+): Promise<RecentChatSummary[]> {
+  const chats = await readStoredChats(max)
   return chats.map(toSummary)
 }
 
@@ -222,8 +227,11 @@ export async function upsertRecentChat(params: {
   sourceTabTitle?: string
   sourceTabUrl?: string
   importedToAccount?: boolean
+  /** Tier history cap. Omit while the signed-in tier is still unknown. */
+  max?: number
 }): Promise<RecentChat> {
-  const chats = await readStoredChats()
+  const max = params.max ?? MAX_STORED_RECENT_CHATS
+  const chats = await readStoredChats(max)
   const savedServerIds = new Set(await readSavedServerIds())
   const conversationId = params.state.conversationId ?? null
   const existingById = params.id ? chats.find((chat) => chat.id === params.id) : undefined
@@ -256,7 +264,7 @@ export async function upsertRecentChat(params: {
     if (conversationId != null && chat.state.conversationId === conversationId) return false
     return true
   })
-  await persistChats([entry, ...filtered])
+  await persistChats([entry, ...filtered], max)
   return entry
 }
 

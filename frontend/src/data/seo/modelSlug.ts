@@ -1,5 +1,5 @@
 /**
- * SEO slug helpers for model pages and (later) /compare/<a>-vs-<b> routes.
+ * SEO slug helpers for model pages and /compare/<a>-vs-<b> routes.
  *
  * Slug rule: model id without the provider prefix, `:free` dropped, then
  * `.` and `:` turned into `-`.
@@ -34,7 +34,12 @@ export function buildModelPath(slug: string): string {
 }
 
 export function buildCompareAppHref(modelId: string): string {
+  return buildCompareAppHrefForIds([modelId])
+}
+
+/** Homepage CTA that preselects every id via `?models=id1,id2`. */
+export function buildCompareAppHrefForIds(modelIds: string[]): string {
   const params = new URLSearchParams()
-  params.set('models', modelId)
+  params.set('models', modelIds.filter(Boolean).join(','))
   return `/?${params.toString()}`
 }

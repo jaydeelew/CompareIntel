@@ -9,8 +9,8 @@
  *   - a mid-line opener with a fence closer (`The formula is $$\nE\n$$`) is math
  *   - `($$)` / `($)` / `(\[ \])` / `(\( \))` are labels, not math
  * Structure (lists, emphasis, backtick pairing, GFM tables, task lists, GFM
- * footnotes, CommonMark autolinks, safe inline HTML, backslash escapes) comes
- * from markdown-it plus plugins. TeX is an inline rule registered before
+ * footnotes, CommonMark autolinks, raw HTML, backslash escapes) comes
+ * from markdown-it with `html: true` (CommonMark's default) plus plugins. TeX is an inline rule registered before
  * markdown-it's escape so `\,` / `\(` stay TeX while a leading backtick still
  * wins as a code span. `\$` is a literal dollar before `$` pairing. On GFM
  * table rows, cells are split on unescaped `|` before that pairing (`\|`
@@ -27,8 +27,6 @@ import { replaceAutolinksOutsideCode } from '../../latex/autolinks'
 const LITERAL = '\uE000'
 const FENCE_PH = (i: number) => `%%F${i}%%`
 const TABLE_MATH_PH = (i: number) => `\uE002M${i}\uE002`
-
-const SAFE_HTML_TAGS = new Set(['br', 'sup', 'sub', 'details', 'summary', 'p', 'div', 'span'])
 
 function escapeHtmlAttr(value: string): string {
   return value
@@ -319,21 +317,6 @@ interface ShieldedMath {
   vault: Map<string, { body: string; display: boolean }>
 }
 
-function stripUnsafeHtmlTags(text: string): string {
-  const parts = text.split(/(`[^`\n]+`)/g)
-  return parts
-    .map((part, index) => {
-      if (index % 2 === 1) return part
-      return part.replace(/<\/?([a-zA-Z][\w-]*)\b[^>]*>/g, (match, tag: string) => {
-        if (/^<\/?(?:https?:|mailto:)/i.test(match)) return match
-        const name = tag.toLowerCase()
-        if (SAFE_HTML_TAGS.has(name) || name === 'dir') return match
-        return match.replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      })
-    })
-    .join('')
-}
-
 function shieldMathInTableRows(text: string): ShieldedMath {
   const vault = new Map<string, { body: string; display: boolean }>()
   let idx = 0
@@ -524,7 +507,6 @@ export function renderReferenceHtml(markdown: string): string {
   let text = protectParenthesizedLabels(fenced)
   text = literalizeLeftoverDollars(text)
   text = literalizeEscapedDollarsOutsideCode(text)
-  text = stripUnsafeHtmlTags(text)
   const shielded = shieldMathInTableRows(text)
   text = shielded.text
 

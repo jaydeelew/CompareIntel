@@ -52,9 +52,10 @@ KNOWN_NON_VISION_MODEL_IDS: frozenset[str] = frozenset()
 # Models that do not support the temperature parameter (provider returns 400 if passed).
 KNOWN_NO_TEMPERATURE_MODEL_IDS: frozenset[str] = frozenset(
     {
-        "openai/gpt-5-image",
         "openai/gpt-image-2.6-sunburst",
         "openai/gpt-image-2.6-flare",
+        "black-forest-labs/flux-3-1-image",
+        "openai/gpt-6.3-astra",
     }
 )
 

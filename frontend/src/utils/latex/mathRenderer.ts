@@ -100,6 +100,31 @@ export function normalizeInlineMathDelimiters(
   })
 }
 
+/**
+ * `\[...\]` display math. A preceding backslash is a TeX row break
+ * (`\\[2pt]`), not an opener. The bracket regex without this lookbehind
+ * matches the second `\` of `\\[2pt]` and, when a later `\]` exists, swallows
+ * the rest of an inline formula plus the following markdown.
+ * `collapseDoubleEscapedDelimiters` leaves `\\[2pt]` intact on purpose.
+ */
+const BRACKET_DISPLAY_SOURCE = String.raw`(?<!\\)\\\[\s*([\s\S]*?)\s*\\\]`
+
+export function normalizeDisplayMathDelimiters(
+  delimiters: MathDelimiterPattern[]
+): MathDelimiterPattern[] {
+  return delimiters.map(delimiter => {
+    if (delimiter.name !== 'bracket') return delimiter
+    if (delimiter.pattern.source.startsWith('(?<!\\\\)')) return delimiter
+    const flags = delimiter.pattern.flags.includes('g')
+      ? delimiter.pattern.flags
+      : `${delimiter.pattern.flags}g`
+    return {
+      ...delimiter,
+      pattern: new RegExp(BRACKET_DISPLAY_SOURCE, flags),
+    }
+  })
+}
+
 function sortDelimiters(delimiters: MathDelimiterPattern[]) {
   return sortMathDelimiters(delimiters)
 }
@@ -362,7 +387,7 @@ export function extractDisplayMath(
   const placeholderSuffix = '__'
 
   let processed = text
-  const delimiters = sortDelimiters(displayMathDelimiters)
+  const delimiters = sortDelimiters(normalizeDisplayMathDelimiters(displayMathDelimiters))
 
   delimiters.forEach(({ pattern, name }) => {
     processed = processed.replace(pattern, (fullMatch, ...rest) => {
@@ -530,7 +555,9 @@ export function preserveMathLineBreaks(text: string): string {
 
 export function renderMathContent(text: string, config: MathRendererConfig): string {
   let rendered = text
-  const displayDelimiters = sortDelimiters(config.displayMathDelimiters)
+  const displayDelimiters = sortDelimiters(
+    normalizeDisplayMathDelimiters(config.displayMathDelimiters)
+  )
   const inlineDelimiters = sortDelimiters(config.inlineMathDelimiters)
   let renderedFromDelimiters = false
 
