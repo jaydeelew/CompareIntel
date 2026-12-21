@@ -1,7 +1,7 @@
 import './devConsoleFilter'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter } from 'react-router-dom'
+import { BrowserRouter } from 'react-router'
 
 // Stale service workers can serve old Vite dep chunks alongside new ones (invalid hook call).
 if (import.meta.env.DEV && 'serviceWorker' in navigator) {

@@ -28,7 +28,7 @@ interface ResultsSectionHeaderProps {
   /** Toggle export menu visibility */
   onToggleExportMenu: () => void
   /** Ref for export menu (for click-outside detection) */
-  exportMenuRef: React.RefObject<HTMLDivElement>
+  exportMenuRef: React.RefObject<HTMLDivElement | null>
   /** Handle export in specified format */
   onExport: (format: ExportFormat) => Promise<void>
   /** Number of hidden cards */
@@ -382,7 +382,7 @@ function ShareButton({
 interface ExportDropdownProps {
   showExportMenu: boolean
   onToggleExportMenu: () => void
-  exportMenuRef: React.RefObject<HTMLDivElement>
+  exportMenuRef: React.RefObject<HTMLDivElement | null>
   onExport: (format: ExportFormat) => Promise<void>
   isMobileLayout: boolean
   disabled?: boolean

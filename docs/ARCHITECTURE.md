@@ -6,7 +6,7 @@ This is the system map. Endpoint details are in [architecture/API.md](architectu
 
 ## Overview
 
-CompareIntel lets a person send one prompt to several models and read the replies side by side. The browser app is React 18, TypeScript, and Vite. Styling is plain CSS under `frontend/src/styles/` (there is no Tailwind). Routing is React Router 7 (`BrowserRouter` in `frontend/src/main.tsx`, routes in `frontend/src/App.tsx`). The API is FastAPI with SQLAlchemy and Pydantic. Production data is PostgreSQL. Local default is SQLite (`sqlite:///./data/compareintel.db`). Model calls go through OpenRouter.
+CompareIntel lets a person send one prompt to several models and read the replies side by side. The browser app is React 19, TypeScript, and Vite. Styling is plain CSS under `frontend/src/styles/` (there is no Tailwind). Routing is React Router 8 (`BrowserRouter` in `frontend/src/main.tsx`, routes in `frontend/src/App.tsx`). The API is FastAPI with SQLAlchemy and Pydantic. Production data is PostgreSQL. Local default is SQLite (`sqlite:///./data/compareintel.db`). Model calls go through OpenRouter.
 
 The same FastAPI routers are mounted at `/api` and `/api/v1`.
 

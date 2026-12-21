@@ -5,7 +5,7 @@
 
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 
 import { CREDITS_FRACTION_TOOLTIP } from '../credits/creditsTooltipCopy'
 

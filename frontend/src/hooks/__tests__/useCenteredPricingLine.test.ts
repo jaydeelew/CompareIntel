@@ -99,7 +99,7 @@ describe('useCenteredPricingLine', () => {
   })
 
   it('leaves the line to CSS instead of writing an inline top', () => {
-    const ref: RefObject<HTMLDivElement> = { current: mockElement }
+    const ref: RefObject<HTMLDivElement | null> = { current: mockElement }
 
     renderHook(() => useCenteredPricingLine(ref, true))
 
@@ -113,7 +113,7 @@ describe('useCenteredPricingLine', () => {
   })
 
   it('should not position when disabled', () => {
-    const ref: RefObject<HTMLDivElement> = { current: mockElement }
+    const ref: RefObject<HTMLDivElement | null> = { current: mockElement }
 
     renderHook(() => useCenteredPricingLine(ref, false))
 
@@ -126,7 +126,7 @@ describe('useCenteredPricingLine', () => {
   })
 
   it('should not position when element is null', () => {
-    const ref: RefObject<HTMLDivElement> = { current: null }
+    const ref: RefObject<HTMLDivElement | null> = { current: null }
 
     expect(() => {
       renderHook(() => useCenteredPricingLine(ref, true))
@@ -136,7 +136,7 @@ describe('useCenteredPricingLine', () => {
   it('clears a stale inline pin so the hero anchor can apply', () => {
     mockElement.style.top = '120px'
     mockElement.style.bottom = 'auto'
-    const ref: RefObject<HTMLDivElement> = { current: mockElement }
+    const ref: RefObject<HTMLDivElement | null> = { current: mockElement }
 
     renderHook(() => useCenteredPricingLine(ref, true))
 

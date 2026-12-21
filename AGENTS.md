@@ -5,10 +5,10 @@ This document provides essential context for AI coding agents (Cursor IDE, Curso
 ## Tech Stack Overview
 
 ### Frontend
-- **Framework:** React 18 + TypeScript + Vite
+- **Framework:** React 19 + TypeScript + Vite
 - **Styling:** CSS in `frontend/src/styles/` (no Tailwind dependency)
 - **State:** React Context
-- **Routing:** React Router 7 (`react-router-dom` 7.18.7 in `frontend/package.json`)
+- **Routing:** React Router 8 (`react-router` 8.5.3 in `frontend/package.json`)
 - **Testing:** Vitest + React Testing Library + Playwright
 - **PWA:** Vite PWA plugin
 

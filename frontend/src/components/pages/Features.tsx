@@ -5,7 +5,7 @@
  */
 
 import React, { useEffect } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router'
 
 import { BackToMainCTA } from '../shared'
 import './Pages.css'

@@ -1,6 +1,6 @@
 # Frontend
 
-React 18, TypeScript, and Vite 6. The dev server is `npm run dev` (port 5173 in `vite.config.ts`).
+React 19, TypeScript, and Vite 6. The dev server is `npm run dev` (port 5173 in `vite.config.ts`).
 
 Setup, tests, and pull requests: [CONTRIBUTING.md](../CONTRIBUTING.md).
 

@@ -54,7 +54,7 @@ export interface ResultsAreaProps {
   tutorialStep?: TutorialStep | null
 
   // Refs
-  exportMenuRef: React.RefObject<HTMLDivElement>
+  exportMenuRef: React.RefObject<HTMLDivElement | null>
 
   // Handlers
   onToggleScrollLock: () => void

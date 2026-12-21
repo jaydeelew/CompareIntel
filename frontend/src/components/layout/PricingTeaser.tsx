@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 
 import { DAILY_CREDIT_LIMITS, TIER_PRICING } from '../../config/constants'
 
