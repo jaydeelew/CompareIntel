@@ -90,19 +90,19 @@
     },
     {
       "modelId": "google/gemini-helium",
-      "reason": "Added 2026-12-21. Renderer config is copied from google/gemini-4-hydrogen. This lineup change does not run a paid OpenRouter collection, so standard prompts 01-06 have no saved replies yet."
+      "reason": "Six replies collected 2026-12-21 (PR 525) on the standard 01-06 new-model suite. Renderer config is copied from google/gemini-4-hydrogen. 01-04 and 06 pass. 05-complex-scenarios fails: the reply hit the 2048-token cap and ends inside an unclosed ```python fence, which the renderer shows as literal backticks with the '# Formula' comment turned into a heading instead of a code block to the end of the document (renderer gap, fix tracked separately). 07 and 08 were not collected."
     },
     {
       "modelId": "mistralai/mistral-5-flash",
-      "reason": "Added 2026-12-21. Renderer config is copied from mistralai/mistral-large-4-0. This lineup change does not run a paid OpenRouter collection, so standard prompts 01-06 have no saved replies yet."
+      "reason": "Six replies collected 2026-12-21 (PR 525) on the standard 01-06 new-model suite. Renderer config is copied from mistralai/mistral-large-4-0. 01-06 pass. 07 and 08 were not collected."
     },
     {
       "modelId": "mistralai/mistral-5-nano",
-      "reason": "Added 2026-12-21. Renderer config is copied from mistralai/mistral-large-4-0. This lineup change does not run a paid OpenRouter collection, so standard prompts 01-06 have no saved replies yet."
+      "reason": "Six replies collected 2026-12-21 (PR 525) on the standard 01-06 new-model suite. Renderer config is copied from mistralai/mistral-large-4-0. 01-04 and 06 pass. 05-complex-scenarios is incomplete (empty visible reply; the harness saved no reply text for this call). 07 and 08 were not collected."
     },
     {
       "modelId": "nvidia/nemotron-3.5-super-vl",
-      "reason": "Added 2026-12-21. Renderer config is copied from nvidia/nemotron-3-ultra-550b-a55b:free. This lineup change does not run a paid OpenRouter collection, so standard prompts 01-06 have no saved replies yet."
+      "reason": "Six replies collected 2026-12-21 (PR 525) on the standard 01-06 new-model suite. Renderer config is copied from nvidia/nemotron-3-ultra-550b-a55b:free. 01-04 and 06 pass. 05-complex-scenarios is not-covered: truncated at the 2048-token cap (2026 reasoning tokens), only a heading and one intro line came back, and it matches the reference. 07 and 08 were not collected."
     }
   ]
 }

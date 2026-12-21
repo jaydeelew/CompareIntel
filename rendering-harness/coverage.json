@@ -87,7 +87,7 @@
     },
     {
       "modelId": "google/gemini-helium",
-      "reason": "Added 2026-12-21. Renderer config is copied from google/gemini-4-hydrogen. This lineup change does not run a paid OpenRouter collection, so standard prompts 01-06 have no saved replies yet."
+      "reason": "Six replies collected 2026-12-21 (PR 525) on the standard 01-06 new-model suite. Renderer config is copied from google/gemini-4-hydrogen. 01-04 and 06 pass. 05-complex-scenarios fails: the reply hit the 2048-token cap and ends inside an unclosed ```python fence, which the renderer shows as literal backticks with the '# Formula' comment turned into a heading instead of a code block to the end of the document (renderer gap, fix tracked separately). 07 and 08 were not collected."
     },
     {
       "modelId": "google/gemma-4-31b-it",
@@ -103,11 +103,11 @@
     },
     {
       "modelId": "mistralai/mistral-5-flash",
-      "reason": "Added 2026-12-21. Renderer config is copied from mistralai/mistral-large-4-0. This lineup change does not run a paid OpenRouter collection, so standard prompts 01-06 have no saved replies yet."
+      "reason": "Six replies collected 2026-12-21 (PR 525) on the standard 01-06 new-model suite. Renderer config is copied from mistralai/mistral-large-4-0. 01-06 pass. 07 and 08 were not collected."
     },
     {
       "modelId": "mistralai/mistral-5-nano",
-      "reason": "Added 2026-12-21. Renderer config is copied from mistralai/mistral-large-4-0. This lineup change does not run a paid OpenRouter collection, so standard prompts 01-06 have no saved replies yet."
+      "reason": "Six replies collected 2026-12-21 (PR 525) on the standard 01-06 new-model suite. Renderer config is copied from mistralai/mistral-large-4-0. 01-04 and 06 pass. 05-complex-scenarios is incomplete (empty visible reply; the harness saved no reply text for this call). 07 and 08 were not collected."
     },
     {
       "modelId": "mistralai/mistral-large-4-0",
@@ -115,7 +115,7 @@
     },
     {
       "modelId": "nvidia/nemotron-3.5-super-vl",
-      "reason": "Added 2026-12-21. Renderer config is copied from nvidia/nemotron-3-ultra-550b-a55b:free. This lineup change does not run a paid OpenRouter collection, so standard prompts 01-06 have no saved replies yet."
+      "reason": "Six replies collected 2026-12-21 (PR 525) on the standard 01-06 new-model suite. Renderer config is copied from nvidia/nemotron-3-ultra-550b-a55b:free. 01-04 and 06 pass. 05-complex-scenarios is not-covered: truncated at the 2048-token cap (2026 reasoning tokens), only a heading and one intro line came back, and it matches the reference. 07 and 08 were not collected."
     },
     {
       "modelId": "openai/gpt-5-nano",
@@ -935,28 +935,28 @@
     },
     "google/gemini-helium": {
       "01-math-basics": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "pass",
+        "replyPath": "runs/2026-12-21-pr525/google_gemini-helium_01-math-basics.json"
       },
       "02-markdown-formatting": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "pass",
+        "replyPath": "runs/2026-12-21-pr525/google_gemini-helium_02-markdown-formatting.json"
       },
       "03-code-blocks": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "pass",
+        "replyPath": "runs/2026-12-21-pr525/google_gemini-helium_03-code-blocks.json"
       },
       "04-mixed-markdown-latex": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "pass",
+        "replyPath": "runs/2026-12-21-pr525/google_gemini-helium_04-mixed-markdown-latex.json"
       },
       "05-complex-scenarios": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "fail",
+        "replyPath": "runs/2026-12-21-pr525/google_gemini-helium_05-complex-scenarios.json"
       },
       "06-edge-cases-boundaries": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "pass",
+        "replyPath": "runs/2026-12-21-pr525/google_gemini-helium_06-edge-cases-boundaries.json"
       },
       "07-rare-formats": {
         "status": "not-covered",
@@ -1275,28 +1275,28 @@
     },
     "mistralai/mistral-5-flash": {
       "01-math-basics": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "pass",
+        "replyPath": "runs/2026-12-21-pr525/mistralai_mistral-5-flash_01-math-basics.json"
       },
       "02-markdown-formatting": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "pass",
+        "replyPath": "runs/2026-12-21-pr525/mistralai_mistral-5-flash_02-markdown-formatting.json"
       },
       "03-code-blocks": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "pass",
+        "replyPath": "runs/2026-12-21-pr525/mistralai_mistral-5-flash_03-code-blocks.json"
       },
       "04-mixed-markdown-latex": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "pass",
+        "replyPath": "runs/2026-12-21-pr525/mistralai_mistral-5-flash_04-mixed-markdown-latex.json"
       },
       "05-complex-scenarios": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "pass",
+        "replyPath": "runs/2026-12-21-pr525/mistralai_mistral-5-flash_05-complex-scenarios.json"
       },
       "06-edge-cases-boundaries": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "pass",
+        "replyPath": "runs/2026-12-21-pr525/mistralai_mistral-5-flash_06-edge-cases-boundaries.json"
       },
       "07-rare-formats": {
         "status": "not-covered",
@@ -1309,28 +1309,28 @@
     },
     "mistralai/mistral-5-nano": {
       "01-math-basics": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "pass",
+        "replyPath": "runs/2026-12-21-pr525/mistralai_mistral-5-nano_01-math-basics.json"
       },
       "02-markdown-formatting": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "pass",
+        "replyPath": "runs/2026-12-21-pr525/mistralai_mistral-5-nano_02-markdown-formatting.json"
       },
       "03-code-blocks": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "pass",
+        "replyPath": "runs/2026-12-21-pr525/mistralai_mistral-5-nano_03-code-blocks.json"
       },
       "04-mixed-markdown-latex": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "pass",
+        "replyPath": "runs/2026-12-21-pr525/mistralai_mistral-5-nano_04-mixed-markdown-latex.json"
       },
       "05-complex-scenarios": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "incomplete",
+        "replyPath": "runs/2026-12-21-pr525/mistralai_mistral-5-nano_05-complex-scenarios.json"
       },
       "06-edge-cases-boundaries": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "pass",
+        "replyPath": "runs/2026-12-21-pr525/mistralai_mistral-5-nano_06-edge-cases-boundaries.json"
       },
       "07-rare-formats": {
         "status": "not-covered",
@@ -1547,28 +1547,28 @@
     },
     "nvidia/nemotron-3.5-super-vl": {
       "01-math-basics": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "pass",
+        "replyPath": "runs/2026-12-21-pr525/nvidia_nemotron-3.5-super-vl_01-math-basics.json"
       },
       "02-markdown-formatting": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "pass",
+        "replyPath": "runs/2026-12-21-pr525/nvidia_nemotron-3.5-super-vl_02-markdown-formatting.json"
       },
       "03-code-blocks": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "pass",
+        "replyPath": "runs/2026-12-21-pr525/nvidia_nemotron-3.5-super-vl_03-code-blocks.json"
       },
       "04-mixed-markdown-latex": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "pass",
+        "replyPath": "runs/2026-12-21-pr525/nvidia_nemotron-3.5-super-vl_04-mixed-markdown-latex.json"
       },
       "05-complex-scenarios": {
         "status": "not-covered",
-        "replyPath": null
+        "replyPath": "runs/2026-12-21-pr525/nvidia_nemotron-3.5-super-vl_05-complex-scenarios.json"
       },
       "06-edge-cases-boundaries": {
-        "status": "not-covered",
-        "replyPath": null
+        "status": "pass",
+        "replyPath": "runs/2026-12-21-pr525/nvidia_nemotron-3.5-super-vl_06-edge-cases-boundaries.json"
       },
       "07-rare-formats": {
         "status": "not-covered",
@@ -2980,11 +2980,11 @@
     "imageModels": 21,
     "allowlisted": 26,
     "cells": 664,
-    "pass": 296,
-    "notCovered": 323,
-    "fail": 20,
-    "incomplete": 25,
+    "pass": 317,
+    "notCovered": 300,
+    "fail": 21,
+    "incomplete": 26,
     "sourceIssue": 0,
-    "missing": 163
+    "missing": 139
   }
 }

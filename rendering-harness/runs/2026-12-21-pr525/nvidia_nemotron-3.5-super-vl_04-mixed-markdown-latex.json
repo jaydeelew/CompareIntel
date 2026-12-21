@@ -1,0 +1,33 @@
+{
+  "modelId": "nvidia/nemotron-3.5-super-vl",
+  "modelName": "Nemotron 3.5 Super VL",
+  "promptName": "04-mixed-markdown-latex",
+  "promptText": "# Test Prompt: Mixed Markdown and LaTeX\n\nGenerate a response that mixes markdown formatting with mathematical expressions:\n\n## Problem Statement\n**Exercise 1**: Given the function $f(x) = x^2 + 2x + 1$, find:\n\n1. The *derivative* $f'(x)$\n2. The **integral** $\\int f(x) dx$\n\n### Solution\nThe derivative is:\n$$f'(x) = 2x + 2$$\n\nThe integral is:\n$$\\int f(x) dx = \\frac{x^3}{3} + x^2 + x + C$$\n\n## Linear Algebra with Lists\nProperties of the matrix $A = \\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}$:\n- Determinant: $\\det(A) = ad - bc$\n- Trace: $\\text{tr}(A) = a + d$\n- Inverse (if exists):\n  $$A^{-1} = \\frac{1}{ad - bc}\\begin{pmatrix} d & -b \\\\ -c & a \\end{pmatrix}$$\n\n## Real World Context\n> **Note**: In economics, the cost function $C(q) = 100 + 5q$ means fixed costs are $100 and variable costs are $5 per unit.\n\nMoney context: If you buy 10 units, that's $100 fixed plus $50 variable = $150 total.\n",
+  "promptHash": "9f65cdc348965fefa46da51dd5ea67c2129606375f647fde8ba98e0f5265877f",
+  "response": "# Mixed Markdown and LaTeX Demonstration\n\n## Problem Statement\n**Exercise 1**: Consider the quadratic function $f(x) = x^2 - 4x + 4$. Compute the following:\n\n1. The *derivative* $f'(x)$\n2. The **definite integral** $\\int_0^2 f(x) \\, dx$\n\n### Solution\nNotice that $f(x) = (x-2)^2$.\n\nThe derivative is found using the power rule:\n$$f'(x) = \\frac{d}{dx}(x^2 - 4x + 4) = 2x - 4$$\n\nFor the definite integral:\n$$\\int_0^2 (x^2 - 4x + 4) \\, dx = \\left[ \\frac{x^3}{3} - 2x^2 + 4x \\right]_0^2 = \\frac{8}{3} - 8 + 8 = \\frac{8}{3}$$\n\n## Vector Calculus\nLet $\\mathbf{F}(x,y,z) = (P, Q, R)$ be a vector field. The key differential operators are:\n\n- **Divergence**: $\\nabla \\cdot \\mathbf{F} = \\frac{\\partial P}{\\partial x} + \\frac{\\partial Q}{\\partial y} + \\frac{\\partial R}{\\partial z}$\n- **Curl**: \n  $$\\nabla \\times \\mathbf{F} = \\begin{vmatrix} \\mathbf{i} & \\mathbf{j} & \\mathbf{k} \\\\ \\frac{\\partial}{\\partial x} & \\frac{\\partial}{\\partial y} & \\frac{\\partial}{\\partial z} \\\\ P & Q & R \\end{vmatrix}$$\n- **Laplacian**: $\\nabla^2 f = \\frac{\\partial^2 f}{\\partial x^2} + \\frac{\\partial^2 f}{\\partial y^2} + \\frac{\\partial^2 f}{\\partial z^2}$\n\n## Real World Context\n> **Note**: In classical mechanics, kinetic energy is given by $KE = \\frac{1}{2}mv^2$, where $m$ is mass and $v$ is velocity.\n\nIf an object of mass $2\\,\\text{kg}$ moves at $3\\,\\text{m/s}$, its kinetic energy is:\n$$KE = \\frac{1}{2}(2)(3^2) = 9\\,\\text{J}$$\n\n### Python Implementation\n```python\ndef kinetic_energy(mass, velocity):\n    \"\"\"Calculate kinetic energy in Joules.\"\"\"\n    return 0.5 * mass * velocity ** 2\n\n# Example: 2 kg mass at 3 m/s\nenergy = kinetic_energy(2, 3)\nprint(f\"Kinetic Energy: {energy} J\")  # Output: Kinetic Energy: 9.0 J\n```\n\n## Summary Table\n| Concept | Symbol | Formula |\n|---------|--------|---------|\n| Derivative | $f'(x)$ | $\\lim_{h\\to 0} \\frac{f(x+h)-f(x)}{h}$ |\n| Integral | $\\int f(x)\\,dx$ | Antiderivative + $C$ |\n| Determinant | $\\det(A)$ | $ad - bc$ for $2\\times 2$ |",
+  "usage": {
+    "prompt_tokens": 318,
+    "completion_tokens": 1464,
+    "total_tokens": 1782,
+    "cost": 0.0006174,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.0006174,
+      "upstream_inference_prompt_cost": 0.0000318,
+      "upstream_inference_completions_cost": 0.0005856
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 771,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "cost": 0.0006174,
+  "timestamp": "2026-12-21T19:07:03.456Z"
+}

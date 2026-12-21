@@ -324,7 +324,8 @@ test('the current repo coverage gate passes', () => {
   // 04-mixed-markdown-latex cell was a reference-checker table-pipe false
   // positive; that cell is pass, so the model is no longer allowlisted.
   // Gemini 2.5 Pro's prompt-06 fail left with the model on 2026-12-01.
-  expect(manifest.totals.fail).toBe(20)
+  // google/gemini-helium 05-complex-scenarios (PR 525) adds one renderer-fail cell.
+  expect(manifest.totals.fail).toBe(21)
   const allow = new Set(manifest.allowlist.map(entry => entry.modelId))
   for (const [modelId, row] of Object.entries(manifest.models)) {
     if (allow.has(modelId)) continue
