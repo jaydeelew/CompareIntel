@@ -87,6 +87,45 @@ function stripBlockquoteLinePrefix(line: string): string {
   return line.replace(/^[ \t]{0,3}(?:>[ \t]*)*/, '')
 }
 
+/** Length of a run of `char` starting at `index`. */
+function fenceRunLength(text: string, index: number, char: string): number {
+  let n = 0
+  while (index + n < text.length && text[index + n] === char) n += 1
+  return n
+}
+
+/**
+ * CommonMark closer: same fence character, length >= opener, 0–maxIndent
+ * leading spaces. Trailing text after the run is left in the document so
+ * mid-paragraph closers such as "``` should remain unchanged." still close.
+ */
+function findClosingFence(
+  text: string,
+  from: number,
+  char: string,
+  minLen: number,
+  maxIndent: number
+): { lineStart: number; index: number; length: number } | null {
+  let cursor = from
+  while (cursor < text.length) {
+    const newline = text.indexOf('\n', cursor)
+    const lineEnd = newline === -1 ? text.length : newline
+    const line = text.slice(cursor, lineEnd)
+    const indent = /^[ \t]*/.exec(line)?.[0].length ?? 0
+    if (indent <= maxIndent && line[indent] === char) {
+      const run = fenceRunLength(line, indent, char)
+      if (run >= minLen) return { lineStart: cursor, index: cursor + indent, length: run }
+    }
+    if (newline === -1) break
+    cursor = newline + 1
+  }
+  return null
+}
+
+function backtickInfoHasBacktick(char: string, info: string): boolean {
+  return char === '`' && info.includes('`')
+}
+
 function extractFencedCodeBlocks(
   text: string,
   blocks: CodeBlock[],
@@ -104,7 +143,9 @@ function extractFencedCodeBlocks(
     }
     const tick =
       tickBack === -1 ? tickTilde : tickTilde === -1 ? tickBack : Math.min(tickBack, tickTilde)
-    const marker = tick === tickTilde ? '~~~' : '```'
+    const fenceChar = tick === tickTilde ? '~' : '`'
+    const fenceLen = fenceRunLength(text, tick, fenceChar)
+    const marker = fenceChar.repeat(Math.max(fenceLen, 3))
     const prefix = linePrefix(text, tick)
     const indent = /^[ \t]*$/.test(prefix) ? prefix.length : -1
     const lineStartForList = text.lastIndexOf('\n', tick - 1) + 1
@@ -112,8 +153,8 @@ function extractFencedCodeBlocks(
     const listFence = listCol !== null && indent >= listCol && indent <= listCol + 3
     const blockquoteFence = isBlockquoteOnlyPrefix(prefix)
     if (!isFenceOpenerPrefix(prefix) && !blockquoteFence && !listFence) {
-      out += text.slice(cursor, tick + 3)
-      cursor = tick + 3
+      out += text.slice(cursor, tick + fenceLen)
+      cursor = tick + fenceLen
       continue
     }
     if (blockquoteFence) {
@@ -125,16 +166,17 @@ function extractFencedCodeBlocks(
       const relTick = workLine.indexOf(marker)
       const openerLine = relTick === -1 ? '' : workLine.slice(relTick)
       const lineOpener = new RegExp(`^${marker}([a-zA-Z0-9+#-]*)[ \\t]*$`).exec(openerLine)
-      if (!lineOpener) {
-        out += text.slice(cursor, tick + 3)
-        cursor = tick + 3
+      if (!lineOpener || backtickInfoHasBacktick(fenceChar, openerLine.slice(marker.length))) {
+        out += text.slice(cursor, tick + fenceLen)
+        cursor = tick + fenceLen
         continue
       }
       const lang = (lineOpener[1] || '').trim()
       const contentLines: string[] = []
       let scan = lineEnd < text.length ? lineEnd + 1 : text.length
       let closeEnd = -1
-      const quoteCloser = new RegExp(`^[ \\t]{0,3}${marker}[ \\t]*$`)
+      const quoteCloser = new RegExp(`^[ \\t]{0,3}${fenceChar}{${fenceLen},}[ \\t]*$`)
+      let reachedEof = false
       while (scan < text.length) {
         const ls = scan
         const leIdx = text.indexOf('\n', scan)
@@ -152,11 +194,20 @@ function extractFencedCodeBlocks(
           break
         }
         contentLines.push(stripped)
-        scan = leIdx === -1 ? text.length : le + 1
+        if (leIdx === -1) {
+          reachedEof = true
+          scan = text.length
+          break
+        }
+        scan = le + 1
+      }
+      if (closeEnd === -1 && (reachedEof || scan >= text.length)) {
+        // CommonMark: an unclosed fence runs to the end of the container / document.
+        closeEnd = text.length
       }
       if (closeEnd === -1) {
-        out += text.slice(cursor, tick + 3)
-        cursor = tick + 3
+        out += text.slice(cursor, tick + fenceLen)
+        cursor = tick + fenceLen
         continue
       }
       const placeholder = nextPlaceholder()
@@ -182,24 +233,22 @@ function extractFencedCodeBlocks(
     const lineStartFence = indent >= 0 && indent <= 3
     const openingFence = lineStartFence || listFence
     const openerRe = openingFence
-      ? new RegExp(`^${marker}([a-zA-Z0-9+#-]*)[^\\n]*\\n`)
-      : new RegExp(`^${marker}([a-zA-Z0-9+#-]*)[ \\t]*\\n`)
+      ? new RegExp(`^${marker}([a-zA-Z0-9+#-]*)([^\\n]*)(?:\\n|$)`)
+      : new RegExp(`^${marker}([a-zA-Z0-9+#-]*)[ \\t]*(?:\\n|$)`)
     const opener = openerRe.exec(text.slice(tick))
-    if (!opener) {
-      out += text.slice(cursor, tick + 3)
-      cursor = tick + 3
+    const infoRest = opener ? (openingFence ? opener[2] || '' : '') : ''
+    if (!opener || backtickInfoHasBacktick(fenceChar, `${opener[1] || ''}${infoRest}`)) {
+      out += text.slice(cursor, tick + fenceLen)
+      cursor = tick + fenceLen
       continue
     }
     const maxCloserIndent = listFence ? (listCol ?? 0) + 3 : 3
-    const closerRe = new RegExp(`^[ \\t]{0,${maxCloserIndent}}${marker}`, 'gm')
-    closerRe.lastIndex = tick + opener[0].length
-    const closer = closerRe.exec(text)
-    if (!closer) {
-      out += text.slice(cursor, tick + 3)
-      cursor = tick + 3
-      continue
-    }
-    let content = text.slice(tick + opener[0].length, closer.index)
+    const contentStart = tick + opener[0].length
+    const closer = findClosingFence(text, contentStart, fenceChar, fenceLen, maxCloserIndent)
+    // CommonMark/GFM: a fence with no closer runs to the end of the document.
+    const contentEnd = closer ? closer.lineStart : text.length
+    const blockEnd = closer ? closer.index + closer.length : text.length
+    let content = text.slice(contentStart, contentEnd)
     if (listFence) content = stripFenceIndent(content, indent)
     const lang = (opener[1] || '').trim()
     const placeholder = nextPlaceholder()
@@ -208,13 +257,13 @@ function extractFencedCodeBlocks(
       language: lang,
       content: content.replace(/^\n+|\n+$/g, ''),
       startIndex: tick,
-      endIndex: closer.index + closer[0].length,
+      endIndex: blockEnd,
       placeholder,
     }
     blocks.push(block)
     placeholderMap.set(placeholder, block)
     out += text.slice(cursor, tick) + placeholder
-    cursor = closer.index + closer[0].length
+    cursor = blockEnd
   }
   return out
 }
@@ -223,12 +272,13 @@ function extractFencedCodeBlocks(
  * Extract all code blocks from text and replace with placeholders
  *
  * Handles:
- * - Fenced code blocks (```language or ~~~language)
+ * - Fenced code blocks (```language or ~~~language), length >= 3
+ * - Unclosed fences that run to the end of the document (CommonMark/GFM)
  * - Fences with no language, or language text / plaintext
  * - Fences indented under a list item
  * - CRLF and CR line endings (normalized to LF before scanning)
  * - Indented code blocks (4+ spaces)
- * - Nested code blocks
+ * - Nested code blocks (a closer must be at least as long as the opener)
  * - Code blocks containing math-like content
  * - Code blocks containing dollar signs
  *
@@ -475,6 +525,8 @@ export function verifyCodeBlockPreservation(
  */
 export function hasCodeBlocks(text: string): boolean {
   return (
+    /(?:^|\n)[ \t]{0,3}`{3,}/.test(text) ||
+    /(?:^|\n)[ \t]{0,3}~{3,}/.test(text) ||
     /```[\s\S]*?```/.test(text) ||
     /~~~[\s\S]*?~~~/.test(text) ||
     /(?:^|\n)(?: {4,}|\t+).*(?:\n(?: {4,}|\t+).*)*/m.test(text)

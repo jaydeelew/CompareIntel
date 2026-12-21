@@ -100,6 +100,30 @@ describe('independent reference', () => {
     expect(html).not.toContain('<https://')
   })
 
+  it('keeps a 3-backtick line inside a 4-backtick fence', () => {
+    const html = renderReferenceHtml(
+      ['````markdown', '```python', 'print("hello")', '```', '````'].join('\n')
+    )
+    const sig = signatureFromHtml(html)
+    expect(sig.blockCodeCount).toBe(1)
+    expect(sig.fencedCode[0]).toContain('```python')
+    expect(sig.fencedCode[0]).toContain('print("hello")')
+    expect(sig.strayBackticks).toEqual([])
+  })
+
+  it('runs an unclosed fence to the end of the document', () => {
+    const html = renderReferenceHtml(
+      ['## Scenario 3: Code and Math Mixed', '', '```python', 'import math', '    # Formula'].join(
+        '\n'
+      )
+    )
+    const sig = signatureFromHtml(html)
+    expect(sig.blockCodeCount).toBe(1)
+    expect(sig.fencedCode[0]).toContain('# Formula')
+    expect(sig.headings.some(h => h.includes('Formula'))).toBe(false)
+    expect(sig.strayBackticks).toEqual([])
+  })
+
   it('does not swallow a code span when a prose $ comes first', () => {
     const html = renderReferenceHtml(
       'Matching the end of a line uses $, like `^foo$`, while $x^2$.'

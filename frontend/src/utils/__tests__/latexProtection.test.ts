@@ -317,3 +317,41 @@ describe('unescapeMarkdownEscapesOutsideKatex', () => {
     expect(out).toContain('and ( leftover')
   })
 })
+
+describe('unclosed fence protection', () => {
+  it('keeps $ and \\ inside an unclosed backtick fence out of the remaining markdown', () => {
+    const text = [
+      'See the sample:',
+      '```python',
+      'price = $50',
+      'path = "\\frac"',
+      '# Formula',
+    ].join('\n')
+    const extracted = extractCodeBlocks(text)
+    expect(extracted.blocks).toHaveLength(1)
+    expect(extracted.blocks[0].content).toContain('price = $50')
+    expect(extracted.blocks[0].content).toContain('\\frac')
+    expect(extracted.text).toContain('See the sample:')
+    expect(extracted.text).not.toContain('$50')
+    expect(extracted.text).not.toContain('\\frac')
+    expect(extracted.text).not.toContain('# Formula')
+    const dollars = protectCurrencyDollars(extracted.text)
+    expect(dollars).not.toContain('$50')
+  })
+
+  it('keeps $ and \\ inside an unclosed tilde fence out of the remaining markdown', () => {
+    const text = ['~~~', 'cost = $9', 'slash = \\alpha', '# Formula'].join('\n')
+    const extracted = extractCodeBlocks(text)
+    expect(extracted.blocks).toHaveLength(1)
+    expect(extracted.blocks[0].content).toContain('cost = $9')
+    expect(extracted.blocks[0].content).toContain('\\alpha')
+    expect(extracted.text).toBe('__CODE_BLOCK_0__')
+  })
+
+  it('still shields $ inside a closed fence the same way', () => {
+    const extracted = extractCodeBlocks('```\nprice = $50\n```\nAfter $x$.')
+    expect(extracted.blocks[0].content).toBe('price = $50')
+    expect(extracted.text).toContain('After $x$.')
+    expect(extracted.text).not.toContain('$50')
+  })
+})

@@ -175,9 +175,10 @@ describe('codeBlockPreservation', () => {
         '````',
       ].join('\n')
       const result = extractCodeBlocks(text)
-      expect(result.blocks[0]?.content.startsWith('To show a fence:')).toBe(true)
-      expect(result.text.startsWith('__CODE_BLOCK_0__')).toBe(true)
-      expect(result.text).not.toMatch(/^`/)
+      expect(result.blocks).toHaveLength(1)
+      expect(result.blocks[0].language).toBe('markdown')
+      expect(result.blocks[0].content).toBe('To show a fence:\n```python\nprint(1)\n```')
+      expect(result.text).toBe('__CODE_BLOCK_0__')
     })
 
     it('does not treat prose after an opening ``` as a fence', () => {
@@ -433,6 +434,79 @@ describe('codeBlockPreservation', () => {
 
       expect(result.blocks).toHaveLength(1)
       expect(result.blocks[0].content.length).toBeGreaterThan(1000)
+    })
+  })
+
+  describe('unclosed fences at EOF', () => {
+    it('extracts an unclosed backtick fence through the end of the document', () => {
+      const text = [
+        '```python',
+        'import math',
+        '',
+        'def circle_area(r: float) -> float:',
+        '    # Formula',
+      ].join('\n')
+      const result = extractCodeBlocks(text)
+      expect(result.blocks).toHaveLength(1)
+      expect(result.blocks[0].language).toBe('python')
+      expect(result.blocks[0].content).toBe(
+        'import math\n\ndef circle_area(r: float) -> float:\n    # Formula'
+      )
+      expect(result.text).toBe('__CODE_BLOCK_0__')
+      expect(result.text).not.toContain('```')
+    })
+
+    it('extracts an unclosed tilde fence through the end of the document', () => {
+      const text = ['~~~python', 'print(1)', '# Formula'].join('\n')
+      const result = extractCodeBlocks(text)
+      expect(result.blocks).toHaveLength(1)
+      expect(result.blocks[0].language).toBe('python')
+      expect(result.blocks[0].content).toBe('print(1)\n# Formula')
+      expect(result.text).toBe('__CODE_BLOCK_0__')
+      expect(result.text).not.toContain('~~~')
+    })
+
+    it('keeps # comments and $math$ inside an unclosed fence at EOF', () => {
+      const text = ['```python', '# Formula', 'price = $50', 'area = $\\pi r^2$'].join('\n')
+      const result = extractCodeBlocks(text)
+      expect(result.blocks).toHaveLength(1)
+      expect(result.blocks[0].content).toContain('# Formula')
+      expect(result.blocks[0].content).toContain('price = $50')
+      expect(result.blocks[0].content).toContain('area = $\\pi r^2$')
+      expect(result.text).not.toContain('# Formula')
+      expect(result.text).not.toContain('$50')
+      expect(result.text).not.toContain('\\pi')
+    })
+
+    it('still extracts a closed fence after earlier closed fences', () => {
+      const text = '```js\nconst x = 1;\n```\n\n```python\nprint("hi")\n```'
+      const result = extractCodeBlocks(text)
+      expect(result.blocks).toHaveLength(2)
+      expect(result.blocks[1].content).toBe('print("hi")')
+    })
+
+    it('does not treat a shorter inner fence as the closer of a longer opener', () => {
+      const text = ['````markdown', '```python', 'print(1)', '```'].join('\n')
+      const result = extractCodeBlocks(text)
+      expect(result.blocks).toHaveLength(1)
+      expect(result.blocks[0].language).toBe('markdown')
+      expect(result.blocks[0].content).toContain('```python')
+      expect(result.blocks[0].content).toContain('print(1)')
+      expect(result.text).toBe('__CODE_BLOCK_0__')
+    })
+
+    it('extracts an unclosed fence indented by up to 3 spaces', () => {
+      const text = ['   ```python', '   # Formula'].join('\n')
+      const result = extractCodeBlocks(text)
+      expect(result.blocks).toHaveLength(1)
+      expect(result.blocks[0].content).toContain('# Formula')
+    })
+
+    it('rejects a backtick fence whose info string contains a backtick', () => {
+      const text = '```foo`bar\nnot a fence\n'
+      const result = extractCodeBlocks(text)
+      expect(result.blocks).toHaveLength(0)
+      expect(result.text).toContain('```foo`bar')
     })
   })
 })

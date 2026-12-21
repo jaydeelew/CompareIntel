@@ -104,16 +104,53 @@ interface Fence {
   content: string
 }
 
+function fenceRunLength(line: string, index: number, char: string): number {
+  let n = 0
+  while (index + n < line.length && line[index + n] === char) n += 1
+  return n
+}
+
+/**
+ * CommonMark fences: opener length >= 3, closer is the same character and at
+ * least as long. A 4-backtick fence can contain a 3-backtick line. Unclosed
+ * fences stay in the markdown so markdown-it can run them to EOF.
+ */
 function extractFences(markdown: string): { text: string; fences: Fence[] } {
   const fences: Fence[] = []
-  const text = markdown.replace(
-    /^[ \t]{0,3}```([a-zA-Z0-9+#-]*)[^\n]*\n([\s\S]*?)^[ \t]{0,3}```/gm,
-    (_m, language: string, content: string) => {
-      fences.push({ language: (language || '').trim(), content: content.replace(/^\n+|\n+$/g, '') })
-      return FENCE_PH(fences.length - 1)
+  const lines = markdown.split('\n')
+  const out: string[] = []
+  let i = 0
+  while (i < lines.length) {
+    const opener = /^([ \t]{0,3})(`{3,})([^\n]*)$/.exec(lines[i])
+    if (!opener || opener[3].includes('`')) {
+      out.push(lines[i])
+      i += 1
+      continue
     }
-  )
-  return { text, fences }
+    const fenceLen = opener[2].length
+    const language = (/^([a-zA-Z0-9+#-]*)/.exec(opener[3])?.[1] || '').trim()
+    let close = -1
+    for (let j = i + 1; j < lines.length; j++) {
+      const indent = /^[ \t]{0,3}/.exec(lines[j])?.[0].length ?? 0
+      if (indent > 3) continue
+      const rest = lines[j].slice(indent)
+      if (rest[0] !== '`') continue
+      if (fenceRunLength(rest, 0, '`') >= fenceLen) {
+        close = j
+        break
+      }
+    }
+    if (close === -1) {
+      out.push(lines[i])
+      i += 1
+      continue
+    }
+    const content = lines.slice(i + 1, close).join('\n')
+    fences.push({ language, content: content.replace(/^\n+|\n+$/g, '') })
+    out.push(FENCE_PH(fences.length - 1))
+    i = close + 1
+  }
+  return { text: out.join('\n'), fences }
 }
 
 function isEscaped(src: string, i: number): boolean {
