@@ -2,8 +2,8 @@
 # For dev tools see requirements-dev.txt
 
 # Core FastAPI
-fastapi>=0.167.0
-starlette>=1.3.1
+fastapi>=0.168.3
+starlette>=1.11.0
 pydantic>=2.14.4
 pydantic_core>=2.0.0
 pydantic-settings>=2.16.4
@@ -11,7 +11,7 @@ annotated-types>=0.5.0
 typing_extensions>=4.0.0
 
 # ASGI Server
-uvicorn>=0.56.0
+uvicorn>=0.58.0
 gunicorn
 click>=8.5.1
 
@@ -22,24 +22,24 @@ h11>=0.14.0
 websockets>=17.4
 
 # Request handling
-python-multipart>=0.0.34
+python-multipart>=0.0.37
 python-dotenv>=1.2.2
-PyYAML>=6.0.4
+PyYAML>=6.0.5
 anyio>=4.16.0
 sniffio>=1.3.0
 idna>=3.22
 httpx>=0.29.0
 beautifulsoup4>=4.12.0
-soupsieve>=4.1.4
+soupsieve>=4.1.5
 
 # API clients & tokenizers
 openai>=2.54.0
 tiktoken>=0.5.0
-anthropic>=2.20.0
+anthropic>=2.23.0
 # transformers/sentencepiece removed: optional HuggingFace tokenizer fallback in
 # app/llm/tokens.py (falls back to tiktoken); no PyPI release fixes PYSEC-2025-211–218 yet.
 requests>=2.33.0
-urllib3>=2.8.0
+urllib3>=2.8.1
 stripe>=15.6.2
 
 # Auth & security
@@ -53,7 +53,7 @@ psycopg2-binary>=2.9.9
 alembic>=1.13.0
 
 # Email
-fastapi-mail>=1.6.8
+fastapi-mail>=1.6.9
 aiosmtplib>=5.1.2
 pydantic[email]>=2.14.4
 cryptography>=50.0.0
@@ -62,7 +62,7 @@ cryptography>=50.0.0
 pytz>=2026.6
 
 # Redis (optional, for distributed rate limiting)
-redis>=8.2.0
+redis>=8.2.1
 
 # Error monitoring
 sentry-sdk[fastapi]>=2.75.0
