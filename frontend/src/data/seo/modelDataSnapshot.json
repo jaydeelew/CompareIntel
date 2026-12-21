@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-18",
+  "generated": "2026-12-21",
   "sources": {
     "registry": "backend/data/models_registry.json (master)",
     "renderer": "frontend/src/config/model_renderer_configs.json",
@@ -7,7 +7,7 @@
     "rankings": "https://openrouter.ai/rankings (fetched 2026-10-25)",
     "compareintel_api": "UNREACHABLE (no response)"
   },
-  "model_count": 99,
+  "model_count": 101,
   "models": [
 {
       "id": "anthropic/claude-haiku-4.5",
@@ -917,37 +917,6 @@
       "in_openrouter": true
     },
 {
-      "id": "microsoft/phi-4",
-      "slug": "phi-4",
-      "name": "Phi 4",
-      "provider": "Microsoft",
-      "category": "Language/Reasoning",
-      "description_registry": "A compact 14B model excelling in complex reasoning while operating efficiently with limited resources.",
-      "description_openrouter": "[Microsoft Research](/microsoft) Phi-4 is designed to perform well in complex reasoning tasks and can operate efficiently in situations with limited memory or where quick responses are needed. At 14 billion...",
-      "knowledge_cutoff": "June 2024",
-      "supports_web_search": false,
-      "supports_vision": false,
-      "supports_image_generation": null,
-      "is_thinking_model": null,
-      "available": null,
-      "context_length": 16384,
-      "max_completion_tokens": 14745,
-      "input_modalities": [
-        "text"
-      ],
-      "output_modalities": [
-        "text"
-      ],
-      "price_input_usd_per_mtok": 0.07,
-      "price_output_usd_per_mtok": 0.14,
-      "price_per_image_usd": null,
-      "openrouter_created": "2025-01-10",
-      "openrouter_url": "https://openrouter.ai/microsoft/phi-4",
-      "has_renderer_config": true,
-      "openrouter_rankings_position": null,
-      "in_openrouter": true
-    },
-{
       "id": "minimax/minimax-m2",
       "slug": "minimax-m2",
       "name": "Minimax M2",
@@ -1038,38 +1007,6 @@
       "price_per_image_usd": null,
       "openrouter_created": "2024-02-26",
       "openrouter_url": "https://openrouter.ai/mistralai/mistral-large",
-      "has_renderer_config": true,
-      "openrouter_rankings_position": null,
-      "in_openrouter": true
-    },
-{
-      "id": "mistralai/codestral-2508",
-      "slug": "codestral-2508",
-      "name": "Codestral 2508",
-      "provider": "Mistral",
-      "category": "Code",
-      "description_registry": "Mistral's specialized coding model with state-of-the-art performance on code generation and completion.",
-      "description_openrouter": "Mistral's cutting-edge language model for coding released end of July 2025. Codestral specializes in low-latency, high-frequency tasks such as fill-in-the-middle (FIM), code correction and test generation.\n\n[Blog Post](https://mistral.ai/news/codestral-25-08)",
-      "knowledge_cutoff": "August 2025",
-      "supports_web_search": true,
-      "supports_vision": false,
-      "supports_image_generation": null,
-      "is_thinking_model": null,
-      "available": null,
-      "context_length": 256000,
-      "max_completion_tokens": 204800,
-      "input_modalities": [
-        "text",
-        "file"
-      ],
-      "output_modalities": [
-        "text"
-      ],
-      "price_input_usd_per_mtok": 0.3,
-      "price_output_usd_per_mtok": 0.8999999999999999,
-      "price_per_image_usd": null,
-      "openrouter_created": "2025-08-01",
-      "openrouter_url": "https://openrouter.ai/mistralai/codestral-2508",
       "has_renderer_config": true,
       "openrouter_rankings_position": null,
       "in_openrouter": true
@@ -2210,37 +2147,6 @@
       "in_openrouter": true
     },
 {
-      "id": "z-ai/glm-5-turbo",
-      "slug": "glm-5-turbo",
-      "name": "Glm 5 Turbo",
-      "provider": "ZAi",
-      "category": "Language",
-      "description_registry": "GLM-5 Turbo is a new model from Z.ai designed for fast inference and strong performance in agent-driven environments such as OpenClaw scenarios.",
-      "description_openrouter": "GLM-5 Turbo is a new model from Z.ai designed for fast inference and strong performance in agent-driven environments such as OpenClaw scenarios. It is deeply optimized for real-world agent workflows...",
-      "knowledge_cutoff": null,
-      "supports_web_search": true,
-      "supports_vision": false,
-      "supports_image_generation": false,
-      "is_thinking_model": null,
-      "available": null,
-      "context_length": 202752,
-      "max_completion_tokens": 131072,
-      "input_modalities": [
-        "text"
-      ],
-      "output_modalities": [
-        "text"
-      ],
-      "price_input_usd_per_mtok": 1.2,
-      "price_output_usd_per_mtok": 4.0,
-      "price_per_image_usd": null,
-      "openrouter_created": "2026-03-15",
-      "openrouter_url": "https://openrouter.ai/z-ai/glm-5-turbo",
-      "has_renderer_config": true,
-      "openrouter_rankings_position": null,
-      "in_openrouter": true
-    },
-{
       "id": "z-ai/glm-5.2",
       "slug": "glm-5-2",
       "name": "Glm 5.2",
@@ -3223,6 +3129,170 @@
       "openrouter_created": "2026-12-08",
       "openrouter_url": "https://openrouter.ai/meta/muse-ember-1.1",
       "has_renderer_config": true,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
+    },
+{
+      "id": "google/gemini-helium",
+      "slug": "gemini-helium",
+      "name": "Gemini Helium",
+      "provider": "Google",
+      "category": "Language",
+      "description_registry": "Gemini Helium is Google’s successor to Gemini Hydrogen.",
+      "description_openrouter": "Gemini Helium is Google’s successor to Gemini Hydrogen. It accepts text, images, audio, PDFs and video and generates text. It supports reasoning, function calling, JSON Schema o...",
+      "knowledge_cutoff": null,
+      "supports_web_search": true,
+      "supports_vision": true,
+      "supports_image_generation": false,
+      "is_thinking_model": true,
+      "available": null,
+      "context_length": 1048576,
+      "max_completion_tokens": 65536,
+      "input_modalities": [
+        "audio",
+        "file",
+        "image",
+        "text",
+        "video"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "price_input_usd_per_mtok": 1.5,
+      "price_output_usd_per_mtok": 7.5,
+      "price_per_image_usd": null,
+      "openrouter_created": "2026-12-18",
+      "openrouter_url": "https://openrouter.ai/google/gemini-helium",
+      "has_renderer_config": true,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
+    },
+{
+      "id": "mistralai/mistral-5-flash",
+      "slug": "mistral-5-flash",
+      "name": "Mistral 5 Flash",
+      "provider": "Mistral",
+      "category": "Language",
+      "description_registry": "Mistral 5 Flash aka NemoChonk is a frontier multimodal (text and image input) model from Mistral AI built for reasoning, coding, and agentic workloads.",
+      "description_openrouter": "Mistral 5 Flash aka NemoChonk is a frontier multimodal (text and image input) model from Mistral AI built for reasoning, coding, and agentic workloads. It offers a 1M-token cont...",
+      "knowledge_cutoff": null,
+      "supports_web_search": true,
+      "supports_vision": true,
+      "supports_image_generation": false,
+      "is_thinking_model": true,
+      "available": null,
+      "context_length": 1048576,
+      "max_completion_tokens": 262144,
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "price_input_usd_per_mtok": 0.08399999999999999,
+      "price_output_usd_per_mtok": 0.24,
+      "price_per_image_usd": null,
+      "openrouter_created": "2026-12-17",
+      "openrouter_url": "https://openrouter.ai/mistralai/mistral-5-flash",
+      "has_renderer_config": true,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
+    },
+{
+      "id": "mistralai/mistral-5-nano",
+      "slug": "mistral-5-nano",
+      "name": "Mistral 5 Nano",
+      "provider": "Mistral",
+      "category": "Language",
+      "description_registry": "Mistral 5 Nano aka NemoChonk is a frontier multimodal (text and image input) model from Mistral AI built for reasoning, coding, and agentic workloads in latency-sensitive scenarios.",
+      "description_openrouter": "Mistral 5 Nano aka NemoChonk is a frontier multimodal (text and image input) model from Mistral AI built for reasoning, coding, and agentic workloads in latency-sensitive scenar...",
+      "knowledge_cutoff": null,
+      "supports_web_search": true,
+      "supports_vision": true,
+      "supports_image_generation": false,
+      "is_thinking_model": true,
+      "available": null,
+      "context_length": 1048576,
+      "max_completion_tokens": 262144,
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "price_input_usd_per_mtok": 0.041999999999999996,
+      "price_output_usd_per_mtok": 0.12,
+      "price_per_image_usd": null,
+      "openrouter_created": "2026-12-17",
+      "openrouter_url": "https://openrouter.ai/mistralai/mistral-5-nano",
+      "has_renderer_config": true,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
+    },
+{
+      "id": "nvidia/nemotron-3.5-super-vl",
+      "slug": "nemotron-3-5-super-vl",
+      "name": "Nemotron 3.5 Super VL",
+      "provider": "Nvidia",
+      "category": "Language",
+      "description_registry": "NVIDIA Nemotron 3.5 Super VL is an open multimodal mixture-of-experts model from NVIDIA, with 12B active parameters out of 120B total.",
+      "description_openrouter": "NVIDIA Nemotron 3.5 Super VL is an open multimodal mixture-of-experts model from NVIDIA, with 12B active parameters out of 120B total. It takes text, images, documents, GUI scre...",
+      "knowledge_cutoff": null,
+      "supports_web_search": true,
+      "supports_vision": true,
+      "supports_image_generation": false,
+      "is_thinking_model": true,
+      "available": null,
+      "context_length": 1048576,
+      "max_completion_tokens": 943718,
+      "input_modalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "price_input_usd_per_mtok": 0.15,
+      "price_output_usd_per_mtok": 0.47,
+      "price_per_image_usd": null,
+      "openrouter_created": "2026-10-15",
+      "openrouter_url": "https://openrouter.ai/nvidia/nemotron-3.5-super-vl",
+      "has_renderer_config": true,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
+    },
+{
+      "id": "meta/muse-image-2",
+      "slug": "muse-image-2",
+      "name": "Muse Image 2",
+      "provider": "Meta",
+      "category": "Image",
+      "description_registry": "Muse Image 2 is an image generation and editing model from Meta and the successor to Muse Image.",
+      "description_openrouter": "Muse Image 2 is an image generation and editing model from Meta and the successor to Muse Image. It creates images from text prompts and edits existing images from plain-languag...",
+      "knowledge_cutoff": "N/A",
+      "supports_web_search": false,
+      "supports_vision": false,
+      "supports_image_generation": true,
+      "is_thinking_model": null,
+      "available": null,
+      "context_length": 65536,
+      "max_completion_tokens": 58982,
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "image"
+      ],
+      "price_input_usd_per_mtok": 0.0,
+      "price_output_usd_per_mtok": 0.0,
+      "price_per_image_usd": 2.39520958083832e-06,
+      "openrouter_created": "2026-12-16",
+      "openrouter_url": "https://openrouter.ai/meta/muse-image-2",
+      "has_renderer_config": false,
       "openrouter_rankings_position": null,
       "in_openrouter": true
     }

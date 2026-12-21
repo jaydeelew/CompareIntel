@@ -25,7 +25,7 @@ export const CAPABILITY_DEMO_PRESETS: Record<string, CapabilityDemoPreset> = {
   'natural-language': {
     prompt:
       'Should the town keep a keeper in its last lighthouse, or automate the light and spend the savings on the harbor school? In under 120 words, take a side with one markdown heading, exactly three bullets, and a two-column table of exactly two rows with one short phrase per cell. Close with a single sentence in your own voice.',
-    preferredModelIds: ['meta-llama/llama-4-scout', 'microsoft/phi-4'],
+    preferredModelIds: ['meta-llama/llama-4-scout', 'openai/gpt-5.2'],
     buttonLabel: 'Try a comparison',
   },
   'code-generation': {

@@ -630,6 +630,17 @@
         "supports_image_generation": false,
         "is_thinking_model": true,
         "knowledge_cutoff": "March 2026"
+      },
+      {
+        "id": "google/gemini-helium",
+        "name": "Gemini Helium",
+        "description": "Gemini Helium is Google’s successor to Gemini Hydrogen.",
+        "category": "Language",
+        "provider": "Google",
+        "supports_web_search": true,
+        "supports_image_generation": false,
+        "is_thinking_model": true,
+        "knowledge_cutoff": null
       }
     ],
     "Meta": [
@@ -684,19 +695,35 @@
         "supports_web_search": true,
         "knowledge_cutoff": "December 2023",
         "supports_vision_probed": false
+      },
+      {
+        "id": "meta/muse-image-2",
+        "name": "Muse Image 2",
+        "description": "Muse Image 2 is an image generation and editing model from Meta and the successor to Muse Image.",
+        "category": "Image",
+        "provider": "Meta",
+        "supports_image_generation": true,
+        "supports_web_search": false,
+        "knowledge_cutoff": "N/A",
+        "image_aspect_ratios": [
+          "9:16",
+          "2:3",
+          "3:4",
+          "4:5",
+          "1:1",
+          "5:4",
+          "4:3",
+          "3:2",
+          "16:9",
+          "21:9"
+        ],
+        "image_sizes": [
+          "1K",
+          "2K"
+        ]
       }
     ],
     "Microsoft": [
-      {
-        "id": "microsoft/phi-4",
-        "name": "Phi 4",
-        "description": "A compact 14B model excelling in complex reasoning while operating efficiently with limited resources.",
-        "category": "Language/Reasoning",
-        "provider": "Microsoft",
-        "supports_web_search": false,
-        "knowledge_cutoff": "June 2024",
-        "supports_vision_probed": false
-      },
       {
         "id": "microsoft/mai-image-2.7",
         "name": "Mai Image 2.7",
@@ -797,14 +824,26 @@
         "knowledge_cutoff": null
       },
       {
-        "id": "mistralai/codestral-2508",
-        "name": "Codestral 2508",
-        "description": "Mistral's specialized coding model with state-of-the-art performance on code generation and completion.",
-        "category": "Code",
+        "id": "mistralai/mistral-5-flash",
+        "name": "Mistral 5 Flash",
+        "description": "Mistral 5 Flash aka NemoChonk is a frontier multimodal (text and image input) model from Mistral AI built for reasoning, coding, and agentic workloads.",
+        "category": "Language",
         "provider": "Mistral",
         "supports_web_search": true,
-        "knowledge_cutoff": "August 2025",
-        "supports_vision_probed": false
+        "supports_image_generation": false,
+        "is_thinking_model": true,
+        "knowledge_cutoff": null
+      },
+      {
+        "id": "mistralai/mistral-5-nano",
+        "name": "Mistral 5 Nano",
+        "description": "Mistral 5 Nano aka NemoChonk is a frontier multimodal (text and image input) model from Mistral AI built for reasoning, coding, and agentic workloads in latency-sensitive scenarios.",
+        "category": "Language",
+        "provider": "Mistral",
+        "supports_web_search": true,
+        "supports_image_generation": false,
+        "is_thinking_model": true,
+        "knowledge_cutoff": null
       }
     ],
     "Moonshot AI": [
@@ -856,6 +895,17 @@
         "is_thinking_model": true,
         "supports_vision_probed": false,
         "knowledge_cutoff": "September 2025"
+      },
+      {
+        "id": "nvidia/nemotron-3.5-super-vl",
+        "name": "Nemotron 3.5 Super VL",
+        "description": "NVIDIA Nemotron 3.5 Super VL is an open multimodal mixture-of-experts model from NVIDIA, with 12B active parameters out of 120B total.",
+        "category": "Language",
+        "provider": "Nvidia",
+        "supports_web_search": true,
+        "supports_image_generation": false,
+        "is_thinking_model": true,
+        "knowledge_cutoff": null
       }
     ],
     "OpenAI": [
@@ -1404,17 +1454,6 @@
         "knowledge_cutoff": null
       },
       {
-        "id": "z-ai/glm-5-turbo",
-        "name": "Glm 5 Turbo",
-        "description": "GLM-5 Turbo is a new model from Z.ai designed for fast inference and strong performance in agent-driven environments such as OpenClaw scenarios.",
-        "category": "Language",
-        "provider": "ZAi",
-        "supports_web_search": true,
-        "supports_image_generation": false,
-        "knowledge_cutoff": null,
-        "supports_vision_probed": false
-      },
-      {
         "id": "z-ai/glm-5.2",
         "name": "Glm 5.2",
         "description": "GLM 5.2 is a large-scale reasoning model from Z.ai.",
@@ -1476,8 +1515,10 @@
     "google/gemma-4-31b-it",
     "meta-llama/llama-4-scout",
     "meta/muse-ember-1.1",
-    "microsoft/phi-4",
+    "mistralai/mistral-5-flash",
+    "mistralai/mistral-5-nano",
     "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "nvidia/nemotron-3.5-super-vl",
     "openai/gpt-5-nano",
     "openai/gpt-5.2",
     "openai/gpt-oss-120b",
@@ -1510,7 +1551,8 @@
     "openai/gpt-image-2.6-flare",
     "qwen/qwen-image-2.1-pro",
     "microsoft/mai-image-2.7",
-    "minimax/minimax-h3-image"
+    "minimax/minimax-h3-image",
+    "meta/muse-image-2"
   ],
   "free_tier_additional_models": [
     "amazon/ergo-1.0",
@@ -1544,7 +1586,6 @@
     "tencent/hy4",
     "x-ai/grok-4.3",
     "xiaomi/mimo-v2.6-pro",
-    "z-ai/glm-5-turbo",
     "z-ai/glm-5.2",
     "z-ai/glm-5.3",
     "z-ai/glm-5.3-flash",

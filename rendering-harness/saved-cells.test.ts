@@ -35,7 +35,8 @@ test('unique coverage uses the complete rerun, not the empty original', async ()
   // The :free id left the registry on 2026-12-18; those reply files stay archived and are not coverage
   // for the paid id meta/muse-ember-1.1.
   // runs/2026-12-18-pr515 adds the six PR 515 replies for meta/muse-ember-1.1.
-  expect(cells).toHaveLength(665)
+  // runs/2026-12-21-pr525 adds the 24 PR 525 replies for the four new text models.
+  expect(cells).toHaveLength(689)
   // Two 2026-11-18 replies are reasoning-only (finish_reason=length, no visible text). A third
   // (hy4-flash 06) is empty too, but the complete 2026-11-17 reply for that cell stays in the unique set.
   expect(
@@ -50,6 +51,7 @@ test('unique coverage uses the complete rerun, not the empty original', async ()
     'meta/muse-ember-1.1:05-complex-scenarios',
     'meta/muse-ember-1.1:06-edge-cases-boundaries',
     'meta/muse-ember-1.1:free:03-code-blocks',
+    'mistralai/mistral-5-nano:05-complex-scenarios',
     'openai/gpt-5-nano:08-casual-prose',
     'stepfun/step-5:05-complex-scenarios',
     'tencent/hy4-flash:08-casual-prose',

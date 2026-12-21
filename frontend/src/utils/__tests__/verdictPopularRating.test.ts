@@ -134,16 +134,16 @@ describe('popularRatingForPrompt', () => {
       [
         ...models,
         { id: 'openai/gpt-5-mini', name: 'GPT-5 mini' },
-        { id: 'microsoft/phi-4', name: 'Phi-4' },
+        { id: 'mistralai/mistral-5-nano', name: 'Mistral 5 Nano' },
       ],
-      ['openai/gpt-5-mini', 'microsoft/phi-4']
+      ['openai/gpt-5-mini', 'mistralai/mistral-5-nano']
     )
 
     expect(resolution.category?.id).toBe('coding')
     expect(resolution.rating).toBeNull()
     expect(resolution.selectedCount).toBe(2)
     expect(resolution.coveredCount).toBe(0)
-    expect(resolution.missingNames).toEqual(['GPT-5 mini', 'Phi-4'])
+    expect(resolution.missingNames).toEqual(['GPT-5 mini', 'Mistral 5 Nano'])
     expect(verdictNoRankingData(resolution.category?.label ?? '')).toBe(
       'No ranking data for these models in Best for coding yet.'
     )
@@ -163,8 +163,8 @@ describe('popularRatingForPrompt', () => {
     expect(verdictPartialDataNote(2, 3, resolution.missingNames)).toBe(
       'Based on 2 of 3 selected models (no data for GPT-4o mini)'
     )
-    expect(verdictPartialDataNote(1, 3, ['Phi-4', 'GPT-5 mini'])).toBe(
-      'Based on 1 of 3 selected models (no data for Phi-4 and GPT-5 mini)'
+    expect(verdictPartialDataNote(1, 3, ['Mistral 5 Nano', 'GPT-5 mini'])).toBe(
+      'Based on 1 of 3 selected models (no data for Mistral 5 Nano and GPT-5 mini)'
     )
   })
 

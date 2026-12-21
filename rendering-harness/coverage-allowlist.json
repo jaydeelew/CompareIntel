@@ -87,6 +87,22 @@
     {
       "modelId": "meta/muse-ember-1.1",
       "reason": "Six replies collected 2026-12-18 (PR 515) for the paid id, which replaces meta/muse-ember-1.1:free. Renderer config is copied from the retired :free id, which was copied from meta/muse-spark-1.3. 02 and 04 pass. 01, 03, 05 and 06 are incomplete (empty visible reply; the harness saved no reply text for these calls). 07 and 08 were not collected. reasoning.mandatory is true."
+    },
+    {
+      "modelId": "google/gemini-helium",
+      "reason": "Six replies collected 2026-12-21 (PR 525) on the standard 01-06 new-model suite. Renderer config is copied from google/gemini-4-hydrogen. 01-04 and 06 pass. 05-complex-scenarios fails: the reply hit the 2048-token cap and ends inside an unclosed ```python fence, which the renderer shows as literal backticks with the '# Formula' comment turned into a heading instead of a code block to the end of the document (renderer gap, fix tracked separately). 07 and 08 were not collected."
+    },
+    {
+      "modelId": "mistralai/mistral-5-flash",
+      "reason": "Six replies collected 2026-12-21 (PR 525) on the standard 01-06 new-model suite. Renderer config is copied from mistralai/mistral-large-4-0. 01-06 pass. 07 and 08 were not collected."
+    },
+    {
+      "modelId": "mistralai/mistral-5-nano",
+      "reason": "Six replies collected 2026-12-21 (PR 525) on the standard 01-06 new-model suite. Renderer config is copied from mistralai/mistral-large-4-0. 01-04 and 06 pass. 05-complex-scenarios is incomplete (empty visible reply; the harness saved no reply text for this call). 07 and 08 were not collected."
+    },
+    {
+      "modelId": "nvidia/nemotron-3.5-super-vl",
+      "reason": "Six replies collected 2026-12-21 (PR 525) on the standard 01-06 new-model suite. Renderer config is copied from nvidia/nemotron-3-ultra-550b-a55b:free. 01-04 and 06 pass. 05-complex-scenarios is not-covered: truncated at the 2048-token cap (2026 reasoning tokens), only a heading and one intro line came back, and it matches the reference. 07 and 08 were not collected."
     }
   ]
 }
