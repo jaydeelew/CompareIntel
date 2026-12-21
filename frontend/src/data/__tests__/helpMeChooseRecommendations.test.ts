@@ -241,7 +241,8 @@ describe('helpMeChooseRecommendations', () => {
       expect(longContext?.source_name).toBe('LMArena Document Arena + Longer queries')
       expect(legal?.source_name).toBe('VALS LegalBench + LMArena legal prompts')
       expect(longContext?.models[0]?.source_name).toMatch(/Longer queries/)
-      expect(legal?.models[0]?.source_name).toMatch(/Legal and government/)
+      expect(legal?.models.some(model => /LegalBench/.test(model.source_name))).toBe(true)
+      expect(legal?.models.some(model => /Legal and government/.test(model.source_name))).toBe(true)
     })
 
     it('limits web research to models that can search the web', () => {

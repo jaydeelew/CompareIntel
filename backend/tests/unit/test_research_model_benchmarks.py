@@ -1549,7 +1549,9 @@ class TestPhase2CategorySources:
         assert by_id["long-context"]["source_name"] == ("LMArena Document Arena + Longer queries")
         assert by_id["legal"]["source_name"] == "VALS LegalBench + LMArena legal prompts"
         assert by_id["long-context"]["models"][0]["source_name"].startswith("Longer queries")
-        assert "Legal and government" in by_id["legal"]["models"][0]["source_name"]
+        legal_sources = [model["source_name"] for model in by_id["legal"]["models"]]
+        assert any("LegalBench" in source for source in legal_sources)
+        assert any("Legal and government" in source for source in legal_sources)
         assert cats[-1]["id"] == "general"
         for cat in cats:
             assert cat["source_type"] == "rating_site"
