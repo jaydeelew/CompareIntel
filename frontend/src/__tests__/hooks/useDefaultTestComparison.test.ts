@@ -114,7 +114,7 @@ describe('useDefaultTestComparison', () => {
       createModel('deepseek/deepseek-v4.1-flash-1017', 'DeepSeek', 'unregistered'),
       createModel('deepseek/deepseek-v4.1-flash', 'DeepSeek', 'unregistered'),
     ],
-    Microsoft: [createModel('microsoft/phi-4', 'Microsoft', 'unregistered')],
+    Mistral: [createModel('mistralai/mistral-5-nano', 'Mistral', 'unregistered')],
   })
 
   const createDefaultParams = (overrides = {}) => ({
@@ -364,7 +364,7 @@ describe('useDefaultTestComparison', () => {
       const userCreated = {
         id: 'user-test-comparison',
         name: LEGACY_DISPLAY_NAME,
-        modelIds: ['microsoft/phi-4'],
+        modelIds: ['mistralai/mistral-5-nano'],
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       }
@@ -419,7 +419,7 @@ describe('useDefaultTestComparison', () => {
       const userCreated = {
         id: 'user-starter',
         name: STARTER_SELECTION_NAME,
-        modelIds: ['microsoft/phi-4'],
+        modelIds: ['mistralai/mistral-5-nano'],
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       }
@@ -444,7 +444,7 @@ describe('useDefaultTestComparison', () => {
       const userStarter = {
         id: 'user-starter',
         name: STARTER_SELECTION_NAME,
-        modelIds: ['microsoft/phi-4'],
+        modelIds: ['mistralai/mistral-5-nano'],
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       }
@@ -562,7 +562,7 @@ describe('useDefaultTestComparison', () => {
       const handleLoadSelection = vi.fn()
       const params = createDefaultParams({
         savedSelections: [managedSelection()],
-        selectedModels: ['microsoft/phi-4'],
+        selectedModels: ['mistralai/mistral-5-nano'],
         handleLoadSelection,
       })
 
@@ -656,7 +656,7 @@ describe('useDefaultTestComparison', () => {
     it('falls back to alternative models when priority models are unavailable', async () => {
       const saveSelection = vi.fn(() => ({ success: true }))
       const modelsByProvider: ModelsByProvider = {
-        Microsoft: [createModel('microsoft/phi-4', 'Microsoft', 'unregistered')],
+        Mistral: [createModel('mistralai/mistral-5-nano', 'Mistral', 'unregistered')],
         DeepSeek: [createModel('deepseek/deepseek-v3.2', 'DeepSeek', 'unregistered')],
       }
       const params = createDefaultParams({ modelsByProvider, saveSelection })
@@ -669,7 +669,7 @@ describe('useDefaultTestComparison', () => {
         })
         const calledWith = saveSelection.mock.calls[0][1]
         expect(calledWith).toHaveLength(2)
-        expect(calledWith).toContain('microsoft/phi-4')
+        expect(calledWith).toContain('mistralai/mistral-5-nano')
         expect(calledWith).toContain('deepseek/deepseek-v3.2')
       })
     })

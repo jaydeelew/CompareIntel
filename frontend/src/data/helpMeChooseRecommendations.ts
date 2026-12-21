@@ -99,13 +99,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-12-21',
       },
       {
-        modelId: 'microsoft/phi-4',
-        evidence: 'Avg. $0.11/1M tokens. Fetched 2026-12-21.',
-        source_type: 'rating_site',
-        source_name: 'OpenRouter list prices',
-        as_of: '2026-12-21',
-      },
-      {
         modelId: 'z-ai/glm-5.3-flash',
         evidence: 'Avg. $0.11/1M tokens. Fetched 2026-12-21.',
         source_type: 'rating_site',
@@ -234,13 +227,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
       {
         modelId: 'qwen/qwen3-coder-flash',
         evidence: 'Avg. $0.58/1M tokens. Fetched 2026-12-21.',
-        source_type: 'rating_site',
-        source_name: 'OpenRouter list prices',
-        as_of: '2026-12-21',
-      },
-      {
-        modelId: 'mistralai/codestral-2508',
-        evidence: 'Avg. $0.60/1M tokens. Fetched 2026-12-21.',
         source_type: 'rating_site',
         source_name: 'OpenRouter list prices',
         as_of: '2026-12-21',
@@ -2055,14 +2041,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-12-18',
       },
       {
-        modelId: 'microsoft/phi-4',
-        evidence:
-          'Math (LMArena text, arena.ai): Arena Score 1265 (published 2026-12-18, 2764 votes). Fetched 2026-12-21.',
-        source_type: 'rating_site',
-        source_name: 'Math (LMArena text, arena.ai)',
-        as_of: '2026-12-18',
-      },
-      {
         modelId: 'cohere/command-a',
         evidence:
           'Math (LMArena text, arena.ai): Arena Score 1215 (published 2026-12-18, 9769 votes). Fetched 2026-12-21.',
@@ -2470,14 +2448,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         modelId: 'meta-llama/llama-3.3-70b-instruct',
         evidence:
           'Hard prompts (LMArena text, arena.ai): Arena Score 1321 (published 2026-12-18, 16951 votes). Fetched 2026-12-21.',
-        source_type: 'rating_site',
-        source_name: 'Hard prompts (LMArena text, arena.ai)',
-        as_of: '2026-12-18',
-      },
-      {
-        modelId: 'microsoft/phi-4',
-        evidence:
-          'Hard prompts (LMArena text, arena.ai): Arena Score 1278 (published 2026-12-18, 5747 votes). Fetched 2026-12-21.',
         source_type: 'rating_site',
         source_name: 'Hard prompts (LMArena text, arena.ai)',
         as_of: '2026-12-18',
@@ -3274,14 +3244,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         source_name: 'Non-English (LMArena text, arena.ai)',
         as_of: '2026-12-18',
       },
-      {
-        modelId: 'microsoft/phi-4',
-        evidence:
-          'Non-English (LMArena text, arena.ai): Arena Score 1233 (published 2026-12-18, 10025 votes). Fetched 2026-12-21.',
-        source_type: 'rating_site',
-        source_name: 'Non-English (LMArena text, arena.ai)',
-        as_of: '2026-12-18',
-      },
     ],
   },
   {
@@ -3719,14 +3681,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         as_of: '2026-12-21',
       },
       {
-        modelId: 'microsoft/phi-4',
-        evidence:
-          'Percentile 23.0% within this board. Legal and government prompts (LMArena text, arena.ai): Arena Score 1299 (published 2026-12-18, 1341 votes). Fetched 2026-12-21.',
-        source_type: 'rating_site',
-        source_name: 'Legal and government prompts (LMArena text, arena.ai)',
-        as_of: '2026-12-18',
-      },
-      {
         modelId: 'meta-llama/llama-4-scout',
         evidence:
           'Percentile 20.3% within this board. LegalBench (vals.ai): 72.04%. Fetched 2026-12-21.',
@@ -4146,14 +4100,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         source_name: 'Medicine and healthcare prompts (LMArena text, arena.ai)',
         as_of: '2026-12-18',
       },
-      {
-        modelId: 'microsoft/phi-4',
-        evidence:
-          'Medicine and healthcare prompts (LMArena text, arena.ai): Arena Score 1273 (published 2026-12-18, 1037 votes). Fetched 2026-12-21.',
-        source_type: 'rating_site',
-        source_name: 'Medicine and healthcare prompts (LMArena text, arena.ai)',
-        as_of: '2026-12-18',
-      },
     ],
   },
   {
@@ -4556,14 +4502,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         modelId: 'meta-llama/llama-3.3-70b-instruct',
         evidence:
           'Hard prompts (LMArena text, arena.ai): Arena Score 1321 (published 2026-12-18, 16951 votes). Fetched 2026-12-21.',
-        source_type: 'rating_site',
-        source_name: 'Hard prompts (LMArena text, arena.ai)',
-        as_of: '2026-12-18',
-      },
-      {
-        modelId: 'microsoft/phi-4',
-        evidence:
-          'Hard prompts (LMArena text, arena.ai): Arena Score 1278 (published 2026-12-18, 5747 votes). Fetched 2026-12-21.',
         source_type: 'rating_site',
         source_name: 'Hard prompts (LMArena text, arena.ai)',
         as_of: '2026-12-18',
@@ -5116,14 +5054,6 @@ export const HELP_ME_CHOOSE_CATEGORIES: HelpMeChooseCategory[] = [
         modelId: 'cohere/command-a',
         evidence:
           'Overall (LMArena text, style control, arena.ai): Arena Score 1262 (published 2026-12-18, 77554 votes). Fetched 2026-12-21.',
-        source_type: 'rating_site',
-        source_name: 'Overall (LMArena text, style control, arena.ai)',
-        as_of: '2026-12-18',
-      },
-      {
-        modelId: 'microsoft/phi-4',
-        evidence:
-          'Overall (LMArena text, style control, arena.ai): Arena Score 1256 (published 2026-12-18, 24126 votes). Fetched 2026-12-21.',
         source_type: 'rating_site',
         source_name: 'Overall (LMArena text, style control, arena.ai)',
         as_of: '2026-12-18',

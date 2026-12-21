@@ -57,6 +57,8 @@ const KNOWN_MODEL_IMAGE_CAPABILITIES: Record<
   'qwen/qwen-image-2.1-pro': { image_sizes: ['1K', '2K'] },
   // MAI-Image-2.7: add-model fallback 1K and 2K. Aspect ratios and sizes were not probe-validated.
   'microsoft/mai-image-2.7': { image_sizes: ['1K', '2K'] },
+  // Muse Image 2: add-model fallback 1K and 2K. Aspect ratios and sizes were not probe-validated.
+  'meta/muse-image-2': { image_sizes: ['1K', '2K'] },
   'sourceful/riverflow-v2-fast-preview': {
     image_aspect_ratios: ['9:16', '2:3', '3:4', '1:1', '4:3', '3:2', '16:9', '21:9'],
     image_sizes: ['1K'],

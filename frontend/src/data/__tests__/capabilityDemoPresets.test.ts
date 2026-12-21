@@ -43,9 +43,8 @@ const FIXTURE: ModelsByProvider = {
   ],
   xAI: [m('x-ai/grok-4.20', 'xAI')],
   DeepSeek: [m('deepseek/deepseek-v4.1-flash-1017', 'DeepSeek')],
-  OpenAI: [m('openai/gpt-oss-120b', 'OpenAI')],
+  OpenAI: [m('openai/gpt-oss-120b', 'OpenAI'), m('openai/gpt-5.2', 'OpenAI')],
   Meta: [m('meta-llama/llama-4-scout', 'Meta')],
-  Microsoft: [m('microsoft/phi-4', 'Microsoft')],
   Qwen: [m('qwen/qwen3-coder-next', 'Qwen')],
 }
 
@@ -100,7 +99,7 @@ describe('pickTwoDemoModels', () => {
   it('pins the three text demos to selectable unregistered models', () => {
     expect(CAPABILITY_DEMO_PRESETS['natural-language'].preferredModelIds).toEqual([
       'meta-llama/llama-4-scout',
-      'microsoft/phi-4',
+      'openai/gpt-5.2',
     ])
     expect(CAPABILITY_DEMO_PRESETS['code-generation'].preferredModelIds).toEqual([
       'qwen/qwen3-coder-next',
@@ -113,7 +112,7 @@ describe('pickTwoDemoModels', () => {
     expect(CAPABILITY_DEMO_PRESETS['formatted-math'].prompt).not.toMatch(/[$\\]/)
     expect(pickTwoDemoModels('natural-language', FIXTURE, false, null)).toEqual([
       'meta-llama/llama-4-scout',
-      'microsoft/phi-4',
+      'openai/gpt-5.2',
     ])
     expect(pickTwoDemoModels('code-generation', FIXTURE, false, null)).toEqual([
       'qwen/qwen3-coder-next',

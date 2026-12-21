@@ -3219,60 +3219,6 @@
       }
     },
     {
-      "id": "microsoft/phi-4",
-      "canonical_slug": "microsoft/phi-4",
-      "hugging_face_id": "microsoft/phi-4",
-      "name": "Microsoft: Phi 4",
-      "created": 1736489872,
-      "description": "[Microsoft Research](/microsoft) Phi-4 is designed to perform well in complex reasoning tasks and can operate efficiently in situations with limited memory or where quick responses are needed. At 14 billion...",
-      "context_length": 16384,
-      "architecture": {
-        "modality": "text->text",
-        "input_modalities": [
-          "text"
-        ],
-        "output_modalities": [
-          "text"
-        ],
-        "tokenizer": "Other",
-        "instruct_type": null
-      },
-      "pricing": {
-        "prompt": "0.000000065",
-        "completion": "0.00000014"
-      },
-      "top_provider": {
-        "context_length": 16384,
-        "max_completion_tokens": 16384,
-        "is_moderated": false
-      },
-      "per_request_limits": null,
-      "supported_parameters": [
-        "frequency_penalty",
-        "logit_bias",
-        "logprobs",
-        "max_tokens",
-        "min_p",
-        "presence_penalty",
-        "repetition_penalty",
-        "response_format",
-        "seed",
-        "stop",
-        "structured_outputs",
-        "temperature",
-        "top_k",
-        "top_logprobs",
-        "top_p"
-      ],
-      "default_parameters": {},
-      "supported_voices": null,
-      "knowledge_cutoff": "2024-06-30",
-      "expiration_date": null,
-      "links": {
-        "details": "/api/v1/models/microsoft/phi-4/endpoints"
-      }
-    },
-    {
       "id": "minimax/minimax-m3.1-flash",
       "canonical_slug": "minimax/minimax-m3.1-flash-20261019",
       "hugging_face_id": "MiniMaxAI/MiniMax-M3.1-Flash",
@@ -3351,60 +3297,6 @@
           "low"
         ],
         "default_effort": "max"
-      }
-    },
-    {
-      "id": "mistralai/codestral-2508",
-      "canonical_slug": "mistralai/codestral-2508",
-      "hugging_face_id": "",
-      "name": "Mistral: Codestral 2508",
-      "created": 1754079630,
-      "description": "Mistral's cutting-edge language model for coding released end of July 2025. Codestral specializes in low-latency, high-frequency tasks such as fill-in-the-middle (FIM), code correction and test generation.\n\n[Blog Post](https://mistral.ai/news/codestral-25-08)",
-      "context_length": 256000,
-      "architecture": {
-        "modality": "text+file->text",
-        "input_modalities": [
-          "text",
-          "file"
-        ],
-        "output_modalities": [
-          "text"
-        ],
-        "tokenizer": "Mistral",
-        "instruct_type": null
-      },
-      "pricing": {
-        "prompt": "0.0000003",
-        "completion": "0.0000009",
-        "input_cache_read": "0.00000003"
-      },
-      "top_provider": {
-        "context_length": 256000,
-        "max_completion_tokens": null,
-        "is_moderated": false
-      },
-      "per_request_limits": null,
-      "supported_parameters": [
-        "frequency_penalty",
-        "max_tokens",
-        "presence_penalty",
-        "response_format",
-        "seed",
-        "stop",
-        "structured_outputs",
-        "temperature",
-        "tool_choice",
-        "tools",
-        "top_p"
-      ],
-      "default_parameters": {
-        "temperature": 0.3
-      },
-      "supported_voices": null,
-      "knowledge_cutoff": "2025-03-31",
-      "expiration_date": null,
-      "links": {
-        "details": "/api/v1/models/mistralai/codestral-2508/endpoints"
       }
     },
     {
@@ -6587,69 +6479,6 @@
       }
     },
     {
-      "id": "z-ai/glm-5-turbo",
-      "canonical_slug": "z-ai/glm-5-turbo-20260315",
-      "hugging_face_id": "",
-      "name": "Z.ai: GLM 5 Turbo",
-      "created": 1773583573,
-      "description": "GLM-5 Turbo is a new model from Z.ai designed for fast inference and strong performance in agent-driven environments such as OpenClaw scenarios. It is deeply optimized for real-world agent workflows...",
-      "context_length": 202752,
-      "architecture": {
-        "modality": "text->text",
-        "input_modalities": [
-          "text"
-        ],
-        "output_modalities": [
-          "text"
-        ],
-        "tokenizer": "Other",
-        "instruct_type": null
-      },
-      "pricing": {
-        "prompt": "0.0000012",
-        "completion": "0.000004",
-        "input_cache_read": "0.00000024"
-      },
-      "top_provider": {
-        "context_length": 202752,
-        "max_completion_tokens": 131072,
-        "is_moderated": false
-      },
-      "per_request_limits": null,
-      "supported_parameters": [
-        "frequency_penalty",
-        "include_reasoning",
-        "logit_bias",
-        "max_tokens",
-        "min_p",
-        "presence_penalty",
-        "reasoning",
-        "repetition_penalty",
-        "response_format",
-        "seed",
-        "stop",
-        "temperature",
-        "tool_choice",
-        "tools",
-        "top_k",
-        "top_p"
-      ],
-      "default_parameters": {
-        "temperature": 1,
-        "top_p": 0.95,
-        "top_k": null,
-        "frequency_penalty": null,
-        "presence_penalty": null,
-        "repetition_penalty": null
-      },
-      "supported_voices": null,
-      "knowledge_cutoff": null,
-      "expiration_date": null,
-      "links": {
-        "details": "/api/v1/models/z-ai/glm-5-turbo-20260315/endpoints"
-      }
-    },
-    {
       "id": "z-ai/glm-5.2",
       "canonical_slug": "z-ai/glm-5.2-20260616",
       "hugging_face_id": "zai-org/GLM-5.2",
@@ -8752,6 +8581,559 @@
         ],
         "default_effort": "max"
       }
+    },
+    {
+      "id": "google/gemini-helium",
+      "canonical_slug": "google/gemini-helium-20261218",
+      "hugging_face_id": null,
+      "is_open_weight": false,
+      "name": "Google: Gemini Helium",
+      "created": 1797612338,
+      "description": "Gemini Helium is Google\u2019s successor to Gemini Hydrogen. It accepts text, images, audio, PDFs and video and generates text. It supports reasoning, function calling, JSON Schema outputs and Google Search.",
+      "context_length": 1048576,
+      "architecture": {
+        "modality": "text+image+file+audio+video->text",
+        "input_modalities": [
+          "audio",
+          "file",
+          "image",
+          "text",
+          "video"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "tokenizer": "Gemini",
+        "instruct_type": null
+      },
+      "pricing": {
+        "prompt": "0.0000015",
+        "completion": "0.0000075",
+        "image": "0.0000015",
+        "audio": "0.0000015",
+        "input_audio_cache": "0.000000075",
+        "web_search": "0.014",
+        "internal_reasoning": "0.0000075",
+        "input_cache_read": "0.000000075"
+      },
+      "top_provider": {
+        "context_length": 1048576,
+        "max_completion_tokens": 65536,
+        "is_moderated": false
+      },
+      "per_request_limits": null,
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "reasoning_effort",
+        "response_format",
+        "seed",
+        "stop",
+        "structured_outputs",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_p"
+      ],
+      "default_parameters": {
+        "temperature": null,
+        "top_p": null,
+        "top_k": null,
+        "frequency_penalty": null,
+        "presence_penalty": null,
+        "repetition_penalty": null
+      },
+      "supported_voices": null,
+      "knowledge_cutoff": null,
+      "expiration_date": null,
+      "links": {
+        "details": "/api/v1/models/google/gemini-helium-20261218/endpoints"
+      },
+      "endpoints": [
+        "/api/v1/chat/completions",
+        "/api/v1/completions",
+        "/api/v1/messages",
+        "/api/v1/responses"
+      ],
+      "benchmarks": {
+        "design_arena": [
+          {
+            "arena": "models",
+            "category": "3d",
+            "elo": 1455,
+            "win_rate": 71.3,
+            "rank": 3
+          }
+        ],
+        "artificial_analysis": {
+          "intelligence_index": 55,
+          "coding_index": null,
+          "agentic_index": null,
+          "finance_and_accounting_index": 64,
+          "strategy_and_ops_index": 66,
+          "legal_index": 63,
+          "healthcare_and_medical_index": null,
+          "engineering_index": 59,
+          "economics_index": 62,
+          "cyber_index": null,
+          "openness_index": null,
+          "multilingual_index": null,
+          "decision_index": null,
+          "coding_agent_index": 50
+        }
+      },
+      "reasoning": {
+        "mandatory": true,
+        "supported_efforts": [
+          "xhigh",
+          "high",
+          "medium",
+          "low",
+          "minimal"
+        ],
+        "default_effort": "medium"
+      }
+    },
+    {
+      "id": "mistralai/mistral-5-flash",
+      "canonical_slug": "mistralai/mistral-5-flash-20261217",
+      "hugging_face_id": "mistralai/NemoChonk-Flash-422B-A24B-Preview",
+      "is_open_weight": true,
+      "name": "Mistral: Mistral 5 Flash",
+      "created": 1797522689,
+      "description": "Mistral 5 Flash aka NemoChonk is a frontier multimodal (text and image input) model from Mistral AI built for reasoning, coding, and agentic workloads. It offers a 1M-token context window...",
+      "context_length": 1048576,
+      "architecture": {
+        "modality": "text+image->text",
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "tokenizer": "Mistral",
+        "instruct_type": null
+      },
+      "pricing": {
+        "prompt": "0.000000084",
+        "completion": "0.00000024",
+        "input_cache_read": "0.00000001"
+      },
+      "top_provider": {
+        "context_length": 1048576,
+        "max_completion_tokens": 262144,
+        "is_moderated": false
+      },
+      "per_request_limits": null,
+      "supported_parameters": [
+        "frequency_penalty",
+        "include_reasoning",
+        "logprobs",
+        "max_tokens",
+        "presence_penalty",
+        "reasoning",
+        "reasoning_effort",
+        "response_format",
+        "seed",
+        "stop",
+        "structured_outputs",
+        "tool_choice",
+        "tools",
+        "top_logprobs",
+        "top_p"
+      ],
+      "default_parameters": {},
+      "supported_voices": null,
+      "knowledge_cutoff": null,
+      "expiration_date": null,
+      "links": {
+        "details": "/api/v1/models/mistralai/mistral-5-flash-20261217/endpoints"
+      },
+      "endpoints": [
+        "/api/v1/chat/completions",
+        "/api/v1/completions",
+        "/api/v1/messages",
+        "/api/v1/responses"
+      ],
+      "benchmarks": {
+        "design_arena": [
+          {
+            "arena": "models",
+            "category": "codecategories",
+            "elo": 1395,
+            "win_rate": 56.2,
+            "rank": 14
+          },
+          {
+            "arena": "models",
+            "category": "gamedev",
+            "elo": 1356,
+            "win_rate": 59.3,
+            "rank": 11
+          }
+        ],
+        "artificial_analysis": {
+          "intelligence_index": 37,
+          "coding_index": null,
+          "agentic_index": null,
+          "finance_and_accounting_index": 50,
+          "strategy_and_ops_index": 57,
+          "legal_index": 46,
+          "healthcare_and_medical_index": 45,
+          "engineering_index": 40,
+          "economics_index": 49,
+          "cyber_index": 65,
+          "openness_index": 44,
+          "multilingual_index": null,
+          "decision_index": null,
+          "coding_agent_index": 43
+        }
+      },
+      "reasoning": {
+        "mandatory": true,
+        "default_enabled": true,
+        "supported_efforts": [
+          "max",
+          "high",
+          "low"
+        ],
+        "default_effort": "high"
+      }
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "canonical_slug": "mistralai/mistral-5-nano-20261217",
+      "hugging_face_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "is_open_weight": true,
+      "name": "Mistral: Mistral 5 Nano",
+      "created": 1797522689,
+      "description": "Mistral 5 Nano aka NemoChonk is a frontier multimodal (text and image input) model from Mistral AI built for reasoning, coding, and agentic workloads in latency-sensitive scenarios. It offers a...",
+      "context_length": 1048576,
+      "architecture": {
+        "modality": "text+image->text",
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "tokenizer": "Mistral",
+        "instruct_type": null
+      },
+      "pricing": {
+        "prompt": "0.000000042",
+        "completion": "0.00000012",
+        "input_cache_read": "0.000000005"
+      },
+      "top_provider": {
+        "context_length": 1048576,
+        "max_completion_tokens": 262144,
+        "is_moderated": false
+      },
+      "per_request_limits": null,
+      "supported_parameters": [
+        "frequency_penalty",
+        "include_reasoning",
+        "logprobs",
+        "max_tokens",
+        "presence_penalty",
+        "reasoning",
+        "reasoning_effort",
+        "response_format",
+        "seed",
+        "stop",
+        "structured_outputs",
+        "tool_choice",
+        "tools",
+        "top_logprobs",
+        "top_p"
+      ],
+      "default_parameters": {},
+      "supported_voices": null,
+      "knowledge_cutoff": null,
+      "expiration_date": null,
+      "links": {
+        "details": "/api/v1/models/mistralai/mistral-5-nano-20261217/endpoints"
+      },
+      "endpoints": [
+        "/api/v1/chat/completions",
+        "/api/v1/completions",
+        "/api/v1/messages",
+        "/api/v1/responses"
+      ],
+      "benchmarks": {
+        "design_arena": [
+          {
+            "arena": "models",
+            "category": "3d",
+            "elo": 1257,
+            "win_rate": 44.9,
+            "rank": 31
+          },
+          {
+            "arena": "models",
+            "category": "codecategories",
+            "elo": 1367,
+            "win_rate": 52,
+            "rank": 21
+          },
+          {
+            "arena": "models",
+            "category": "gamedev",
+            "elo": 1310,
+            "win_rate": 53,
+            "rank": 17
+          }
+        ],
+        "artificial_analysis": {
+          "intelligence_index": 33,
+          "coding_index": null,
+          "agentic_index": null,
+          "finance_and_accounting_index": 49,
+          "strategy_and_ops_index": 53,
+          "legal_index": 41,
+          "healthcare_and_medical_index": null,
+          "engineering_index": 38,
+          "economics_index": 46,
+          "cyber_index": 64,
+          "openness_index": 44,
+          "multilingual_index": null,
+          "decision_index": null,
+          "coding_agent_index": 31
+        }
+      },
+      "reasoning": {
+        "mandatory": true,
+        "default_enabled": true,
+        "supported_efforts": [
+          "max",
+          "high",
+          "low"
+        ],
+        "default_effort": "high"
+      }
+    },
+    {
+      "id": "nvidia/nemotron-3.5-super-vl",
+      "canonical_slug": "nvidia/nemotron-3.5-super-vl-20261015",
+      "hugging_face_id": "nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16",
+      "is_open_weight": true,
+      "name": "NVIDIA: Nemotron 3.5 Super VL",
+      "created": 1792076662,
+      "description": "NVIDIA Nemotron 3.5 Super VL is an open multimodal mixture-of-experts model from NVIDIA, with 12B active parameters out of 120B total. It takes text, images, documents, GUI screenshots, and video...",
+      "context_length": 1048576,
+      "architecture": {
+        "modality": "text+image+video->text",
+        "input_modalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "tokenizer": "Other",
+        "instruct_type": null
+      },
+      "pricing": {
+        "prompt": "0.00000015",
+        "completion": "0.00000047",
+        "input_cache_read": "0.00000002"
+      },
+      "top_provider": {
+        "context_length": 1048576,
+        "max_completion_tokens": 943718,
+        "is_moderated": false
+      },
+      "per_request_limits": null,
+      "supported_parameters": [
+        "frequency_penalty",
+        "include_reasoning",
+        "logit_bias",
+        "logprobs",
+        "max_tokens",
+        "min_p",
+        "presence_penalty",
+        "reasoning",
+        "repetition_penalty",
+        "response_format",
+        "seed",
+        "stop",
+        "structured_outputs",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_k",
+        "top_logprobs",
+        "top_p"
+      ],
+      "default_parameters": {},
+      "supported_voices": null,
+      "knowledge_cutoff": null,
+      "expiration_date": null,
+      "links": {
+        "details": "/api/v1/models/nvidia/nemotron-3.5-super-vl-20261015/endpoints"
+      },
+      "endpoints": [
+        "/api/v1/chat/completions",
+        "/api/v1/completions",
+        "/api/v1/messages",
+        "/api/v1/responses"
+      ],
+      "benchmarks": {
+        "design_arena": [
+          {
+            "arena": "agents",
+            "category": "codetovideo",
+            "elo": 864,
+            "win_rate": 19.6,
+            "rank": 37
+          },
+          {
+            "arena": "agents",
+            "category": "mobileapps",
+            "elo": 1117,
+            "win_rate": 37.8,
+            "rank": 51
+          },
+          {
+            "arena": "agents",
+            "category": "pdf",
+            "elo": 1058,
+            "win_rate": 33,
+            "rank": 48
+          },
+          {
+            "arena": "agents",
+            "category": "spreadsheet",
+            "elo": 736,
+            "win_rate": 8.7,
+            "rank": 50
+          },
+          {
+            "arena": "models",
+            "category": "3d",
+            "elo": 1052,
+            "win_rate": 25.4,
+            "rank": 109
+          },
+          {
+            "arena": "models",
+            "category": "codecategories",
+            "elo": 1187,
+            "win_rate": 31.1,
+            "rank": 103
+          },
+          {
+            "arena": "models",
+            "category": "dataviz",
+            "elo": 1100,
+            "win_rate": 28.3,
+            "rank": 109
+          },
+          {
+            "arena": "models",
+            "category": "gamedev",
+            "elo": 1048,
+            "win_rate": 26,
+            "rank": 116
+          },
+          {
+            "arena": "models",
+            "category": "svg",
+            "elo": 1112,
+            "win_rate": 25.2,
+            "rank": 85
+          },
+          {
+            "arena": "models",
+            "category": "uicomponent",
+            "elo": 1131,
+            "win_rate": 31.7,
+            "rank": 89
+          },
+          {
+            "arena": "models",
+            "category": "website",
+            "elo": 1205,
+            "win_rate": 34.3,
+            "rank": 101
+          }
+        ],
+        "artificial_analysis": {
+          "intelligence_index": 13,
+          "coding_index": null,
+          "agentic_index": null,
+          "finance_and_accounting_index": 27,
+          "strategy_and_ops_index": 21,
+          "legal_index": 26,
+          "healthcare_and_medical_index": 20,
+          "engineering_index": 22,
+          "economics_index": 27,
+          "cyber_index": null,
+          "openness_index": 83,
+          "multilingual_index": null,
+          "decision_index": null,
+          "coding_agent_index": null
+        }
+      },
+      "reasoning": {
+        "mandatory": false
+      }
+    },
+    {
+      "id": "meta/muse-image-2",
+      "canonical_slug": "meta/muse-image-2-20261216",
+      "hugging_face_id": null,
+      "is_open_weight": false,
+      "name": "Meta: Muse Image 2",
+      "created": 1797460676,
+      "description": "Muse Image 2 is an image generation and editing model from Meta and the successor to Muse Image. It creates images from text prompts and edits existing images from plain-language...",
+      "context_length": 65536,
+      "architecture": {
+        "modality": "text+image->image",
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "output_modalities": [
+          "image"
+        ],
+        "tokenizer": "Other",
+        "instruct_type": null
+      },
+      "pricing": {
+        "prompt": "0",
+        "completion": "0",
+        "image_token": "0.00000239520958083832",
+        "image_output": "0.00000239520958083832"
+      },
+      "top_provider": {
+        "context_length": 65536,
+        "max_completion_tokens": 58982,
+        "is_moderated": true
+      },
+      "per_request_limits": null,
+      "supported_parameters": [
+        "max_tokens",
+        "repetition_penalty",
+        "temperature",
+        "top_k",
+        "top_p"
+      ],
+      "default_parameters": {},
+      "supported_voices": null,
+      "knowledge_cutoff": null,
+      "expiration_date": null,
+      "links": {
+        "details": "/api/v1/models/meta/muse-image-2-20261216/endpoints"
+      },
+      "endpoints": [
+        "/api/v1/images"
+      ]
     }
   ]
 }

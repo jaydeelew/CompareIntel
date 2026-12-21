@@ -64,6 +64,7 @@ class TestCatalogLineup:
         "sourceful/riverflow-v2-pro",
         "sourceful/riverflow-v2.6-pro",
         "qwen/qwen-image-2.1-pro",
+        "meta/muse-image-2",
     )
 
     def test_image_output_models_remain_in_registry(self):
@@ -95,7 +96,7 @@ class TestCatalogLineup:
 
     def test_lineup_refresh_swaps_superseded_models(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 102
+        assert len(ids) == 104
         for model_id in (
             "deepseek/deepseek-v4.1-flash-1017",
             "tencent/hy4",
@@ -120,7 +121,7 @@ class TestCatalogLineup:
 
     def test_november_16_lineup_lands_at_100(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 102
+        assert len(ids) == 104
         assert "mistralai/mistral-medium-3.1" not in ids
         assert "google/gemini-4-argon" in ids
         for model_id in (
@@ -166,7 +167,7 @@ class TestCatalogLineup:
 
     def test_november_23_lineup_lands_at_100(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 102
+        assert len(ids) == 104
         for model_id in (
             "openai/gpt-6.2-astra",
             "openai/gpt-6.2-sol",
@@ -215,7 +216,7 @@ class TestCatalogLineup:
 
     def test_xiaomi_v26_replaces_delisted_v25(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 102
+        assert len(ids) == 104
         assert "xiaomi/mimo-v2.6-flash" in ids
         assert "xiaomi/mimo-v2.6-pro" in ids
         assert "xiaomi/mimo-v2.5" not in ids
@@ -241,7 +242,7 @@ class TestCatalogLineup:
 
     def test_december_1_removes_delisted_models_and_adds_ranked_image_models(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 102
+        assert len(ids) == 104
         for model_id in (
             "google/gemini-2.5-flash",
             "google/gemini-2.5-pro",
@@ -369,7 +370,7 @@ class TestCatalogLineup:
 
     def test_december_7_lineup_swaps_and_adds_amazon(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 102
+        assert len(ids) == 104
         added = {
             "deepseek/deepseek-v4.1-flash",
             "z-ai/glm-5.4",
@@ -439,7 +440,7 @@ class TestCatalogLineup:
 
     def test_december_10_adds_nano_banana_3(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 102
+        assert len(ids) == 104
         added = "google/gemini-nano-banana-3"
         kept = "google/gemini-2.5-flash-image"
         assert added in ids
@@ -478,7 +479,7 @@ class TestCatalogLineup:
 
     def test_december_13_removes_unavailable_openrouter_models(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 102
+        assert len(ids) == 104
         removed = ("openai/o3", "openai/gpt-5-image")
         for model_id in removed:
             assert model_id not in ids
@@ -496,7 +497,7 @@ class TestCatalogLineup:
 
     def test_december_14_adds_three_openrouter_models(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 102
+        assert len(ids) == 104
         added = (
             "openai/gpt-6.3-astra",
             "deepseek/deepseek-v4.1-flash-1214",
@@ -551,14 +552,14 @@ class TestCatalogLineup:
         )
 
     def test_december_18_replaces_unavailable_muse_ember_free(self):
-        """Paid meta/muse-ember-1.1 replaces the delisted :free id. Count stays 102."""
+        """Paid meta/muse-ember-1.1 replaces the delisted :free id. Count stays 104."""
         from app.routers.admin.lineup_parity import model_id_to_slug
         from app.routers.admin.models_management import calculate_average_cost_per_million_tokens
 
         removed = "meta/muse-ember-1.1:free"
         added = "meta/muse-ember-1.1"
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 102
+        assert len(ids) == 104
         assert removed not in ids
         assert added in ids
         data = registry.load_registry()
@@ -589,6 +590,79 @@ class TestCatalogLineup:
         assert average is not None
         assert average < 0.5
         assert average == pytest.approx(0.21)
+
+    def test_december_21_lineup_adds_five_and_removes_three(self):
+        """Remove three expiring/unavailable ids and add five OpenRouter models. Count 102 -> 104."""
+        from app.routers.admin.lineup_parity import model_id_to_slug
+        from app.routers.admin.models_management import calculate_average_cost_per_million_tokens
+
+        ids = registry.get_registry_model_ids()
+        assert len(ids) == 104
+        for model_id in (
+            "z-ai/glm-5-turbo",
+            "microsoft/phi-4",
+            "mistralai/codestral-2508",
+        ):
+            assert model_id not in ids
+        for model_id in (
+            "google/gemini-helium",
+            "mistralai/mistral-5-flash",
+            "mistralai/mistral-5-nano",
+            "nvidia/nemotron-3.5-super-vl",
+            "meta/muse-image-2",
+        ):
+            assert model_id in ids
+        assert "google/gemini-3.6-flash" in ids
+        data = registry.load_registry()
+        assert "google/gemini-helium" not in data["unregistered_tier_models"]
+        assert "google/gemini-helium" not in data["free_tier_additional_models"]
+        for model_id in (
+            "mistralai/mistral-5-flash",
+            "mistralai/mistral-5-nano",
+            "nvidia/nemotron-3.5-super-vl",
+        ):
+            assert model_id in data["unregistered_tier_models"]
+            assert model_id not in data["free_tier_additional_models"]
+        assert "meta/muse-image-2" in data["image_free_tier_additional_models"]
+        assert "meta/muse-image-2" not in data["unregistered_tier_models"]
+        assert "meta/muse-image-2" not in data["free_tier_additional_models"]
+        assert "meta/muse-image-2" not in data["image_unregistered_tier_models"]
+        helium = next(
+            model
+            for model in data["models_by_provider"]["Google"]
+            if model["id"] == "google/gemini-helium"
+        )
+        assert helium["name"] == "Gemini Helium"
+        assert helium["is_thinking_model"] is True
+        nano = next(
+            model
+            for model in data["models_by_provider"]["Mistral"]
+            if model["id"] == "mistralai/mistral-5-nano"
+        )
+        assert nano["name"] == "Mistral 5 Nano"
+        image = next(
+            model
+            for model in data["models_by_provider"]["Meta"]
+            if model["id"] == "meta/muse-image-2"
+        )
+        assert image["name"] == "Muse Image 2"
+        assert image["category"] == "Image"
+        assert image["supports_image_generation"] is True
+        assert model_id_to_slug("google/gemini-helium") == "gemini-helium"
+        assert model_id_to_slug("nvidia/nemotron-3.5-super-vl") == "nemotron-3-5-super-vl"
+        assert model_id_to_slug("meta/muse-image-2") == "muse-image-2"
+        assert calculate_average_cost_per_million_tokens(
+            {"pricing": {"prompt": "0.0000015", "completion": "0.0000075"}}
+        ) == pytest.approx(4.5)
+        assert calculate_average_cost_per_million_tokens(
+            {"pricing": {"prompt": "0.000000084", "completion": "0.00000024"}}
+        ) == pytest.approx(0.162)
+        assert calculate_average_cost_per_million_tokens(
+            {"pricing": {"prompt": "0.000000042", "completion": "0.00000012"}}
+        ) == pytest.approx(0.081)
+        assert calculate_average_cost_per_million_tokens(
+            {"pricing": {"prompt": "0.00000015", "completion": "0.00000047"}}
+        ) == pytest.approx(0.31)
 
     def test_verified_knowledge_cutoffs_fill_only_published_dates(self):
         """Published Month YYYY cutoffs replace null. Unpublished dates stay null."""
@@ -646,7 +720,10 @@ class TestCatalogLineup:
             "x-ai/grok-4.5",
             "xiaomi/mimo-v2.6-flash",
             "xiaomi/mimo-v2.6-pro",
-            "z-ai/glm-5-turbo",
+            "google/gemini-helium",
+            "mistralai/mistral-5-flash",
+            "mistralai/mistral-5-nano",
+            "nvidia/nemotron-3.5-super-vl",
             "z-ai/glm-5.2",
             "z-ai/glm-5.3",
             "z-ai/glm-5.3-flash",
