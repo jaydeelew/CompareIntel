@@ -102,6 +102,26 @@ html {
 `
 
 /**
+ * Secretless CI (Dependabot) turns on anonymous mock mode, which mounts
+ * `.mock-mode-banner` and pads the hero through `:has(.mock-mode-banner)`.
+ * Baselines are the production layout without that banner. Drop the node as
+ * soon as it appears so the rest of the page keeps its real geometry. Masking
+ * the banner alone would leave the padded hero in the shot.
+ */
+const STRIP_MOCK_MODE_BANNER = () => {
+  const strip = () => {
+    document.querySelectorAll('.mock-mode-banner').forEach(node => node.remove())
+  }
+  const start = () => {
+    strip()
+    const observer = new MutationObserver(strip)
+    observer.observe(document.documentElement, { childList: true, subtree: true })
+  }
+  if (document.documentElement) start()
+  else document.addEventListener('DOMContentLoaded', start, { once: true })
+}
+
+/**
  * Call before navigation. Freezes theme, the install banner, and the mobile
  * swipe hint, and stubs the credit counters plus any OpenRouter host.
  */
@@ -112,6 +132,7 @@ export async function installVisualGuards(page: Page): Promise<void> {
     localStorage.setItem('pwa-install-dismissed', String(Date.now()))
     localStorage.setItem('compareintel_mobile_model_swipe_hint_dismissed', 'true')
   })
+  await page.addInitScript(STRIP_MOCK_MODE_BANNER)
   await page.route('**/*openrouter.ai/**', route => route.abort())
   await page.route('**/api/credits/balance**', route =>
     route.fulfill({
@@ -165,7 +186,23 @@ export async function dismissWelcomeModal(page: Page): Promise<void> {
   await expect(backdrop).toHaveCount(0)
 }
 
+async function detachMockModeBanner(page: Page): Promise<void> {
+  const removed = await page.evaluate(() => {
+    const banners = [...document.querySelectorAll('.mock-mode-banner')]
+    banners.forEach(node => node.remove())
+    return banners.length
+  })
+  if (removed === 0) return
+  await page.evaluate(
+    () =>
+      new Promise<void>(resolve => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      })
+  )
+}
+
 async function settleForScreenshot(page: Page): Promise<void> {
+  await detachMockModeBanner(page)
   await page.addStyleTag({ content: FREEZE_CSS })
   const fonts = await page.evaluate(async () => {
     const load = async (spec: string) => {
