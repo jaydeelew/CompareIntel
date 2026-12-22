@@ -12,6 +12,7 @@ interface LazyLatexRendererProps {
   className?: string
   modelId?: string
   streaming?: boolean
+  citationSources?: import('../../types/webSearch').SearchSource[]
 }
 
 type LatexRendererComponent = React.ComponentType<LazyLatexRendererProps>
@@ -23,6 +24,7 @@ export interface FormattedAnswerWithInlinePreviewsProps {
   defer?: boolean
   /** Latest reply is still receiving tokens. */
   streaming?: boolean
+  citationSources?: import('../../types/webSearch').SearchSource[]
 }
 
 /**
@@ -32,7 +34,7 @@ export interface FormattedAnswerWithInlinePreviewsProps {
  */
 export const FormattedAnswerWithInlinePreviews: React.FC<
   FormattedAnswerWithInlinePreviewsProps
-> = ({ content, modelId, enabled, defer = false, streaming = false }) => {
+> = ({ content, modelId, enabled, defer = false, streaming = false, citationSources }) => {
   const [LatexView, setLatexView] = useState<LatexRendererComponent | null>(() =>
     getLoadedLatexRenderer()
   )
@@ -85,7 +87,12 @@ export const FormattedAnswerWithInlinePreviews: React.FC<
     >
       {blocks.map((block, index) => (
         <div key={`block-${index}`} className="formatted-answer-block">
-          <LatexView className="formatted-answer-block__md" modelId={modelId} streaming={streaming}>
+          <LatexView
+            className="formatted-answer-block__md"
+            modelId={modelId}
+            streaming={streaming}
+            citationSources={citationSources}
+          >
             {block.text}
           </LatexView>
           {enabled && !defer && block.previewUrls.length > 0 && (

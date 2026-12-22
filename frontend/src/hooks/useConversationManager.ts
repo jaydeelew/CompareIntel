@@ -14,6 +14,8 @@ import type {
 } from '../types'
 import { createConversationId, createMessageId, createModelId } from '../types'
 import type { ModelConversation, StoredMessage } from '../types/conversation'
+import type { WebSearchMode } from '../types/webSearch'
+import { isWebSearchMode, webSearchModeFromLegacy } from '../types/webSearch'
 import type { StoredFileContentRecord } from '../utils/attachmentStorage'
 import { storedRecordsToAttachedFiles } from '../utils/attachmentStorage'
 import {
@@ -47,13 +49,17 @@ function extractTextComposerAdvancedFromLoaded(data: {
 
 function extractWebSearchFromLoaded(data: {
   composer_web_search_enabled?: boolean | null
+  composer_web_search_mode?: string | null
   webSearchEnabled?: boolean
-}): boolean | undefined {
+  webSearchMode?: string | null
+}): WebSearchMode | undefined {
+  if (isWebSearchMode(data.composer_web_search_mode)) return data.composer_web_search_mode
+  if (isWebSearchMode(data.webSearchMode)) return data.webSearchMode
   if (data.composer_web_search_enabled != null) {
-    return Boolean(data.composer_web_search_enabled)
+    return webSearchModeFromLegacy(Boolean(data.composer_web_search_enabled))
   }
   if (data.webSearchEnabled != null) {
-    return data.webSearchEnabled
+    return webSearchModeFromLegacy(Boolean(data.webSearchEnabled))
   }
   return undefined
 }
@@ -108,6 +114,8 @@ interface UseConversationManagerOptions {
   setAttachedFiles: React.Dispatch<React.SetStateAction<(AttachedFile | StoredAttachedFile)[]>>
   setWebSearchEnabled: (enabled: boolean) => void
   setConversationWebSearchEnabled: (enabled: boolean | null) => void
+  setWebSearchMode?: (mode: WebSearchMode) => void
+  setConversationWebSearchMode?: (mode: WebSearchMode | null) => void
 }
 
 export function useConversationManager(options: UseConversationManagerOptions) {
@@ -145,6 +153,8 @@ export function useConversationManager(options: UseConversationManagerOptions) {
     setAttachedFiles,
     setWebSearchEnabled,
     setConversationWebSearchEnabled,
+    setWebSearchMode,
+    setConversationWebSearchMode,
   } = options
 
   const loadConversationFromLocalStorage = useCallback(
@@ -210,6 +220,7 @@ export function useConversationManager(options: UseConversationManagerOptions) {
       composer_aspect_ratio?: string | null
       composer_image_size?: string | null
       composer_web_search_enabled?: boolean | null
+      composer_web_search_mode?: string | null
     } | null> => {
       if (!isAuthenticated) return null
 
@@ -228,38 +239,48 @@ export function useConversationManager(options: UseConversationManagerOptions) {
           composer_aspect_ratio: data.composer_aspect_ratio,
           composer_image_size: data.composer_image_size,
           composer_web_search_enabled: data.composer_web_search_enabled,
-          messages: data.messages.map(msg => {
-            const storedMessage: StoredMessage = {
-              role: msg.role,
-              content: msg.content,
-              created_at: msg.created_at,
-            }
-            if (msg.model_id !== null && msg.model_id !== undefined) {
-              storedMessage.model_id = createModelId(msg.model_id)
-            }
-            if (msg.id !== undefined && msg.id !== null) {
-              storedMessage.id = createMessageId(String(msg.id))
-            }
-            // Preserve token fields from API response
-            if (msg.input_tokens !== undefined && msg.input_tokens !== null) {
-              storedMessage.input_tokens = msg.input_tokens
-            }
-            if (msg.output_tokens !== undefined && msg.output_tokens !== null) {
-              storedMessage.output_tokens = msg.output_tokens
-            }
-            // Preserve success field from API response
-            if (msg.success !== undefined) {
-              storedMessage.success = msg.success
-            }
-            if (msg.images !== undefined && msg.images !== null) {
-              storedMessage.images = msg.images
-            }
-            const savedName = (msg as { model_name?: string | null }).model_name
-            if (typeof savedName === 'string' && savedName.trim()) {
-              storedMessage.model_name = savedName
-            }
-            return storedMessage
-          }),
+          composer_web_search_mode: data.composer_web_search_mode,
+          messages: await (async () => {
+            const { parseSearchMetadata } = await import('../utils/webSearch')
+            return data.messages.map(msg => {
+              const storedMessage: StoredMessage = {
+                role: msg.role,
+                content: msg.content,
+                created_at: msg.created_at,
+              }
+              if (msg.model_id !== null && msg.model_id !== undefined) {
+                storedMessage.model_id = createModelId(msg.model_id)
+              }
+              if (msg.id !== undefined && msg.id !== null) {
+                storedMessage.id = createMessageId(String(msg.id))
+              }
+              // Preserve token fields from API response
+              if (msg.input_tokens !== undefined && msg.input_tokens !== null) {
+                storedMessage.input_tokens = msg.input_tokens
+              }
+              if (msg.output_tokens !== undefined && msg.output_tokens !== null) {
+                storedMessage.output_tokens = msg.output_tokens
+              }
+              // Preserve success field from API response
+              if (msg.success !== undefined) {
+                storedMessage.success = msg.success
+              }
+              if (msg.images !== undefined && msg.images !== null) {
+                storedMessage.images = msg.images
+              }
+              const parsedSearch = parseSearchMetadata(
+                (msg as { search_metadata?: unknown }).search_metadata
+              )
+              if (parsedSearch) {
+                storedMessage.search_metadata = parsedSearch
+              }
+              const savedName = (msg as { model_name?: string | null }).model_name
+              if (typeof savedName === 'string' && savedName.trim()) {
+                storedMessage.model_name = savedName
+              }
+              return storedMessage
+            })
+          })(),
         }
       } catch (error) {
         if (error instanceof Error) {
@@ -293,7 +314,9 @@ export function useConversationManager(options: UseConversationManagerOptions) {
           composer_aspect_ratio?: string | null
           composer_image_size?: string | null
           composer_web_search_enabled?: boolean | null
+          composer_web_search_mode?: string | null
           webSearchEnabled?: boolean
+          webSearchMode?: string | null
           imageComposerAdvanced?: ImageComposerAdvancedSettings
         } | null = null
 
@@ -390,6 +413,7 @@ export function useConversationManager(options: UseConversationManagerOptions) {
 
         // Only add a round (user + assistant) to a model's conversation if that model responded.
         // Failed models should not have the follow-up prompt in their conversation.
+        const { parseSearchMetadata } = await import('../utils/webSearch')
         rounds.forEach(round => {
           modelsUsed.forEach((modelId: string) => {
             const modelAssistant = round.assistants.find(asm => {
@@ -420,6 +444,7 @@ export function useConversationManager(options: UseConversationManagerOptions) {
               timestamp: modelAssistant.created_at || new Date().toISOString(),
               output_tokens: modelAssistant.output_tokens,
               images: modelAssistant.images,
+              searchMetadata: parseSearchMetadata(modelAssistant.search_metadata) ?? undefined,
             })
           })
         })
@@ -505,10 +530,13 @@ export function useConversationManager(options: UseConversationManagerOptions) {
         }
         const restoredWebSearch = extractWebSearchFromLoaded(conversationData)
         if (restoredWebSearch != null) {
-          setConversationWebSearchEnabled(restoredWebSearch)
-          setWebSearchEnabled(restoredWebSearch)
+          setConversationWebSearchMode?.(restoredWebSearch)
+          setWebSearchMode?.(restoredWebSearch)
+          setConversationWebSearchEnabled(restoredWebSearch !== 'off')
+          setWebSearchEnabled(restoredWebSearch !== 'off')
         } else {
           setConversationWebSearchEnabled(null)
+          setConversationWebSearchMode?.(null)
         }
         setInput('')
         setAttachedFiles(storedRecordsToAttachedFiles(conversationData.file_contents))
@@ -550,6 +578,8 @@ export function useConversationManager(options: UseConversationManagerOptions) {
       setImageSize,
       setWebSearchEnabled,
       setConversationWebSearchEnabled,
+      setWebSearchMode,
+      setConversationWebSearchMode,
       setAlreadyBrokenOutModels,
       setClosedCards,
       setConversations,

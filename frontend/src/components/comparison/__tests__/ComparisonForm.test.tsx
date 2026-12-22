@@ -204,7 +204,7 @@ describe('ComparisonForm', () => {
     expect(onSubmitClick).not.toHaveBeenCalled()
   })
 
-  it('disables web search toggle in follow-up mode but keeps on/off styling', () => {
+  it('disables web search toggle in follow-up mode but keeps on/off styling', async () => {
     const onWebSearchEnabledChange = vi.fn()
     renderComparisonForm({
       isFollowUpMode: true,
@@ -223,17 +223,15 @@ describe('ComparisonForm', () => {
       selectedModels: [createModelId('openai/gpt-4')],
     })
 
-    const webSearchButton = screen.getByTestId('web-search-button')
-    expect(webSearchButton).toHaveClass('active')
+    const webSearchButton = await screen.findByTestId('web-search-button')
     expect(webSearchButton).toHaveClass('web-search-locked')
-    expect(webSearchButton).not.toBeDisabled()
     expect(webSearchButton).toHaveAttribute('aria-disabled', 'true')
-    expect(screen.getByTestId('web-search-globe-icon')).toBeInTheDocument()
+    expect(screen.getByTestId('web-search-mode-auto')).toHaveAttribute('aria-checked', 'true')
     expect(webSearchButton).toHaveAttribute(
       'aria-label',
-      'Web search enabled (fixed for this conversation)'
+      'Web search Auto (fixed for this conversation)'
     )
-    fireEvent.click(webSearchButton)
+    fireEvent.click(screen.getByTestId('web-search-mode-off'))
     expect(onWebSearchEnabledChange).not.toHaveBeenCalled()
   })
 

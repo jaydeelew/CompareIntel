@@ -38,6 +38,8 @@ interface UseAuthStateEffectsCallbacks {
   setCurrentAbortController: (controller: AbortController | null) => void
   setWebSearchEnabled: (enabled: boolean) => void
   setConversationWebSearchEnabled: (enabled: boolean | null) => void
+  setWebSearchMode?: (mode: import('../types/webSearch').WebSearchMode) => void
+  setConversationWebSearchMode?: (mode: import('../types/webSearch').WebSearchMode | null) => void
   setTemperature: (temp: number) => void
   setTopP: (v: number) => void
   setMaxTokens: (v: number | null) => void
@@ -77,6 +79,8 @@ export function useAuthStateEffects(
     setCurrentAbortController,
     setWebSearchEnabled,
     setConversationWebSearchEnabled,
+    setWebSearchMode,
+    setConversationWebSearchMode,
     setTemperature,
     setTopP,
     setMaxTokens,
@@ -127,12 +131,25 @@ export function useAuthStateEffects(
         setInput(savedState.input || '')
         setResponse(savedState.response as CompareResponse | null)
         setIsFollowUpMode(savedState.isFollowUpMode || false)
-        setWebSearchEnabled(savedState.webSearchEnabled || false)
-        if (savedState.conversationWebSearchEnabled != null) {
+        const restoredMode =
+          savedState.webSearchMode ??
+          (savedState.webSearchEnabled == null
+            ? 'auto'
+            : savedState.webSearchEnabled
+              ? 'auto'
+              : 'off')
+        setWebSearchMode?.(restoredMode)
+        setWebSearchEnabled(restoredMode !== 'off')
+        if (savedState.conversationWebSearchMode != null) {
+          setConversationWebSearchMode?.(savedState.conversationWebSearchMode)
+          setConversationWebSearchEnabled(savedState.conversationWebSearchMode !== 'off')
+        } else if (savedState.conversationWebSearchEnabled != null) {
           setConversationWebSearchEnabled(savedState.conversationWebSearchEnabled)
         } else if (savedState.isFollowUpMode) {
-          setConversationWebSearchEnabled(savedState.webSearchEnabled || false)
+          setConversationWebSearchMode?.(restoredMode)
+          setConversationWebSearchEnabled(restoredMode !== 'off')
         } else {
+          setConversationWebSearchMode?.(null)
           setConversationWebSearchEnabled(null)
         }
         if (savedState.temperature != null) {
@@ -174,7 +191,8 @@ export function useAuthStateEffects(
         setInput('')
         setResponse(null)
         setIsFollowUpMode(false)
-        setWebSearchEnabled(false)
+        setWebSearchMode?.('auto')
+        setWebSearchEnabled(true)
         setTemperature(0.7)
         setTopP(1)
         setMaxTokens(null)

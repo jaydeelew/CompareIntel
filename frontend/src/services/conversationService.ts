@@ -33,6 +33,7 @@ export interface ConversationDetail {
   composer_aspect_ratio?: string | null
   composer_image_size?: string | null
   composer_web_search_enabled?: boolean | null
+  composer_web_search_mode?: string | null
   file_contents?: StoredFileContentRecord[]
 }
 
@@ -51,6 +52,7 @@ export interface ConversationMessage {
   created_at: string
   /** Generated image URLs (for image-generation model responses) */
   images?: string[]
+  search_metadata?: import('../types/webSearch').SearchMetadata | null
 }
 
 /**

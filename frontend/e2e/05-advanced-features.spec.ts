@@ -133,7 +133,7 @@ test.describe('Advanced Features', () => {
       }
       await safeWait(authenticatedPage, 500)
 
-      const webSearchButtonProbe = authenticatedPage.locator('button.web-search-button').first()
+      const webSearchButtonProbe = authenticatedPage.getByTestId('web-search-button').first()
       await expect(webSearchButtonProbe).toHaveAttribute('aria-disabled', 'false', {
         timeout: 15000,
       })
@@ -161,39 +161,17 @@ test.describe('Advanced Features', () => {
     })
 
     await test.step('Enable web search', async () => {
-      const webSearchButton = authenticatedPage.locator('button.web-search-button')
+      const alwaysOn = authenticatedPage.getByTestId('web-search-mode-always_on').first()
 
-      if (
-        await webSearchButton
-          .first()
-          .isVisible({ timeout: 2000 })
-          .catch(() => false)
-      ) {
-        const initialClass = await webSearchButton.first().getAttribute('class')
-        const isInitiallyActive = initialClass?.includes('active') || false
-
-        await webSearchButton
-          .first()
-          .scrollIntoViewIfNeeded()
-          .catch(() => {})
+      if (await alwaysOn.isVisible({ timeout: 2000 }).catch(() => false)) {
+        await alwaysOn.scrollIntoViewIfNeeded().catch(() => {})
         try {
-          await webSearchButton.first().tap({ timeout: 3000 })
+          await alwaysOn.tap({ timeout: 3000 })
         } catch {
-          await webSearchButton.first().click()
+          await alwaysOn.click()
         }
         await safeWait(authenticatedPage, 300)
-
-        // Mobile: ActionButtonTooltipModal — use test id (not generic "Got it") so we don't confirm the wrong dialog.
-        const confirmTooltip = authenticatedPage.getByTestId('action-tooltip-modal-confirm')
-        if (await confirmTooltip.isVisible({ timeout: 2500 }).catch(() => false)) {
-          await confirmTooltip.click()
-          await safeWait(authenticatedPage, 200)
-        }
-
-        const newClass = await webSearchButton.first().getAttribute('class')
-        const isNowActive = newClass?.includes('active') || false
-
-        expect(isNowActive).not.toBe(isInitiallyActive)
+        await expect(alwaysOn).toHaveAttribute('aria-checked', 'true')
       }
     })
 

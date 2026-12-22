@@ -212,6 +212,8 @@ export interface ResultsDisplayProps {
   isComparisonLoading?: boolean
   /** Web search was enabled for the active comparison session. */
   webSearchEnabled?: boolean
+  searchStatusByModel?: Record<string, import('../../types/webSearch').SearchStatus | null>
+  searchMetadataByModel?: Record<string, import('../../types/webSearch').SearchMetadata>
   /** Model ids that show a best-response control. Empty while the tutorial is active or fewer than two succeeded. */
   favoriteModelIds?: ReadonlySet<string>
   favoriteModelId?: string | null
@@ -250,6 +252,8 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
   showSignedOutSwipeHint = false,
   isComparisonLoading = false,
   webSearchEnabled = false,
+  searchStatusByModel = {},
+  searchMetadataByModel = {},
   favoriteModelIds,
   favoriteModelId = null,
   onToggleFavorite,
@@ -1087,6 +1091,14 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
                     streamAnswerStartedByModel
                   )}
                   webSearchEnabled={webSearchEnabled}
+                  searchStatus={
+                    searchStatusByModel[activeConversation.modelId] ??
+                    searchStatusByModel[String(activeConversation.modelId)]
+                  }
+                  searchMetadata={
+                    searchMetadataByModel[activeConversation.modelId] ??
+                    searchMetadataByModel[String(activeConversation.modelId)]
+                  }
                   retired={retiredModelIds.has(String(activeConversation.modelId))}
                   showFavorite={favoriteModelIds?.has(activeConversation.modelId) ?? false}
                   favoriteSelected={favoriteModelId === activeConversation.modelId}
@@ -1139,6 +1151,14 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
                   streamAnswerStartedByModel
                 )}
                 webSearchEnabled={webSearchEnabled}
+                searchStatus={
+                  searchStatusByModel[conversation.modelId] ??
+                  searchStatusByModel[String(conversation.modelId)]
+                }
+                searchMetadata={
+                  searchMetadataByModel[conversation.modelId] ??
+                  searchMetadataByModel[String(conversation.modelId)]
+                }
                 retired={retiredModelIds.has(String(conversation.modelId))}
                 showFavorite={favoriteModelIds?.has(conversation.modelId) ?? false}
                 favoriteSelected={favoriteModelId === conversation.modelId}

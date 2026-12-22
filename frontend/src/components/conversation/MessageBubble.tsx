@@ -17,6 +17,7 @@ interface LazyLatexRendererProps {
   className?: string
   modelId?: string
   streaming?: boolean
+  citationSources?: import('../../types/webSearch').SearchSource[]
 }
 
 type LatexRendererComponent = React.ComponentType<LazyLatexRendererProps>
@@ -135,6 +136,7 @@ export interface MessageBubbleProps {
   deferLinkPreviews?: boolean
   /** Latest assistant reply is still receiving tokens. */
   streaming?: boolean
+  citationSources?: import('../../types/webSearch').SearchSource[]
 }
 
 // Displays a single message in a conversation with formatted/raw rendering
@@ -154,6 +156,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   linkPreviewsEnabled = false,
   deferLinkPreviews = false,
   streaming = false,
+  citationSources,
 }) => {
   const [failedImageIndices, setFailedImageIndices] = useState<Set<number>>(new Set())
   const [LatexView, setLatexView] = useState<LatexRendererComponent | null>(() =>
@@ -383,9 +386,15 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                 enabled={linkPreviewsEnabled}
                 defer={deferLinkPreviews}
                 streaming={streaming}
+                citationSources={citationSources}
               />
             ) : LatexView ? (
-              <LatexView className="result-output" modelId={modelId} streaming={streaming}>
+              <LatexView
+                className="result-output"
+                modelId={modelId}
+                streaming={streaming}
+                citationSources={citationSources}
+              >
                 {safeContent}
               </LatexView>
             ) : (

@@ -44,10 +44,11 @@ describe('compareService - Web Search', () => {
   })
 
   describe('compareStream with web search', () => {
-    it('should include enable_web_search in request payload', async () => {
+    it('should include web_search_mode in request payload', async () => {
       server.use(
         http.post(apiPathGlob('/api/compare-stream'), async ({ request }) => {
           const body = (await request.json()) as Record<string, unknown>
+          expect(body.web_search_mode).toBe('always_on')
           expect(body.enable_web_search).toBe(true)
 
           const stream = new ReadableStream({
@@ -66,6 +67,7 @@ describe('compareService - Web Search', () => {
         input_data: 'What is the current weather?',
         models: ['openai/gpt-4'],
         enable_web_search: true,
+        web_search_mode: 'always_on',
       })
     })
 

@@ -537,6 +537,11 @@ export default defineConfig({
           if (id.includes('/src/data/generated/seoCatalog.json')) {
             return 'seo-catalog';
           }
+          // Results rendering is large enough that leaving it in app-main
+          // pushes that chunk over the 200KB gzip cap after web-search UI.
+          if (id.includes('/src/components/comparison/ResultsDisplay.tsx')) {
+            return 'results-display';
+          }
           // LatexRenderer: do NOT put in manualChunks - it's lazy-loaded and must share
           // the same React instance as the main app to avoid "Invalid hook call" errors.
           // Split page components into separate chunk. CSS imported by the

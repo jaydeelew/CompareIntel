@@ -12,6 +12,7 @@ import type {
   ModelConversation,
   ActiveResultTabs,
 } from '../types'
+import type { SearchMetadata, SearchStatus } from '../types/webSearch'
 import {
   contentSkipsPromptAlign,
   scrollContentToLatestUserPrompt,
@@ -19,6 +20,12 @@ import {
 import { isErrorMessage } from '../utils/error'
 
 import type { CreditBalance } from './creditService'
+
+let webSearchParsers: Promise<typeof import('../utils/webSearch')> | null = null
+function loadWebSearchParsers() {
+  if (!webSearchParsers) webSearchParsers = import('../utils/webSearch')
+  return webSearchParsers
+}
 
 const TIMEOUT_DURATION = 60000
 const ACTIVE_STREAMING_WINDOW = 5000
@@ -124,6 +131,8 @@ export interface SSEProcessorConfig {
   apiClientDeleteCache: (key: string) => void
   setStreamingReasoningByModel: React.Dispatch<React.SetStateAction<Record<string, string>>>
   setStreamAnswerStartedByModel: React.Dispatch<React.SetStateAction<Record<string, boolean>>>
+  setSearchStatusByModel?: React.Dispatch<React.SetStateAction<Record<string, SearchStatus | null>>>
+  setSearchMetadataByModel?: React.Dispatch<React.SetStateAction<Record<string, SearchMetadata>>>
   clearStreamingReasoningUi: () => void
   suppressResultsAutoScroll?: boolean
 }
@@ -137,6 +146,7 @@ export interface ProcessStreamResult {
   modelCompletionTimes: { [key: string]: string }
   streamingMetadata: CompareResponse['metadata'] | null
   streamError: Error | null
+  searchMetadataByModel: { [key: string]: SearchMetadata }
 }
 
 export async function processComparisonStream(
@@ -147,6 +157,7 @@ export async function processComparisonStream(
   const decoder = new TextDecoder()
   const streamingResults: { [key: string]: string } = {}
   const streamingImages: { [key: string]: string[] } = {}
+  const searchMetadataByModel: { [key: string]: SearchMetadata } = {}
   const streamingImageKeysSeen: { [key: string]: Set<string> } = {}
   const completedModels = new Set<string>()
   const localModelErrors: { [key: string]: boolean } = {}
@@ -198,6 +209,8 @@ export async function processComparisonStream(
     apiClientDeleteCache,
     setStreamingReasoningByModel,
     setStreamAnswerStartedByModel,
+    setSearchStatusByModel,
+    setSearchMetadataByModel,
     clearStreamingReasoningUi,
     suppressResultsAutoScroll = false,
   } = config
@@ -298,6 +311,8 @@ export async function processComparisonStream(
                   content,
                   images: images.length > 0 ? images : undefined,
                   timestamp: completionTime || msg.timestamp,
+                  searchMetadata:
+                    searchMetadataByModel[conv.modelId] || msg.searchMetadata || undefined,
                 }
               }
               return msg
@@ -332,6 +347,7 @@ export async function processComparisonStream(
                     completionTime || new Date().toISOString()
                   ),
                   images: images.length > 0 ? images : undefined,
+                  searchMetadata: searchMetadataByModel[conv.modelId],
                 },
               ],
             }
@@ -346,6 +362,8 @@ export async function processComparisonStream(
                     content: content || '',
                     images: images.length > 0 ? images : undefined,
                     timestamp: completionTime || msg.timestamp,
+                    searchMetadata:
+                      searchMetadataByModel[conv.modelId] || msg.searchMetadata || undefined,
                   }
                 : msg
             ),
@@ -473,6 +491,7 @@ export async function processComparisonStream(
             if (chunkText.length > 0) {
               const amid = createModelId(event.model)
               setStreamAnswerStartedByModel(prev => ({ ...prev, [amid]: true }))
+              setSearchStatusByModel?.(prev => ({ ...prev, [amid]: null, [event.model]: null }))
             }
             streamingResults[event.model] = (streamingResults[event.model] || '') + chunkText
             modelLastChunkTimes[event.model] = Date.now()
@@ -502,6 +521,41 @@ export async function processComparisonStream(
                 })
               }
               trySetup(1, 4)
+            }
+          } else if (event.type === 'search_status') {
+            if (event.model) {
+              const { parseSearchStatusEvent } = await loadWebSearchParsers()
+              const status = parseSearchStatusEvent(event as Record<string, unknown>)
+              if (status) {
+                const smid = createModelId(event.model)
+                setSearchStatusByModel?.(prev => ({
+                  ...prev,
+                  [smid]: status,
+                  [event.model]: status,
+                }))
+              }
+              modelLastChunkTimes[event.model] = Date.now()
+              resetStreamingTimeout()
+              shouldUpdate = true
+            }
+          } else if (event.type === 'search_metadata') {
+            if (event.model) {
+              const { parseSearchMetadata } = await loadWebSearchParsers()
+              const metadata = parseSearchMetadata(event)
+              if (metadata) {
+                const smid = createModelId(event.model)
+                searchMetadataByModel[event.model] = metadata
+                searchMetadataByModel[smid] = metadata
+                setSearchMetadataByModel?.(prev => ({
+                  ...prev,
+                  [smid]: metadata,
+                  [event.model]: metadata,
+                }))
+                setSearchStatusByModel?.(prev => ({ ...prev, [smid]: null, [event.model]: null }))
+              }
+              modelLastChunkTimes[event.model] = Date.now()
+              resetStreamingTimeout()
+              shouldUpdate = true
             }
           } else if (event.type === 'keepalive') {
             if (event.model) {
@@ -867,5 +921,6 @@ export async function processComparisonStream(
     modelCompletionTimes,
     streamingMetadata,
     streamError,
+    searchMetadataByModel,
   }
 }

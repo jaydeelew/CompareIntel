@@ -17,6 +17,8 @@ export const STREAM_EVENT_TYPE = {
   REASONING: 'reasoning',
   IMAGE: 'image',
   KEEPALIVE: 'keepalive', // Keepalive event to reset timeout without adding to content
+  SEARCH_STATUS: 'search_status',
+  SEARCH_METADATA: 'search_metadata',
   DONE: 'done',
   COMPLETE: 'complete',
   ERROR: 'error',
@@ -36,6 +38,14 @@ export interface StreamEvent {
   content?: string
   /** Image data URL (for image events, from image generation models) */
   url?: string
+  /** Search status or reading URL host (search_status events) */
+  status?: string
+  query?: string
+  domain?: string
+  queries?: string[]
+  sources?: Array<Record<string, unknown>>
+  searched_at?: string | null
+  provider?: string | null
   /** Error message (for error events) */
   message?: string
   /** Final metadata (for complete events) */

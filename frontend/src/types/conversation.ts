@@ -49,6 +49,8 @@ export interface ConversationMessage {
   cost_usd?: number | null
   /** Client-measured time from first token request to model done event */
   latency_ms?: number | null
+  /** Web search queries and sources for this assistant turn */
+  searchMetadata?: import('./webSearch').SearchMetadata | null
 }
 
 /**
@@ -75,6 +77,8 @@ export interface StoredMessage {
   success?: boolean
   /** Generated image URLs (for image-generation model responses) */
   images?: string[]
+  /** Web search queries and sources persisted with this assistant turn */
+  search_metadata?: import('./webSearch').SearchMetadata | null
 }
 
 /**
@@ -133,6 +137,7 @@ export interface ConversationSummary {
   composer_aspect_ratio?: string | null
   composer_image_size?: string | null
   composer_web_search_enabled?: boolean | null
+  composer_web_search_mode?: import('./webSearch').WebSearchMode | string | null
 }
 
 /**

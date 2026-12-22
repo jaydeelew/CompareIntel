@@ -31,6 +31,8 @@ import React, { useEffect, useRef, useMemo, useState, useCallback } from 'react'
 
 import { getModelConfig } from '../config/modelRendererRegistry'
 import { useRenderedCopyHandler } from '../hooks/useRenderedCopyHandler'
+import type { SearchSource } from '../types/webSearch'
+import { linkNumericCitations } from '../utils/citationLinks'
 import { extractCodeBlocks } from '../utils/codeBlockPreservation'
 import { loadKatexCss } from '../utils/katexLoader'
 import {
@@ -201,6 +203,7 @@ interface LatexRendererProps {
    * The main comparison view leaves it unset.
    */
   sanitizeHtml?: (html: string) => string
+  citationSources?: SearchSource[]
 }
 
 const LatexRenderer: React.FC<LatexRendererProps> = ({
@@ -209,7 +212,13 @@ const LatexRenderer: React.FC<LatexRendererProps> = ({
   modelId,
   streaming = false,
   sanitizeHtml,
+  citationSources,
 }) => {
+  const citedChildren = useMemo(
+    () =>
+      typeof children === 'string' ? linkNumericCitations(children, citationSources) : children,
+    [children, citationSources]
+  )
   // All hooks must be called before any early returns (Rules of Hooks)
 
   // Get model-specific configuration (falls back to default if modelId not provided or not found)
@@ -1266,8 +1275,8 @@ const LatexRenderer: React.FC<LatexRendererProps> = ({
 
   const processedContent = useMemo(() => {
     if (!isValidChildren || streaming) return ''
-    return renderLatex(children)
-  }, [children, isValidChildren, renderLatex, streaming])
+    return renderLatex(citedChildren)
+  }, [citedChildren, isValidChildren, renderLatex, streaming])
 
   const displayHtml = useMemo(() => {
     if (!sanitizeHtml) return processedContent
@@ -1433,7 +1442,7 @@ const LatexRenderer: React.FC<LatexRendererProps> = ({
   if (streaming) {
     return (
       <StreamingLatex
-        source={children}
+        source={citedChildren}
         className={className}
         contentRef={contentRef}
         renderLatex={renderLatex}

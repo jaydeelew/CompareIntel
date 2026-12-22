@@ -168,10 +168,17 @@ export function MainPage() {
 
   const [accurateInputTokens, setAccurateInputTokens] = useState<number | null>(null)
   const [attachedFiles, setAttachedFiles] = useState<(AttachedFile | StoredAttachedFile)[]>([])
-  const [webSearchEnabled, setWebSearchEnabled] = useState(false)
-  const [conversationWebSearchEnabled, setConversationWebSearchEnabled] = useState<boolean | null>(
-    null
-  )
+  const [webSearchMode, setWebSearchMode] =
+    useState<import('../types/webSearch').WebSearchMode>('auto')
+  const webSearchEnabled = webSearchMode !== 'off'
+  const setWebSearchEnabled = (enabled: boolean) => setWebSearchMode(enabled ? 'auto' : 'off')
+  const [conversationWebSearchMode, setConversationWebSearchMode] = useState<
+    import('../types/webSearch').WebSearchMode | null
+  >(null)
+  const conversationWebSearchEnabled =
+    conversationWebSearchMode == null ? null : conversationWebSearchMode !== 'off'
+  const setConversationWebSearchEnabled = (enabled: boolean | null) =>
+    setConversationWebSearchMode(enabled == null ? null : enabled ? 'auto' : 'off')
   const [temperature, setTemperature] = useState(0.7) // 0.0-2.0, controls response randomness
   const [topP, setTopP] = useState(1) // 0.0-1.0, nucleus sampling
   const [maxTokens, setMaxTokens] = useState<number | null>(null) // cap on output length
@@ -234,6 +241,10 @@ export function MainPage() {
     clearStreamingReasoningUi,
     setStreamingReasoningByModel,
     setStreamAnswerStartedByModel,
+    searchStatusByModel,
+    setSearchStatusByModel,
+    searchMetadataByModel,
+    setSearchMetadataByModel,
     effectiveStreamingReasoningByModel,
     streamAnswerStartedByModel,
     isFollowUpMode,
@@ -264,19 +275,20 @@ export function MainPage() {
     [streamAnswerStartedByModel]
   )
 
-  const effectiveWebSearchEnabled = useMemo(
+  const effectiveWebSearchMode = useMemo(
     () =>
-      isFollowUpMode && conversationWebSearchEnabled !== null
-        ? conversationWebSearchEnabled
-        : webSearchEnabled,
-    [isFollowUpMode, conversationWebSearchEnabled, webSearchEnabled]
+      isFollowUpMode && conversationWebSearchMode !== null
+        ? conversationWebSearchMode
+        : webSearchMode,
+    [isFollowUpMode, conversationWebSearchMode, webSearchMode]
   )
+  const effectiveWebSearchEnabled = effectiveWebSearchMode !== 'off'
 
   useEffect(() => {
-    if (isFollowUpMode && conversationWebSearchEnabled === null) {
-      setConversationWebSearchEnabled(webSearchEnabled)
+    if (isFollowUpMode && conversationWebSearchMode === null) {
+      setConversationWebSearchMode(webSearchMode)
     }
-  }, [isFollowUpMode, conversationWebSearchEnabled, webSearchEnabled])
+  }, [isFollowUpMode, conversationWebSearchMode, webSearchMode])
 
   const setInputRef = useRef(setInput)
   setInputRef.current = setInput
@@ -1619,6 +1631,8 @@ export function MainPage() {
       setAttachedFiles,
       setWebSearchEnabled,
       setConversationWebSearchEnabled,
+      setWebSearchMode,
+      setConversationWebSearchMode,
     })
 
   // Anonymous credits reset listener
@@ -1848,7 +1862,9 @@ export function MainPage() {
         input,
         isFollowUpMode,
         webSearchEnabled: effectiveWebSearchEnabled,
+        webSearchMode: effectiveWebSearchMode,
         conversationWebSearchEnabled,
+        conversationWebSearchMode,
         temperature,
         topP,
         maxTokens,
@@ -1867,7 +1883,9 @@ export function MainPage() {
     input,
     isFollowUpMode,
     effectiveWebSearchEnabled,
+    effectiveWebSearchMode,
     conversationWebSearchEnabled,
+    conversationWebSearchMode,
     temperature,
     topP,
     maxTokens,
@@ -2221,6 +2239,8 @@ export function MainPage() {
       setCurrentAbortController,
       setWebSearchEnabled,
       setConversationWebSearchEnabled,
+      setWebSearchMode,
+      setConversationWebSearchMode,
       setTemperature,
       setTopP,
       setMaxTokens,
@@ -2498,7 +2518,7 @@ export function MainPage() {
     setCurrentVisibleComparisonId(null)
     setModelErrors({})
     setAttachedFiles([])
-    setConversationWebSearchEnabled(null)
+    setConversationWebSearchMode(null)
 
     window.scrollTo(0, 0)
     const scrollEl = document.scrollingElement ?? document.documentElement
@@ -2543,7 +2563,9 @@ export function MainPage() {
         attachedFiles,
         accurateInputTokens,
         webSearchEnabled: effectiveWebSearchEnabled,
+        webSearchMode: effectiveWebSearchMode,
         conversationWebSearchEnabled,
+        conversationWebSearchMode,
         userLocation,
         temperature,
         topP,
@@ -2593,7 +2615,9 @@ export function MainPage() {
       attachedFiles,
       accurateInputTokens,
       effectiveWebSearchEnabled,
+      effectiveWebSearchMode,
       conversationWebSearchEnabled,
+      conversationWebSearchMode,
       userLocation,
       temperature,
       topP,
@@ -2644,6 +2668,8 @@ export function MainPage() {
         setIsFollowUpMode,
         setStreamingReasoningByModel,
         setStreamAnswerStartedByModel,
+        setSearchStatusByModel,
+        setSearchMetadataByModel,
         clearStreamingReasoningUi,
       },
       credit: {
@@ -2693,6 +2719,8 @@ export function MainPage() {
       setIsFollowUpMode,
       setStreamingReasoningByModel,
       setStreamAnswerStartedByModel,
+      setSearchStatusByModel,
+      setSearchMetadataByModel,
       clearStreamingReasoningUi,
       setAnonymousCreditsRemaining,
       setCreditBalance,
@@ -2811,7 +2839,7 @@ export function MainPage() {
     }
 
     if (!isFollowUpMode) {
-      setConversationWebSearchEnabled(webSearchEnabled)
+      setConversationWebSearchMode(webSearchMode)
     }
 
     submitComparison()
@@ -3196,6 +3224,8 @@ export function MainPage() {
             onRemoveAttachedImages,
           }}
           webSearchEnabled={effectiveWebSearchEnabled}
+          webSearchMode={effectiveWebSearchMode}
+          onWebSearchModeChange={isFollowUpMode ? undefined : setWebSearchMode}
           onWebSearchEnabledChange={isFollowUpMode ? undefined : setWebSearchEnabled}
           tutorialStep={tutorialState.currentStep}
           tutorialIsActive={tutorialState.isActive}
@@ -3420,6 +3450,8 @@ export function MainPage() {
             onCopyMessage: handleCopyMessage,
             streamingReasoningByModel: effectiveStreamingReasoningByModel,
             streamAnswerStartedByModel,
+            searchStatusByModel,
+            searchMetadataByModel,
             highlightMobileCapabilityDemoModelTabs:
               isCapabilityIconRowLayout && highlightMobileCapabilityDemoModelTabs,
             onDismissMobileCapabilityDemoModelTabsHighlight:

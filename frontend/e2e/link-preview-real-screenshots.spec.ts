@@ -62,7 +62,10 @@ async function ensureFirstProviderExpanded(page: import('@playwright/test').Page
   }
 }
 
-async function runFlow(page: import('@playwright/test').Page, testInfo: import('@playwright/test').TestInfo) {
+async function runFlow(
+  page: import('@playwright/test').Page,
+  testInfo: import('@playwright/test').TestInfo
+) {
   await page.route('**/api/auth/me', async route => {
     await route.fulfill({ status: 200, contentType: 'application/json', body: 'null' })
   })
@@ -97,18 +100,21 @@ async function runFlow(page: import('@playwright/test').Page, testInfo: import('
   await page.goto('/')
   await dismissTutorialOverlay(page)
   await dismissMobileBlockers(page)
-  await page.getByTestId('comparison-input-textarea').fill('Compare Python, coffee, and example.com')
+  await page
+    .getByTestId('comparison-input-textarea')
+    .fill('Compare Python, coffee, and example.com')
+  const alwaysOn = page.getByTestId('web-search-mode-always_on').first()
+  await expect(page.getByTestId('web-search-button').first()).toHaveAttribute(
+    'aria-disabled',
+    'false',
+    { timeout: 15000 }
+  )
+  await alwaysOn.click()
+  await expect(alwaysOn).toHaveAttribute('aria-checked', 'true')
   await ensureFirstProviderExpanded(page)
   const checkbox = page.getByTestId(`model-checkbox-${MODEL_ID}`)
   await expect(checkbox).toBeVisible({ timeout: 15000 })
   await toggleModelCheckbox(checkbox, testInfo.project.name)
-  const webSearchButton = page.locator('button.web-search-button').first()
-  await expect(webSearchButton).toHaveAttribute('aria-disabled', 'false', { timeout: 15000 })
-  await webSearchButton.click()
-  const confirmTooltip = page.getByTestId('action-tooltip-modal-confirm')
-  if (await confirmTooltip.isVisible({ timeout: 2500 }).catch(() => false)) {
-    await confirmTooltip.click()
-  }
   await submitAndAwaitCompareStream(page)
   await expect(page.getByTestId('link-preview-card-inline')).toHaveCount(2, { timeout: 90000 })
   await expect(page.getByTestId('link-preview-card-inline').first()).toBeVisible({ timeout: 90000 })

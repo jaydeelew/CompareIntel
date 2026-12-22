@@ -90,6 +90,8 @@ export interface ResultsAreaProps {
   /** Open Help Me Choose, optionally scrolled to a category */
   onOpenHelpMeChoose?: (options?: { scrollToCategoryId?: string }) => void
   webSearchEnabled?: boolean
+  searchStatusByModel?: Record<string, import('../../types/webSearch').SearchStatus | null>
+  searchMetadataByModel?: Record<string, import('../../types/webSearch').SearchMetadata>
   /** Signed-in history id. Local timestamp ids are ignored. */
   verdictAuthenticated?: boolean
   verdictServerConversationId?: string | number | null
@@ -146,6 +148,8 @@ export function ResultsArea({
   showSignedOutSwipeHint = false,
   onOpenHelpMeChoose,
   webSearchEnabled = false,
+  searchStatusByModel = {},
+  searchMetadataByModel = {},
   verdictAuthenticated = false,
   verdictServerConversationId = null,
   verdictToken = null,
@@ -273,6 +277,8 @@ export function ResultsArea({
               capabilitySwipeHintNonce={capabilitySwipeHintNonce}
               showSignedOutSwipeHint={showSignedOutSwipeHint}
               webSearchEnabled={webSearchEnabled}
+              searchStatusByModel={searchStatusByModel}
+              searchMetadataByModel={searchMetadataByModel}
               favoriteModelIds={favoriteModelIds}
               favoriteModelId={showVerdictControls ? favoriteModelId : null}
               onToggleFavorite={showVerdictControls ? onToggleFavorite : undefined}

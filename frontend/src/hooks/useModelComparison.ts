@@ -49,6 +49,14 @@ export interface UseModelComparisonReturn {
   /** Per model: visible answer tokens have started (collapses reasoning panel). */
   streamAnswerStartedByModel: Record<string, boolean>
   setStreamAnswerStartedByModel: React.Dispatch<React.SetStateAction<Record<string, boolean>>>
+  searchStatusByModel: Record<string, import('../types/webSearch').SearchStatus | null>
+  setSearchStatusByModel: React.Dispatch<
+    React.SetStateAction<Record<string, import('../types/webSearch').SearchStatus | null>>
+  >
+  searchMetadataByModel: Record<string, import('../types/webSearch').SearchMetadata>
+  setSearchMetadataByModel: React.Dispatch<
+    React.SetStateAction<Record<string, import('../types/webSearch').SearchMetadata>>
+  >
   clearStreamingReasoningUi: () => void
   closedCards: Set<string>
   setClosedCards: React.Dispatch<React.SetStateAction<Set<string>>>
@@ -117,6 +125,12 @@ export function useModelComparison(): UseModelComparisonReturn {
   const [streamAnswerStartedByModel, setStreamAnswerStartedByModel] = useState<
     Record<string, boolean>
   >({})
+  const [searchStatusByModel, setSearchStatusByModel] = useState<
+    Record<string, import('../types/webSearch').SearchStatus | null>
+  >({})
+  const [searchMetadataByModel, setSearchMetadataByModel] = useState<
+    Record<string, import('../types/webSearch').SearchMetadata>
+  >({})
 
   /** Survives mistaken clears of streamingReasoningByModel until clearStreamingReasoningUi runs. */
   const streamingReasoningBackupRef = useRef<Record<string, string>>({})
@@ -173,6 +187,8 @@ export function useModelComparison(): UseModelComparisonReturn {
     streamingReasoningBackupRef.current = {}
     setStreamingReasoningByModel({})
     setStreamAnswerStartedByModel({})
+    setSearchStatusByModel({})
+    setSearchMetadataByModel({})
   }, [])
 
   // Reset comparison state (for new comparisons)
@@ -249,6 +265,10 @@ export function useModelComparison(): UseModelComparisonReturn {
     setStreamingReasoningByModel,
     streamAnswerStartedByModel,
     setStreamAnswerStartedByModel,
+    searchStatusByModel,
+    setSearchStatusByModel,
+    searchMetadataByModel,
+    setSearchMetadataByModel,
     clearStreamingReasoningUi,
 
     // Tab state

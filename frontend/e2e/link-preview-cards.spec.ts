@@ -148,17 +148,21 @@ test.describe('Link preview cards', () => {
     await dismissTutorialOverlay(page)
     await dismissMobileBlockers(page)
 
-    await page.locator('.loading-message').waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {})
+    await page
+      .locator('.loading-message')
+      .waitFor({ state: 'hidden', timeout: 10000 })
+      .catch(() => {})
 
     await page.getByTestId('comparison-input-textarea').fill('Find a widget')
+    // Choose Off while the composer is still on screen. Clicking it after model
+    // selection scrolls the models list away and dismisses Done selecting.
+    await page.getByTestId('web-search-mode-off').click()
+    await expect(page.getByTestId('web-search-mode-off')).toHaveAttribute('aria-checked', 'true')
     await ensureFirstProviderExpanded(page)
 
     const modelCheckbox = page.getByTestId(`model-checkbox-${MODEL_ID}`)
     await expect(modelCheckbox).toBeVisible({ timeout: 15000 })
     await toggleModelCheckbox(modelCheckbox, testInfo.project.name)
-
-    const webSearchButton = page.getByTestId('web-search-button')
-    await expect(webSearchButton).not.toHaveClass(/\bactive\b/)
 
     await submitAndAwaitCompareStream(page)
 
