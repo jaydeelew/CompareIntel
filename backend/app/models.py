@@ -228,6 +228,8 @@ class Conversation(Base):
     composer_max_tokens = Column(Integer, nullable=True)
     # Web search toggle at first prompt; fixed for follow-ups
     composer_web_search_enabled = Column(Boolean, nullable=True)
+    # 3-way mode: auto | always_on | off. Null on rows saved before this column existed.
+    composer_web_search_mode = Column(String(16), nullable=True)
 
     # Verdict category for the first prompt. User re-tag wins over the classifier.
     category = Column(String(64), nullable=True)
@@ -275,6 +277,9 @@ class ConversationMessage(Base):
     images = Column(
         Text, nullable=True
     )  # JSON array of image URLs (for image-generation responses)
+    search_metadata = Column(
+        Text, nullable=True
+    )  # JSON: queries, sources, searched_at, provider for this assistant turn
 
     # Token usage (from OpenRouter API responses)
     input_tokens = Column(Integer)  # Input tokens for user messages (null for assistant messages)

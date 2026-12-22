@@ -27,6 +27,16 @@ from ...utils.datetime_utils import to_naive_utc
 router = APIRouter(tags=["API - Conversations"])
 
 
+def _parse_search_metadata(raw: str | None) -> dict | None:
+    if not raw:
+        return None
+    try:
+        parsed = json.loads(raw)
+    except (json.JSONDecodeError, TypeError):
+        return None
+    return parsed if isinstance(parsed, dict) else None
+
+
 @router.get("/conversations", response_model=list[ConversationSummary])
 async def get_conversations(
     db: Session = Depends(get_db),
@@ -87,6 +97,7 @@ async def get_conversations(
                 composer_aspect_ratio=conv.composer_aspect_ratio,
                 composer_image_size=conv.composer_image_size,
                 composer_web_search_enabled=conv.composer_web_search_enabled,
+                composer_web_search_mode=getattr(conv, "composer_web_search_mode", None),
                 client_source=conv.client_source or "web",
                 saved=bool(conv.saved),
             )
@@ -160,6 +171,7 @@ async def get_conversation(
             processing_time_ms=msg.processing_time_ms,
             created_at=msg.created_at,
             images=json.loads(msg.images) if msg.images else None,
+            search_metadata=_parse_search_metadata(getattr(msg, "search_metadata", None)),
         )
         for msg in messages
     ]
@@ -193,6 +205,7 @@ async def get_conversation(
         composer_aspect_ratio=conversation.composer_aspect_ratio,
         composer_image_size=conversation.composer_image_size,
         composer_web_search_enabled=conversation.composer_web_search_enabled,
+        composer_web_search_mode=getattr(conversation, "composer_web_search_mode", None),
         client_source=conversation.client_source or "web",
         saved=bool(conversation.saved),
     )
@@ -249,6 +262,7 @@ async def update_conversation_saved(
         composer_aspect_ratio=conversation.composer_aspect_ratio,
         composer_image_size=conversation.composer_image_size,
         composer_web_search_enabled=conversation.composer_web_search_enabled,
+        composer_web_search_mode=getattr(conversation, "composer_web_search_mode", None),
         client_source=conversation.client_source or "web",
         saved=bool(conversation.saved),
     )
@@ -415,6 +429,7 @@ async def create_breakout_conversation(
         composer_aspect_ratio=parent_conversation.composer_aspect_ratio,
         composer_image_size=parent_conversation.composer_image_size,
         composer_web_search_enabled=parent_conversation.composer_web_search_enabled,
+        composer_web_search_mode=getattr(parent_conversation, "composer_web_search_mode", None),
         file_contents=parent_conversation.file_contents,
     )
     db.add(breakout_conversation)
@@ -435,6 +450,7 @@ async def create_breakout_conversation(
                 processing_time_ms=msg.processing_time_ms,
                 created_at=msg.created_at,
                 images=msg.images,
+                search_metadata=getattr(msg, "search_metadata", None),
             )
             db.add(new_message)
 
@@ -462,6 +478,7 @@ async def create_breakout_conversation(
             processing_time_ms=msg.processing_time_ms,
             created_at=msg.created_at,
             images=json.loads(msg.images) if msg.images else None,
+            search_metadata=_parse_search_metadata(getattr(msg, "search_metadata", None)),
         )
         for msg in new_messages
     ]
@@ -494,4 +511,5 @@ async def create_breakout_conversation(
         composer_aspect_ratio=breakout_conversation.composer_aspect_ratio,
         composer_image_size=breakout_conversation.composer_image_size,
         composer_web_search_enabled=breakout_conversation.composer_web_search_enabled,
+        composer_web_search_mode=getattr(breakout_conversation, "composer_web_search_mode", None),
     )

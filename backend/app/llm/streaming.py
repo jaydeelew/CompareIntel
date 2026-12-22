@@ -38,6 +38,19 @@ from .registry import (
 from .text_processing import clean_model_response, detect_repetition, truncation_notice
 from .tokens import TokenUsage, get_model_max_tokens, token_usage_from_openrouter_usage
 from .tool_errors import format_unverified_lookup_for_model
+from .web_search import (
+    build_search_metadata,
+    extract_url_citations,
+    is_time_sensitive_query,
+    model_has_native_web_search,
+    model_is_image_generation,
+    normalize_source,
+    openrouter_web_plugin,
+    resolve_web_search_mode,
+    search_metadata_event,
+    search_status_event,
+    utc_now_iso,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -57,6 +70,8 @@ WEB_FETCH_KEEPALIVE_SECONDS = 5.0
 # WEB_SEARCH_TIMEOUT_SECONDS + this value + the limiter's margin.
 WEB_FETCH_TIMEOUT_SECONDS = 20.0
 _TOOL_THREAD_JOIN_SECONDS = 5.0
+# Cap tool rounds per model (search_web + fetch_url). Tightened from 4 to 3.
+MAX_TOOL_CALL_ITERATIONS = 3
 
 
 def _is_search_busy(exc: BaseException) -> bool:
@@ -232,59 +247,11 @@ def _normalize_image_url_key(url: str) -> str:
     return url
 
 
-def is_time_sensitive_query(prompt: str) -> bool:
-    """Return True if the query appears time-sensitive and may need web search."""
-    prompt_lower = prompt.lower()
-    time_sensitive_keywords = [
-        "today",
-        "now",
-        "current",
-        "latest",
-        "recent",
-        "live",
-        "right now",
-        "what is",
-        "what's",
-        "how is",
-        "how's",
-        "weather",
-        "temperature",
-        "news",
-        "score",
-        "price",
-        "stock",
-        "forecast",
-        "prediction",
-        "happening",
-        "going on",
-        "update",
-        "status",
-        "condition",
-    ]
-    has_time_keyword = any(keyword in prompt_lower for keyword in time_sensitive_keywords)
-    time_sensitive_patterns = [
-        r"\bweather\b.*\btoday\b",
-        r"\bcurrent\b.*\bweather\b",
-        r"\bwhat.*\bweather\b",
-        r"\bhow.*\bweather\b",
-        r"\bweather.*\blike\b",
-        r"\bnews\b.*\btoday\b",
-        r"\bcurrent\b.*\bnews\b",
-        r"\blatest\b.*\bnews\b",
-        r"\bstock\b.*\bprice\b",
-        r"\bcurrent\b.*\bprice\b",
-        r"\bscore\b.*\btoday\b",
-        r"\blive\b.*\bscore\b",
-    ]
-    has_time_pattern = any(re.search(p, prompt_lower) for p in time_sensitive_patterns)
-    return has_time_keyword or has_time_pattern
-
-
 WEB_SEARCH_TOOL = {
     "type": "function",
     "function": {
         "name": "search_web",
-        "description": "Search the Internet for current information (weather, news, events, prices, scores, and other time-sensitive facts). Never guess or fabricate current information, URLs, or citations. After a successful search, cite the source URL. If this lookup returns no verified results, answer from other verified results already in the conversation. Only when nothing verified answers the question, say briefly that live information was not available. Do not describe how the lookup works.",
+        "description": "Search the Internet for live sources and citations. Use this for weather, news, events, prices, scores, and other time-sensitive facts, and also for product reviews, comparisons, recommendations, buying advice, library or API docs, version-specific behavior, and factual claims that benefit from current sources. Never guess or fabricate current information, URLs, or citations. After a successful search, cite the source URL. If this lookup returns no verified results, answer from other verified results already in the conversation. Only when nothing verified answers the question, say briefly that live information was not available. Do not describe how the lookup works.",
         "parameters": {
             "type": "object",
             "properties": {
@@ -473,6 +440,8 @@ def call_openrouter_streaming(
     max_tokens_override: int | None = None,
     credits_limited: bool = False,
     enable_web_search: bool = False,
+    web_search_mode: str | None = None,
+    plugin_search_enabled: bool = False,
     search_provider: Any | None = None,  # SearchProvider instance
     user_timezone: str | None = None,  # Optional: IANA timezone string (e.g., "America/Chicago")
     user_location: str | None = None,  # Optional: Location string (e.g., "New York, NY, USA")
@@ -506,6 +475,8 @@ def call_openrouter_streaming(
         max_tokens_override: Optional override for max output tokens (uses model limit if not provided)
         credits_limited: If True, indicates max_tokens_override was reduced due to low credits
         enable_web_search: If True, enable web search tool calling for models that support it
+        web_search_mode: Optional ``auto`` | ``always_on`` | ``off``. When omitted, derived from enable_web_search.
+        plugin_search_enabled: When True, attach the OpenRouter web plugin for non-tool models
         search_provider: Optional SearchProvider instance for executing web searches
         user_timezone: Optional IANA timezone string (e.g., "America/Chicago") for context
         user_location: Optional location string (e.g., "New York, NY, USA") for context
@@ -519,6 +490,49 @@ def call_openrouter_streaming(
     Returns:
         Optional[TokenUsage]: Token usage data, or None if unavailable or in mock mode
     """
+    resolved_mode = resolve_web_search_mode(web_search_mode, enable_web_search)
+    if model_is_image_generation(model_id) or is_image_generation:
+        resolved_mode = "off"
+        enable_web_search = False
+        plugin_search_enabled = False
+    else:
+        enable_web_search = resolved_mode != "off" and (
+            enable_web_search or web_search_mode is not None or plugin_search_enabled
+        )
+        if resolved_mode == "off":
+            enable_web_search = False
+            plugin_search_enabled = False
+
+    # Direct callers (unit tests) pass a search_provider to enable the Brave loop.
+    # comparison_stream only supplies a provider for tool-capable models.
+    use_brave_tools = bool(resolved_mode != "off" and search_provider)
+    use_native_plugin = bool(
+        resolved_mode != "off"
+        and plugin_search_enabled
+        and model_has_native_web_search(model_id)
+        and not use_brave_tools
+    )
+    use_openrouter_plugin = bool(
+        resolved_mode != "off" and plugin_search_enabled and not use_brave_tools
+    )
+    search_provider_label = None
+    if use_brave_tools:
+        search_provider_label = "brave"
+    elif use_native_plugin:
+        search_provider_label = "native"
+    elif use_openrouter_plugin:
+        search_provider_label = "openrouter_web"
+
+    search_queries: list[str] = []
+    search_sources: list[dict[str, str]] = []
+    search_started_at: str | None = None
+
+    def _record_search_start() -> str:
+        nonlocal search_started_at
+        if search_started_at is None:
+            search_started_at = utc_now_iso()
+        return search_started_at
+
     # Mock mode: return pre-defined responses for testing
     if use_mock:
         print(f"🎭 Mock mode enabled - returning mock response for {model_id}")
@@ -563,12 +577,37 @@ def call_openrouter_streaming(
                 system_content += f"\n\nUser location: {user_location}. When providing location-specific information (weather, local events, time zones, regional details, etc.), use this location as context. If asked about your location, you can share this information."
 
         # If web search is enabled, include current date/time context so models know what "today" means
-        if enable_web_search:
+        if enable_web_search or use_openrouter_plugin:
             current_datetime = datetime.now()
             current_date_str = current_datetime.strftime("%A, %B %d, %Y")
             current_time_str = current_datetime.strftime("%I:%M %p %Z")
             system_content += f"\n\nCurrent date and time: {current_date_str} at {current_time_str}. When referring to 'today' or 'now', use this date and time."
-            system_content += "\n\nYou have access to web search tools. For questions about current information (weather, news, events, prices, scores, etc.), use the search_web tool. If search results need more detail, use fetch_url to get full webpage content.\n\nIMPORTANT RULES:\n1. Use search_web for any time-sensitive questions. Do not guess or make up current information.\n2. After getting search results or webpage content, ALWAYS provide a complete answer. Never stop mid-response.\n3. Keep your response natural and user-friendly. Don't mention technical details about how you searched.\n4. Invoke tools only through the tool interface. Never print tool-call markup, DSML, or function-call syntax as the answer.\n5. If a lookup returns no verified results, answer from other verified results already in the conversation. Do not add a note about the lookup. Only when you cannot answer at all, say briefly that live information was not available. Never fabricate URLs or facts."
+            if use_brave_tools:
+                system_content += (
+                    "\n\nYou have access to web search tools. Use search_web for current information "
+                    "(weather, news, events, prices, scores) and also for product reviews, comparisons, "
+                    "recommendations, buying advice, library or API docs, versions, and factual claims "
+                    "that benefit from live sources and citations. If search results need more detail, "
+                    "use fetch_url to get full webpage content.\n\nIMPORTANT RULES:\n"
+                    "1. Use search_web when live sources would improve the answer. Do not guess or make up current information.\n"
+                    "2. After getting search results or webpage content, ALWAYS provide a complete answer. Never stop mid-response.\n"
+                    "3. Keep your response natural and user-friendly. Don't mention technical details about how you searched.\n"
+                    "4. Invoke tools only through the tool interface. Never print tool-call markup, DSML, or function-call syntax as the answer.\n"
+                    "5. If a lookup returns no verified results, answer from other verified results already in the conversation. Do not add a note about the lookup. Only when you cannot answer at all, say briefly that live information was not available. Never fabricate URLs or facts."
+                )
+                if resolved_mode == "always_on":
+                    system_content += (
+                        "\n6. Search the web with search_web before answering this question."
+                    )
+            elif use_openrouter_plugin:
+                system_content += (
+                    "\n\nLive web results may be provided for this answer. Cite source URLs when you use them. "
+                    "Never fabricate URLs or facts."
+                )
+                if resolved_mode == "always_on":
+                    system_content += (
+                        " Search-backed facts should be preferred over uncited guesses."
+                    )
 
         messages.append(
             {
@@ -579,7 +618,7 @@ def call_openrouter_streaming(
     else:
         # For follow-up conversations, still include location/timezone context
         # This ensures models have access to this information even in follow-up messages
-        if user_timezone or user_location:
+        if user_timezone or user_location or enable_web_search or use_openrouter_plugin:
             system_content_parts = []
             if user_timezone:
                 system_content_parts.append(f"User timezone: {user_timezone}")
@@ -591,6 +630,18 @@ def call_openrouter_streaming(
                 else:
                     system_content_parts.append(
                         f"User location: {user_location}. If asked about your location, you can share this information."
+                    )
+
+            if enable_web_search or use_openrouter_plugin:
+                if use_brave_tools:
+                    system_content_parts.append(
+                        "You have access to web search tools. Use search_web for current facts, product reviews, comparisons, recommendations, docs, and claims that benefit from live sources. Search before answering."
+                        if resolved_mode == "always_on"
+                        else "You have access to web search tools. Use search_web for current facts, product reviews, comparisons, recommendations, docs, and claims that benefit from live sources."
+                    )
+                elif use_openrouter_plugin:
+                    system_content_parts.append(
+                        "Live web results may be provided. Cite source URLs when you use them."
                     )
 
             if system_content_parts:
@@ -632,9 +683,9 @@ def call_openrouter_streaming(
     user_content = _build_user_message_content(prompt, model_id, attached_images)
     messages.append({"role": "user", "content": user_content})
 
-    # Prepare tools if web search is enabled
+    # Prepare tools if web search is enabled for a tool-capable model
     tools = None
-    if enable_web_search and search_provider:
+    if use_brave_tools:
         tools = [WEB_SEARCH_TOOL, FETCH_URL_TOOL]
 
     # Use override if provided (for multi-model comparisons to avoid truncation)
@@ -707,6 +758,10 @@ def call_openrouter_streaming(
             # OpenRouter: request reasoning tokens so stream deltas include reasoning/thinking (Anthropic etc.)
             elif should_request_openrouter_reasoning_traces(model_id):
                 extra_body["reasoning"] = openrouter_reasoning_request_body(model_id)
+            if use_openrouter_plugin:
+                extra_body["plugins"] = [openrouter_web_plugin(native=use_native_plugin)]
+                _record_search_start()
+                yield search_status_event(status="searching", query=prompt[:200])
 
             # Enable streaming
             # Use client with tool headers when tools are enabled (required by OpenRouter for provider routing)
@@ -780,6 +835,10 @@ def call_openrouter_streaming(
 
             # Iterate through chunks as they arrive
             for chunk in response:
+                if use_openrouter_plugin:
+                    for citation in extract_url_citations(chunk):
+                        citation["provider"] = search_provider_label or citation["provider"]
+                        search_sources.append(citation)
                 if chunk.choices and len(chunk.choices) > 0:
                     delta = chunk.choices[0].delta
 
@@ -1036,9 +1095,7 @@ def call_openrouter_streaming(
             # Handle tool calls after streaming completes.
             # Some models (e.g. Gemini 2.0 Flash) make aggressive tool calls that can exhaust
             # search API rate limits when models run in parallel; the rate limiter coordinates requests.
-            max_tool_call_iterations = (
-                4  # Prevent infinite loops - allows more iterations for complex queries
-            )
+            max_tool_call_iterations = MAX_TOOL_CALL_ITERATIONS
             tool_call_iteration = 0
             total_tool_calls_made = 0  # Track total tool calls across all iterations
             max_total_tool_calls = 10  # Hard limit on total tool calls to prevent excessive looping
@@ -1221,6 +1278,9 @@ def call_openrouter_streaming(
                                 logger.info(
                                     f"Executing web search for query: {search_query} (model: {model_id}, iteration: {tool_call_iteration})"
                                 )
+                                search_queries.append(search_query)
+                                stamp = _record_search_start()
+                                yield search_status_event(status="searching", query=search_query)
 
                                 async def execute_search_with_rate_limit():
                                     """Execute search with rate limiting, caching, and circuit breaker."""
@@ -1507,6 +1567,14 @@ def call_openrouter_streaming(
                                         if hasattr(result, "source") and result.source:
                                             results_text += f"   Source: {result.source}\n"
                                         results_text += f"   {result.snippet}\n\n"
+                                        source = normalize_source(
+                                            title=getattr(result, "title", None),
+                                            url=getattr(result, "url", None),
+                                            provider="brave",
+                                            searched_at=stamp,
+                                        )
+                                        if source:
+                                            search_sources.append(source)
 
                                     # Add instruction to help model provide a complete answer with source citation
                                     results_text += "\nCRITICAL: Based on these results, provide a complete answer to the user's question. You MUST:\n"
@@ -1656,6 +1724,7 @@ def call_openrouter_streaming(
                             if url:
                                 # Yield keepalive chunk before URL fetch to reset frontend timeout
                                 yield " "
+                                yield search_status_event(status="reading", url=url)
 
                                 logger.info(
                                     f"Fetching URL content: {url} (model: {model_id}, iteration: {tool_call_iteration})"
@@ -2320,10 +2389,15 @@ def call_openrouter_streaming(
                         # Omit tool_choice for continuation requests too (same reason as above)
                         # api_params_continue["tool_choice"] = "auto"
 
+                    continue_extra: dict[str, Any] = {}
                     if should_request_openrouter_reasoning_traces(model_id):
-                        api_params_continue["extra_body"] = {
-                            "reasoning": openrouter_reasoning_request_body(model_id)
-                        }
+                        continue_extra["reasoning"] = openrouter_reasoning_request_body(model_id)
+                    if use_openrouter_plugin:
+                        continue_extra["plugins"] = [
+                            openrouter_web_plugin(native=use_native_plugin)
+                        ]
+                    if continue_extra:
+                        api_params_continue["extra_body"] = continue_extra
 
                     try:
                         # Use client with tool headers when tools are enabled (required by OpenRouter for provider routing)
@@ -2864,6 +2938,17 @@ def call_openrouter_streaming(
                     yield notice
                 elif finish_reason == "content_filter":
                     yield "\n\n⚠️ **Note:** Response stopped by content filter."
+
+            if search_provider_label and (
+                search_queries or search_sources or use_openrouter_plugin
+            ):
+                metadata = build_search_metadata(
+                    queries=search_queries or ([prompt] if use_openrouter_plugin else []),
+                    sources=search_sources,
+                    provider=search_provider_label,  # type: ignore[arg-type]
+                    searched_at=search_started_at,
+                )
+                yield search_metadata_event(metadata)
 
             if is_image_generation and image_count > 0 and usage_data is None:
                 return {"image_count": image_count, "model_id": model_id}

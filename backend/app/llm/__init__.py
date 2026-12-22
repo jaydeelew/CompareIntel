@@ -61,6 +61,7 @@ from .tokens import (
     usd_logged_for_text_usage,
     usd_to_fractional_credits,
 )
+from .web_search import should_search_web
 
 __all__ = [
     "FREE_TIER_MODELS",
@@ -108,6 +109,7 @@ __all__ = [
     "get_model_token_limits_from_openrouter",
     "is_model_available_for_tier",
     "is_time_sensitive_query",
+    "should_search_web",
     "sort_models_by_tier_and_version",
     "token_usage_from_openrouter_usage",
     "usd_logged_for_text_usage",
