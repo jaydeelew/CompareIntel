@@ -5,6 +5,7 @@ type LatexRendererComponent = ComponentType<{
   className?: string
   modelId?: string
   streaming?: boolean
+  citationSources?: import('../../types/webSearch').SearchSource[]
 }>
 
 let loadedLatexRenderer: LatexRendererComponent | null = null

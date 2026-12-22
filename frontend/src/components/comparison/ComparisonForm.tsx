@@ -1,4 +1,6 @@
 import React, {
+  Suspense,
+  lazy,
   memo,
   useCallback,
   useEffect,
@@ -20,9 +22,11 @@ import { useCenteredPricingLine } from '../../hooks/useCenteredPricingLine'
 import type { TutorialStep } from '../../hooks/useTutorial'
 import type { User, ModelConversation } from '../../types'
 import type { ModelsByProvider } from '../../types/models'
+import type { WebSearchMode } from '../../types/webSearch'
 import { getFirstFileFromClipboard } from '../../utils/clipboardFiles'
 import { showNotification } from '../../utils/error'
 import { followUpHeroSeatActive, subscribeFollowUpHeroSeat } from '../../utils/tutorialPositioning'
+import { modelSupportsImageGeneration } from '../../utils/visionModels'
 import { StyledTooltip } from '../shared'
 
 import { ActionButtonTooltipModal, type ComposerTooltipButtonId } from './ActionButtonTooltipModal'
@@ -44,53 +48,23 @@ import { SavedSelectionsDropdown } from './SavedSelectionsDropdown'
 import { SelectedModelIcons } from './SelectedModelIcons'
 import { TokenUsageDisplay, type TokenUsageInfo } from './TokenUsageDisplay'
 import { getTooltipModalSuppressed } from './tooltipModalStorage'
+const WebSearchModeControl = lazy(() =>
+  import('./WebSearchModeControl').then(module => ({ default: module.WebSearchModeControl }))
+)
 
-/** Add File and web search ask before they act. Voice and Submit still say Got it. */
-function composerSheetConfirmsWithProceed(buttonId: ComposerTooltipButtonId): boolean {
-  return buttonId === 'add-file' || buttonId === 'web-search'
+function WebSearchModeControlFallback() {
+  return <div className="web-search-mode-control" aria-hidden="true" />
 }
 
-/** Touch sheet for turning web search on. Same shape as the clear/collapse hints. */
-export const WEB_SEARCH_ENABLE_SHEET_MESSAGE = 'Enables web search for this comparison.'
-
-/** Used if the sheet is open while web search is already on. */
-export const WEB_SEARCH_DISABLE_SHEET_MESSAGE = 'Disables web search for this comparison.'
+/** Add File asks before it acts. Voice and Submit still say Got it. */
+function composerSheetConfirmsWithProceed(buttonId: ComposerTooltipButtonId): boolean {
+  return buttonId === 'add-file'
+}
 
 function submitIncompleteComposerTooltip(hasPrompt: boolean, hasModels: boolean): string {
   if (!hasPrompt && !hasModels) return 'Enter your input, and select models below'
   if (hasPrompt && !hasModels) return 'Before submitting, select models below'
   return 'Before submitting, enter your input'
-}
-
-function WebSearchGlobeIcon({ includeTestId = true }: { includeTestId?: boolean }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      style={{ width: '20px', height: '20px', display: 'block' }}
-      data-testid={includeTestId ? 'web-search-globe-icon' : undefined}
-      aria-hidden
-    >
-      <circle
-        cx="12"
-        cy="12"
-        r="10"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-      />
-      <path
-        d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
 }
 
 function dataTransferHasFiles(dt: DataTransfer | null): boolean {
@@ -126,6 +100,8 @@ interface ComparisonFormProps {
   selectionProps: SelectionProps
   fileProps: FileProps
   webSearchEnabled?: boolean
+  webSearchMode?: WebSearchMode
+  onWebSearchModeChange?: (mode: WebSearchMode) => void
   onWebSearchEnabledChange?: (enabled: boolean) => void
   tutorialStep?: TutorialStep | null
   tutorialIsActive?: boolean
@@ -173,6 +149,8 @@ export const ComparisonForm = memo<ComparisonFormProps>(
     selectionProps,
     fileProps,
     webSearchEnabled: webSearchEnabledProp,
+    webSearchMode: webSearchModeProp,
+    onWebSearchModeChange,
     onWebSearchEnabledChange,
     tutorialStep,
     tutorialIsActive = false,
@@ -217,26 +195,35 @@ export const ComparisonForm = memo<ComparisonFormProps>(
     }
     const { attachedFiles, setAttachedFiles, onExpandFiles } = fileProps
 
-    const [webSearchEnabledInternal, setWebSearchEnabledInternal] = useState(false)
-    const webSearchEnabled =
-      webSearchEnabledProp !== undefined ? webSearchEnabledProp : webSearchEnabledInternal
-    const setWebSearchEnabled = onWebSearchEnabledChange || setWebSearchEnabledInternal
+    const [webSearchModeInternal, setWebSearchModeInternal] = useState<WebSearchMode>('auto')
+    const webSearchMode: WebSearchMode =
+      webSearchModeProp ??
+      (webSearchEnabledProp === undefined
+        ? webSearchModeInternal
+        : webSearchEnabledProp
+          ? 'auto'
+          : 'off')
+    const setWebSearchMode = useCallback(
+      (mode: WebSearchMode) => {
+        if (onWebSearchModeChange) onWebSearchModeChange(mode)
+        else if (onWebSearchEnabledChange) onWebSearchEnabledChange(mode !== 'off')
+        else setWebSearchModeInternal(mode)
+      },
+      [onWebSearchEnabledChange, onWebSearchModeChange]
+    )
 
-    const selectedModelsWithWebSearch = useMemo(() => {
-      return selectedModels.filter(modelId => {
-        const idStr = String(modelId)
-        for (const providerModels of Object.values(modelsByProvider)) {
-          const model = providerModels.find(m => String(m.id) === idStr)
-          if (model?.supports_web_search) return true
-        }
-        return false
-      })
+    const imageOnlySelection = useMemo(() => {
+      if (selectedModels.length === 0) return false
+      return selectedModels.every(modelId =>
+        modelSupportsImageGeneration(String(modelId), modelsByProvider)
+      )
     }, [selectedModels, modelsByProvider])
-    const canEnableWebSearch = selectedModelsWithWebSearch.length > 0
+    const canEnableWebSearch = !imageOnlySelection
     const webSearchLocked = isFollowUpMode
     const webSearchControlDisabled = webSearchLocked || !canEnableWebSearch || isLoading
     const webSearchFollowUpTooltip =
       'Web search is fixed for this conversation. Start over to change it.'
+    const webSearchInactiveTooltip = 'Web search is skipped for image generation.'
 
     const {
       isTouchDevice,
@@ -246,18 +233,6 @@ export const ComparisonForm = memo<ComparisonFormProps>(
       prefersFinePointerHover,
       useModalForTooltips,
     } = useResponsive()
-    /** Native disabled breaks portal tooltips and washes out the globe; follow-up uses aria-only lock on desktop. */
-    const webSearchButtonNativeDisabled =
-      !isTouchDevice && webSearchControlDisabled && !webSearchLocked
-    const webSearchButtonClassName = [
-      'textarea-icon-button',
-      'web-search-button',
-      webSearchEnabled ? 'active' : '',
-      webSearchLocked ? 'web-search-locked' : '',
-      webSearchControlDisabled && isTouchDevice ? 'touch-disabled' : '',
-    ]
-      .filter(Boolean)
-      .join(' ')
     const isMobileOrTablet = isMobileLayout || isTabletLayout
     /** Touch-first toolbar (tap modals, no hover tooltips). False when viewport is wide or when user has a mouse on a narrow viewport. */
     const useTouchFirstComposerChrome = isMobileOrTablet && !prefersFinePointerHover
@@ -403,10 +378,12 @@ export const ComparisonForm = memo<ComparisonFormProps>(
               message: webSearchLocked
                 ? webSearchFollowUpTooltip
                 : !canEnableWebSearch
-                  ? 'Select a web-enabled model'
-                  : webSearchEnabled
-                    ? WEB_SEARCH_DISABLE_SHEET_MESSAGE
-                    : WEB_SEARCH_ENABLE_SHEET_MESSAGE,
+                  ? webSearchInactiveTooltip
+                  : webSearchMode === 'always_on'
+                    ? 'Always search the web before answering.'
+                    : webSearchMode === 'off'
+                      ? 'Web search is off for this comparison.'
+                      : 'Auto lets each model search when the question needs live sources.',
             }
           case 'submit':
             return {
@@ -435,7 +412,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
         useModalForTooltips,
         isSpeechListening,
         canEnableWebSearch,
-        webSearchEnabled,
+        webSearchMode,
         webSearchLocked,
         webSearchFollowUpTooltip,
         creditsRemaining,
@@ -462,7 +439,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
             else startSpeechListening()
             break
           case 'web-search':
-            if (!webSearchLocked) setWebSearchEnabled(true)
+            if (!webSearchLocked) setWebSearchMode('auto')
             break
           case 'submit':
             if (lockReviewComposerRef.current) break
@@ -475,7 +452,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
         isSpeechListening,
         stopSpeechListening,
         startSpeechListening,
-        setWebSearchEnabled,
+        setWebSearchMode,
         webSearchLocked,
         isFollowUpMode,
         onContinueConversation,
@@ -491,8 +468,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
           if (webSearchLocked) {
             message = webSearchFollowUpTooltip
           } else if (!canEnableWebSearch) {
-            message =
-              'Web search requires at least one model that supports web search. Select a model with the 🌐 icon in the model selection area to enable this feature.'
+            message = webSearchInactiveTooltip
           } else if (isLoading) {
             message =
               'Web search cannot be toggled while a comparison is in progress. Please wait for the current comparison to complete.'
@@ -830,21 +806,15 @@ export const ComparisonForm = memo<ComparisonFormProps>(
 
     const voiceButtonAriaLabel = isSpeechListening ? 'Stop recording' : 'Start voice input'
     const webSearchButtonAriaLabel = webSearchLocked
-      ? webSearchEnabled
-        ? 'Web search enabled (fixed for this conversation)'
-        : 'Web search off (fixed for this conversation)'
+      ? `Web search ${webSearchMode === 'always_on' ? 'Always On' : webSearchMode === 'off' ? 'Off' : 'Auto'} (fixed for this conversation)`
       : !canEnableWebSearch
-        ? 'Select a web-enabled model'
-        : webSearchEnabled
-          ? 'Web search enabled'
-          : 'Enable web search'
+        ? webSearchInactiveTooltip
+        : `Web search ${webSearchMode === 'always_on' ? 'Always On' : webSearchMode === 'off' ? 'Off' : 'Auto'}`
     const webSearchTooltipText = webSearchLocked
       ? webSearchFollowUpTooltip
       : !canEnableWebSearch
-        ? 'Select a web-enabled model'
-        : webSearchEnabled
-          ? 'Web search enabled'
-          : 'Enable web search'
+        ? webSearchInactiveTooltip
+        : webSearchButtonAriaLabel
     const submitButtonAriaLabel = followUpUnavailable
       ? 'Start a new comparison to continue'
       : creditsRemaining <= 0
@@ -1212,65 +1182,36 @@ export const ComparisonForm = memo<ComparisonFormProps>(
                   </button>
                 ))}
 
-              {useTouchFirstComposerChrome ? (
-                <button
-                  type="button"
-                  data-testid={mirror ? undefined : 'web-search-button'}
-                  onClick={() => {
-                    if (webSearchControlDisabled && isTouchDevice) {
-                      handleDisabledButtonTap('websearch')
-                    } else if (!webSearchControlDisabled) {
-                      // Turning web search off is immediate. The sheet only gates turning it on.
-                      if (webSearchEnabled) {
-                        setWebSearchEnabled(false)
-                      } else if (getTooltipModalSuppressed('web-search')) {
-                        setWebSearchEnabled(true)
-                      } else {
-                        setTooltipModalButton('web-search')
-                      }
-                    }
-                  }}
-                  className={webSearchButtonClassName}
-                  disabled={webSearchButtonNativeDisabled}
-                  aria-label={webSearchButtonAriaLabel}
-                  aria-disabled={webSearchControlDisabled}
-                >
-                  <WebSearchGlobeIcon includeTestId={!mirror} />
-                </button>
-              ) : showComposerStyledTooltips ? (
+              {showComposerStyledTooltips ? (
                 <StyledTooltip usePortal text={webSearchTooltipText}>
-                  <button
-                    type="button"
-                    data-testid={mirror ? undefined : 'web-search-button'}
-                    onClick={() => {
-                      if (webSearchControlDisabled && isTouchDevice)
-                        handleDisabledButtonTap('websearch')
-                      else if (!webSearchControlDisabled) setWebSearchEnabled(!webSearchEnabled)
-                    }}
-                    className={webSearchButtonClassName}
-                    disabled={webSearchButtonNativeDisabled}
-                    aria-label={webSearchButtonAriaLabel}
-                    aria-disabled={webSearchControlDisabled}
-                  >
-                    <WebSearchGlobeIcon includeTestId={!mirror} />
-                  </button>
+                  <Suspense fallback={<WebSearchModeControlFallback />}>
+                    <WebSearchModeControl
+                      mode={webSearchMode}
+                      onChange={setWebSearchMode}
+                      disabled={webSearchControlDisabled && !webSearchLocked}
+                      locked={webSearchLocked}
+                      inactive={imageOnlySelection}
+                      compact={isMobileOrTablet}
+                      mirror={mirror}
+                      ariaLabel={webSearchButtonAriaLabel}
+                      onDisabledTap={() => handleDisabledButtonTap('websearch')}
+                    />
+                  </Suspense>
                 </StyledTooltip>
               ) : (
-                <button
-                  type="button"
-                  data-testid={mirror ? undefined : 'web-search-button'}
-                  onClick={() => {
-                    if (webSearchControlDisabled && isTouchDevice)
-                      handleDisabledButtonTap('websearch')
-                    else if (!webSearchControlDisabled) setWebSearchEnabled(!webSearchEnabled)
-                  }}
-                  className={webSearchButtonClassName}
-                  disabled={webSearchButtonNativeDisabled}
-                  aria-label={webSearchButtonAriaLabel}
-                  aria-disabled={webSearchControlDisabled}
-                >
-                  <WebSearchGlobeIcon includeTestId={!mirror} />
-                </button>
+                <Suspense fallback={<WebSearchModeControlFallback />}>
+                  <WebSearchModeControl
+                    mode={webSearchMode}
+                    onChange={setWebSearchMode}
+                    disabled={webSearchControlDisabled && !webSearchLocked}
+                    locked={webSearchLocked}
+                    inactive={imageOnlySelection}
+                    compact={isMobileOrTablet}
+                    mirror={mirror}
+                    ariaLabel={webSearchButtonAriaLabel}
+                    onDisabledTap={() => handleDisabledButtonTap('websearch')}
+                  />
+                </Suspense>
               )}
 
               {useTouchFirstComposerChrome ? (

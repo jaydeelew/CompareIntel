@@ -38,6 +38,8 @@ export interface UseStreamCompletionConfig {
   imageSize: string
   conversationWebSearchEnabled: boolean | null
   webSearchEnabled: boolean
+  webSearchMode?: import('../types/webSearch').WebSearchMode
+  conversationWebSearchMode?: import('../types/webSearch').WebSearchMode | null
   suppressResultsAutoScroll?: boolean
 }
 
@@ -62,7 +64,8 @@ export interface UseStreamCompletionCallbacks {
     breakoutModelId?: string | null,
     textComposerAdvanced?: import('../types').TextComposerAdvancedSettings,
     imageComposerAdvanced?: import('../types').ImageComposerAdvancedSettings,
-    composerWebSearchEnabled?: boolean
+    composerWebSearchEnabled?: boolean,
+    composerWebSearchMode?: import('../types/webSearch').WebSearchMode
   ) => Promise<string | null>
   syncHistoryAfterComparison: (input: string, models: string[]) => Promise<void>
   getFirstUserMessage: () => import('../types/conversation').ConversationMessage | undefined
@@ -91,6 +94,8 @@ export function useStreamCompletion(
     imageSize,
     conversationWebSearchEnabled,
     webSearchEnabled,
+    webSearchMode = 'auto',
+    conversationWebSearchMode = null,
     suppressResultsAutoScroll = false,
   } = config
 
@@ -126,6 +131,7 @@ export function useStreamCompletion(
         modelCompletionTimes,
         streamingMetadata,
         streamError,
+        searchMetadataByModel = {},
       } = streamResult
 
       const textComposerSnapshot =
@@ -238,6 +244,8 @@ export function useStreamCompletion(
                       estimateTokensSimple(content),
                     cost_usd: metrics.cost_usd,
                     latency_ms: metrics.latency_ms,
+                    searchMetadata:
+                      searchMetadataByModel[conv.modelId] || msg.searchMetadata || undefined,
                   }
                 }
                 return msg
@@ -276,6 +284,9 @@ export function useStreamCompletion(
               assistantMessage.cost_usd = metrics.cost_usd
               assistantMessage.latency_ms = metrics.latency_ms
               if (images.length > 0) assistantMessage.images = images
+              if (searchMetadataByModel[conv.modelId]) {
+                assistantMessage.searchMetadata = searchMetadataByModel[conv.modelId]
+              }
               return {
                 ...conv,
                 messages: [
@@ -298,6 +309,8 @@ export function useStreamCompletion(
                     output_tokens: metrics.usageOutputTokens ?? outputTokens,
                     cost_usd: metrics.cost_usd,
                     latency_ms: metrics.latency_ms,
+                    searchMetadata:
+                      searchMetadataByModel[conv.modelId] || msg.searchMetadata || undefined,
                   }
                 }
                 return msg
@@ -349,7 +362,8 @@ export function useStreamCompletion(
                       undefined,
                       textComposerSnapshot,
                       imageComposerSnapshot,
-                      composerWebSearchSnapshot
+                      composerWebSearchSnapshot,
+                      conversationWebSearchMode ?? webSearchMode
                     )
                     if (savedId) setCurrentVisibleComparisonId(savedId)
                   })()
@@ -404,7 +418,8 @@ export function useStreamCompletion(
                       undefined,
                       textComposerSnapshot,
                       imageComposerSnapshot,
-                      composerWebSearchSnapshot
+                      composerWebSearchSnapshot,
+                      conversationWebSearchMode ?? webSearchMode
                     )
                     if (savedId) setCurrentVisibleComparisonId(savedId)
                   })()
@@ -558,6 +573,8 @@ export function useStreamCompletion(
       imageSize,
       conversationWebSearchEnabled,
       webSearchEnabled,
+      webSearchMode,
+      conversationWebSearchMode,
       setError,
       setModelErrors,
       setActiveResultTabs,

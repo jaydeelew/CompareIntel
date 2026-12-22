@@ -51,7 +51,9 @@ export interface StreamingInputState {
   attachedFiles: (AttachedFile | StoredAttachedFile)[]
   accurateInputTokens: number | null
   webSearchEnabled: boolean
+  webSearchMode?: import('./webSearch').WebSearchMode
   conversationWebSearchEnabled: boolean | null
+  conversationWebSearchMode?: import('./webSearch').WebSearchMode | null
   userLocation: string | null
   temperature: number // 0.0-2.0, controls response randomness
   topP: number // 0.0-1.0, nucleus sampling
@@ -119,6 +121,12 @@ export interface StreamingStateCallbacks {
   setIsFollowUpMode: (mode: boolean) => void
   setStreamingReasoningByModel: React.Dispatch<React.SetStateAction<Record<string, string>>>
   setStreamAnswerStartedByModel: React.Dispatch<React.SetStateAction<Record<string, boolean>>>
+  setSearchStatusByModel?: React.Dispatch<
+    React.SetStateAction<Record<string, import('./webSearch').SearchStatus | null>>
+  >
+  setSearchMetadataByModel?: React.Dispatch<
+    React.SetStateAction<Record<string, import('./webSearch').SearchMetadata>>
+  >
   clearStreamingReasoningUi: () => void
 }
 
@@ -150,7 +158,8 @@ export interface StreamingHelperCallbacks {
     breakoutModelId?: string | null,
     textComposerAdvanced?: TextComposerAdvancedSettings,
     imageComposerAdvanced?: ImageComposerAdvancedSettings,
-    composerWebSearchEnabled?: boolean
+    composerWebSearchEnabled?: boolean,
+    composerWebSearchMode?: import('./webSearch').WebSearchMode
   ) => Promise<string | null>
   syncHistoryAfterComparison: (input: string, models: string[]) => Promise<void>
   loadHistoryFromAPI: () => Promise<void>

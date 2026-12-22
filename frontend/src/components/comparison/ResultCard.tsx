@@ -1,7 +1,8 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import React, { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { useResponsive } from '../../hooks'
 import { RESULT_TAB, type ResultTab, type ConversationMessage, type MessageType } from '../../types'
+import type { SearchMetadata, SearchStatus } from '../../types/webSearch'
 import { getSafeId } from '../../utils'
 import {
   applyCardScrollSnapshot,
@@ -30,6 +31,12 @@ import {
   HIDE_RESULT_HINT,
 } from './responseCardActionHints'
 import { ResultCardHeaderButton } from './ResultCardHeaderButton'
+const SearchSourcesDrawer = lazy(() =>
+  import('./SearchSourcesDrawer').then(module => ({ default: module.SearchSourcesDrawer }))
+)
+const SearchStatusIndicator = lazy(() =>
+  import('./SearchStatusIndicator').then(module => ({ default: module.SearchStatusIndicator }))
+)
 
 const SWIPE_HINT_ROW_MS = 250
 
@@ -137,6 +144,8 @@ export interface ResultCardProps {
    * a reply can contain retailer links with the toggle off.
    */
   webSearchEnabled?: boolean
+  searchStatus?: SearchStatus | null
+  searchMetadata?: SearchMetadata | null
   /** Model is no longer in the catalog. Past messages stay readable. */
   retired?: boolean
   /**
@@ -174,6 +183,8 @@ export const ResultCard: React.FC<ResultCardProps> = ({
   onToggleFavorite,
   streamingReasoning = '',
   streamAnswerStarted = false,
+  searchStatus = null,
+  searchMetadata = null,
   retired = false,
   swipeHint = null,
   hideSwipeHintImmediately = false,
@@ -528,6 +539,20 @@ export const ResultCard: React.FC<ResultCardProps> = ({
                     answerStarted={streamAnswerStarted}
                   />
                 )}
+                {isLatestAssistant && isProcessing && !streamAnswerStarted ? (
+                  <Suspense fallback={null}>
+                    <SearchStatusIndicator status={searchStatus} />
+                  </Suspense>
+                ) : null}
+                {isLatestAssistant ? (
+                  <Suspense fallback={null}>
+                    <SearchSourcesDrawer metadata={message.searchMetadata ?? searchMetadata} />
+                  </Suspense>
+                ) : message.searchMetadata ? (
+                  <Suspense fallback={null}>
+                    <SearchSourcesDrawer metadata={message.searchMetadata} />
+                  </Suspense>
+                ) : null}
                 <MessageBubble
                   id={messageId}
                   type={message.type || 'assistant'}
@@ -543,6 +568,9 @@ export const ResultCard: React.FC<ResultCardProps> = ({
                   )}
                   deferLinkPreviews={isProcessing}
                   streaming={Boolean(isProcessing && isLatestAssistant)}
+                  citationSources={
+                    (message.searchMetadata ?? (isLatestAssistant ? searchMetadata : null))?.sources
+                  }
                   onCopyMessage={
                     onCopyMessage
                       ? content =>

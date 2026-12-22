@@ -18,8 +18,10 @@ export interface PersistedSessionState {
   input: string
   isFollowUpMode: boolean
   webSearchEnabled: boolean
+  webSearchMode?: import('../types/webSearch').WebSearchMode
   /** Original web search toggle for an in-progress follow-up conversation */
   conversationWebSearchEnabled?: boolean | null
+  conversationWebSearchMode?: import('../types/webSearch').WebSearchMode | null
   temperature?: number // 0.0-2.0, optional for backward compat
   topP?: number // 0.0-1.0, nucleus sampling
   maxTokens?: number | null // cap on output length

@@ -520,6 +520,73 @@ describe('ResultCard', () => {
     })
   })
 
+  describe('Web search metadata', () => {
+    const searchMetadata = {
+      queries: ['best laptop 2026'],
+      sources: [
+        {
+          title: 'Laptop review',
+          url: 'https://example.com/review',
+          domain: 'example.com',
+        },
+        {
+          title: 'Docs',
+          url: 'https://docs.example.com',
+          domain: 'docs.example.com',
+        },
+      ],
+      searched_at: '2026-12-22T12:00:00Z',
+      provider: 'brave',
+    }
+
+    it('shows live search status before answer tokens arrive', async () => {
+      render(
+        <ResultCard
+          modelId={mockModel.id}
+          model={mockModel}
+          messages={mockMessages}
+          isProcessing
+          searchStatus={{ status: 'searching', query: 'best laptop 2026' }}
+        />
+      )
+      expect(await screen.findByTestId('search-status-indicator')).toHaveTextContent(
+        'Searching “best laptop 2026”'
+      )
+    })
+
+    it('expands queries, sources, and the searched-on badge', async () => {
+      const user = userEvent.setup()
+      render(
+        <ResultCard
+          modelId={mockModel.id}
+          model={mockModel}
+          messages={[
+            mockMessages[0],
+            createMockConversationMessage({
+              type: 'assistant',
+              content: 'See [1] and [2].',
+              searchMetadata,
+            }),
+          ]}
+        />
+      )
+
+      expect(await screen.findByTestId('search-sources-toggle')).toHaveTextContent(
+        'Web search · 2 sources'
+      )
+      expect(screen.getByTestId('searched-on-badge')).toHaveTextContent(/Searched on/)
+      expect(screen.queryByTestId('search-sources-body')).not.toBeInTheDocument()
+
+      await user.click(screen.getByTestId('search-sources-toggle'))
+      expect(await screen.findByTestId('search-sources-body')).toBeInTheDocument()
+      expect(screen.getByText('best laptop 2026')).toBeInTheDocument()
+      const sourceLink = screen.getByRole('link', { name: /Laptop review/i })
+      expect(sourceLink).toHaveAttribute('href', 'https://example.com/review')
+      expect(sourceLink).toHaveAttribute('target', '_blank')
+      expect(sourceLink).toHaveAttribute('rel', 'noopener noreferrer')
+    })
+  })
+
   describe('Custom className', () => {
     it('should apply custom className', () => {
       const { container } = render(

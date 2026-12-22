@@ -139,6 +139,7 @@ export function createMockConversationMessage(
     images: overrides?.images,
     cost_usd: overrides?.cost_usd,
     latency_ms: overrides?.latency_ms,
+    searchMetadata: overrides?.searchMetadata,
   }
 }
 

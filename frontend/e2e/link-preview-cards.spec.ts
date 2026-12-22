@@ -148,7 +148,10 @@ test.describe('Link preview cards', () => {
     await dismissTutorialOverlay(page)
     await dismissMobileBlockers(page)
 
-    await page.locator('.loading-message').waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {})
+    await page
+      .locator('.loading-message')
+      .waitFor({ state: 'hidden', timeout: 10000 })
+      .catch(() => {})
 
     await page.getByTestId('comparison-input-textarea').fill('Find a widget')
     await ensureFirstProviderExpanded(page)
@@ -157,8 +160,8 @@ test.describe('Link preview cards', () => {
     await expect(modelCheckbox).toBeVisible({ timeout: 15000 })
     await toggleModelCheckbox(modelCheckbox, testInfo.project.name)
 
-    const webSearchButton = page.getByTestId('web-search-button')
-    await expect(webSearchButton).not.toHaveClass(/\bactive\b/)
+    await page.getByTestId('web-search-mode-off').click()
+    await expect(page.getByTestId('web-search-mode-off')).toHaveAttribute('aria-checked', 'true')
 
     await submitAndAwaitCompareStream(page)
 

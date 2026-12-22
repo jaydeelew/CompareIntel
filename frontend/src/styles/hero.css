@@ -4931,3 +4931,51 @@ video.capability-tile-image-lightbox-img {
     min-width: unset;
   }
 }
+
+.web-search-mode-control {
+  display: inline-flex;
+  align-items: stretch;
+  height: 36px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--bg-card);
+  flex-shrink: 0;
+}
+
+.web-search-mode-option {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  padding: 0 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.web-search-mode-option + .web-search-mode-option {
+  border-left: 1px solid var(--border-color);
+}
+
+.web-search-mode-option.active {
+  background: color-mix(in srgb, var(--accent, #2563eb) 16%, transparent);
+  color: var(--text-primary);
+}
+
+.web-search-mode-control--compact .web-search-mode-option {
+  padding: 0 6px;
+  font-size: 10px;
+}
+
+.web-search-mode-control--disabled,
+.web-search-mode-control--inactive,
+.web-search-mode-control.web-search-locked {
+  opacity: 0.62;
+}
+
+.web-search-mode-control--disabled .web-search-mode-option,
+.web-search-mode-control.web-search-locked .web-search-mode-option {
+  cursor: default;
+}

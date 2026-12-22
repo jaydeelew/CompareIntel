@@ -16,6 +16,7 @@ export interface LocalConversationRecord {
   textComposerAdvanced?: TextComposerAdvancedSettings
   imageComposerAdvanced?: ImageComposerAdvancedSettings
   webSearchEnabled?: boolean
+  webSearchMode?: import('../types/webSearch').WebSearchMode
   already_broken_out_models?: string[]
 }
 

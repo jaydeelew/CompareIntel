@@ -33,6 +33,9 @@ export type {
   PerModelUsage,
 } from './comparison'
 
+export type { WebSearchMode, SearchMetadata, SearchSource, SearchStatus } from './webSearch'
+export { DEFAULT_WEB_SEARCH_MODE, isWebSearchMode } from './webSearch'
+
 // Conversation types
 export type {
   MessageType,

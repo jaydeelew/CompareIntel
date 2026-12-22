@@ -36,6 +36,8 @@ export interface UseStreamTimeoutConfig {
   imageSize: string
   conversationWebSearchEnabled: boolean | null
   webSearchEnabled: boolean
+  webSearchMode?: import('../types/webSearch').WebSearchMode
+  conversationWebSearchMode?: import('../types/webSearch').WebSearchMode | null
 }
 
 export interface UseStreamTimeoutCallbacks {
@@ -60,7 +62,8 @@ export interface UseStreamTimeoutCallbacks {
     breakoutModelId?: string | null,
     textComposerAdvanced?: import('../types').TextComposerAdvancedSettings,
     imageComposerAdvanced?: import('../types').ImageComposerAdvancedSettings,
-    composerWebSearchEnabled?: boolean
+    composerWebSearchEnabled?: boolean,
+    composerWebSearchMode?: import('../types/webSearch').WebSearchMode
   ) => Promise<string | null>
   syncHistoryAfterComparison: (input: string, models: string[]) => Promise<void>
   getFirstUserMessage: () => import('../types/conversation').ConversationMessage | undefined
@@ -88,6 +91,8 @@ export function useStreamTimeout(
     imageSize,
     conversationWebSearchEnabled,
     webSearchEnabled,
+    webSearchMode = 'auto',
+    conversationWebSearchMode = null,
   } = config
 
   const {
@@ -257,7 +262,8 @@ export function useStreamTimeout(
                       undefined,
                       textComposerSnapshot,
                       imageComposerSnapshot,
-                      composerWebSearchSnapshot
+                      composerWebSearchSnapshot,
+                      conversationWebSearchMode ?? webSearchMode
                     )
                     if (savedId) {
                       setCurrentVisibleComparisonId(savedId)
@@ -553,6 +559,8 @@ export function useStreamTimeout(
       imageSize,
       conversationWebSearchEnabled,
       webSearchEnabled,
+      conversationWebSearchMode,
+      webSearchMode,
       setError,
       setModelErrors,
       setActiveResultTabs,

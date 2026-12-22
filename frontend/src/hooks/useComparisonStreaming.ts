@@ -105,6 +105,8 @@ export function useComparisonStreaming(
       imageSize: inputState.imageSize ?? '1K',
       conversationWebSearchEnabled: inputState.conversationWebSearchEnabled,
       webSearchEnabled: inputState.webSearchEnabled,
+      webSearchMode: inputState.webSearchMode,
+      conversationWebSearchMode: inputState.conversationWebSearchMode,
       suppressResultsAutoScroll,
     },
     {
@@ -143,6 +145,8 @@ export function useComparisonStreaming(
       imageSize: inputState.imageSize ?? '1K',
       conversationWebSearchEnabled: inputState.conversationWebSearchEnabled,
       webSearchEnabled: inputState.webSearchEnabled,
+      webSearchMode: inputState.webSearchMode,
+      conversationWebSearchMode: inputState.conversationWebSearchMode,
     },
     {
       setError: stateCb.setError,
@@ -168,7 +172,9 @@ export function useComparisonStreaming(
     attachedFiles,
     accurateInputTokens,
     webSearchEnabled,
+    webSearchMode = 'auto',
     conversationWebSearchEnabled,
+    conversationWebSearchMode = null,
     userLocation,
     temperature,
     topP,
@@ -271,7 +277,8 @@ export function useComparisonStreaming(
               undefined,
               textComposerSnapshot,
               imageComposerSnapshot,
-              composerWebSearchSnapshot
+              composerWebSearchSnapshot,
+              conversationWebSearchMode ?? webSearchMode
             )
           }
         }
@@ -400,7 +407,8 @@ export function useComparisonStreaming(
         estimated_input_tokens: accurateInputTokens || undefined,
         timezone: userTimezone,
         location: userLocation || undefined,
-        enable_web_search: webSearchEnabled || false,
+        enable_web_search: (conversationWebSearchMode ?? webSearchMode) !== 'off',
+        web_search_mode: conversationWebSearchMode ?? webSearchMode,
         temperature,
         top_p: topP !== 1 ? topP : undefined,
         max_tokens: maxTokens ?? undefined,
@@ -534,6 +542,8 @@ export function useComparisonStreaming(
         apiClientDeleteCache: (key: string) => apiClient.deleteCache(key),
         setStreamingReasoningByModel: stateCb.setStreamingReasoningByModel,
         setStreamAnswerStartedByModel: stateCb.setStreamAnswerStartedByModel,
+        setSearchStatusByModel: stateCb.setSearchStatusByModel,
+        setSearchMetadataByModel: stateCb.setSearchMetadataByModel,
         clearStreamingReasoningUi: stateCb.clearStreamingReasoningUi,
         suppressResultsAutoScroll,
       })

@@ -60,7 +60,8 @@ export interface UseConversationHistoryReturn {
     breakoutModelId?: string | null,
     textComposerAdvanced?: TextComposerAdvancedSettings,
     imageComposerAdvanced?: ImageComposerAdvancedSettings,
-    composerWebSearchEnabled?: boolean
+    composerWebSearchEnabled?: boolean,
+    composerWebSearchMode?: import('../types/webSearch').WebSearchMode
   ) => Promise<string>
   deleteConversation: (summary: ConversationSummary, e: React.MouseEvent) => Promise<void>
   loadConversationFromAPI: (conversationId: ConversationId) => Promise<ModelConversation[] | null>
@@ -131,7 +132,8 @@ export function useConversationHistory({
       breakoutModelId?: string | null,
       textComposerAdvanced?: TextComposerAdvancedSettings,
       imageComposerAdvanced?: ImageComposerAdvancedSettings,
-      composerWebSearchEnabled?: boolean
+      composerWebSearchEnabled?: boolean,
+      composerWebSearchMode?: import('../types/webSearch').WebSearchMode
     ): Promise<string> => {
       try {
         const history = loadHistoryFromLocalStorage()
@@ -319,6 +321,9 @@ export function useConversationHistory({
                 msg.output_tokens !== undefined && msg.output_tokens !== null
                   ? msg.output_tokens
                   : estimateTokensSimple(msg.content)
+              if (msg.searchMetadata) {
+                assistantMessage.search_metadata = msg.searchMetadata
+              }
               conversationMessages.push(assistantMessage)
             }
           })
@@ -353,6 +358,11 @@ export function useConversationHistory({
           storedWebSearch = Boolean(existingData.webSearchEnabled)
         }
 
+        let storedWebSearchMode = composerWebSearchMode
+        if (!storedWebSearchMode && isUpdate && existingData?.webSearchMode) {
+          storedWebSearchMode = existingData.webSearchMode
+        }
+
         const externalizedFileContents = await externalizeImageAttachmentsForStorage(
           conversationId,
           fileContents || []
@@ -372,6 +382,7 @@ export function useConversationHistory({
             ...(storedTextAdvanced != null ? { textComposerAdvanced: storedTextAdvanced } : {}),
             ...(storedImageAdvanced != null ? { imageComposerAdvanced: storedImageAdvanced } : {}),
             ...(storedWebSearch != null ? { webSearchEnabled: storedWebSearch } : {}),
+            ...(storedWebSearchMode != null ? { webSearchMode: storedWebSearchMode } : {}),
           })
         )
 

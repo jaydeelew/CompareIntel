@@ -56,6 +56,8 @@ export interface ComparisonPageContentProps {
   selectionProps: SelectionProps
   fileProps: FileProps
   webSearchEnabled?: boolean
+  webSearchMode?: import('../../types/webSearch').WebSearchMode
+  onWebSearchModeChange?: (mode: import('../../types/webSearch').WebSearchMode) => void
   onWebSearchEnabledChange?: (enabled: boolean) => void
   tutorialStep?: TutorialStep | null
   tutorialIsActive?: boolean
@@ -133,6 +135,8 @@ export function ComparisonPageContent({
   selectionProps,
   fileProps,
   webSearchEnabled,
+  webSearchMode,
+  onWebSearchModeChange,
   onWebSearchEnabledChange,
   tutorialStep,
   tutorialIsActive,
@@ -234,6 +238,8 @@ export function ComparisonPageContent({
             selectionProps={selectionProps}
             fileProps={fileProps}
             webSearchEnabled={webSearchEnabled}
+            webSearchMode={webSearchMode}
+            onWebSearchModeChange={onWebSearchModeChange}
             onWebSearchEnabledChange={onWebSearchEnabledChange}
             tutorialStep={tutorialStep}
             tutorialIsActive={tutorialIsActive}

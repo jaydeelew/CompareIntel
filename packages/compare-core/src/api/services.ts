@@ -24,6 +24,8 @@ export interface CompareRequest {
   browser_fingerprint?: string
   conversation_id?: number
   enable_web_search?: boolean
+  /** Optional 3-way mode. Omitted keeps the legacy enable_web_search mapping. */
+  web_search_mode?: 'auto' | 'always_on' | 'off'
   temperature?: number
   top_p?: number
   max_tokens?: number | null
