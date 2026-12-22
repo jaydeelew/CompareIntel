@@ -173,4 +173,18 @@ This section documents vulnerabilities that are temporarily ignored in CI becaus
 **Workaround:** CompareIntel uses PyJWT 2.15.1, which contains fixes for all non-disputed vulnerabilities  
 **CI Location:** `.github/workflows/ci.yml` line ~721
 
+### CVE-2026-137940 (pillow PIL.ImageMath SIGFPE)
+
+**Status:** Ignored in CI (pip-audit)  
+**Package:** pillow  
+**Advisory:** GHSA-rr9w-vmjp-9cg9 (medium severity)  
+**Issue:** `PIL.ImageMath` integer division/modulo with `INT32_MIN / -1` or `% -1` can raise SIGFPE  
+**Current Version:** 13.0.0 (latest on PyPI as of Dec 22, 2026)  
+**Fixed Version:** None available on PyPI yet  
+**Last Checked:** Dec 22, 2026  
+**Removal Condition:** Remove ignore when pillow >13.0.0 is released on PyPI with a fix  
+**Next Review:** Q1 2027 or when pillow releases a patched version  
+**Workaround:** CompareIntel does not use `PIL.ImageMath` anywhere in the repository; pillow is used for image handling only via standard PIL APIs  
+**CI Location:** `.github/workflows/ci.yml` security-scan job (pip-audit step)
+
 **Review Schedule:** Quarterly (Q1, Q2, Q3, Q4) - check for new releases and CVE status updates
