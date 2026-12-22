@@ -121,4 +121,33 @@ describe('LatexRenderer streaming', () => {
     expect(text).toContain('After the fence.')
     expect(text).not.toContain('```')
   })
+
+  it('still hides an unclosed fence while streaming', () => {
+    const partial = ['Settled paragraph.', '', '```python', 'import math', '    # Formula'].join(
+      '\n'
+    )
+    const { container } = render(
+      <LatexRenderer modelId="openai/gpt-4o-mini" streaming>
+        {partial}
+      </LatexRenderer>
+    )
+    const text = visibleText(container)
+    expect(text).toContain('Settled paragraph.')
+    expect(text).not.toContain('```')
+    expect(text).not.toContain('import math')
+    expect(text).not.toContain('Formula')
+  })
+
+  it('renders an unclosed fence as a code block once the reply is finished', () => {
+    const finished = ['Settled paragraph.', '', '```python', 'import math', '    # Formula'].join(
+      '\n'
+    )
+    const { container } = render(
+      <LatexRenderer modelId="openai/gpt-4o-mini">{finished}</LatexRenderer>
+    )
+    expect(container.querySelector('[data-streaming-render]')).toBeNull()
+    expect(container.querySelector('pre code')?.textContent).toContain('# Formula')
+    expect(container.querySelector('h1')).toBeNull()
+    expect(visibleText(container)).not.toContain('```python')
+  })
 })

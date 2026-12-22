@@ -179,6 +179,13 @@ describe('splitStreamingRender', () => {
     expect(visible('Done.\n\n\\')).toBe('Done.\n\n')
   })
 
+  it('still holds an unclosed python fence, including a trailing # comment', () => {
+    const source = 'Done.\n\n```python\nimport math\n    # Formula'
+    expect(visible(source)).toBe('Done.\n\n')
+    expect(visible(source)).not.toContain('```')
+    expect(visible(source)).not.toContain('# Formula')
+  })
+
   it('does not hold a growing table cell on a TeX \\\\[2pt] row skip', () => {
     const source =
       '| Property | Formula |\n| --- | --- |\n| Inverse | \\(\\begin{pmatrix} d & -b\\\\[2pt] -c & a\\end{pmatrix}\\) |'

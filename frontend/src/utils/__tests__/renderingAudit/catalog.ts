@@ -406,4 +406,21 @@ Bare URL: https://example.com/lab-bare-url/with/a/long/path
     startRe: 'Linear Algebra with Lists',
     endBeforeRe: 'Quick Recap',
   },
+  {
+    bug: 37,
+    id: '37-unclosed-fence-eof',
+    title: 'unclosed fenced code block runs to the end of the document',
+    modelId: 'openai/gpt-4o-mini',
+    promptName: '05-complex-scenarios',
+    inlineContent: [
+      '## Scenario 3: Code and Math Mixed',
+      '',
+      '```python',
+      'import math',
+      '',
+      'def circle_area(r: float) -> float:',
+      '    # Formula',
+    ].join('\n'),
+    startRe: '^## Scenario 3: Code and Math Mixed',
+  },
 ]
