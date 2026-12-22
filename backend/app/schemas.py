@@ -349,6 +349,9 @@ class ConversationMessage(BaseModel):
     images: list[str] | None = Field(
         None, description="Generated image URLs (for image-generation responses)"
     )
+    search_metadata: dict[str, Any] | None = Field(
+        None, description="Web search queries, sources, and searched_at for this assistant turn"
+    )
     input_tokens: int | None = Field(
         None, ge=0, description="Input tokens for user messages (from OpenRouter)"
     )
@@ -397,6 +400,7 @@ class ConversationSummary(BaseModel):
     composer_aspect_ratio: str | None = None
     composer_image_size: str | None = None
     composer_web_search_enabled: bool | None = None
+    composer_web_search_mode: str | None = None
     client_source: str = Field(default="web")
     saved: bool = False
 
@@ -445,6 +449,7 @@ class ConversationDetail(BaseModel):
     composer_aspect_ratio: str | None = None
     composer_image_size: str | None = None
     composer_web_search_enabled: bool | None = None
+    composer_web_search_mode: str | None = None
     client_source: str = Field(default="web")
     saved: bool = False
 

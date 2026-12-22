@@ -6,7 +6,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy.orm import Session
 
 from ...config import (
@@ -81,6 +81,9 @@ class CompareRequest(BaseModel):
     timezone: str | None = None
     location: str | None = None
     enable_web_search: bool = False
+    web_search_mode: str | None = (
+        None  # auto | always_on | off; omitted maps from enable_web_search
+    )
     temperature: float | None = None  # 0.0-2.0, controls response randomness
     top_p: float | None = None  # 0.0-1.0, nucleus sampling
     max_tokens: int | None = None  # cap on output length, None = use model default
@@ -99,6 +102,25 @@ class CompareRequest(BaseModel):
             }
         }
     )
+
+    @field_validator("web_search_mode")
+    @classmethod
+    def validate_web_search_mode(cls, v: str | None) -> str | None:
+        if v is None or v == "":
+            return None
+        normalized = str(v).strip().lower()
+        if normalized not in {"auto", "always_on", "off"}:
+            raise ValueError("web_search_mode must be auto, always_on, or off")
+        return normalized
+
+    @model_validator(mode="after")
+    def resolve_legacy_web_search_mode(self):
+        from ...llm.web_search import resolve_web_search_mode
+
+        resolved = resolve_web_search_mode(self.web_search_mode, self.enable_web_search)
+        self.web_search_mode = resolved
+        self.enable_web_search = resolved != "off"
+        return self
 
 
 class EstimateTokensRequest(BaseModel):

@@ -47,6 +47,36 @@ class TestWebSearchIntegration:
         # or if there's a configuration issue
         assert response.status_code in [200, 400, 403]
 
+    def test_web_search_mode_off_is_accepted(self, authenticated_client, db_session):
+        client, user, token, _ = authenticated_client
+        create_app_settings(db_session)
+
+        response = client.post(
+            "/api/compare-stream",
+            headers={"Authorization": f"Bearer {token}"},
+            json={
+                "input_data": "Explain recursion",
+                "models": ["deepseek/deepseek-v4.1-flash-1017"],
+                "web_search_mode": "off",
+            },
+        )
+        assert response.status_code in [200, 400, 403]
+
+    def test_legacy_enable_web_search_still_accepted(self, authenticated_client, db_session):
+        client, user, token, _ = authenticated_client
+        create_app_settings(db_session)
+
+        response = client.post(
+            "/api/compare-stream",
+            headers={"Authorization": f"Bearer {token}"},
+            json={
+                "input_data": "Explain recursion",
+                "models": ["deepseek/deepseek-v4.1-flash-1017"],
+                "enable_web_search": True,
+            },
+        )
+        assert response.status_code in [200, 400, 403]
+
 
 @pytest.mark.integration
 class TestWebSearchConfiguration:

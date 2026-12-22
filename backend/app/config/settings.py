@@ -195,6 +195,10 @@ class Settings(BaseSettings):
     search_cache_enabled: bool = True  # Enable request deduplication/caching
     search_cache_ttl_seconds: int = 300  # Cache results for 5 minutes
 
+    # Auto-mode router for non-tool models. One 1-token call per comparison.
+    web_search_router_model: str = "openai/gpt-5-nano"
+    web_search_router_timeout_seconds: float = 0.5
+
     # Redis configuration for distributed rate limiting (optional)
     redis_url: str | None = None  # e.g., "redis://localhost:6379/0"
     redis_enabled: bool = False  # Set to True to enable Redis-based distributed rate limiting

@@ -29,6 +29,16 @@ from ..credit_manager import get_user_credits
 from ..database import SessionLocal
 from ..llm.registry import require_configured_openrouter_api_key
 from ..llm.tokens import serialize_per_model_usage
+from ..llm.web_search import (
+    SEARCH_METADATA_STREAM_TYPE,
+    SEARCH_STATUS_STREAM_TYPE,
+    comparison_needs_plugin_router,
+    model_has_native_web_search,
+    model_is_image_generation,
+    model_supports_tool_web_search,
+    resolve_web_search_mode,
+)
+from ..llm.web_search_router import decide_auto_web_search
 from ..model_runner import (
     MODELS_BY_PROVIDER,
     call_openrouter_streaming,
@@ -73,6 +83,13 @@ class StreamContext:
     )
 
 
+def _search_sse_payload(chunk_data: dict[str, Any]) -> str | None:
+    event_type = chunk_data.get("type")
+    if event_type not in {SEARCH_STATUS_STREAM_TYPE, SEARCH_METADATA_STREAM_TYPE}:
+        return None
+    return f"data: {json.dumps(chunk_data)}\n\n"
+
+
 def record_model_activity(
     activity: dict[str, float],
     model_id: str,
@@ -110,8 +127,19 @@ async def generate_stream(ctx: StreamContext) -> Any:
             )
             .first()
         )
-        if locked_conv is not None and locked_conv.composer_web_search_enabled is not None:
-            req.enable_web_search = bool(locked_conv.composer_web_search_enabled)
+        if locked_conv is not None:
+            locked_mode = getattr(locked_conv, "composer_web_search_mode", None)
+            if locked_mode:
+                req.web_search_mode = locked_mode
+                req.enable_web_search = locked_mode != "off"
+            elif locked_conv.composer_web_search_enabled is not None:
+                req.enable_web_search = bool(locked_conv.composer_web_search_enabled)
+                req.web_search_mode = "auto" if req.enable_web_search else "off"
+
+    req.web_search_mode = resolve_web_search_mode(
+        getattr(req, "web_search_mode", None), getattr(req, "enable_web_search", False)
+    )
+    req.enable_web_search = req.web_search_mode != "off"
 
     credits_remaining = ctx.credits_remaining_ref
     model_stats = ctx.model_stats
@@ -121,6 +149,7 @@ async def generate_stream(ctx: StreamContext) -> Any:
     failed_models = 0
     results_dict = {}
     images_dict: dict[str, list[str]] = {}
+    search_metadata_dict: dict[str, dict[str, Any]] = {}
     done_sent: set[str] = set()
     total_input_tokens = 0
     total_output_tokens = 0
@@ -194,8 +223,19 @@ async def generate_stream(ctx: StreamContext) -> Any:
             if effective_max_tokens < original_max_tokens:
                 credits_limited = True
 
+        plugin_search_for_comparison = False
+        if req.web_search_mode == "always_on":
+            plugin_search_for_comparison = True
+        elif req.web_search_mode == "auto" and comparison_needs_plugin_router(
+            req.models, req.web_search_mode
+        ):
+            plugin_search_for_comparison = decide_auto_web_search(req.input_data, use_mock=use_mock)
+
         if req.enable_web_search:
-            logger.info(f"Web search requested for comparison with models: {req.models}.")
+            logger.info(
+                f"Web search requested for comparison with models: {req.models} "
+                f"(mode={req.web_search_mode})."
+            )
 
         logger.info(f"[MultiModel] Starting comparison for {len(req.models)} models: {req.models}")
         for mid in req.models:
@@ -214,38 +254,29 @@ async def generate_stream(ctx: StreamContext) -> Any:
             try:
                 enable_web_search_for_model = False
                 search_provider_instance = None
+                plugin_search_for_model = False
+                is_image_gen = model_is_image_generation(model_id)
 
-                if req.enable_web_search:
-                    model_supports_web_search = False
-                    for provider_models in MODELS_BY_PROVIDER.values():
-                        for model in provider_models:
-                            if model["id"] == model_id and model.get("supports_web_search"):
-                                model_supports_web_search = True
-                                break
-                        if model_supports_web_search:
-                            break
-
-                    if model_supports_web_search:
+                if req.web_search_mode != "off" and not is_image_gen:
+                    if model_supports_tool_web_search(model_id):
                         search_provider_instance = SearchProviderFactory.get_active_provider(ctx.db)
                         if search_provider_instance:
                             enable_web_search_for_model = True
-
-                is_image_gen = False
-                for models in MODELS_BY_PROVIDER.values():
-                    for m in models:
-                        if m.get("id") == model_id and m.get("supports_image_generation"):
-                            is_image_gen = True
-                            break
-                    if is_image_gen:
-                        break
-                if not is_image_gen:
-                    is_image_gen = get_model_supports_image_generation(model_id)
+                    elif plugin_search_for_comparison:
+                        plugin_search_for_model = True
+                        enable_web_search_for_model = True
+                    elif req.web_search_mode == "always_on" and model_has_native_web_search(
+                        model_id
+                    ):
+                        plugin_search_for_model = True
+                        enable_web_search_for_model = True
 
                 def process_stream_to_queue():
                     content = ""
                     count = 0
                     usage_data = None
                     last_chunk_was_keepalive = False
+                    model_search_metadata = None
 
                     try:
                         logger.info(f"[MultiModel] {model_id}: thread started")
@@ -285,6 +316,8 @@ async def generate_stream(ctx: StreamContext) -> Any:
                             max_tokens_override=effective_max_tokens,
                             credits_limited=credits_limited,
                             enable_web_search=enable_web_search_for_model,
+                            web_search_mode=req.web_search_mode if not is_image_gen else "off",
+                            plugin_search_enabled=plugin_search_for_model,
                             search_provider=search_provider_instance,
                             user_timezone=ctx.user_timezone,
                             user_location=ctx.user_location,
@@ -325,6 +358,23 @@ async def generate_stream(ctx: StreamContext) -> Any:
                                         loop,
                                     )
                                     continue
+                                if isinstance(chunk, dict) and chunk.get("type") in {
+                                    SEARCH_STATUS_STREAM_TYPE,
+                                    SEARCH_METADATA_STREAM_TYPE,
+                                }:
+                                    event = dict(chunk)
+                                    event["model"] = model_id
+                                    if chunk.get("type") == SEARCH_METADATA_STREAM_TYPE:
+                                        model_search_metadata = {
+                                            key: value
+                                            for key, value in chunk.items()
+                                            if key != "type"
+                                        }
+                                    asyncio.run_coroutine_threadsafe(
+                                        chunk_queue.put(event),
+                                        loop,
+                                    )
+                                    continue
                                 is_keepalive = False
                                 if chunk == " ":
                                     if len(content) == 0:
@@ -361,7 +411,7 @@ async def generate_stream(ctx: StreamContext) -> Any:
                         logger.info(
                             f"[MultiModel] {model_id}: streaming complete, {count} chunks, content_len={len(content)}"
                         )
-                        return content, False, usage_data
+                        return content, False, usage_data, model_search_metadata
 
                     except Exception as e:
                         error_msg = f"Error: {str(e)[:100]}"
@@ -372,11 +422,16 @@ async def generate_stream(ctx: StreamContext) -> Any:
                             ),
                             loop,
                         )
-                        return error_msg, True, None
+                        return error_msg, True, None, None
 
-                full_content, is_error, usage_data = await loop.run_in_executor(
-                    executor, process_stream_to_queue
-                )
+                stream_result = await loop.run_in_executor(executor, process_stream_to_queue)
+                if len(stream_result) == 4:
+                    full_content, is_error, usage_data, model_search_metadata = stream_result
+                else:
+                    full_content, is_error, usage_data = stream_result
+                    model_search_metadata = None
+                if model_search_metadata:
+                    search_metadata_dict[model_id] = model_search_metadata
 
                 if not is_error:
                     model_content = clean_model_response(full_content)
@@ -426,6 +481,7 @@ async def generate_stream(ctx: StreamContext) -> Any:
                     "content": model_content,
                     "error": is_error,
                     "usage": usage_data,
+                    "search_metadata": search_metadata_dict.get(model_id),
                 }
 
             except Exception as e:
@@ -493,6 +549,11 @@ async def generate_stream(ctx: StreamContext) -> Any:
                         elif chunk_data["type"] == "keepalive":
                             yield f"data: {json.dumps({'model': chunk_data['model'], 'type': 'keepalive'})}\n\n"
                             chunks_processed = True
+                        else:
+                            search_payload = _search_sse_payload(chunk_data)
+                            if search_payload:
+                                yield search_payload
+                                chunks_processed = True
                     except TimeoutError:
                         break
 
@@ -540,6 +601,11 @@ async def generate_stream(ctx: StreamContext) -> Any:
                         elif chunk_data["type"] == "keepalive":
                             yield f"data: {json.dumps({'model': chunk_data['model'], 'type': 'keepalive'})}\n\n"
                             chunks_processed = True
+                        else:
+                            search_payload = _search_sse_payload(chunk_data)
+                            if search_payload:
+                                yield search_payload
+                                chunks_processed = True
                     except TimeoutError:
                         break
 
@@ -578,6 +644,11 @@ async def generate_stream(ctx: StreamContext) -> Any:
                             elif chunk_data["type"] == "keepalive":
                                 yield f"data: {json.dumps({'model': chunk_data['model'], 'type': 'keepalive'})}\n\n"
                                 chunks_processed = True
+                            else:
+                                search_payload = _search_sse_payload(chunk_data)
+                                if search_payload:
+                                    yield search_payload
+                                    chunks_processed = True
                         except TimeoutError:
                             break
 
@@ -921,6 +992,9 @@ async def generate_stream(ctx: StreamContext) -> Any:
                     if existing_conversation:
                         conversation = existing_conversation
                         conversation.updated_at = datetime.now()
+                        if not conversation.composer_web_search_mode:
+                            conversation.composer_web_search_mode = req.web_search_mode
+                            conversation.composer_web_search_enabled = req.enable_web_search
                     else:
                         file_contents_json = serialize_attached_images(
                             getattr(req, "attached_images", None)
@@ -932,6 +1006,7 @@ async def generate_stream(ctx: StreamContext) -> Any:
                             file_contents=file_contents_json,
                             client_source=(req.client_source or "web"),
                             composer_web_search_enabled=req.enable_web_search,
+                            composer_web_search_mode=req.web_search_mode,
                         )
                         conv_db.add(conversation)
                         conv_db.flush()
@@ -1055,6 +1130,11 @@ async def generate_stream(ctx: StreamContext) -> Any:
                                 processing_time_ms=processing_time_ms,
                                 output_tokens=output_tokens,
                                 images=images_json,
+                                search_metadata=(
+                                    json.dumps(search_metadata_dict[mid])
+                                    if mid in search_metadata_dict
+                                    else None
+                                ),
                             )
                             conv_db.add(assistant_msg)
 
