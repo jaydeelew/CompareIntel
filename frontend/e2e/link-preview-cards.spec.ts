@@ -154,14 +154,15 @@ test.describe('Link preview cards', () => {
       .catch(() => {})
 
     await page.getByTestId('comparison-input-textarea').fill('Find a widget')
+    // Choose Off while the composer is still on screen. Clicking it after model
+    // selection scrolls the models list away and dismisses Done selecting.
+    await page.getByTestId('web-search-mode-off').click()
+    await expect(page.getByTestId('web-search-mode-off')).toHaveAttribute('aria-checked', 'true')
     await ensureFirstProviderExpanded(page)
 
     const modelCheckbox = page.getByTestId(`model-checkbox-${MODEL_ID}`)
     await expect(modelCheckbox).toBeVisible({ timeout: 15000 })
     await toggleModelCheckbox(modelCheckbox, testInfo.project.name)
-
-    await page.getByTestId('web-search-mode-off').click()
-    await expect(page.getByTestId('web-search-mode-off')).toHaveAttribute('aria-checked', 'true')
 
     await submitAndAwaitCompareStream(page)
 

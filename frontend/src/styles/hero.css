@@ -4964,8 +4964,12 @@ video.capability-tile-image-lightbox-img {
   color: var(--text-primary);
 }
 
+.web-search-mode-control--compact {
+  height: 32px;
+}
+
 .web-search-mode-control--compact .web-search-mode-option {
-  padding: 0 6px;
+  padding: 0 3px;
   font-size: 10px;
 }
 

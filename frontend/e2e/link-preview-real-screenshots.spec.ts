@@ -103,10 +103,6 @@ async function runFlow(
   await page
     .getByTestId('comparison-input-textarea')
     .fill('Compare Python, coffee, and example.com')
-  await ensureFirstProviderExpanded(page)
-  const checkbox = page.getByTestId(`model-checkbox-${MODEL_ID}`)
-  await expect(checkbox).toBeVisible({ timeout: 15000 })
-  await toggleModelCheckbox(checkbox, testInfo.project.name)
   const alwaysOn = page.getByTestId('web-search-mode-always_on').first()
   await expect(page.getByTestId('web-search-button').first()).toHaveAttribute(
     'aria-disabled',
@@ -115,6 +111,10 @@ async function runFlow(
   )
   await alwaysOn.click()
   await expect(alwaysOn).toHaveAttribute('aria-checked', 'true')
+  await ensureFirstProviderExpanded(page)
+  const checkbox = page.getByTestId(`model-checkbox-${MODEL_ID}`)
+  await expect(checkbox).toBeVisible({ timeout: 15000 })
+  await toggleModelCheckbox(checkbox, testInfo.project.name)
   await submitAndAwaitCompareStream(page)
   await expect(page.getByTestId('link-preview-card-inline')).toHaveCount(2, { timeout: 90000 })
   await expect(page.getByTestId('link-preview-card-inline').first()).toBeVisible({ timeout: 90000 })

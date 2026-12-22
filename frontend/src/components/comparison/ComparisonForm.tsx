@@ -52,8 +52,19 @@ const WebSearchModeControl = lazy(() =>
   import('./WebSearchModeControl').then(module => ({ default: module.WebSearchModeControl }))
 )
 
-function WebSearchModeControlFallback() {
-  return <div className="web-search-mode-control" aria-hidden="true" />
+function WebSearchModeControlFallback({ compact = false }: { compact?: boolean }) {
+  return (
+    <div
+      className={['web-search-mode-control', compact ? 'web-search-mode-control--compact' : '']
+        .filter(Boolean)
+        .join(' ')}
+      aria-hidden="true"
+    >
+      <span className="web-search-mode-option active">Auto</span>
+      <span className="web-search-mode-option">{compact ? 'On' : 'Always On'}</span>
+      <span className="web-search-mode-option">Off</span>
+    </div>
+  )
 }
 
 /** Add File asks before it acts. Voice and Submit still say Got it. */
@@ -1184,7 +1195,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
 
               {showComposerStyledTooltips ? (
                 <StyledTooltip usePortal text={webSearchTooltipText}>
-                  <Suspense fallback={<WebSearchModeControlFallback />}>
+                  <Suspense fallback={<WebSearchModeControlFallback compact={isMobileOrTablet} />}>
                     <WebSearchModeControl
                       mode={webSearchMode}
                       onChange={setWebSearchMode}
@@ -1199,7 +1210,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
                   </Suspense>
                 </StyledTooltip>
               ) : (
-                <Suspense fallback={<WebSearchModeControlFallback />}>
+                <Suspense fallback={<WebSearchModeControlFallback compact={isMobileOrTablet} />}>
                   <WebSearchModeControl
                     mode={webSearchMode}
                     onChange={setWebSearchMode}
