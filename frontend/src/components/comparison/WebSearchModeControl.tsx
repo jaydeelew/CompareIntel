@@ -166,7 +166,7 @@ export const WebSearchModeControl: React.FC<WebSearchModeControlProps> = ({
 
   const closePicker = useCallback((restoreFocus = true) => {
     setOpen(false)
-    if (restoreFocus) buttonRef.current?.focus()
+    if (restoreFocus) buttonRef.current?.focus({ preventScroll: true })
   }, [])
 
   const selectMode = useCallback(
@@ -187,12 +187,14 @@ export const WebSearchModeControl: React.FC<WebSearchModeControlProps> = ({
       Math.max(8, rect.left + rect.width / 2 - width / 2),
       window.innerWidth - width - 8
     )
-    const estimatedHeight = 248
-    const openAbove = rect.top >= estimatedHeight + 12
-    const top = openAbove ? rect.top - estimatedHeight - 8 : rect.bottom + 8
+    const measuredHeight = popoverRef.current?.offsetHeight ?? 0
+    const height = measuredHeight > 0 ? measuredHeight : 312
+    const openAbove = rect.top >= height + 12
+    const unclampedTop = openAbove ? rect.top - height - 8 : rect.bottom + 8
+    const top = Math.min(Math.max(8, unclampedTop), window.innerHeight - height - 8)
     setPopoverStyle({
       position: 'fixed',
-      top: Math.max(8, top),
+      top,
       left,
       width,
     })
@@ -221,13 +223,13 @@ export const WebSearchModeControl: React.FC<WebSearchModeControlProps> = ({
         const delta = event.key === 'ArrowDown' ? 1 : -1
         const nextIndex =
           currentIndex < 0 ? 0 : (currentIndex + delta + options.length) % options.length
-        options[nextIndex]?.focus()
+        options[nextIndex]?.focus({ preventScroll: true })
       } else if (event.key === 'Home') {
         event.preventDefault()
-        options[0]?.focus()
+        options[0]?.focus({ preventScroll: true })
       } else if (event.key === 'End') {
         event.preventDefault()
-        options[options.length - 1]?.focus()
+        options[options.length - 1]?.focus({ preventScroll: true })
       }
     }
 
@@ -258,7 +260,7 @@ export const WebSearchModeControl: React.FC<WebSearchModeControlProps> = ({
   useEffect(() => {
     if (!open) return
     const selectedIndex = WEB_SEARCH_MODE_OPTIONS.findIndex(option => option.mode === mode)
-    optionRefs.current[selectedIndex >= 0 ? selectedIndex : 0]?.focus()
+    optionRefs.current[selectedIndex >= 0 ? selectedIndex : 0]?.focus({ preventScroll: true })
   }, [mode, open])
 
   useEffect(() => {
@@ -294,6 +296,7 @@ export const WebSearchModeControl: React.FC<WebSearchModeControlProps> = ({
       onDisabledTap?.()
       return
     }
+    if (!open && !useSheet) placePopover()
     setOpen(current => !current)
   }
 
