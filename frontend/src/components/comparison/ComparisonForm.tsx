@@ -48,6 +48,7 @@ import { SavedSelectionsDropdown } from './SavedSelectionsDropdown'
 import { SelectedModelIcons } from './SelectedModelIcons'
 import { TokenUsageDisplay, type TokenUsageInfo } from './TokenUsageDisplay'
 import { getTooltipModalSuppressed } from './tooltipModalStorage'
+import { WEB_SEARCH_MODE_HINT_KEY, webSearchModeHint } from './webSearchModeHint'
 const WebSearchModeControl = lazy(() =>
   import('./WebSearchModeControl').then(module => ({ default: module.WebSearchModeControl }))
 )
@@ -67,9 +68,9 @@ function WebSearchModeControlFallback({ compact = false }: { compact?: boolean }
   )
 }
 
-/** Add File asks before it acts. Voice and Submit still say Got it. */
+/** Add File and web search ask before they act. Voice and Submit still say Got it. */
 function composerSheetConfirmsWithProceed(buttonId: ComposerTooltipButtonId): boolean {
-  return buttonId === 'add-file'
+  return buttonId === 'add-file' || buttonId === 'web-search'
 }
 
 function submitIncompleteComposerTooltip(hasPrompt: boolean, hasModels: boolean): string {
@@ -259,6 +260,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
     const [tooltipModalButton, setTooltipModalButton] = useState<ComposerTooltipButtonId | null>(
       null
     )
+    const [pendingWebSearchMode, setPendingWebSearchMode] = useState<WebSearchMode | null>(null)
 
     const [isDraggingOver, setIsDraggingOver] = useState(false)
     const [showPageFileDropOverlay, setShowPageFileDropOverlay] = useState(false)
@@ -384,18 +386,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
               message: isSpeechListening ? 'Stop recording' : 'Start voice input',
             }
           case 'web-search':
-            return {
-              title: 'Web Search',
-              message: webSearchLocked
-                ? webSearchFollowUpTooltip
-                : !canEnableWebSearch
-                  ? webSearchInactiveTooltip
-                  : webSearchMode === 'always_on'
-                    ? 'Always On: every selected text model searches before answering.'
-                    : webSearchMode === 'off'
-                      ? 'Off: models answer from their own knowledge.'
-                      : 'Auto: search when live pages would help; skip otherwise.',
-            }
+            return webSearchModeHint(pendingWebSearchMode ?? webSearchMode)
           case 'submit':
             return {
               title: 'Submit',
@@ -422,10 +413,8 @@ export const ComparisonForm = memo<ComparisonFormProps>(
       [
         useModalForTooltips,
         isSpeechListening,
-        canEnableWebSearch,
+        pendingWebSearchMode,
         webSearchMode,
-        webSearchLocked,
-        webSearchFollowUpTooltip,
         creditsRemaining,
         imageGenerationSubmitBlocked,
         imageGenerationNoSharedImageOptions,
@@ -450,7 +439,10 @@ export const ComparisonForm = memo<ComparisonFormProps>(
             else startSpeechListening()
             break
           case 'web-search':
-            if (!webSearchLocked) setWebSearchMode('auto')
+            if (!webSearchLocked && pendingWebSearchMode) {
+              setWebSearchMode(pendingWebSearchMode)
+            }
+            setPendingWebSearchMode(null)
             break
           case 'submit':
             if (lockReviewComposerRef.current) break
@@ -463,12 +455,28 @@ export const ComparisonForm = memo<ComparisonFormProps>(
         isSpeechListening,
         stopSpeechListening,
         startSpeechListening,
+        pendingWebSearchMode,
         setWebSearchMode,
         webSearchLocked,
         isFollowUpMode,
         onContinueConversation,
         onSubmitClick,
       ]
+    )
+
+    const handleWebSearchModeRequest = useCallback(
+      (mode: WebSearchMode) => {
+        if (webSearchControlDisabled) return
+        // Touch and modal breakpoints open the Proceed sheet first, matching
+        // Add File and the other mobile sheets.
+        if (useModalForTooltips && !getTooltipModalSuppressed(WEB_SEARCH_MODE_HINT_KEY)) {
+          setPendingWebSearchMode(mode)
+          setTooltipModalButton('web-search')
+          return
+        }
+        if (mode !== webSearchMode) setWebSearchMode(mode)
+      },
+      [webSearchControlDisabled, useModalForTooltips, webSearchMode, setWebSearchMode]
     )
 
     const handleDisabledButtonTap = useCallback(
@@ -1198,7 +1206,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
                   <Suspense fallback={<WebSearchModeControlFallback compact={isMobileOrTablet} />}>
                     <WebSearchModeControl
                       mode={webSearchMode}
-                      onChange={setWebSearchMode}
+                      onChange={handleWebSearchModeRequest}
                       disabled={webSearchControlDisabled && !webSearchLocked}
                       locked={webSearchLocked}
                       inactive={imageOnlySelection}
@@ -1213,7 +1221,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
                 <Suspense fallback={<WebSearchModeControlFallback compact={isMobileOrTablet} />}>
                   <WebSearchModeControl
                     mode={webSearchMode}
-                    onChange={setWebSearchMode}
+                    onChange={handleWebSearchModeRequest}
                     disabled={webSearchControlDisabled && !webSearchLocked}
                     locked={webSearchLocked}
                     inactive={imageOnlySelection}
@@ -1530,7 +1538,10 @@ export const ComparisonForm = memo<ComparisonFormProps>(
         {tooltipModalButton && (
           <ActionButtonTooltipModal
             isOpen={true}
-            onClose={() => setTooltipModalButton(null)}
+            onClose={() => {
+              setTooltipModalButton(null)
+              setPendingWebSearchMode(null)
+            }}
             onConfirm={() => handleTooltipModalConfirm(tooltipModalButton)}
             buttonId={tooltipModalButton}
             title={getTooltipModalConfig(tooltipModalButton).title}

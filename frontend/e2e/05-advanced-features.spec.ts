@@ -8,6 +8,7 @@ import {
   selectSelectableTextModels,
   toggleModelCheckbox,
 } from './helpers/modelCheckbox'
+import { chooseWebSearchMode } from './helpers/webSearchMode'
 
 /**
  * E2E Tests: Advanced Features
@@ -164,14 +165,7 @@ test.describe('Advanced Features', () => {
       const alwaysOn = authenticatedPage.getByTestId('web-search-mode-always_on').first()
 
       if (await alwaysOn.isVisible({ timeout: 2000 }).catch(() => false)) {
-        await alwaysOn.scrollIntoViewIfNeeded().catch(() => {})
-        try {
-          await alwaysOn.tap({ timeout: 3000 })
-        } catch {
-          await alwaysOn.click()
-        }
-        await safeWait(authenticatedPage, 300)
-        await expect(alwaysOn).toHaveAttribute('aria-checked', 'true')
+        await chooseWebSearchMode(authenticatedPage, 'always_on', projectName)
       }
     })
 

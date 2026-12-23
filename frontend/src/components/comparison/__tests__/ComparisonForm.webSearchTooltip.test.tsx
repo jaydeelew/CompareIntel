@@ -1,9 +1,10 @@
 /**
  * Composer 3-way web search control: Auto / Always On / Off.
+ * Desktop clicks apply immediately. Touch opens the Proceed sheet first.
  */
 /// <reference types="@testing-library/jest-dom" />
 
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import React, { createRef } from 'react'
 import { BrowserRouter } from 'react-router'
@@ -11,6 +12,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ComparisonForm } from '../ComparisonForm'
 import type { HistoryProps, SelectionProps } from '../ComparisonFormTypes'
+import { getTooltipModalSuppressed } from '../tooltipModalStorage'
+import { WEB_SEARCH_MODE_HINT_KEY, webSearchModeHint } from '../webSearchModeHint'
 
 const layoutStub = vi.hoisted(() => ({
   isMobileLayout: false,
@@ -45,7 +48,7 @@ vi.mock('../../../hooks', async importOriginal => {
       isTabletLayout: layoutStub.isTabletLayout,
       isCapabilityIconRowLayout: false,
       isWideLayout: !layoutStub.isMobileLayout,
-      viewportWidth: layoutStub.isMobileLayout ? 390 : 1200,
+      viewportWidth: layoutStub.isMobileLayout ? 412 : 1200,
       useModalForTooltips: layoutStub.isMobileLayout || layoutStub.isTabletLayout,
       isTouchDevice: layoutStub.isTouchDevice,
       prefersFinePointerHover: layoutStub.prefersFinePointerHover,
@@ -135,8 +138,20 @@ function renderForm(overrides: Partial<React.ComponentProps<typeof ComparisonFor
   return onWebSearchModeChange
 }
 
+function useMobileLayout() {
+  layoutStub.isMobileLayout = true
+  layoutStub.isTouchDevice = true
+  layoutStub.prefersFinePointerHover = false
+}
+
+function tap(element: HTMLElement) {
+  fireEvent.pointerDown(element, { pointerId: 1, button: 0, bubbles: true, cancelable: true })
+  fireEvent.click(element)
+}
+
 describe('ComparisonForm web search mode control', () => {
   beforeEach(() => {
+    localStorage.clear()
     layoutStub.isMobileLayout = false
     layoutStub.isTabletLayout = false
     layoutStub.isTouchDevice = false
@@ -153,6 +168,7 @@ describe('ComparisonForm web search mode control', () => {
     )
     await user.click(screen.getByTestId('web-search-mode-always_on'))
     expect(onChange).toHaveBeenCalledWith('always_on')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     await user.click(screen.getByTestId('web-search-mode-off'))
     expect(onChange).toHaveBeenCalledWith('off')
   })
@@ -166,5 +182,121 @@ describe('ComparisonForm web search mode control', () => {
       'web-search-mode-control--inactive'
     )
     expect(screen.getByTestId('web-search-button')).toHaveAttribute('aria-disabled', 'true')
+  })
+})
+
+describe('ComparisonForm web search mobile tooltip sheet', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    useMobileLayout()
+  })
+
+  it.each([
+    ['auto', 'web-search-mode-auto', 'Web Search Auto'],
+    ['always_on', 'web-search-mode-always_on', 'Web Search Always On'],
+    ['off', 'web-search-mode-off', 'Web Search Off'],
+  ] as const)(
+    'opens the %s sheet on tap and does not change the mode yet',
+    async (mode, testId, title) => {
+      const user = userEvent.setup()
+      const onChange = renderForm()
+      const hint = webSearchModeHint(mode)
+
+      await user.click(await screen.findByTestId(testId))
+
+      const dialog = screen.getByRole('dialog', { name: title })
+      expect(dialog).toHaveTextContent(hint.message)
+      expect(screen.getByRole('button', { name: 'Proceed' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Got it' })).not.toBeInTheDocument()
+      expect(screen.getByRole('checkbox', { name: 'Do not show again' })).toBeInTheDocument()
+      expect(onChange).not.toHaveBeenCalled()
+      expect(screen.getByTestId('web-search-mode-auto')).toHaveAttribute('aria-checked', 'true')
+    }
+  )
+
+  it('applies the tapped mode only after Proceed', async () => {
+    const user = userEvent.setup()
+    const onChange = renderForm()
+
+    await user.click(await screen.findByTestId('web-search-mode-off'))
+    expect(onChange).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Proceed' }))
+
+    expect(onChange).toHaveBeenCalledWith('off')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(getTooltipModalSuppressed(WEB_SEARCH_MODE_HINT_KEY)).toBe(false)
+  })
+
+  it('cancels without changing the mode from X, the backdrop, or Escape', async () => {
+    const user = userEvent.setup()
+    const onChange = renderForm()
+
+    await user.click(await screen.findByTestId('web-search-mode-always_on'))
+    tap(screen.getByRole('button', { name: 'Close' }))
+    fireEvent.pointerUp(document.body, { pointerId: 1, button: 0, bubbles: true, cancelable: true })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(onChange).not.toHaveBeenCalled()
+
+    await user.click(screen.getByTestId('web-search-mode-off'))
+    const dialog = screen.getByRole('dialog', { name: 'Web Search Off' })
+    fireEvent.pointerDown(dialog, { pointerId: 1, button: 0, bubbles: true, cancelable: true })
+    fireEvent.pointerUp(document.body, { pointerId: 1, button: 0, bubbles: true, cancelable: true })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(onChange).not.toHaveBeenCalled()
+
+    await user.click(screen.getByTestId('web-search-mode-auto'))
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(onChange).not.toHaveBeenCalled()
+    expect(screen.getByTestId('web-search-mode-auto')).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('saves Do not show again from Proceed, then later taps apply immediately', async () => {
+    const user = userEvent.setup()
+    const onChange = renderForm()
+
+    await user.click(await screen.findByTestId('web-search-mode-always_on'))
+    await user.click(screen.getByRole('checkbox', { name: 'Do not show again' }))
+    await user.click(screen.getByRole('button', { name: 'Proceed' }))
+
+    expect(getTooltipModalSuppressed(WEB_SEARCH_MODE_HINT_KEY)).toBe(true)
+    expect(onChange).toHaveBeenCalledWith('always_on')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    await user.click(screen.getByTestId('web-search-mode-off'))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(onChange).toHaveBeenCalledWith('off')
+  })
+
+  it('saves Do not show again when X cancels, then the next tap applies immediately', async () => {
+    const user = userEvent.setup()
+    const onChange = renderForm()
+
+    await user.click(await screen.findByTestId('web-search-mode-off'))
+    await user.click(screen.getByRole('checkbox', { name: 'Do not show again' }))
+    tap(screen.getByRole('button', { name: 'Close' }))
+    fireEvent.pointerUp(document.body, { pointerId: 1, button: 0, bubbles: true, cancelable: true })
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(onChange).not.toHaveBeenCalled()
+    expect(getTooltipModalSuppressed(WEB_SEARCH_MODE_HINT_KEY)).toBe(true)
+
+    await user.click(screen.getByTestId('web-search-mode-off'))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(onChange).toHaveBeenCalledWith('off')
+  })
+
+  it('does not open the sheet when only image models are selected', async () => {
+    const user = userEvent.setup()
+    const onChange = renderForm({
+      selectedModels: [imageModel.id],
+      modelsByProvider: { 'Black Forest Labs': [imageModel] },
+    })
+
+    const off = await screen.findByTestId('web-search-mode-off')
+    expect(off).toBeDisabled()
+    await user.click(off)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(onChange).not.toHaveBeenCalled()
   })
 })

@@ -64,7 +64,9 @@ export const WebSearchModeControl: React.FC<WebSearchModeControlProps> = ({
                 onDisabledTap?.()
                 return
               }
-              if (!selected) onChange(option.mode)
+              // Report the tap even when this mode is already selected so the
+              // mobile sheet can explain Auto / On / Off before Proceed.
+              onChange(option.mode)
             }}
           >
             {compact ? option.shortLabel : option.label}
