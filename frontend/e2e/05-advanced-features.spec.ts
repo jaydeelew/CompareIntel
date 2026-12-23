@@ -162,9 +162,9 @@ test.describe('Advanced Features', () => {
     })
 
     await test.step('Enable web search', async () => {
-      const alwaysOn = authenticatedPage.getByTestId('web-search-mode-always_on').first()
+      const globe = authenticatedPage.getByTestId('web-search-button').first()
 
-      if (await alwaysOn.isVisible({ timeout: 2000 }).catch(() => false)) {
+      if (await globe.isVisible({ timeout: 2000 }).catch(() => false)) {
         await chooseWebSearchMode(authenticatedPage, 'always_on', projectName)
       }
     })

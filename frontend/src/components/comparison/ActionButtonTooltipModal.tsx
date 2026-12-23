@@ -3,10 +3,10 @@
  * Includes "Do not show again" checkbox. Reuses DisabledButtonInfoModal styling.
  *
  * Voice and Submit keep the "Got it" label and only remember dismissal on confirm.
- * Add File, the web search Auto / On / Off modes, the model-header sheets, and
- * the response-card header sheets pass confirmLabel="Proceed", persist a checked
- * dismissal on cancel, and trap the phone Back button. Breakout passes
- * showDontShowAgain={false} so that confirm cannot be skipped.
+ * Add File, the model-header sheets, and the response-card header sheets pass
+ * confirmLabel="Proceed", persist a checked dismissal on cancel, and trap the
+ * phone Back button. Breakout passes showDontShowAgain={false} so that confirm
+ * cannot be skipped.
  *
  * A press that dismisses or confirms the sheet stays on the sheet until the
  * finger lifts. The rest of that gesture (pointerup, touchend, and the
@@ -25,7 +25,7 @@ import {
 } from './actionTooltipGestureGuard'
 import { setTooltipModalSuppressed } from './tooltipModalStorage'
 
-export type ComposerTooltipButtonId = 'add-file' | 'voice' | 'web-search' | 'submit'
+export type ComposerTooltipButtonId = 'add-file' | 'voice' | 'submit'
 
 /** History state marker so the phone Back button closes this sheet instead of leaving the page. */
 const ACTION_TOOLTIP_HISTORY_KEY = 'ciActionTooltipSheet'

@@ -122,16 +122,17 @@ export const HowItWorks: React.FC = () => {
                 </p>
                 <div id="web-search" className="seo-anchor-section">
                   <p>
-                    <strong>Web search:</strong> The composer control defaults to{' '}
-                    <strong>Auto</strong>. Choose <strong>Always On</strong> (shown as{' '}
-                    <strong>On</strong> on compact phones) or <strong>Off</strong> before you send.
-                    Auto searches when live pages would help and usually skips coding, writing,
-                    brainstorming, and math. Always On makes every selected text model search first.
-                    Off answers from the model&apos;s own knowledge. Image-only comparisons skip
-                    search. Signed-out visitors and free accounts can use it, with no separate
-                    search fee. Details are in the <Link to="/faq#web-search">FAQ</Link>. Use the
-                    info icon (ⓘ) next to a model name for context window and knowledge cutoff (on
-                    desktop: hover; on mobile: tap for details).
+                    <strong>Web search:</strong> The composer globe button defaults to{' '}
+                    <strong>Auto</strong> (highlighted globe with an <strong>A</strong> badge).
+                    Click or tap the globe to choose <strong>Always On</strong> (highlighted globe,
+                    no badge) or <strong>Off</strong> (muted globe) before you send. Auto searches
+                    when live pages would help and usually skips coding, writing, brainstorming, and
+                    math. Always On makes every selected text model search first. Off answers from
+                    the model&apos;s own knowledge. Image-only comparisons skip search. Signed-out
+                    visitors and free accounts can use it, with no separate search fee. Details are
+                    in the <Link to="/faq#web-search">FAQ</Link>. Use the info icon (ⓘ) next to a
+                    model name for context window and knowledge cutoff (on desktop: hover; on
+                    mobile: tap for details).
                   </p>
                 </div>
                 <p>

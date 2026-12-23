@@ -216,9 +216,7 @@ test.describe('Authenticated User Comparison Flow', () => {
         await expect(webSearchButton).toBeVisible({ timeout: 10000 })
         await expect(webSearchButton).toHaveClass(/web-search-locked/)
         await expect(webSearchButton).toHaveAttribute('aria-disabled', 'true')
-        await expect(webSearchButton.getByTestId('web-search-mode-auto')).toBeVisible()
-        await expect(webSearchButton.getByTestId('web-search-mode-always_on')).toBeVisible()
-        await expect(webSearchButton.getByTestId('web-search-mode-off')).toBeVisible()
+        await expect(webSearchButton.getByTestId('web-search-globe-icon')).toBeVisible()
       })
 
       // Wait for any loading to complete before proceeding

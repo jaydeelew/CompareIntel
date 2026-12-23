@@ -1899,10 +1899,12 @@ export const faqData: FAQItemData[] = [
       <>
         <p>
           Live web search lets selected text models look up current pages before they answer. The
-          composer control has three modes: <strong>Auto</strong>, <strong>Always On</strong> (shown
-          as <strong>On</strong> on compact phone screens), and <strong>Off</strong>. The default is
-          Auto. Signed-out visitors and free accounts can use it. Search is not a separate credit
-          fee. Follow-up turns keep the mode from the first prompt.
+          composer globe button has three modes: <strong>Auto</strong>, <strong>Always On</strong>,
+          and <strong>Off</strong>. Auto is the default: the globe is highlighted and shows a small{' '}
+          <strong>A</strong> badge. Always On keeps the globe highlighted with no badge. Off mutes
+          the globe. Click or tap the globe to open the picker. Signed-out visitors and free
+          accounts can use it. Search is not a separate credit fee. Follow-up turns keep the mode
+          from the first prompt.
         </p>
         <p>
           <strong>Auto (default):</strong> Searches when the prompt benefits from live web info,

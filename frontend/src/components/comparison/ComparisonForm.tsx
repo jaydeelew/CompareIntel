@@ -48,29 +48,53 @@ import { SavedSelectionsDropdown } from './SavedSelectionsDropdown'
 import { SelectedModelIcons } from './SelectedModelIcons'
 import { TokenUsageDisplay, type TokenUsageInfo } from './TokenUsageDisplay'
 import { getTooltipModalSuppressed } from './tooltipModalStorage'
-import { WEB_SEARCH_MODE_HINT_KEY, webSearchModeHint } from './webSearchModeHint'
 const WebSearchModeControl = lazy(() =>
   import('./WebSearchModeControl').then(module => ({ default: module.WebSearchModeControl }))
 )
 
-function WebSearchModeControlFallback({ compact = false }: { compact?: boolean }) {
+function WebSearchModeControlFallback() {
   return (
-    <div
-      className={['web-search-mode-control', compact ? 'web-search-mode-control--compact' : '']
-        .filter(Boolean)
-        .join(' ')}
+    <button
+      type="button"
+      className="textarea-icon-button web-search-button active web-search-button--auto"
       aria-hidden="true"
+      tabIndex={-1}
     >
-      <span className="web-search-mode-option active">Auto</span>
-      <span className="web-search-mode-option">{compact ? 'On' : 'Always On'}</span>
-      <span className="web-search-mode-option">Off</span>
-    </div>
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        style={{ width: '20px', height: '20px', display: 'block' }}
+        aria-hidden
+      >
+        <circle
+          cx="12"
+          cy="12"
+          r="10"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+        />
+        <path
+          d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <span className="web-search-auto-badge" aria-hidden="true">
+        A
+      </span>
+    </button>
   )
 }
 
-/** Add File and web search ask before they act. Voice and Submit still say Got it. */
+/** Add File asks before it acts. Voice and Submit still say Got it. */
 function composerSheetConfirmsWithProceed(buttonId: ComposerTooltipButtonId): boolean {
-  return buttonId === 'add-file' || buttonId === 'web-search'
+  return buttonId === 'add-file'
 }
 
 function submitIncompleteComposerTooltip(hasPrompt: boolean, hasModels: boolean): string {
@@ -233,6 +257,7 @@ export const ComparisonForm = memo<ComparisonFormProps>(
     const canEnableWebSearch = !imageOnlySelection
     const webSearchLocked = isFollowUpMode
     const webSearchControlDisabled = webSearchLocked || !canEnableWebSearch || isLoading
+    /** Native disabled breaks portal tooltips and washes out the globe; follow-up uses aria-only lock on desktop. */
     const webSearchFollowUpTooltip =
       'Web search is fixed for this conversation. Start over to change it.'
     const webSearchInactiveTooltip = 'Web search is skipped for image generation.'
@@ -260,7 +285,6 @@ export const ComparisonForm = memo<ComparisonFormProps>(
     const [tooltipModalButton, setTooltipModalButton] = useState<ComposerTooltipButtonId | null>(
       null
     )
-    const [pendingWebSearchMode, setPendingWebSearchMode] = useState<WebSearchMode | null>(null)
 
     const [isDraggingOver, setIsDraggingOver] = useState(false)
     const [showPageFileDropOverlay, setShowPageFileDropOverlay] = useState(false)
@@ -385,8 +409,6 @@ export const ComparisonForm = memo<ComparisonFormProps>(
               title: 'Voice Input',
               message: isSpeechListening ? 'Stop recording' : 'Start voice input',
             }
-          case 'web-search':
-            return webSearchModeHint(pendingWebSearchMode ?? webSearchMode)
           case 'submit':
             return {
               title: 'Submit',
@@ -413,8 +435,6 @@ export const ComparisonForm = memo<ComparisonFormProps>(
       [
         useModalForTooltips,
         isSpeechListening,
-        pendingWebSearchMode,
-        webSearchMode,
         creditsRemaining,
         imageGenerationSubmitBlocked,
         imageGenerationNoSharedImageOptions,
@@ -438,12 +458,6 @@ export const ComparisonForm = memo<ComparisonFormProps>(
             if (isSpeechListening) stopSpeechListening()
             else startSpeechListening()
             break
-          case 'web-search':
-            if (!webSearchLocked && pendingWebSearchMode) {
-              setWebSearchMode(pendingWebSearchMode)
-            }
-            setPendingWebSearchMode(null)
-            break
           case 'submit':
             if (lockReviewComposerRef.current) break
             if (isFollowUpMode) onContinueConversation()
@@ -455,28 +469,10 @@ export const ComparisonForm = memo<ComparisonFormProps>(
         isSpeechListening,
         stopSpeechListening,
         startSpeechListening,
-        pendingWebSearchMode,
-        setWebSearchMode,
-        webSearchLocked,
         isFollowUpMode,
         onContinueConversation,
         onSubmitClick,
       ]
-    )
-
-    const handleWebSearchModeRequest = useCallback(
-      (mode: WebSearchMode) => {
-        if (webSearchControlDisabled) return
-        // Touch and modal breakpoints open the Proceed sheet first, matching
-        // Add File and the other mobile sheets.
-        if (useModalForTooltips && !getTooltipModalSuppressed(WEB_SEARCH_MODE_HINT_KEY)) {
-          setPendingWebSearchMode(mode)
-          setTooltipModalButton('web-search')
-          return
-        }
-        if (mode !== webSearchMode) setWebSearchMode(mode)
-      },
-      [webSearchControlDisabled, useModalForTooltips, webSearchMode, setWebSearchMode]
     )
 
     const handleDisabledButtonTap = useCallback(
@@ -1203,32 +1199,34 @@ export const ComparisonForm = memo<ComparisonFormProps>(
 
               {showComposerStyledTooltips ? (
                 <StyledTooltip usePortal text={webSearchTooltipText}>
-                  <Suspense fallback={<WebSearchModeControlFallback compact={isMobileOrTablet} />}>
+                  <Suspense fallback={<WebSearchModeControlFallback />}>
                     <WebSearchModeControl
                       mode={webSearchMode}
-                      onChange={handleWebSearchModeRequest}
+                      onChange={setWebSearchMode}
                       disabled={webSearchControlDisabled && !webSearchLocked}
                       locked={webSearchLocked}
                       inactive={imageOnlySelection}
-                      compact={isMobileOrTablet}
                       mirror={mirror}
                       ariaLabel={webSearchButtonAriaLabel}
                       onDisabledTap={() => handleDisabledButtonTap('websearch')}
+                      useSheet={false}
+                      isTouchDevice={isTouchDevice}
                     />
                   </Suspense>
                 </StyledTooltip>
               ) : (
-                <Suspense fallback={<WebSearchModeControlFallback compact={isMobileOrTablet} />}>
+                <Suspense fallback={<WebSearchModeControlFallback />}>
                   <WebSearchModeControl
                     mode={webSearchMode}
-                    onChange={handleWebSearchModeRequest}
+                    onChange={setWebSearchMode}
                     disabled={webSearchControlDisabled && !webSearchLocked}
                     locked={webSearchLocked}
                     inactive={imageOnlySelection}
-                    compact={isMobileOrTablet}
                     mirror={mirror}
                     ariaLabel={webSearchButtonAriaLabel}
                     onDisabledTap={() => handleDisabledButtonTap('websearch')}
+                    useSheet={useModalForTooltips}
+                    isTouchDevice={isTouchDevice}
                   />
                 </Suspense>
               )}
@@ -1540,7 +1538,6 @@ export const ComparisonForm = memo<ComparisonFormProps>(
             isOpen={true}
             onClose={() => {
               setTooltipModalButton(null)
-              setPendingWebSearchMode(null)
             }}
             onConfirm={() => handleTooltipModalConfirm(tooltipModalButton)}
             buttonId={tooltipModalButton}
