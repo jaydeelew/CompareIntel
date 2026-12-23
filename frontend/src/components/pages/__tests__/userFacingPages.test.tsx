@@ -32,6 +32,7 @@ const ANCHORS: Record<string, Set<string>> = {
   '/faq': new Set(faqData.map(item => item.id)),
   '/how-it-works': new Set([
     'model-selection-indicators',
+    'web-search',
     'export',
     'share',
     'image-generation',
@@ -39,7 +40,7 @@ const ANCHORS: Record<string, Set<string>> = {
     'help-me-choose',
     'guided-tour',
   ]),
-  '/features': new Set(['saved-model-selections', 'set-default-model-selection']),
+  '/features': new Set(['saved-model-selections', 'set-default-model-selection', 'web-search']),
   '/terms-of-service': new Set(['use-license']),
 }
 
@@ -68,6 +69,10 @@ describe('user-facing pages', () => {
     expect(screen.queryByText(/4,000 tokens/i)).not.toBeInTheDocument()
     expect(screen.queryByText(/account dashboard/i)).not.toBeInTheDocument()
     expect(screen.getByText(/Save current model selection/i)).toBeInTheDocument()
+    expect(screen.getByText(/Auto \(default\):/i)).toBeInTheDocument()
+    expect(screen.getAllByText(/Always On/i).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/toggle button \(🌐\)/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Only models with the 🌐 indicator/i)).not.toBeInTheDocument()
     expect(
       screen.getAllByText(/Deleting a paid account cancels the Stripe subscription immediately/)
         .length
@@ -121,6 +126,8 @@ describe('user-facing pages', () => {
     expect(screen.queryByText(/Priority access to new releases/i)).not.toBeInTheDocument()
     expect(screen.getByText(/not synced to your other devices/i)).toBeInTheDocument()
     expect(screen.getByText(/There are no push notifications/i)).toBeInTheDocument()
+    expect(screen.getByText(/Auto \(default\), Always On, or Off/i)).toBeInTheDocument()
+    expect(screen.queryByText(/A toggle in the composer/i)).not.toBeInTheDocument()
   })
 
   it('corrects the how-it-works walkthrough and keeps linked anchors', () => {
@@ -129,8 +136,11 @@ describe('user-facing pages', () => {
       screen.getByRole('heading', { level: 1, name: 'How CompareIntel Works' })
     ).toBeInTheDocument()
     expect(screen.getByText(/verify your email before you run a comparison/i)).toBeInTheDocument()
+    expect(screen.getByText(/The composer control defaults to/i)).toBeInTheDocument()
+    expect(screen.queryByText(/toggle \(🌐\)/i)).not.toBeInTheDocument()
     for (const id of [
       'model-selection-indicators',
+      'web-search',
       'export',
       'share',
       'image-generation',
