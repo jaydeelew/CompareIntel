@@ -129,13 +129,13 @@ export const faqData: FAQItemData[] = [
         </p>
         <p>
           For example, if a model has a knowledge cutoff of January 2024, it won't know about news
-          from March 2024—unless it has <strong>web search</strong> capability enabled, which allows
-          it to look up current information in real-time.
+          from March 2024 unless <strong>web search</strong> runs and looks up current information.
         </p>
         <p>
           <strong>Tip:</strong> On CompareIntel, hover over the info icon (ⓘ) next to any model name
-          to see its knowledge cutoff date. For time-sensitive questions, enable web search or
-          choose models with more recent cutoff dates.
+          to see its knowledge cutoff date. Leave web search on <strong>Auto</strong> (the default)
+          or set <strong>Always On</strong> for questions that need newer facts. See{' '}
+          <a href="#web-search">What is web search and how does it work?</a>
         </p>
       </>
     ),
@@ -231,7 +231,8 @@ export const faqData: FAQItemData[] = [
             medical, legal, or financial topics
           </li>
           <li>
-            <strong>Use web search</strong> when you need current or factual information
+            <strong>Use web search</strong> (Auto or Always On) when you need current or factual
+            information
           </li>
           <li>
             <strong>Compare multiple models</strong>—if they all agree, the information is more
@@ -264,8 +265,8 @@ export const faqData: FAQItemData[] = [
             possible that") may be less certain—which can actually be a good sign of honesty
           </li>
           <li>
-            <strong>Enable web search:</strong> For factual questions, web search helps models
-            ground their answers in current sources
+            <strong>Use web search:</strong> Auto or Always On helps models ground factual answers
+            in current sources
           </li>
           <li>
             <strong>Cross-reference important info:</strong> For anything consequential (medical,
@@ -456,8 +457,8 @@ export const faqData: FAQItemData[] = [
       <>
         <p>
           Pick the models, write one prompt, and send it to all of them. Answers stream in side by
-          side. You can attach files, turn on web search, dictate with the microphone, follow up,
-          and export or share the result. You can start without an account.
+          side. You can attach files, choose a web search mode, dictate with the microphone, follow
+          up, and export or share the result. You can start without an account.
         </p>
         <p>
           The full walkthrough is on <Link to="/how-it-works">How it works</Link>. File types are in{' '}
@@ -1897,64 +1898,44 @@ export const faqData: FAQItemData[] = [
     answer: (
       <>
         <p>
-          Web search is a powerful feature that allows compatible AI models to search the Internet
-          for real-time, current information. This enables models to answer questions about recent
-          events, current data, and time-sensitive information that goes beyond their training data.
+          Live web search lets selected text models look up current pages before they answer. The
+          composer control has three modes: <strong>Auto</strong>, <strong>Always On</strong> (shown
+          as <strong>On</strong> on compact phone screens), and <strong>Off</strong>. The default is
+          Auto. Signed-out visitors and free accounts can use it. Search is not a separate credit
+          fee. Follow-up turns keep the mode from the first prompt.
         </p>
         <p>
-          <strong>How to enable web search:</strong>
-        </p>
-        <ul>
-          <li>
-            Look for the web search toggle button (🌐) in the input area, next to the file
-            attachment button
-          </li>
-          <li>Click the toggle to enable web search before sending your prompt</li>
-          <li>
-            Web search is only available when you have at least one model selected that supports
-            this capability
-          </li>
-          <li>
-            Models that support web search are marked with a 🌐 icon next to their name in the model
-            selection area
-          </li>
-        </ul>
-        <p>
-          <strong>What web search can do:</strong>
+          <strong>Auto (default):</strong> Searches when the prompt benefits from live web info,
+          such as current events, product reviews, comparisons, or recent docs. Coding, writing,
+          brainstorming, and math usually skip search.
         </p>
         <ul>
-          <li>
-            <strong>Search the Internet:</strong> Models can search for current information on any
-            topic
-          </li>
-          <li>
-            <strong>Fetch webpage content:</strong> Models can retrieve detailed content from
-            specific URLs when needed
-          </li>
-          <li>
-            <strong>Cite sources:</strong> Models include source URLs and timestamps in their
-            responses, so you know where information comes from
-          </li>
-          <li>
-            <strong>Real-time data:</strong> Access current weather, news, stock prices, sports
-            scores, and other time-sensitive information
-          </li>
+          <li>Faster on prompts that do not need a lookup</li>
+          <li>Cleaner answers without irrelevant snippets</li>
+          <li>Fairer comparison of each model&apos;s own reasoning and writing</li>
+          <li>Personal notes and private code stay off the search engine when search is skipped</li>
         </ul>
         <p>
-          <strong>Best use cases for web search:</strong>
+          <strong>Always On:</strong> Every selected text model searches the web before answering.
         </p>
         <ul>
-          <li>Questions about recent news or current events</li>
-          <li>Weather forecasts and current conditions for specific locations</li>
-          <li>Stock prices and financial market data</li>
-          <li>Sports scores and game results</li>
-          <li>Product information, release dates, or availability</li>
-          <li>Any query requiring information more recent than the model's training data</li>
+          <li>Clickable sources and citations for research or fact-checking</li>
+          <li>Catches newer facts or APIs on prompts that look evergreen</li>
+          <li>Same-search comparison of how each model researches and synthesizes live info</li>
         </ul>
         <p>
-          <strong>Important notes:</strong> Web search requires a configured search provider. Only
-          models with the 🌐 indicator support it. Models automatically decide when to search.
-          Response time may increase by a few seconds. If search fails, models will say so.
+          <strong>Off:</strong> Models answer from their own knowledge only.
+        </p>
+        <p>
+          <strong>When search runs:</strong> Each card can show live Searching or Reading status,
+          then a collapsible <strong>Web search</strong> drawer with queries and sources, a{' '}
+          <strong>Searched on</strong> date, and inline <strong>[1]</strong> / <strong>[2]</strong>{' '}
+          citations. Image-generation-only comparisons skip search. A globe next to a model name
+          means that model can call search tools; other text models can still search in Auto or
+          Always On.
+        </p>
+        <p>
+          The walkthrough is on <Link to="/how-it-works#web-search">How it works</Link>.
         </p>
       </>
     ),

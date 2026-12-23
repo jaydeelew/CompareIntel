@@ -391,10 +391,10 @@ export const ComparisonForm = memo<ComparisonFormProps>(
                 : !canEnableWebSearch
                   ? webSearchInactiveTooltip
                   : webSearchMode === 'always_on'
-                    ? 'Always search the web before answering.'
+                    ? 'Always On: every selected text model searches before answering.'
                     : webSearchMode === 'off'
-                      ? 'Web search is off for this comparison.'
-                      : 'Auto lets each model search when the question needs live sources.',
+                      ? 'Off: models answer from their own knowledge.'
+                      : 'Auto: search when live pages would help; skip otherwise.',
             }
           case 'submit':
             return {

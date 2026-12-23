@@ -545,7 +545,8 @@
 }
 
 .faq-answer.visible {
-  max-height: 1000px;
+  /* Tall enough for long answers on a 412px phone, including web search modes. */
+  max-height: 1600px;
   padding: 0 1.5rem 1.5rem;
 }
 
