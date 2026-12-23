@@ -95,7 +95,9 @@ test.describe('Composer web search globe picker', () => {
     await expect(page.getByTestId('web-search-mode-picker')).toHaveCount(0)
 
     const scrollBefore = await page.evaluate(() => window.scrollY)
-    await globe.click()
+    // A DOM click matches a real user opening the picker. Playwright's Firefox
+    // click path can scroll a fully visible globe to the top of the viewport.
+    await globe.evaluate(button => (button as HTMLButtonElement).click())
     const picker = page.getByTestId('web-search-mode-picker')
     await expect(picker).toBeVisible()
     await expect.poll(async () => page.evaluate(() => window.scrollY)).toBe(scrollBefore)
