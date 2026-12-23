@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test'
 import { dismissTutorialOverlay } from './fixtures'
 import { submitAndAwaitCompareStream } from './helpers/comparisonStream'
 import { dismissMobileBlockers, toggleModelCheckbox } from './helpers/modelCheckbox'
+import { chooseWebSearchMode } from './helpers/webSearchMode'
 
 const MODEL_ID = 'openai/gpt-4o-mini'
 
@@ -103,14 +104,12 @@ async function runFlow(
   await page
     .getByTestId('comparison-input-textarea')
     .fill('Compare Python, coffee, and example.com')
-  const alwaysOn = page.getByTestId('web-search-mode-always_on').first()
   await expect(page.getByTestId('web-search-button').first()).toHaveAttribute(
     'aria-disabled',
     'false',
     { timeout: 15000 }
   )
-  await alwaysOn.click()
-  await expect(alwaysOn).toHaveAttribute('aria-checked', 'true')
+  await chooseWebSearchMode(page, 'always_on', testInfo.project.name)
   await ensureFirstProviderExpanded(page)
   const checkbox = page.getByTestId(`model-checkbox-${MODEL_ID}`)
   await expect(checkbox).toBeVisible({ timeout: 15000 })

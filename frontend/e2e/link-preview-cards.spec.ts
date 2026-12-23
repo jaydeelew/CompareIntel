@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { dismissTutorialOverlay } from './fixtures'
 import { submitAndAwaitCompareStream } from './helpers/comparisonStream'
 import { dismissMobileBlockers, toggleModelCheckbox } from './helpers/modelCheckbox'
+import { chooseWebSearchMode } from './helpers/webSearchMode'
 
 const MODEL_ID = 'openai/gpt-4o-mini'
 
@@ -156,8 +157,7 @@ test.describe('Link preview cards', () => {
     await page.getByTestId('comparison-input-textarea').fill('Find a widget')
     // Choose Off while the composer is still on screen. Clicking it after model
     // selection scrolls the models list away and dismisses Done selecting.
-    await page.getByTestId('web-search-mode-off').click()
-    await expect(page.getByTestId('web-search-mode-off')).toHaveAttribute('aria-checked', 'true')
+    await chooseWebSearchMode(page, 'off', testInfo.project.name)
     await ensureFirstProviderExpanded(page)
 
     const modelCheckbox = page.getByTestId(`model-checkbox-${MODEL_ID}`)
