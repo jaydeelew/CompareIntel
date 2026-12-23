@@ -12,7 +12,7 @@ interface WebSearchInfoModalProps {
 }
 
 const WEB_SEARCH_MESSAGE =
-  'This model can search the internet for current information, overcoming the knowledge cutoff limitation. With web search enabled, you can ask questions about recent events, news, or other up-to-date information.'
+  'This model can call live web search. The composer defaults to Auto, which searches when a prompt needs current pages. Always On searches before every text answer. Off uses the model’s own knowledge.'
 
 export function WebSearchInfoModal({ isOpen, onClose }: WebSearchInfoModalProps) {
   const closeButtonRef = useRef<HTMLButtonElement>(null)

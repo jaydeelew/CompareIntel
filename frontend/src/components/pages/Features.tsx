@@ -125,10 +125,12 @@ export const Features: React.FC = () => {
                 to vision-capable models. Details are in the{' '}
                 <Link to="/faq#file-attachments">FAQ</Link>.
               </li>
-              <li>
-                <strong>Web search:</strong> A toggle in the composer lets supported models look up
-                current information and cite sources. See the{' '}
-                <Link to="/faq#web-search">web search answer</Link>.
+              <li id="web-search">
+                <strong>Web search:</strong> Auto (default), Always On, or Off. Auto searches when
+                live pages would help. Always On searches on every text answer. Off uses the
+                model&apos;s own knowledge. See the{' '}
+                <Link to="/faq#web-search">web search answer</Link> and{' '}
+                <Link to="/how-it-works#web-search">How it works</Link>.
               </li>
               <li>
                 <strong>Voice:</strong> A microphone button types from speech in browsers that

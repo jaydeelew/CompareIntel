@@ -120,12 +120,20 @@ export const HowItWorks: React.FC = () => {
                   be sent to all selected AI models simultaneously. You can ask anything—from simple
                   questions to complex coding tasks or creative writing challenges.
                 </p>
-                <p>
-                  <strong>Enable web search (optional):</strong> For current information (weather,
-                  news, stocks), use the toggle (🌐) in the input area. Supported models will search
-                  and cite sources. Use the info icon (ⓘ) next to a model name for context window
-                  and knowledge cutoff (on desktop: hover; on mobile: tap for details).
-                </p>
+                <div id="web-search" className="seo-anchor-section">
+                  <p>
+                    <strong>Web search:</strong> The composer control defaults to{' '}
+                    <strong>Auto</strong>. Choose <strong>Always On</strong> (shown as{' '}
+                    <strong>On</strong> on compact phones) or <strong>Off</strong> before you send.
+                    Auto searches when live pages would help and usually skips coding, writing,
+                    brainstorming, and math. Always On makes every selected text model search first.
+                    Off answers from the model&apos;s own knowledge. Image-only comparisons skip
+                    search. Signed-out visitors and free accounts can use it, with no separate
+                    search fee. Details are in the <Link to="/faq#web-search">FAQ</Link>. Use the
+                    info icon (ⓘ) next to a model name for context window and knowledge cutoff (on
+                    desktop: hover; on mobile: tap for details).
+                  </p>
+                </div>
                 <p>
                   <strong>Attach files (optional):</strong> Drag and drop or use the file picker.
                   Supported: PDF, Word, text, code, and images (PNG, JPEG, WebP, GIF, HEIC). HEIC is
@@ -147,8 +155,8 @@ export const HowItWorks: React.FC = () => {
                     or "What are the key points in the attached file?")
                   </li>
                   <li>
-                    For current information queries, enable web search to get real-time data from
-                    the Internet
+                    Leave web search on Auto for most prompts. Use Always On when you want sources
+                    on every answer.
                   </li>
                 </ul>
               </div>
@@ -176,6 +184,11 @@ export const HowItWorks: React.FC = () => {
                   <li>Beautiful LaTeX rendering for mathematical equations</li>
                   <li>Full Markdown formatting with headings, lists, and emphasis</li>
                   <li>Response time metrics to compare model speed</li>
+                  <li>
+                    When search runs: live Searching or Reading status, a collapsible Web search
+                    drawer with queries and sources, a Searched on date, and inline [1] / [2]
+                    citations
+                  </li>
                 </ul>
 
                 <h4>Thinking models and Reasoning</h4>
@@ -480,10 +493,9 @@ export const HowItWorks: React.FC = () => {
               <div className="use-case-card">
                 <h3>🔍 Real-Time Information</h3>
                 <p>
-                  Use web search to compare how different models gather and synthesize current
-                  information from the Internet. Perfect for questions about recent news, weather,
-                  stock prices, sports scores, or any time-sensitive data that requires up-to-date
-                  information.
+                  Leave search on Auto, or set Always On, to compare how models gather and
+                  synthesize live pages. Useful for news, reviews, product comparisons, recent docs,
+                  weather, prices, and other facts that change after a model&apos;s training cutoff.
                 </p>
               </div>
 
