@@ -35,6 +35,10 @@ async function settleNavbar(page: Page) {
 
 /** Scroll first, then move the pointer, so a layout shift cannot cancel the hover. */
 async function restPointer(page: Page, target: Locator) {
+  // Park the pointer before scrolling. Otherwise the target can slide under a
+  // stationary cursor, start the 700ms hover delay early, and make the 200ms
+  // pass-over assertion flake on slower WebKit runs.
+  await page.mouse.move(0, 0)
   await target.evaluate((element: HTMLElement) => {
     element.scrollIntoView({ block: 'center', inline: 'nearest' })
   })
