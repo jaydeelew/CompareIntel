@@ -525,7 +525,8 @@
       "id": "anthropic/claude-opus-5",
       "canonical_slug": "anthropic/claude-opus-5-20260723",
       "hugging_face_id": null,
-      "name": "Claude Opus 5",
+      "is_open_weight": false,
+      "name": "Anthropic: Claude Opus 5",
       "created": 1784912544,
       "description": "Claude Opus 5 is Anthropic’s flagship model for demanding reasoning, coding, and long-horizon agentic work. It is particularly strong at end-to-end software tasks, code review and bug finding, visual analysis...",
       "context_length": 1000000,
@@ -565,7 +566,6 @@
         "response_format",
         "stop",
         "structured_outputs",
-        "temperature",
         "tool_choice",
         "tools",
         "verbosity"
@@ -577,77 +577,148 @@
       "links": {
         "details": "/api/v1/models/anthropic/claude-opus-5-20260723/endpoints"
       },
+      "endpoints": [
+        "/api/v1/chat/completions",
+        "/api/v1/completions",
+        "/api/v1/messages",
+        "/api/v1/responses"
+      ],
       "benchmarks": {
         "design_arena": [
           {
             "arena": "agents",
-            "category": "fullstack",
-            "elo": 1354,
-            "win_rate": 69.3,
+            "category": "agenticgamedev",
+            "elo": 1217,
+            "win_rate": 53.3,
             "rank": 3
           },
           {
             "arena": "agents",
+            "category": "androidnative",
+            "elo": 1231,
+            "win_rate": 56,
+            "rank": 12
+          },
+          {
+            "arena": "agents",
+            "category": "blender3d",
+            "elo": 1201,
+            "win_rate": 63.1,
+            "rank": 6
+          },
+          {
+            "arena": "agents",
+            "category": "codetovideo",
+            "elo": 1209,
+            "win_rate": 61.1,
+            "rank": 12
+          },
+          {
+            "arena": "agents",
+            "category": "fullstack",
+            "elo": 1351,
+            "win_rate": 56.2,
+            "rank": 15
+          },
+          {
+            "arena": "agents",
+            "category": "godotgamedev",
+            "elo": 1244,
+            "win_rate": 54.4,
+            "rank": 3
+          },
+          {
+            "arena": "agents",
+            "category": "mobileapps",
+            "elo": 1348,
+            "win_rate": 67.1,
+            "rank": 2
+          },
+          {
+            "arena": "agents",
+            "category": "pdf",
+            "elo": 1261,
+            "win_rate": 59.9,
+            "rank": 10
+          },
+          {
+            "arena": "agents",
+            "category": "python-pptxslides",
+            "elo": 1215,
+            "win_rate": 49.3,
+            "rank": 10
+          },
+          {
+            "arena": "agents",
+            "category": "spreadsheet",
+            "elo": 1247,
+            "win_rate": 44.7,
+            "rank": 15
+          },
+          {
+            "arena": "agents",
             "category": "webapps",
-            "elo": 1273,
-            "win_rate": 55.5,
-            "rank": 7
+            "elo": 1222,
+            "win_rate": 52.9,
+            "rank": 19
           },
           {
             "arena": "models",
             "category": "3d",
-            "elo": 1380,
-            "win_rate": 63.6,
-            "rank": 2
+            "elo": 1281,
+            "win_rate": 59.6,
+            "rank": 24
+          },
+          {
+            "arena": "models",
+            "category": "asciiart",
+            "elo": 1328,
+            "win_rate": 67.4,
+            "rank": 5
           },
           {
             "arena": "models",
             "category": "codecategories",
-            "elo": 1351,
-            "win_rate": 59.4,
-            "rank": 2
+            "elo": 1370,
+            "win_rate": 56.8,
+            "rank": 20
           },
           {
             "arena": "models",
             "category": "dataviz",
-            "elo": 1359,
-            "win_rate": 60.8,
-            "rank": 4
+            "elo": 1320,
+            "win_rate": 58.2,
+            "rank": 12
           },
           {
             "arena": "models",
             "category": "gamedev",
-            "elo": 1382,
-            "win_rate": 62.3,
-            "rank": 3
+            "elo": 1286,
+            "win_rate": 57.6,
+            "rank": 22
           },
           {
             "arena": "models",
             "category": "svg",
-            "elo": 1365,
-            "win_rate": 62.8,
-            "rank": 1
+            "elo": 1356,
+            "win_rate": 58.2,
+            "rank": 10
           },
           {
             "arena": "models",
             "category": "uicomponent",
-            "elo": 1373,
-            "win_rate": 61.9,
-            "rank": 2
+            "elo": 1325,
+            "win_rate": 60.1,
+            "rank": 12
           },
           {
             "arena": "models",
             "category": "website",
-            "elo": 1333,
-            "win_rate": 57.7,
-            "rank": 3
+            "elo": 1354,
+            "win_rate": 55.6,
+            "rank": 23
           }
-        ],
-        "artificial_analysis": {
-          "intelligence_index": 63.1,
-          "coding_index": 78,
-          "agentic_index": 59.2
-        }
+        ]
       },
       "reasoning": {
         "mandatory": false,
@@ -657,7 +728,8 @@
           "xhigh",
           "high",
           "medium",
-          "low"
+          "low",
+          "none"
         ],
         "default_effort": "high"
       }
@@ -3745,7 +3817,8 @@
     {
       "id": "moonshotai/kimi-k3.1-pro",
       "canonical_slug": "moonshotai/kimi-k3.1-pro-20261023",
-      "hugging_face_id": null,
+      "hugging_face_id": "moonshotai/Kimi-K3.1-Pro",
+      "is_open_weight": true,
       "name": "MoonshotAI: Kimi K3.1 Pro",
       "created": 1792778188,
       "description": "Kimi K3.1 Pro is Moonshot AI's flagship open-weight multimodal reasoning model and a post-trained successor to Kimi K3, with a 1M-token context window. It is built for long-horizon coding, 3D...",
@@ -3764,9 +3837,9 @@
         "instruct_type": null
       },
       "pricing": {
-        "prompt": "0.000002",
-        "completion": "0.00001",
-        "input_cache_read": "0.0000002"
+        "prompt": "0.0000003",
+        "completion": "0.000008",
+        "input_cache_read": "0.00000015"
       },
       "top_provider": {
         "context_length": 1048576,
@@ -3777,15 +3850,26 @@
       "supported_parameters": [
         "frequency_penalty",
         "include_reasoning",
+        "logit_bias",
+        "logprobs",
+        "max_completion_tokens",
         "max_tokens",
+        "min_p",
+        "parallel_tool_calls",
         "presence_penalty",
         "reasoning",
         "reasoning_effort",
+        "repetition_penalty",
         "response_format",
+        "seed",
         "stop",
         "structured_outputs",
+        "temperature",
         "tool_choice",
-        "tools"
+        "tools",
+        "top_k",
+        "top_logprobs",
+        "top_p"
       ],
       "default_parameters": {
         "top_p": 0.95
@@ -3796,62 +3880,149 @@
       "links": {
         "details": "/api/v1/models/moonshotai/kimi-k3.1-pro-20261023/endpoints"
       },
+      "endpoints": [
+        "/api/v1/chat/completions",
+        "/api/v1/completions",
+        "/api/v1/messages",
+        "/api/v1/responses"
+      ],
       "benchmarks": {
         "design_arena": [
           {
-            "arena": "models",
-            "category": "3d",
-            "elo": 1468,
-            "win_rate": 73.9,
+            "arena": "agents",
+            "category": "androidnative",
+            "elo": 1148,
+            "win_rate": 44.9,
+            "rank": 28
+          },
+          {
+            "arena": "agents",
+            "category": "blender3d",
+            "elo": 1209,
+            "win_rate": 64.7,
+            "rank": 5
+          },
+          {
+            "arena": "agents",
+            "category": "codetovideo",
+            "elo": 1194,
+            "win_rate": 58.5,
+            "rank": 14
+          },
+          {
+            "arena": "agents",
+            "category": "fullstack",
+            "elo": 1395,
+            "win_rate": 61.3,
+            "rank": 7
+          },
+          {
+            "arena": "agents",
+            "category": "mobileapps",
+            "elo": 1267,
+            "win_rate": 59.4,
+            "rank": 9
+          },
+          {
+            "arena": "agents",
+            "category": "pdf",
+            "elo": 1225,
+            "win_rate": 56.4,
+            "rank": 18
+          },
+          {
+            "arena": "agents",
+            "category": "python-pptxslides",
+            "elo": 1334,
+            "win_rate": 65.2,
             "rank": 1
           },
           {
-            "arena": "models",
-            "category": "codecategories",
-            "elo": 1353,
+            "arena": "agents",
+            "category": "spreadsheet",
+            "elo": 1291,
             "win_rate": 60.6,
-            "rank": 6
+            "rank": 7
+          },
+          {
+            "arena": "agents",
+            "category": "webapps",
+            "elo": 1279,
+            "win_rate": 58.7,
+            "rank": 9
           },
           {
             "arena": "models",
-            "category": "dataviz",
-            "elo": 1318,
-            "win_rate": 57.7,
+            "category": "3d",
+            "elo": 1375,
+            "win_rate": 57.1,
             "rank": 11
           },
           {
             "arena": "models",
+            "category": "asciiart",
+            "elo": 1279,
+            "win_rate": 56.6,
+            "rank": 11
+          },
+          {
+            "arena": "models",
+            "category": "codecategories",
+            "elo": 1408,
+            "win_rate": 57.9,
+            "rank": 12
+          },
+          {
+            "arena": "models",
+            "category": "dataviz",
+            "elo": 1305,
+            "win_rate": 57.1,
+            "rank": 15
+          },
+          {
+            "arena": "models",
             "category": "gamedev",
-            "elo": 1402,
-            "win_rate": 65.9,
-            "rank": 5
+            "elo": 1348,
+            "win_rate": 60.5,
+            "rank": 13
           },
           {
             "arena": "models",
             "category": "svg",
-            "elo": 1331,
-            "win_rate": 62.6,
-            "rank": 1
+            "elo": 1370,
+            "win_rate": 60.4,
+            "rank": 7
           },
           {
             "arena": "models",
             "category": "uicomponent",
-            "elo": 1397,
-            "win_rate": 66.1,
-            "rank": 1
+            "elo": 1345,
+            "win_rate": 59.1,
+            "rank": 7
           },
           {
             "arena": "models",
             "category": "website",
-            "elo": 1324,
-            "win_rate": 57.6,
-            "rank": 5
+            "elo": 1377,
+            "win_rate": 56.7,
+            "rank": 11
           }
         ],
         "artificial_analysis": {
-          "intelligence_index": 55.1,
+          "intelligence_index": 43,
           "coding_index": null,
-          "agentic_index": null
+          "agentic_index": null,
+          "finance_and_accounting_index": 54,
+          "strategy_and_ops_index": 58,
+          "legal_index": 50,
+          "healthcare_and_medical_index": 49,
+          "engineering_index": 47,
+          "economics_index": 53,
+          "cyber_index": 64,
+          "openness_index": 33,
+          "multilingual_index": null,
+          "decision_index": null,
+          "coding_agent_index": 49
         }
       },
       "reasoning": {
@@ -5580,7 +5751,7 @@
       "hugging_face_id": "stepfun-ai/Step-5",
       "name": "StepFun: Step 5",
       "created": 1796019325,
-      "description": "Step 5 is StepFun\u2019s latest flagship model for agentic work, built on a sparse Mixture-of-Experts (MoE) architecture with 27B active and 600B total parameters. Compared with Step 5 Preview, it...",
+      "description": "Step 5 is StepFun’s latest flagship model for agentic work, built on a sparse Mixture-of-Experts (MoE) architecture with 27B active and 600B total parameters. Compared with Step 5 Preview, it...",
       "context_length": 1048576,
       "architecture": {
         "modality": "text+image+video->text",
@@ -8213,8 +8384,7 @@
         "mandatory": true,
         "default_enabled": true
       }
-    }
-,
+    },
     {
       "id": "openai/gpt-6.3-astra",
       "canonical_slug": "openai/gpt-6.3-astra-20261211",
@@ -8589,7 +8759,7 @@
       "is_open_weight": false,
       "name": "Google: Gemini Helium",
       "created": 1797612338,
-      "description": "Gemini Helium is Google\u2019s successor to Gemini Hydrogen. It accepts text, images, audio, PDFs and video and generates text. It supports reasoning, function calling, JSON Schema outputs and Google Search.",
+      "description": "Gemini Helium is Google’s successor to Gemini Hydrogen. It accepts text, images, audio, PDFs and video and generates text. It supports reasoning, function calling, JSON Schema outputs and Google Search.",
       "context_length": 1048576,
       "architecture": {
         "modality": "text+image+file+audio+video->text",

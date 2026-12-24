@@ -59,19 +59,7 @@ const KNOWN_MODEL_IMAGE_CAPABILITIES: Record<
   'microsoft/mai-image-2.7': { image_sizes: ['1K', '2K'] },
   // Muse Image 2: add-model fallback 1K and 2K. Aspect ratios and sizes were not probe-validated.
   'meta/muse-image-2': { image_sizes: ['1K', '2K'] },
-  'sourceful/riverflow-v2-fast-preview': {
-    image_aspect_ratios: ['9:16', '2:3', '3:4', '1:1', '4:3', '3:2', '16:9', '21:9'],
-    image_sizes: ['1K'],
-  },
-  'sourceful/riverflow-v2-max-preview': {
-    image_aspect_ratios: ['9:16', '2:3', '3:4', '1:1', '4:3', '3:2', '16:9', '21:9'],
-    image_sizes: ['1K'],
-  },
   'sourceful/riverflow-v2-pro': { image_sizes: ['1K', '2K', '4K'] },
-  'sourceful/riverflow-v2-standard-preview': {
-    image_aspect_ratios: ['9:16', '2:3', '3:4', '1:1', '4:3', '3:2', '16:9', '21:9'],
-    image_sizes: ['1K'],
-  },
 }
 
 /** Ordered by width/height ascending (portrait to landscape) */

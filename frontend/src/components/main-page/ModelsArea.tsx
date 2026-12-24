@@ -17,6 +17,10 @@ import { HELP_ME_CHOOSE_CATEGORY_IMAGES_ID } from '../../data/helpMeChooseRecomm
 import type { User, ModelsByProvider, CompareResponse, Model } from '../../types'
 import type { ModelConversation } from '../../types/conversation'
 import {
+  formatAdvancedSettingsLimitedNotice,
+  shouldShowAdvancedSettingsLimitedNotice,
+} from '../../utils/advancedSettingsNotice'
+import {
   getAllKnownAspectRatios,
   getAllKnownImageSizes,
   getSupportedAspectRatiosForModels,
@@ -455,26 +459,22 @@ export function ModelsArea({
             </div>
             {selectedModels.length > 0 &&
               (() => {
-                const advancedCustomized = temperature !== 0.7 || topP !== 1 || maxTokens !== null
-                const withoutAdvanced = selectedModels
+                const withoutTemperature = selectedModels
                   .map(id => allModels.find(m => m.id === id))
                   .filter((m): m is Model => !!m && m.supports_temperature === false)
-                if (withoutAdvanced.length === 0 || !advancedCustomized) return null
-                const names =
-                  withoutAdvanced.length === 1
-                    ? withoutAdvanced[0].name
-                    : withoutAdvanced.length === 2
-                      ? `${withoutAdvanced[0].name} and ${withoutAdvanced[1].name}`
-                      : withoutAdvanced
-                          .slice(0, -1)
-                          .map(m => m.name)
-                          .join(', ') + `, and ${withoutAdvanced[withoutAdvanced.length - 1].name}`
+                if (
+                  !shouldShowAdvancedSettingsLimitedNotice({
+                    temperature,
+                    topP,
+                    noTemperatureModelCount: withoutTemperature.length,
+                    showImageConfig,
+                  })
+                ) {
+                  return null
+                }
                 return (
                   <p className="advanced-settings-limited-notice" role="status">
-                    {names} {withoutAdvanced.length === 1 ? 'ignores' : 'ignore'} advanced settings
-                    because {withoutAdvanced.length === 1 ? 'it uses' : 'they use'} fixed parameters
-                    for reasoning and {withoutAdvanced.length === 1 ? 'does' : 'do'} not accept
-                    temperature, Top P, or max output tokens from the API.
+                    {formatAdvancedSettingsLimitedNotice(withoutTemperature.map(m => m.name))}
                   </p>
                 )
               })()}

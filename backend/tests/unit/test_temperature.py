@@ -71,6 +71,14 @@ class TestTemperatureSupport:
         result = get_model_supports_temperature("openai/gpt-5")
         assert result is False
 
+    def test_claude_opus_5_has_no_temperature_support(self):
+        """Live OpenRouter no longer lists temperature for Claude Opus 5."""
+        assert get_model_supports_temperature("anthropic/claude-opus-5") is False
+
+    def test_kimi_k31_pro_supports_temperature(self):
+        """Live OpenRouter lists temperature for Kimi K3.1 Pro."""
+        assert get_model_supports_temperature("moonshotai/kimi-k3.1-pro") is True
+
     def test_known_no_temperature_image_override(self):
         """Image models listed in KNOWN_NO_TEMPERATURE_MODEL_IDS report no temperature support."""
         assert get_model_supports_temperature("openai/gpt-image-2.6-sunburst") is False
