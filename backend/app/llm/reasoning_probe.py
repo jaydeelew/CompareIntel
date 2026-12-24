@@ -116,7 +116,10 @@ def probe_streams_separable_reasoning(
     if get_model_supports_temperature(model_id):
         api_params["temperature"] = 0.2
 
-    extra_body = {"reasoning": openrouter_reasoning_request_body(model_id)}
+    extra_body: dict[str, Any] = {}
+    reasoning_body = openrouter_reasoning_request_body(model_id, max_tokens=max_output_tokens)
+    if reasoning_body is not None:
+        extra_body["reasoning"] = reasoning_body
 
     try:
         stream = client.chat.completions.create(**api_params, extra_body=extra_body)

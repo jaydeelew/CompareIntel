@@ -58,9 +58,14 @@ def test_openrouter_reasoning_body_moonshot_uses_enabled() -> None:
     assert openrouter_reasoning_request_body("moonshotai/kimi-k3") == {"enabled": True}
 
 
-def test_openrouter_reasoning_body_openai_o_series_uses_effort() -> None:
-    body = openrouter_reasoning_request_body("openai/o3")
+def test_openrouter_reasoning_body_openai_gpt5_uses_effort() -> None:
+    body = openrouter_reasoning_request_body("openai/gpt-5")
     assert body == {"effort": "medium"}
+
+
+def test_openrouter_reasoning_body_anthropic_default_uses_effort() -> None:
+    body = openrouter_reasoning_request_body("anthropic/claude-opus-5")
+    assert body == {"effort": "high"}
 
 
 def test_is_thinking_model_from_openrouter_entry_live_shape() -> None:
