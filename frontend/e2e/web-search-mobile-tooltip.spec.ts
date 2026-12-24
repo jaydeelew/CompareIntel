@@ -1,12 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { webSearchModeHint } from '../src/components/comparison/webSearchModeHint'
-
 import { MOCK_MODELS_RESPONSE } from './helpers/mockModels'
 import { dismissMobileBlockers, isMobileE2eProject } from './helpers/modelCheckbox'
 import { chooseWebSearchMode } from './helpers/webSearchMode'
-
-const DONT_SHOW = 'Do not show again'
 
 async function mockCatalog(page: Page) {
   await page.route('**/api/models', async route => {
@@ -25,14 +21,14 @@ async function openComposer(page: Page) {
   })
   await mockCatalog(page)
   await page.goto('/', { waitUntil: 'domcontentloaded' })
-  const control = page.getByTestId('web-search-button')
-  await expect(control).toBeVisible({ timeout: 20000 })
+  const globe = page.getByTestId('web-search-button')
+  await expect(globe).toBeVisible({ timeout: 20000 })
   await dismissMobileBlockers(page)
-  await control.scrollIntoViewIfNeeded()
+  await globe.scrollIntoViewIfNeeded()
 }
 
-test.describe('Composer web search mode control', () => {
-  test('shows Auto / Always On / Off and keeps the selected mode without submitting', async ({
+test.describe('Composer web search globe picker', () => {
+  test('defaults to Auto with an A badge and keeps the selected mode without submitting', async ({
     page,
   }, testInfo) => {
     test.setTimeout(90000)
@@ -48,84 +44,84 @@ test.describe('Composer web search mode control', () => {
     })
 
     await openComposer(page)
-    await expect(page.getByTestId('web-search-mode-auto')).toHaveAttribute('aria-checked', 'true')
+    const globe = page.getByTestId('web-search-button')
+    await expect(globe).toHaveAttribute('data-mode', 'auto')
+    await expect(page.getByTestId('web-search-auto-badge')).toBeVisible()
+    await expect(globe).toHaveClass(/(^|\s)active(\s|$)/)
 
     await chooseWebSearchMode(page, 'always_on', testInfo.project.name)
+    await expect(globe).toHaveClass(/(^|\s)active(\s|$)/)
+    await expect(page.getByTestId('web-search-auto-badge')).toHaveCount(0)
+
     await chooseWebSearchMode(page, 'off', testInfo.project.name)
+    await expect(globe).not.toHaveClass(/(^|\s)active(\s|$)/)
+    await expect(page.getByTestId('web-search-auto-badge')).toHaveCount(0)
     expect(submitted).toBe(0)
   })
 
-  test('mobile tap opens the Proceed sheet for Auto, On, and Off', async ({ page }, testInfo) => {
-    test.skip(!isMobileE2eProject(testInfo.project.name), 'Mobile tooltip sheet only')
-    test.setTimeout(90000)
-    await openComposer(page)
-
-    for (const mode of ['auto', 'always_on', 'off'] as const) {
-      const hint = webSearchModeHint(mode)
-      await page.getByTestId(`web-search-mode-${mode}`).click()
-      const dialog = page.getByRole('dialog', { name: hint.title })
-      await expect(dialog).toBeVisible()
-      await expect(dialog.getByText(hint.message)).toBeVisible()
-      await expect(dialog.getByRole('button', { name: 'Proceed' })).toBeVisible()
-      await expect(dialog.getByRole('button', { name: 'Got it' })).toHaveCount(0)
-      await expect(dialog.getByRole('checkbox', { name: DONT_SHOW })).toBeVisible()
-      await expect(page.getByTestId('web-search-mode-auto')).toHaveAttribute('aria-checked', 'true')
-      await dialog.getByRole('button', { name: 'Close' }).click()
-      await expect(dialog).toBeHidden()
-      await expect(page.getByTestId('web-search-mode-auto')).toHaveAttribute('aria-checked', 'true')
-    }
-  })
-
-  test('mobile close and backdrop cancel without changing the mode', async ({ page }, testInfo) => {
-    test.skip(!isMobileE2eProject(testInfo.project.name), 'Mobile tooltip sheet only')
-    test.setTimeout(90000)
-    await openComposer(page)
-
-    await page.getByTestId('web-search-mode-always_on').click()
-    const dialog = page.getByRole('dialog', { name: 'Web Search Always On' })
-    await expect(dialog).toBeVisible()
-    await dialog.getByRole('button', { name: 'Close' }).click()
-    await expect(dialog).toBeHidden()
-    await expect(page.getByTestId('web-search-mode-auto')).toHaveAttribute('aria-checked', 'true')
-
-    await page.getByTestId('web-search-mode-off').click()
-    const offDialog = page.getByRole('dialog', { name: 'Web Search Off' })
-    await expect(offDialog).toBeVisible()
-    await offDialog.click({ position: { x: 12, y: 12 } })
-    await expect(offDialog).toBeHidden()
-    await expect(page.getByTestId('web-search-mode-auto')).toHaveAttribute('aria-checked', 'true')
-  })
-
-  test('mobile Proceed applies the mode, and Do not show again skips later sheets', async ({
+  test('opens the 3-option picker and cancels without changing the mode', async ({
     page,
   }, testInfo) => {
-    test.skip(!isMobileE2eProject(testInfo.project.name), 'Mobile tooltip sheet only')
+    test.setTimeout(90000)
+    await openComposer(page)
+    const globe = page.getByTestId('web-search-button')
+    await globe.click()
+
+    const picker = page.getByTestId('web-search-mode-picker')
+    await expect(picker).toBeVisible()
+    await expect(picker.getByTestId('web-search-mode-auto')).toBeVisible()
+    await expect(picker.getByTestId('web-search-mode-always_on')).toBeVisible()
+    await expect(picker.getByTestId('web-search-mode-off')).toBeVisible()
+    await expect(picker.getByText(/skips search for coding, writing, or math/i)).toBeVisible()
+
+    if (isMobileE2eProject(testInfo.project.name)) {
+      await picker.getByRole('button', { name: 'Close' }).click()
+    } else {
+      await page.keyboard.press('Escape')
+    }
+    await expect(picker).toHaveCount(0)
+    await expect(globe).toHaveAttribute('data-mode', 'auto')
+  })
+
+  test('desktop hover does not open the picker, and keyboard can choose Always On', async ({
+    page,
+  }, testInfo) => {
+    test.skip(isMobileE2eProject(testInfo.project.name), 'Desktop hover and keyboard only')
     test.setTimeout(90000)
     await openComposer(page)
 
-    await page.getByTestId('web-search-mode-always_on').click()
-    const alwaysOnDialog = page.getByRole('dialog', { name: 'Web Search Always On' })
-    await expect(alwaysOnDialog).toBeVisible()
-    await alwaysOnDialog.getByRole('button', { name: 'Proceed' }).click()
-    await expect(alwaysOnDialog).toBeHidden()
-    await expect(page.getByTestId('web-search-mode-always_on')).toHaveAttribute(
-      'aria-checked',
-      'true'
-    )
+    const globe = page.getByTestId('web-search-button')
+    await globe.hover()
+    await expect(page.getByTestId('web-search-mode-picker')).toHaveCount(0)
 
-    await page.getByTestId('web-search-mode-off').click()
-    const offDialog = page.getByRole('dialog', { name: 'Web Search Off' })
-    await expect(offDialog).toBeVisible()
-    await offDialog.getByRole('checkbox', { name: DONT_SHOW }).check()
-    await offDialog.getByRole('button', { name: 'Close' }).click()
-    await expect(offDialog).toBeHidden()
-    await expect(page.getByTestId('web-search-mode-always_on')).toHaveAttribute(
-      'aria-checked',
-      'true'
-    )
+    const scrollBefore = await page.evaluate(() => window.scrollY)
+    // A DOM click matches a real user opening the picker. Playwright's Firefox
+    // click path can scroll a fully visible globe to the top of the viewport.
+    await globe.evaluate(button => (button as HTMLButtonElement).click())
+    const picker = page.getByTestId('web-search-mode-picker')
+    await expect(picker).toBeVisible()
+    await expect.poll(async () => page.evaluate(() => window.scrollY)).toBe(scrollBefore)
+    const globeBox = await globe.boundingBox()
+    const pickerBox = await picker.boundingBox()
+    expect(globeBox).toBeTruthy()
+    expect(pickerBox).toBeTruthy()
+    expect(Math.abs((pickerBox?.y ?? 0) - (globeBox?.y ?? 0))).toBeLessThan(360)
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await expect(globe).toHaveAttribute('data-mode', 'always_on')
+    await expect(picker).toHaveCount(0)
+  })
 
-    await page.getByTestId('web-search-mode-off').click()
-    await expect(page.getByRole('dialog', { name: 'Web Search Off' })).toHaveCount(0)
-    await expect(page.getByTestId('web-search-mode-off')).toHaveAttribute('aria-checked', 'true')
+  test('mobile backdrop tap cancels the sheet', async ({ page }, testInfo) => {
+    test.skip(!isMobileE2eProject(testInfo.project.name), 'Mobile sheet only')
+    test.setTimeout(90000)
+    await openComposer(page)
+
+    await page.getByTestId('web-search-button').click()
+    const dialog = page.getByRole('dialog', { name: 'Web search' })
+    await expect(dialog).toBeVisible()
+    await page.locator('.web-search-mode-sheet-overlay').click({ position: { x: 12, y: 12 } })
+    await expect(dialog).toBeHidden()
+    await expect(page.getByTestId('web-search-button')).toHaveAttribute('data-mode', 'auto')
   })
 })

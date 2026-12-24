@@ -174,6 +174,8 @@ function checkBundleSize() {
     'shareHtmlSanitize',
     'model_renderer_configs',
     'sentry.', // e.g. sentry.BRnHB_4e.js alongside vendor-sentry split
+    'WebSearchModeControl',
+    'webSearch.',
   ];
   
   const isLazyLoaded = (filename) => {

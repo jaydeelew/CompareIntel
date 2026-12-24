@@ -71,7 +71,9 @@ describe('user-facing pages', () => {
     expect(screen.getByText(/Save current model selection/i)).toBeInTheDocument()
     expect(screen.getByText(/Auto \(default\):/i)).toBeInTheDocument()
     expect(screen.getAllByText(/Always On/i).length).toBeGreaterThan(0)
+    expect(screen.getByText(/composer globe button has three modes/i)).toBeInTheDocument()
     expect(screen.queryByText(/toggle button \(🌐\)/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/shown as On on compact/i)).not.toBeInTheDocument()
     expect(screen.queryByText(/Only models with the 🌐 indicator/i)).not.toBeInTheDocument()
     expect(
       screen.getAllByText(/Deleting a paid account cancels the Stripe subscription immediately/)
@@ -126,8 +128,9 @@ describe('user-facing pages', () => {
     expect(screen.queryByText(/Priority access to new releases/i)).not.toBeInTheDocument()
     expect(screen.getByText(/not synced to your other devices/i)).toBeInTheDocument()
     expect(screen.getByText(/There are no push notifications/i)).toBeInTheDocument()
-    expect(screen.getByText(/Auto \(default\), Always On, or Off/i)).toBeInTheDocument()
+    expect(screen.getByText(/globe button in the composer/i)).toBeInTheDocument()
     expect(screen.queryByText(/A toggle in the composer/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Auto \(default\), Always On, or Off/i)).not.toBeInTheDocument()
   })
 
   it('corrects the how-it-works walkthrough and keeps linked anchors', () => {
@@ -136,8 +139,9 @@ describe('user-facing pages', () => {
       screen.getByRole('heading', { level: 1, name: 'How CompareIntel Works' })
     ).toBeInTheDocument()
     expect(screen.getByText(/verify your email before you run a comparison/i)).toBeInTheDocument()
-    expect(screen.getByText(/The composer control defaults to/i)).toBeInTheDocument()
+    expect(screen.getByText(/The composer globe button defaults to/i)).toBeInTheDocument()
     expect(screen.queryByText(/toggle \(🌐\)/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/shown as On on compact phones/i)).not.toBeInTheDocument()
     for (const id of [
       'model-selection-indicators',
       'web-search',

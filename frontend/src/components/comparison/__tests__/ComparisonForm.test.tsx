@@ -226,12 +226,14 @@ describe('ComparisonForm', () => {
     const webSearchButton = await screen.findByTestId('web-search-button')
     expect(webSearchButton).toHaveClass('web-search-locked')
     expect(webSearchButton).toHaveAttribute('aria-disabled', 'true')
-    expect(screen.getByTestId('web-search-mode-auto')).toHaveAttribute('aria-checked', 'true')
+    expect(webSearchButton).toHaveAttribute('data-mode', 'auto')
+    expect(screen.getByTestId('web-search-auto-badge')).toBeInTheDocument()
     expect(webSearchButton).toHaveAttribute(
       'aria-label',
       'Web search Auto (fixed for this conversation)'
     )
-    fireEvent.click(screen.getByTestId('web-search-mode-off'))
+    fireEvent.click(webSearchButton)
+    expect(screen.queryByTestId('web-search-mode-picker')).not.toBeInTheDocument()
     expect(onWebSearchEnabledChange).not.toHaveBeenCalled()
   })
 

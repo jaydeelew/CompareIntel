@@ -12,7 +12,7 @@ interface WebSearchInfoModalProps {
 }
 
 const WEB_SEARCH_MESSAGE =
-  'This model can call live web search. The composer defaults to Auto, which searches when a prompt needs current pages. Always On searches before every text answer. Off uses the model’s own knowledge.'
+  'This model can call live web search. The composer globe defaults to Auto (highlighted globe with an A badge), which searches when a prompt needs current pages. Always On keeps the globe highlighted and searches before every text answer. Off mutes the globe and uses the model’s own knowledge.'
 
 export function WebSearchInfoModal({ isOpen, onClose }: WebSearchInfoModalProps) {
   const closeButtonRef = useRef<HTMLButtonElement>(null)

@@ -126,9 +126,10 @@ export const Features: React.FC = () => {
                 <Link to="/faq#file-attachments">FAQ</Link>.
               </li>
               <li id="web-search">
-                <strong>Web search:</strong> Auto (default), Always On, or Off. Auto searches when
-                live pages would help. Always On searches on every text answer. Off uses the
-                model&apos;s own knowledge. See the{' '}
+                <strong>Web search:</strong> A globe button in the composer opens Auto (default,
+                highlighted globe with an A badge), Always On (highlighted globe), or Off (muted
+                globe). Auto searches when live pages would help. Always On searches on every text
+                answer. Off uses the model&apos;s own knowledge. See the{' '}
                 <Link to="/faq#web-search">web search answer</Link> and{' '}
                 <Link to="/how-it-works#web-search">How it works</Link>.
               </li>
