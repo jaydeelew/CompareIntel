@@ -34,6 +34,7 @@ export interface UseStreamCompletionConfig {
   temperature: number
   topP: number
   maxTokens: number | null
+  reasoningEffort?: import('../utils/reasoningEffort').UserReasoningEffort | null
   aspectRatio: string
   imageSize: string
   conversationWebSearchEnabled: boolean | null
@@ -90,6 +91,7 @@ export function useStreamCompletion(
     temperature,
     topP,
     maxTokens,
+    reasoningEffort = null,
     aspectRatio,
     imageSize,
     conversationWebSearchEnabled,
@@ -135,7 +137,9 @@ export function useStreamCompletion(
       } = streamResult
 
       const textComposerSnapshot =
-        modelMode === 'text' ? { temperature, topP, maxTokens } : undefined
+        modelMode === 'text'
+          ? { temperature, topP, maxTokens, reasoningEffort: reasoningEffort ?? null }
+          : undefined
       const imageComposerSnapshot = modelMode === 'image' ? { aspectRatio, imageSize } : undefined
       const composerWebSearchSnapshot = conversationWebSearchEnabled ?? webSearchEnabled
 
@@ -569,6 +573,7 @@ export function useStreamCompletion(
       temperature,
       topP,
       maxTokens,
+      reasoningEffort,
       aspectRatio,
       imageSize,
       conversationWebSearchEnabled,

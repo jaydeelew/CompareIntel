@@ -131,6 +131,7 @@ class TestUserPreferences:
                     "temperature": 0.9,
                     "top_p": 0.95,
                     "max_tokens": 2048,
+                    "reasoning_effort": "high",
                 },
             },
         )
@@ -140,6 +141,7 @@ class TestUserPreferences:
         assert data["text_composer_advanced"]["temperature"] == 0.9
         assert data["text_composer_advanced"]["top_p"] == 0.95
         assert data["text_composer_advanced"]["max_tokens"] == 2048
+        assert data["text_composer_advanced"]["reasoning_effort"] == "high"
 
     def test_update_preferences_clear_text_composer_advanced(self, authenticated_client):
         """Test clearing stored text advanced JSON when disabling remember."""

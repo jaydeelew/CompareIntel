@@ -1273,8 +1273,10 @@ export const faqData: FAQItemData[] = [
           model can still refuse a prompt that does not fit its own context window, including
           earlier turns. Output length is per model: open <strong>Advanced</strong> and set{' '}
           <strong>Max output tokens</strong>, or leave it on Auto. See{' '}
-          <a href="#advanced-settings">Temperature, Top P, and Max output tokens</a> and{' '}
-          <a href="#context-management">How does CompareIntel manage conversation context?</a>
+          <a href="#advanced-settings">
+            Temperature, Top P, Max output tokens, and Reasoning effort
+          </a>{' '}
+          and <a href="#context-management">How does CompareIntel manage conversation context?</a>
         </p>
       </>
     ),
@@ -1661,7 +1663,7 @@ export const faqData: FAQItemData[] = [
   },
   {
     id: 'advanced-settings',
-    question: 'What do Temperature, Top P, and Max output tokens do?',
+    question: 'What do Temperature, Top P, Max output tokens, and Reasoning effort do?',
     answer: (
       <>
         <p>
@@ -1691,6 +1693,12 @@ export const faqData: FAQItemData[] = [
             tokens by default). If a selected model supports fewer output tokens than that cap, the
             upper limit is the lowest of those model maxima so every selected model can honor the
             setting.
+          </li>
+          <li>
+            <strong>Reasoning effort</strong>: Default, Off, Low, Medium, or High. Default keeps
+            each model&apos;s usual reasoning behavior. Higher effort can use more of the response
+            token budget and more credits. Some models ignore this setting, and some always use
+            reasoning.
           </li>
         </ul>
         <p>

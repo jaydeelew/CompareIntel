@@ -89,8 +89,8 @@ export const HowItWorks: React.FC = () => {
                 </p>
                 <p>
                   <strong>Advanced settings (optional):</strong> Expand the Advanced dropdown to
-                  adjust Temperature, Top P, and Max output tokens. Lower temperature for code or
-                  math; cap max tokens for shorter, cheaper responses.
+                  adjust Temperature, Top P, Max output tokens, and Reasoning effort. Lower
+                  temperature for code or math; cap max tokens for shorter, cheaper responses.
                 </p>
                 <div id="model-selection-indicators" className="seo-anchor-section">
                   <h4>Icons next to model names</h4>

@@ -39,6 +39,16 @@ export interface Model {
   supports_image_generation?: boolean
   /** Whether the model supports the temperature parameter (false = fixed/deterministic) */
   supports_temperature?: boolean
+  /** OpenRouter effort levels this model accepts; null when effort is unsupported */
+  reasoning_efforts?: string[] | null
+  /** When true, reasoning cannot be turned off */
+  reasoning_mandatory?: boolean
+  /** Whether the model accepts a reasoning effort level */
+  supports_reasoning_effort?: boolean
+  /** Whether the model can only toggle reasoning on/off */
+  supports_reasoning_toggle?: boolean
+  /** Provider default effort when the user leaves Reasoning effort on Default */
+  reasoning_default_effort?: string | null
   /**
    * When set by the API: model streams separable reasoning text in the completion stream
    * (OpenRouter snapshot + registry sync), not merely “reasoning-capable” metadata.

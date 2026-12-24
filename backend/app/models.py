@@ -226,6 +226,8 @@ class Conversation(Base):
     composer_temperature = Column(Float, nullable=True)
     composer_top_p = Column(Float, nullable=True)
     composer_max_tokens = Column(Integer, nullable=True)
+    # off | low | medium | high; null = Default
+    composer_reasoning_effort = Column(String(16), nullable=True)
     # Web search toggle at first prompt; fixed for follow-ups
     composer_web_search_enabled = Column(Boolean, nullable=True)
     # 3-way mode: auto | always_on | off. Null on rows saved before this column existed.

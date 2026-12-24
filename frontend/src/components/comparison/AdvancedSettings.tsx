@@ -9,6 +9,18 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 
 import { useResponsive } from '../../hooks'
+import {
+  formatMandatoryReasoningNotice,
+  formatReasoningEffortIgnoredNotice,
+  modelsIgnoringReasoningEffort,
+  modelsWithMandatoryReasoning,
+  REASONING_EFFORT_CHIPS,
+  REASONING_EFFORT_HELP,
+  REASONING_EFFORT_UNSUPPORTED,
+  selectionSupportsReasoningControl,
+  type ReasoningCapabilityModel,
+  type UserReasoningEffort,
+} from '../../utils/reasoningEffort'
 import { maxOutputTokensSliderStep } from '../../utils/textComposerAdvancedRestore'
 
 import './DisabledButtonInfoModal.css'
@@ -20,6 +32,11 @@ export interface AdvancedSettingsProps {
   onTopPChange: (v: number) => void
   maxTokens: number | null
   onMaxTokensChange: (v: number | null) => void
+  /** null = Default (model/provider default) */
+  reasoningEffort?: UserReasoningEffort | null
+  onReasoningEffortChange?: (v: UserReasoningEffort | null) => void
+  /** Selected text models used for reasoning-effort notices and disable state */
+  reasoningModels?: ReasoningCapabilityModel[]
   /** Cap based on selected models' max_output_tokens (min across selection) */
   maxTokensCap: number
   disabled?: boolean
@@ -46,7 +63,12 @@ export interface AdvancedSettingsProps {
   defaultImageSize?: string
 }
 
-const DEFAULTS = { temperature: 0.7, topP: 1.0, maxTokens: null as number | null }
+const DEFAULTS = {
+  temperature: 0.7,
+  topP: 1.0,
+  maxTokens: null as number | null,
+  reasoningEffort: null as UserReasoningEffort | null,
+}
 const MAX_TOKENS_MIN = 256
 
 /** Ordered by width/height ascending (portrait to landscape) */
@@ -79,6 +101,11 @@ const PARAM_INFO: Record<string, { title: string; description: string }> = {
     title: 'Max Output Tokens',
     description:
       'Sets the maximum length of the generated response in tokens (roughly ¾ of a word each). "Auto" lets the system choose the limit. Lower values produce shorter responses and use fewer credits. The slider maximum is CompareIntel\'s per-response cap (16,384 tokens by default). If a selected model supports fewer output tokens than that cap, the slider uses the lowest of those model limits so every selected model can honor the setting.',
+  },
+  reasoningEffort: {
+    title: 'Reasoning effort',
+    description:
+      "Default uses each model's usual reasoning behavior. Off, Low, Medium, and High ask supporting models to reason less or more. Higher effort can use more of the response token budget and more credits. Some models ignore this setting, and some always reason.",
   },
   aspectRatio: {
     title: 'Aspect Ratio',
@@ -195,6 +222,9 @@ export function AdvancedSettings({
   onTopPChange,
   maxTokens,
   onMaxTokensChange,
+  reasoningEffort = null,
+  onReasoningEffortChange,
+  reasoningModels = [],
   maxTokensCap,
   disabled = false,
   isExpanded: controlledExpanded,
@@ -240,7 +270,8 @@ export function AdvancedSettings({
       !imageConfigImpossible
     : temperature !== DEFAULTS.temperature ||
       topP !== DEFAULTS.topP ||
-      maxTokens !== DEFAULTS.maxTokens
+      maxTokens !== DEFAULTS.maxTokens ||
+      reasoningEffort !== DEFAULTS.reasoningEffort
 
   const FADE_MS = 160
   const [displayImageConfig, setDisplayImageConfig] = useState(showImageConfig)
@@ -276,7 +307,8 @@ export function AdvancedSettings({
       !imageConfigImpossibleDisplayed
     : temperature !== DEFAULTS.temperature ||
       topP !== DEFAULTS.topP ||
-      maxTokens !== DEFAULTS.maxTokens
+      maxTokens !== DEFAULTS.maxTokens ||
+      reasoningEffort !== DEFAULTS.reasoningEffort
 
   const handleReset = () => {
     if (displayImageConfig) {
@@ -288,6 +320,7 @@ export function AdvancedSettings({
       onTemperatureChange(DEFAULTS.temperature)
       onTopPChange(DEFAULTS.topP)
       onMaxTokensChange(DEFAULTS.maxTokens)
+      onReasoningEffortChange?.(DEFAULTS.reasoningEffort)
     }
   }
 
@@ -563,6 +596,75 @@ export function AdvancedSettings({
                     />
                   </div>
                 </div>
+
+                {/* Reasoning effort */}
+                {(() => {
+                  const reasoningControlApplies = selectionSupportsReasoningControl(reasoningModels)
+                  const ignoredModels = modelsIgnoringReasoningEffort(
+                    reasoningModels,
+                    reasoningEffort
+                  )
+                  const mandatoryModels = modelsWithMandatoryReasoning(
+                    reasoningModels,
+                    reasoningEffort
+                  )
+                  const chipsDisabled = disabled || !reasoningControlApplies
+                  return (
+                    <div className="advanced-settings-row">
+                      <div className="advanced-settings-label-row">
+                        <span id="reasoning-effort-label" className="advanced-settings-label">
+                          Reasoning effort
+                        </span>
+                        {renderInfoTrigger('reasoningEffort')}
+                      </div>
+                      <div
+                        className="advanced-settings-option-grid advanced-settings-option-grid--effort"
+                        role="radiogroup"
+                        aria-labelledby="reasoning-effort-label"
+                        aria-label="Reasoning effort"
+                        aria-disabled={chipsDisabled}
+                      >
+                        {REASONING_EFFORT_CHIPS.map(chip => {
+                          const isSelected = reasoningEffort === chip.value
+                          return (
+                            <button
+                              key={chip.id}
+                              type="button"
+                              role="radio"
+                              aria-checked={isSelected}
+                              aria-disabled={chipsDisabled}
+                              disabled={chipsDisabled}
+                              className={`advanced-settings-option-chip ${chipsDisabled ? 'disabled' : ''} ${isSelected ? 'selected' : ''}`}
+                              onClick={() => {
+                                if (!chipsDisabled) onReasoningEffortChange?.(chip.value)
+                              }}
+                            >
+                              <span className="advanced-settings-option-chip-label">
+                                {chip.label}
+                              </span>
+                            </button>
+                          )
+                        })}
+                      </div>
+                      <p className="advanced-settings-effort-help">{REASONING_EFFORT_HELP}</p>
+                      {!reasoningControlApplies && (
+                        <p className="advanced-settings-effort-note" role="status">
+                          {REASONING_EFFORT_UNSUPPORTED}
+                        </p>
+                      )}
+                      {reasoningControlApplies && ignoredModels.length > 0 && (
+                        <p className="advanced-settings-effort-note" role="status">
+                          {formatReasoningEffortIgnoredNotice(ignoredModels.map(m => m.name))}
+                        </p>
+                      )}
+                      {mandatoryModels.length > 0 && (
+                        <p className="advanced-settings-effort-note" role="status">
+                          {formatMandatoryReasoningNotice(mandatoryModels.map(m => m.name))}
+                        </p>
+                      )}
+                    </div>
+                  )
+                })()}
               </>
             )}
 
@@ -577,7 +679,7 @@ export function AdvancedSettings({
                   isNonDefaultDisplayed
                     ? displayImageConfig
                       ? 'Restore aspect ratio 1:1, image size 1K'
-                      : 'Restore Temperature 0.7, Top P 1.0, Max output tokens Auto'
+                      : 'Restore Temperature 0.7, Top P 1.0, Max output tokens Auto, Reasoning effort Default'
                     : 'Already using default values'
                 }
               >

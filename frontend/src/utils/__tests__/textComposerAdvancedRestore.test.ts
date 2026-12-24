@@ -52,4 +52,33 @@ describe('applyTextComposerAdvancedSettings', () => {
 
     expect(setMaxTokens).toHaveBeenCalledWith(4096)
   })
+
+  it('restores a saved reasoning effort and falls back to Default', () => {
+    const setTemperature = vi.fn()
+    const setTopP = vi.fn()
+    const setMaxTokens = vi.fn()
+    const setReasoningEffort = vi.fn()
+
+    applyTextComposerAdvancedSettings(
+      { temperature: 0.7, topP: 1, maxTokens: null, reasoningEffort: 'medium' },
+      ['low'],
+      [{ id: 'low', max_output_tokens: 4096 }],
+      setTemperature,
+      setTopP,
+      setMaxTokens,
+      setReasoningEffort
+    )
+    expect(setReasoningEffort).toHaveBeenCalledWith('medium')
+
+    applyTextComposerAdvancedSettings(
+      { temperature: 0.7, topP: 1, maxTokens: null },
+      ['low'],
+      [{ id: 'low', max_output_tokens: 4096 }],
+      setTemperature,
+      setTopP,
+      setMaxTokens,
+      setReasoningEffort
+    )
+    expect(setReasoningEffort).toHaveBeenCalledWith(null)
+  })
 })

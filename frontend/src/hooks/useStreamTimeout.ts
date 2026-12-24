@@ -32,6 +32,7 @@ export interface UseStreamTimeoutConfig {
   temperature: number
   topP: number
   maxTokens: number | null
+  reasoningEffort?: import('../utils/reasoningEffort').UserReasoningEffort | null
   aspectRatio: string
   imageSize: string
   conversationWebSearchEnabled: boolean | null
@@ -87,6 +88,7 @@ export function useStreamTimeout(
     temperature,
     topP,
     maxTokens,
+    reasoningEffort = null,
     aspectRatio,
     imageSize,
     conversationWebSearchEnabled,
@@ -115,7 +117,9 @@ export function useStreamTimeout(
   const handleStreamError = useCallback(
     (err: unknown, streamResult: ProcessStreamResult | null, startTime: number): void => {
       const textComposerSnapshot =
-        modelMode === 'text' ? { temperature, topP, maxTokens } : undefined
+        modelMode === 'text'
+          ? { temperature, topP, maxTokens, reasoningEffort: reasoningEffort ?? null }
+          : undefined
       const imageComposerSnapshot = modelMode === 'image' ? { aspectRatio, imageSize } : undefined
       const composerWebSearchSnapshot = conversationWebSearchEnabled ?? webSearchEnabled
 
@@ -555,6 +559,7 @@ export function useStreamTimeout(
       temperature,
       topP,
       maxTokens,
+      reasoningEffort,
       aspectRatio,
       imageSize,
       conversationWebSearchEnabled,

@@ -87,6 +87,7 @@ function renderManager(modelsByProvider: ModelsByProvider = catalog) {
     setTemperature: vi.fn(),
     setTopP: vi.fn(),
     setMaxTokens: vi.fn(),
+    setReasoningEffort: vi.fn(),
     setAspectRatio: vi.fn(),
     setImageSize: vi.fn(),
     setAttachedFiles: vi.fn(),

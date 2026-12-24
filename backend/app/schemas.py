@@ -408,6 +408,7 @@ class ConversationSummary(BaseModel):
     composer_temperature: float | None = None
     composer_top_p: float | None = None
     composer_max_tokens: int | None = None
+    composer_reasoning_effort: str | None = None
     composer_aspect_ratio: str | None = None
     composer_image_size: str | None = None
     composer_web_search_enabled: bool | None = None
@@ -457,6 +458,7 @@ class ConversationDetail(BaseModel):
     composer_temperature: float | None = None
     composer_top_p: float | None = None
     composer_max_tokens: int | None = None
+    composer_reasoning_effort: str | None = None
     composer_aspect_ratio: str | None = None
     composer_image_size: str | None = None
     composer_web_search_enabled: bool | None = None

@@ -1016,6 +1016,7 @@ async def generate_stream(ctx: StreamContext) -> Any:
                         conversation.composer_temperature = req.temperature
                         conversation.composer_top_p = req.top_p
                         conversation.composer_max_tokens = req.max_tokens
+                        conversation.composer_reasoning_effort = req.reasoning_effort
                     else:
                         ic = req.image_config if isinstance(req.image_config, dict) else {}
                         ar = ic.get("aspect_ratio")

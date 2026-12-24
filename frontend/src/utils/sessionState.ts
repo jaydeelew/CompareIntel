@@ -25,6 +25,7 @@ export interface PersistedSessionState {
   temperature?: number // 0.0-2.0, optional for backward compat
   topP?: number // 0.0-1.0, nucleus sampling
   maxTokens?: number | null // cap on output length
+  reasoningEffort?: import('./reasoningEffort').UserReasoningEffort | null
   response: unknown | null
   selectedModels: string[]
   /** Active text vs image mode when state was saved (optional for backward compatibility). */
