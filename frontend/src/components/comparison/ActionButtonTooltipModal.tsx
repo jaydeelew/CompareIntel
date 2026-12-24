@@ -2,11 +2,10 @@
  * Modal showing tooltip content for action buttons on touch.
  * Includes "Do not show again" checkbox. Reuses DisabledButtonInfoModal styling.
  *
- * Voice and Submit keep the "Got it" label and only remember dismissal on confirm.
- * Add File, the model-header sheets, and the response-card header sheets pass
- * confirmLabel="Proceed", persist a checked dismissal on cancel, and trap the
- * phone Back button. Breakout passes showDontShowAgain={false} so that confirm
- * cannot be skipped.
+ * Add File, Voice Input, the model-header sheets, and the response-card header
+ * sheets pass confirmLabel="Proceed", persist a checked dismissal on cancel,
+ * and trap the phone Back button. Breakout passes showDontShowAgain={false} so
+ * that confirm cannot be skipped.
  *
  * A press that dismisses or confirms the sheet stays on the sheet until the
  * finger lifts. The rest of that gesture (pointerup, touchend, and the
@@ -61,7 +60,7 @@ interface ActionButtonTooltipModalProps {
   buttonId: string
   title: string
   message: string
-  /** Confirm button label. Voice and Submit stay "Got it"; gated actions use "Proceed". */
+  /** Confirm button label. Gated composer and header actions use "Proceed". */
   confirmLabel?: string
   /**
    * When true, X, tapping outside, Escape, and Back store "Do not show again"

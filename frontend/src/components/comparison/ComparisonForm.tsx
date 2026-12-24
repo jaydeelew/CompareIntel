@@ -92,9 +92,9 @@ function WebSearchModeControlFallback() {
   )
 }
 
-/** Add File asks before it acts. Voice and Submit still say Got it. */
+/** Add File and Voice Input ask before they act. */
 function composerSheetConfirmsWithProceed(buttonId: ComposerTooltipButtonId): boolean {
-  return buttonId === 'add-file'
+  return buttonId === 'add-file' || buttonId === 'voice'
 }
 
 function submitIncompleteComposerTooltip(hasPrompt: boolean, hasModels: boolean): string {
