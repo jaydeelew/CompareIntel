@@ -178,6 +178,22 @@ describe('imageConfigValidation', () => {
       expect(supported).not.toContain('4K')
     })
 
+    it('does not keep retired Riverflow V2 preview capability entries', () => {
+      const retired = [
+        'sourceful/riverflow-v2-fast-preview',
+        'sourceful/riverflow-v2-max-preview',
+        'sourceful/riverflow-v2-standard-preview',
+      ]
+      for (const modelId of retired) {
+        expect(getSupportedImageSizes(modelId, {} as ModelsByProvider)).toEqual([])
+      }
+      expect(getSupportedImageSizes('sourceful/riverflow-v2-pro', {} as ModelsByProvider)).toEqual([
+        '1K',
+        '2K',
+        '4K',
+      ])
+    })
+
     it('returns only 1K for Gemini 2.5 Flash Image (1K only per test results)', () => {
       const supported = getSupportedImageSizesForModels(
         ['google/gemini-2.5-flash-image'],
