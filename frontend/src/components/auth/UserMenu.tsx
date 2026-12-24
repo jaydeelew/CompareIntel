@@ -1725,9 +1725,10 @@ export const UserMenu: React.FC = () => {
                             Remember text model advanced settings
                           </span>
                           <p className="settings-description">
-                            Save temperature, top P, and max tokens to your account so they return
-                            after a refresh or the next time you sign in. When off, those values are
-                            not stored on the server; they still apply for the rest of this visit.
+                            Save temperature, top P, max tokens, and reasoning effort to your
+                            account so they return after a refresh or the next time you sign in.
+                            When off, those values are not stored on the server; they still apply
+                            for the rest of this visit.
                           </p>
                         </div>
                         <button

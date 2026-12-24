@@ -1,5 +1,7 @@
 import type { TextComposerAdvancedSettings } from '../types/textComposerAdvanced'
 
+import { normalizeReasoningEffort, type UserReasoningEffort } from './reasoningEffort'
+
 /** Fallback when no model is selected or a model omits max_output_tokens. */
 export const DEFAULT_MAX_OUTPUT_TOKENS = 16384
 
@@ -28,11 +30,13 @@ export function applyTextComposerAdvancedSettings(
   allModels: Array<{ id: string; max_output_tokens?: number }>,
   setTemperature: (v: number) => void,
   setTopP: (v: number) => void,
-  setMaxTokens: (v: number | null) => void
+  setMaxTokens: (v: number | null) => void,
+  setReasoningEffort?: (v: UserReasoningEffort | null) => void
 ): void {
   setTemperature(Math.max(0, Math.min(2, settings.temperature)))
   setTopP(Math.max(0, Math.min(1, settings.topP)))
   const cap = getMaxOutputTokensCapForModels(modelIdsForCap, allModels)
   if (settings.maxTokens === null) setMaxTokens(null)
   else setMaxTokens(Math.min(settings.maxTokens, cap))
+  setReasoningEffort?.(normalizeReasoningEffort(settings.reasoningEffort ?? null))
 }

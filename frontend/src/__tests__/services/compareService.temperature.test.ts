@@ -121,5 +121,42 @@ describe('compareService - Temperature', () => {
         temperature: 0.3,
       })
     })
+
+    it('should include reasoning_effort when set', async () => {
+      server.use(
+        http.post(apiPathGlob('/api/compare-stream'), async ({ request }) => {
+          const body = (await request.json()) as Record<string, unknown>
+          expect(body.reasoning_effort).toBe('high')
+
+          return new HttpResponse(completeEventOnlyStream(), {
+            headers: { 'Content-Type': 'text/event-stream' },
+          })
+        })
+      )
+
+      await compareStream({
+        input_data: 'Explain quantum computing',
+        models: ['openai/gpt-5'],
+        reasoning_effort: 'high',
+      })
+    })
+
+    it('should omit reasoning_effort for Default', async () => {
+      server.use(
+        http.post(apiPathGlob('/api/compare-stream'), async ({ request }) => {
+          const body = (await request.json()) as Record<string, unknown>
+          expect(body.reasoning_effort).toBeUndefined()
+
+          return new HttpResponse(completeEventOnlyStream(), {
+            headers: { 'Content-Type': 'text/event-stream' },
+          })
+        })
+      )
+
+      await compareStream({
+        input_data: 'Explain quantum computing',
+        models: ['openai/gpt-5'],
+      })
+    })
   })
 })

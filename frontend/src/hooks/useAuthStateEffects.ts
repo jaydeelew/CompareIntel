@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 import type { AttachedFile, StoredAttachedFile } from '../components/comparison/FileUpload'
 import type { CreditBalance } from '../services/creditService'
 import type { ActiveResultTabs, CompareResponse, ModelConversation } from '../types'
+import { normalizeReasoningEffort } from '../utils/reasoningEffort'
 import {
   loadSessionState,
   clearSessionState,
@@ -43,6 +44,7 @@ interface UseAuthStateEffectsCallbacks {
   setTemperature: (temp: number) => void
   setTopP: (v: number) => void
   setMaxTokens: (v: number | null) => void
+  setReasoningEffort: (v: import('../utils/reasoningEffort').UserReasoningEffort | null) => void
   setAttachedFiles: (files: (AttachedFile | StoredAttachedFile)[]) => void
   hasScrolledToResultsRef: React.MutableRefObject<boolean>
   shouldScrollToTopAfterFormattingRef: React.MutableRefObject<boolean>
@@ -84,6 +86,7 @@ export function useAuthStateEffects(
     setTemperature,
     setTopP,
     setMaxTokens,
+    setReasoningEffort,
     setAttachedFiles,
     hasScrolledToResultsRef,
     shouldScrollToTopAfterFormattingRef,
@@ -161,6 +164,9 @@ export function useAuthStateEffects(
         if (savedState.maxTokens != null) {
           setMaxTokens(savedState.maxTokens)
         }
+        if ('reasoningEffort' in savedState) {
+          setReasoningEffort(normalizeReasoningEffort(savedState.reasoningEffort ?? null))
+        }
 
         // Restore model selections (per-mode handler restores both caches + active list)
         if (onRestoreSessionModels) {
@@ -196,6 +202,7 @@ export function useAuthStateEffects(
         setTemperature(0.7)
         setTopP(1)
         setMaxTokens(null)
+        setReasoningEffort(null)
         setSelectedModels([])
         setOriginalSelectedModels([])
         setConversations([])

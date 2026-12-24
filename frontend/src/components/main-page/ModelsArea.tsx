@@ -107,7 +107,16 @@ export interface ModelsAreaProps {
   onTopPChange: (v: number) => void
   maxTokens: number | null
   onMaxTokensChange: (v: number | null) => void
-  advancedSettings: { temperature: number; topP: number; maxTokens: number | null }
+  reasoningEffort?: import('../../utils/reasoningEffort').UserReasoningEffort | null
+  onReasoningEffortChange?: (
+    v: import('../../utils/reasoningEffort').UserReasoningEffort | null
+  ) => void
+  advancedSettings: {
+    temperature: number
+    topP: number
+    maxTokens: number | null
+    reasoningEffort?: import('../../utils/reasoningEffort').UserReasoningEffort | null
+  }
   /** Cap for max tokens based on selected models (min of their max_output_tokens) */
   maxTokensCap: number
   /** When true, show aspect ratio and image size in Advanced (image mode) */
@@ -207,6 +216,8 @@ export function ModelsArea({
   onTopPChange,
   maxTokens,
   onMaxTokensChange,
+  reasoningEffort = null,
+  onReasoningEffortChange,
   advancedSettings: _advancedSettings,
   maxTokensCap,
   showImageConfig = false,
@@ -440,6 +451,18 @@ export function ModelsArea({
                 onTopPChange={onTopPChange}
                 maxTokens={maxTokens}
                 onMaxTokensChange={onMaxTokensChange}
+                reasoningEffort={reasoningEffort}
+                onReasoningEffortChange={onReasoningEffortChange}
+                reasoningModels={selectedModels
+                  .map(id => allModels.find(m => m.id === id))
+                  .filter((m): m is Model => !!m)
+                  .map(m => ({
+                    id: String(m.id),
+                    name: m.name,
+                    supports_reasoning_effort: m.supports_reasoning_effort,
+                    supports_reasoning_toggle: m.supports_reasoning_toggle,
+                    reasoning_mandatory: m.reasoning_mandatory,
+                  }))}
                 maxTokensCap={maxTokensCap}
                 disabled={isLoading}
                 isExpanded={openDropdown === 'advanced'}

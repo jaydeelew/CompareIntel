@@ -101,6 +101,7 @@ export function useComparisonStreaming(
       temperature: inputState.temperature,
       topP: inputState.topP,
       maxTokens: inputState.maxTokens,
+      reasoningEffort: inputState.reasoningEffort ?? null,
       aspectRatio: inputState.aspectRatio ?? '1:1',
       imageSize: inputState.imageSize ?? '1K',
       conversationWebSearchEnabled: inputState.conversationWebSearchEnabled,
@@ -141,6 +142,7 @@ export function useComparisonStreaming(
       temperature: inputState.temperature,
       topP: inputState.topP,
       maxTokens: inputState.maxTokens,
+      reasoningEffort: inputState.reasoningEffort ?? null,
       aspectRatio: inputState.aspectRatio ?? '1:1',
       imageSize: inputState.imageSize ?? '1K',
       conversationWebSearchEnabled: inputState.conversationWebSearchEnabled,
@@ -179,6 +181,7 @@ export function useComparisonStreaming(
     temperature,
     topP,
     maxTokens,
+    reasoningEffort = null,
     modelMode,
     aspectRatio = '1:1',
     imageSize = '1K',
@@ -262,7 +265,7 @@ export function useComparisonStreaming(
           if (firstUserMessage) {
             const inputData = firstUserMessage.content
             const textComposerSnapshot =
-              modelMode === 'text' ? { temperature, topP, maxTokens } : undefined
+              modelMode === 'text' ? { temperature, topP, maxTokens, reasoningEffort } : undefined
             const imageComposerSnapshot =
               modelMode === 'image' ? { aspectRatio, imageSize } : undefined
             const composerWebSearchSnapshot = conversationWebSearchEnabled ?? webSearchEnabled
@@ -412,6 +415,7 @@ export function useComparisonStreaming(
         temperature,
         top_p: topP !== 1 ? topP : undefined,
         max_tokens: maxTokens ?? undefined,
+        reasoning_effort: modelMode === 'text' ? (reasoningEffort ?? undefined) : undefined,
         image_config: imageConfig,
       }
 

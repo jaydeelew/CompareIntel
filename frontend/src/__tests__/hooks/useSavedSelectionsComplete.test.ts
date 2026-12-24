@@ -50,6 +50,7 @@ describe('useSavedSelectionsComplete', () => {
   const mockSetTemperature = vi.fn()
   const mockSetTopP = vi.fn()
   const mockSetMaxTokens = vi.fn()
+  const mockSetReasoningEffort = vi.fn()
   const mockSetAspectRatio = vi.fn()
   const mockSetImageSize = vi.fn()
   const mockOnSelectionSaved = vi.fn()
@@ -84,6 +85,7 @@ describe('useSavedSelectionsComplete', () => {
     temperature: 0.7,
     topP: 1,
     maxTokens: null as number | null,
+    reasoningEffort: null as import('../../utils/reasoningEffort').UserReasoningEffort | null,
     allModels: [
       { id: 'model-1', max_output_tokens: 4096 },
       { id: 'model-2', max_output_tokens: 4096 },
@@ -102,6 +104,7 @@ describe('useSavedSelectionsComplete', () => {
     setTemperature: mockSetTemperature,
     setTopP: mockSetTopP,
     setMaxTokens: mockSetMaxTokens,
+    setReasoningEffort: mockSetReasoningEffort,
     setAspectRatio: mockSetAspectRatio,
     setImageSize: mockSetImageSize,
   }

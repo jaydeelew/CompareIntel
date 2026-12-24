@@ -185,6 +185,9 @@ export function MainPage() {
   const [temperature, setTemperature] = useState(0.7) // 0.0-2.0, controls response randomness
   const [topP, setTopP] = useState(1) // 0.0-1.0, nucleus sampling
   const [maxTokens, setMaxTokens] = useState<number | null>(null) // cap on output length
+  const [reasoningEffort, setReasoningEffort] = useState<
+    import('../utils/reasoningEffort').UserReasoningEffort | null
+  >(null)
   const [defaultSelectionOverridden, setDefaultSelectionOverridden] = useState(() =>
     isStarterSelectionDismissed()
   )
@@ -737,6 +740,7 @@ export function MainPage() {
       temperature,
       topP,
       maxTokens,
+      reasoningEffort,
       allModels: allModelsFlatForComposer,
       aspectRatio,
       imageSize,
@@ -751,6 +755,7 @@ export function MainPage() {
       setTemperature,
       setTopP,
       setMaxTokens,
+      setReasoningEffort,
       setAspectRatio,
       setImageSize,
     }
@@ -1626,6 +1631,7 @@ export function MainPage() {
       setTemperature,
       setTopP,
       setMaxTokens,
+      setReasoningEffort,
       setAspectRatio,
       setImageSize,
       setAttachedFiles,
@@ -1868,6 +1874,7 @@ export function MainPage() {
         temperature,
         topP,
         maxTokens,
+        reasoningEffort,
         response,
         selectedModels,
         modelMode,
@@ -1889,6 +1896,7 @@ export function MainPage() {
     temperature,
     topP,
     maxTokens,
+    reasoningEffort,
     response,
     selectedModels,
     conversations,
@@ -2100,7 +2108,8 @@ export function MainPage() {
           allModelsFlatForComposer,
           setTemperature,
           setTopP,
-          setMaxTokens
+          setMaxTokens,
+          setReasoningEffort
         )
       }
       if (targetMode === 'image' && defaultSelection.imageComposerAdvanced) {
@@ -2125,6 +2134,7 @@ export function MainPage() {
     setTemperature,
     setTopP,
     setMaxTokens,
+    setReasoningEffort,
     setAspectRatio,
     setImageSize,
   ])
@@ -2244,6 +2254,7 @@ export function MainPage() {
       setTemperature,
       setTopP,
       setMaxTokens,
+      setReasoningEffort,
       setAttachedFiles,
       hasScrolledToResultsRef,
       shouldScrollToTopAfterFormattingRef,
@@ -2258,11 +2269,13 @@ export function MainPage() {
     temperature,
     topP,
     maxTokens,
+    reasoningEffort,
     aspectRatio,
     imageSize,
     setTemperature,
     setTopP,
     setMaxTokens,
+    setReasoningEffort,
     setAspectRatio,
     setImageSize,
   })
@@ -2570,6 +2583,7 @@ export function MainPage() {
         temperature,
         topP,
         maxTokens,
+        reasoningEffort,
         modelMode,
         aspectRatio,
         imageSize,
@@ -2622,6 +2636,7 @@ export function MainPage() {
       temperature,
       topP,
       maxTokens,
+      reasoningEffort,
       modelMode,
       aspectRatio,
       imageSize,
@@ -3392,7 +3407,9 @@ export function MainPage() {
             onTopPChange: setTopP,
             maxTokens,
             onMaxTokensChange: setMaxTokens,
-            advancedSettings: { temperature, topP, maxTokens },
+            reasoningEffort,
+            onReasoningEffortChange: setReasoningEffort,
+            advancedSettings: { temperature, topP, maxTokens, reasoningEffort },
             maxTokensCap: effectiveMaxTokens,
             modelsDropdownOpen,
             onModelsDropdownChange: handleModelsDropdownChange,

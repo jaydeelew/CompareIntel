@@ -68,6 +68,7 @@ export interface UseSavedSelectionsCompleteConfig {
   temperature: number
   topP: number
   maxTokens: number | null
+  reasoningEffort: import('../utils/reasoningEffort').UserReasoningEffort | null
   allModels: Array<{ id: string; max_output_tokens?: number }>
   aspectRatio: string
   imageSize: string
@@ -83,6 +84,7 @@ export interface UseSavedSelectionsCompleteCallbacks {
   setTemperature: (v: number) => void
   setTopP: (v: number) => void
   setMaxTokens: (v: number | null) => void
+  setReasoningEffort: (v: import('../utils/reasoningEffort').UserReasoningEffort | null) => void
   setAspectRatio: (v: string) => void
   setImageSize: (v: string) => void
 }
@@ -216,6 +218,7 @@ export function useSavedSelectionsComplete(
     temperature,
     topP,
     maxTokens,
+    reasoningEffort,
     allModels,
     aspectRatio,
     imageSize,
@@ -231,6 +234,7 @@ export function useSavedSelectionsComplete(
     setTemperature,
     setTopP,
     setMaxTokens,
+    setReasoningEffort,
     setAspectRatio,
     setImageSize,
   } = callbacks
@@ -441,7 +445,8 @@ export function useSavedSelectionsComplete(
 
   const handleSaveSelection = useCallback(
     (name: string) => {
-      const textSnap = modelMode === 'text' ? { temperature, topP, maxTokens } : undefined
+      const textSnap =
+        modelMode === 'text' ? { temperature, topP, maxTokens, reasoningEffort } : undefined
       const imageSnap = modelMode === 'image' ? { aspectRatio, imageSize } : undefined
       const result = saveSelection(name, selectedModels, textSnap, imageSnap)
       if (result.success) {
@@ -457,6 +462,7 @@ export function useSavedSelectionsComplete(
       temperature,
       topP,
       maxTokens,
+      reasoningEffort,
       aspectRatio,
       imageSize,
     ]
@@ -555,7 +561,8 @@ export function useSavedSelectionsComplete(
           allModels,
           setTemperature,
           setTopP,
-          setMaxTokens
+          setMaxTokens,
+          setReasoningEffort
         )
       }
       if (targetMode === 'image' && loadedSel?.imageComposerAdvanced) {
@@ -584,6 +591,7 @@ export function useSavedSelectionsComplete(
       setTemperature,
       setTopP,
       setMaxTokens,
+      setReasoningEffort,
       setAspectRatio,
       setImageSize,
     ]

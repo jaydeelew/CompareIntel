@@ -4949,6 +4949,28 @@ html:not([data-theme]) .help-me-choose-category.has-match {
   }
 }
 
+.advanced-settings-option-grid--effort {
+  flex-wrap: wrap;
+}
+
+.advanced-settings-option-grid--effort .advanced-settings-option-chip {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-width: 3.25rem;
+}
+
+.advanced-settings-effort-help,
+.advanced-settings-effort-note {
+  margin: 0.375rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.advanced-settings-effort-note {
+  padding: 0.25rem 0;
+}
+
 .advanced-settings-slider {
   flex: 1;
   min-width: 0;

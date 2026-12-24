@@ -202,6 +202,22 @@ describe('sessionState', () => {
       expect(loaded).not.toBeNull()
       expect(loaded!.temperature).toBeUndefined()
     })
+
+    it('should save reasoning effort to localStorage', () => {
+      saveSessionState({ ...mockState, reasoningEffort: 'high' })
+
+      const stored = localStorage.getItem('compareintel_session_state')
+      const parsed = JSON.parse(stored!)
+      expect(parsed.reasoningEffort).toBe('high')
+    })
+
+    it('should load reasoning effort for matching user', () => {
+      saveSessionState({ ...mockState, reasoningEffort: 'off' })
+
+      const loaded = loadSessionState(123)
+      expect(loaded).not.toBeNull()
+      expect(loaded!.reasoningEffort).toBe('off')
+    })
   })
 
   describe('clearSessionState', () => {

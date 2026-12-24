@@ -25,6 +25,7 @@ import {
 import { isErrorMessage, showNotification } from '../utils/error'
 import logger from '../utils/logger'
 import { inferModelModeForLoadedModels } from '../utils/modelModeInference'
+import { normalizeReasoningEffort } from '../utils/reasoningEffort'
 import { followUpModelIds, storedModelDisplayName } from '../utils/retiredConversationModels'
 import { applyTextComposerAdvancedSettings } from '../utils/textComposerAdvancedRestore'
 
@@ -33,17 +34,20 @@ function extractTextComposerAdvancedFromLoaded(data: {
   composer_temperature?: number | null
   composer_top_p?: number | null
   composer_max_tokens?: number | null
+  composer_reasoning_effort?: string | null
 }): TextComposerAdvancedSettings | undefined {
   if (data.textComposerAdvanced) return data.textComposerAdvanced
   const hasAny =
     data.composer_temperature != null ||
     data.composer_top_p != null ||
-    data.composer_max_tokens != null
+    data.composer_max_tokens != null ||
+    data.composer_reasoning_effort != null
   if (!hasAny) return undefined
   return {
     temperature: data.composer_temperature ?? 0.7,
     topP: data.composer_top_p ?? 1,
     maxTokens: data.composer_max_tokens ?? null,
+    reasoningEffort: normalizeReasoningEffort(data.composer_reasoning_effort ?? null),
   }
 }
 
@@ -109,6 +113,7 @@ interface UseConversationManagerOptions {
   setTemperature: (v: number) => void
   setTopP: (v: number) => void
   setMaxTokens: (v: number | null) => void
+  setReasoningEffort: (v: import('../utils/reasoningEffort').UserReasoningEffort | null) => void
   setAspectRatio: (v: string) => void
   setImageSize: (v: string) => void
   setAttachedFiles: React.Dispatch<React.SetStateAction<(AttachedFile | StoredAttachedFile)[]>>
@@ -148,6 +153,7 @@ export function useConversationManager(options: UseConversationManagerOptions) {
     setTemperature,
     setTopP,
     setMaxTokens,
+    setReasoningEffort,
     setAspectRatio,
     setImageSize,
     setAttachedFiles,
@@ -217,6 +223,7 @@ export function useConversationManager(options: UseConversationManagerOptions) {
       composer_temperature?: number | null
       composer_top_p?: number | null
       composer_max_tokens?: number | null
+      composer_reasoning_effort?: string | null
       composer_aspect_ratio?: string | null
       composer_image_size?: string | null
       composer_web_search_enabled?: boolean | null
@@ -236,6 +243,7 @@ export function useConversationManager(options: UseConversationManagerOptions) {
           composer_temperature: data.composer_temperature,
           composer_top_p: data.composer_top_p,
           composer_max_tokens: data.composer_max_tokens,
+          composer_reasoning_effort: data.composer_reasoning_effort,
           composer_aspect_ratio: data.composer_aspect_ratio,
           composer_image_size: data.composer_image_size,
           composer_web_search_enabled: data.composer_web_search_enabled,
@@ -311,6 +319,7 @@ export function useConversationManager(options: UseConversationManagerOptions) {
           composer_temperature?: number | null
           composer_top_p?: number | null
           composer_max_tokens?: number | null
+          composer_reasoning_effort?: string | null
           composer_aspect_ratio?: string | null
           composer_image_size?: string | null
           composer_web_search_enabled?: boolean | null
@@ -521,7 +530,8 @@ export function useConversationManager(options: UseConversationManagerOptions) {
             allModels,
             setTemperature,
             setTopP,
-            setMaxTokens
+            setMaxTokens,
+            setReasoningEffort
           )
         }
         if (targetMode === 'image' && imageAdvanced) {
@@ -574,6 +584,7 @@ export function useConversationManager(options: UseConversationManagerOptions) {
       setTemperature,
       setTopP,
       setMaxTokens,
+      setReasoningEffort,
       setAspectRatio,
       setImageSize,
       setWebSearchEnabled,

@@ -24,6 +24,7 @@ export interface TextComposerAdvancedStored {
   temperature: number
   top_p: number
   max_tokens: number | null
+  reasoning_effort?: string | null
 }
 
 /** Stored image-mode advanced settings (API snake_case) */

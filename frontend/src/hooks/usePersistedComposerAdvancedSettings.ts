@@ -8,6 +8,7 @@ import {
   REQUEST_PERSIST_TEXT_COMPOSER_ADVANCED_EVENT,
   type UserPreferences,
 } from '../services/userSettingsService'
+import { normalizeReasoningEffort } from '../utils/reasoningEffort'
 
 const DEBOUNCE_MS = 600
 
@@ -17,11 +18,13 @@ export function usePersistedComposerAdvancedSettings(options: {
   temperature: number
   topP: number
   maxTokens: number | null
+  reasoningEffort: import('../utils/reasoningEffort').UserReasoningEffort | null
   aspectRatio: string
   imageSize: string
   setTemperature: (v: number) => void
   setTopP: (v: number) => void
   setMaxTokens: (v: number | null) => void
+  setReasoningEffort: (v: import('../utils/reasoningEffort').UserReasoningEffort | null) => void
   setAspectRatio: (v: string) => void
   setImageSize: (v: string) => void
 }): void {
@@ -31,11 +34,13 @@ export function usePersistedComposerAdvancedSettings(options: {
     temperature,
     topP,
     maxTokens,
+    reasoningEffort,
     aspectRatio,
     imageSize,
     setTemperature,
     setTopP,
     setMaxTokens,
+    setReasoningEffort,
     setAspectRatio,
     setImageSize,
   } = options
@@ -43,9 +48,9 @@ export function usePersistedComposerAdvancedSettings(options: {
   const [rememberText, setRememberText] = useState(false)
   const [rememberImage, setRememberImage] = useState(false)
 
-  const latestTextRef = useRef({ temperature, topP, maxTokens })
+  const latestTextRef = useRef({ temperature, topP, maxTokens, reasoningEffort })
   const latestImageRef = useRef({ aspectRatio, imageSize })
-  latestTextRef.current = { temperature, topP, maxTokens }
+  latestTextRef.current = { temperature, topP, maxTokens, reasoningEffort }
   latestImageRef.current = { aspectRatio, imageSize }
 
   const textDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -74,6 +79,11 @@ export function usePersistedComposerAdvancedSettings(options: {
           }
           if ('max_tokens' in t) {
             setMaxTokens(t.max_tokens ?? null)
+          }
+          if ('reasoning_effort' in t) {
+            setReasoningEffort(normalizeReasoningEffort(t.reasoning_effort ?? null))
+          } else {
+            setReasoningEffort(null)
           }
         }
         if (prefs.remember_image_advanced_settings && prefs.image_composer_advanced) {
@@ -106,7 +116,16 @@ export function usePersistedComposerAdvancedSettings(options: {
       cancelled = true
       window.removeEventListener(USER_PREFERENCES_UPDATED_EVENT, onPrefsUpdated)
     }
-  }, [isAuthenticated, userId, setTemperature, setTopP, setMaxTokens, setAspectRatio, setImageSize])
+  }, [
+    isAuthenticated,
+    userId,
+    setTemperature,
+    setTopP,
+    setMaxTokens,
+    setReasoningEffort,
+    setAspectRatio,
+    setImageSize,
+  ])
 
   useEffect(() => {
     if (!isAuthenticated || userId == null) return
@@ -118,6 +137,7 @@ export function usePersistedComposerAdvancedSettings(options: {
           temperature: t.temperature,
           top_p: t.topP,
           max_tokens: t.maxTokens,
+          reasoning_effort: t.reasoningEffort,
         },
       })
         .then(updated => {
@@ -165,6 +185,7 @@ export function usePersistedComposerAdvancedSettings(options: {
           temperature: t.temperature,
           top_p: t.topP,
           max_tokens: t.maxTokens,
+          reasoning_effort: t.reasoningEffort,
         },
       })
         .then(updated => {
@@ -180,7 +201,7 @@ export function usePersistedComposerAdvancedSettings(options: {
         textDebounceRef.current = null
       }
     }
-  }, [isAuthenticated, rememberText, temperature, topP, maxTokens])
+  }, [isAuthenticated, rememberText, temperature, topP, maxTokens, reasoningEffort])
 
   useEffect(() => {
     if (!isAuthenticated || !rememberImage) return
