@@ -11,7 +11,7 @@ This page is the reviewed source of truth for anonymous/free-tier compare limits
 
 ## Compare limits (per user / per IP)
 
-Usage is **credit-based**. There is no separate daily “number of Compare clicks” counter: a compare that uses more models or more expensive models burns more credits. Output length is also capped per request (`OPENROUTER_MAX_OUTPUT_TOKENS`, default 8192).
+Usage is **credit-based**. There is no separate daily “number of Compare clicks” counter: a compare that uses more models or more expensive models burns more credits. Output length is also capped per request (`OPENROUTER_MAX_OUTPUT_TOKENS`, default 16384).
 
 ### Anonymous / unregistered
 

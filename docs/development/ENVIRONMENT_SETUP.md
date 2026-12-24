@@ -85,7 +85,7 @@ Default `development`. `validate_config()` treats `development`, `production`, `
 | `OPENROUTER_MONTHLY_SPEND_CAP_USD` | `0` | Free and anonymous monthly USD cap |
 | `OPENROUTER_PAID_DAILY_SPEND_CAP_USD` | `0` | Paid daily cap |
 | `OPENROUTER_PAID_MONTHLY_SPEND_CAP_USD` | `0` | Paid monthly cap |
-| `OPENROUTER_MAX_OUTPUT_TOKENS` | `8192` | Completion-token ceiling sent to OpenRouter |
+| `OPENROUTER_MAX_OUTPUT_TOKENS` | `16384` | Completion-token ceiling sent to OpenRouter |
 | `OPENROUTER_SPEND_FAIL_CLOSED` | `true` | When the counter store is unavailable, free compares are refused. Paid compares are refused only if a paid cap is set. Outside production, a down Redis uses in-process counters, so this path is production with memory fallback left off |
 | `OPENROUTER_SPEND_MEMORY_FALLBACK` | `false` | In production, off means no per-worker counters. Outside production those counters are used when Redis is down even if this flag is false |
 | `REDIS_ENABLED` | `false` | Shared rate limits, cache, and spend counters |
