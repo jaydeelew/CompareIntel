@@ -1687,9 +1687,10 @@ export const faqData: FAQItemData[] = [
             then reduces the limit if needed so your prompt and conversation fit within each
             model&apos;s context window (input plus output cannot exceed the model&apos;s context
             size). If your credits are very low, it may reduce further so the request can complete.
-            The slider range (256 to the maximum) changes based on your model selection: when
-            comparing multiple models, the upper limit is the lowest max supported by any selected
-            model.
+            The slider range (256 to the maximum) uses CompareIntel&apos;s per-response cap (8,192
+            tokens by default). If a selected model supports fewer output tokens than that cap, the
+            upper limit is the lowest of those model maxima so every selected model can honor the
+            setting.
           </li>
         </ul>
         <p>

@@ -75,7 +75,7 @@ const PARAM_INFO: Record<string, { title: string; description: string }> = {
   temperature: {
     title: 'Temperature',
     description:
-      'Controls how random or creative a response is. Low values (e.g. 0.2) produce focused, predictable output. High values (e.g. 1.5) produce more varied, creative responses. Some reasoning models (e.g. OpenAI o1, o3, GPT-5) ignore this setting.',
+      'Controls how random or creative a response is. Low values (e.g. 0.2) produce focused, predictable output. High values (e.g. 1.5) produce more varied, creative responses. Some reasoning models, including current GPT-5/6 and Claude models, ignore this setting.',
   },
   topP: {
     title: 'Top P (Nucleus Sampling)',
@@ -85,7 +85,7 @@ const PARAM_INFO: Record<string, { title: string; description: string }> = {
   maxTokens: {
     title: 'Max Output Tokens',
     description:
-      'Sets the maximum length of the generated response in tokens (roughly ¾ of a word each). "Auto" lets the system choose the limit. Lower values produce shorter responses and use fewer credits. The slider range (256 to the maximum) depends on your selected models: when comparing multiple models, the upper limit is the lowest max supported by any selected model, so all models can honor your setting.',
+      'Sets the maximum length of the generated response in tokens (roughly ¾ of a word each). "Auto" lets the system choose the limit. Lower values produce shorter responses and use fewer credits. The slider maximum is CompareIntel\'s per-response cap (8,192 tokens by default). If a selected model supports fewer output tokens than that cap, the slider uses the lowest of those model limits so every selected model can honor the setting.',
   },
   aspectRatio: {
     title: 'Aspect Ratio',

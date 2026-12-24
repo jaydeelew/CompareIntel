@@ -91,8 +91,8 @@ export function AdvancedSettingsInfoModal({
         </div>
         <div id="advanced-settings-info-content" className="disabled-button-info-content">
           <p className="advanced-settings-info-intro">
-            These settings apply to every model that supports them. Models that don't (e.g.
-            reasoning models) will ignore them.
+            Temperature is ignored by models that do not support it. Top P is ignored when a model
+            does not support it. Max output tokens still apply.
           </p>
           <dl className="advanced-settings-info-list">
             <div className="advanced-settings-info-row">
