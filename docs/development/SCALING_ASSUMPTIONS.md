@@ -17,7 +17,7 @@ Load, concurrency, and retention expectations for CompareIntel infrastructure an
 
 - **Credit limits** throttle usage per user (e.g. 50/day anonymous, 100/day free).
 - **OpenRouter** is the primary external bottleneck; model latency dominates comparison duration.
-- **Nginx proxy** timeouts: 660s read and send on the `/api` location in `nginx/nginx.ssl.conf` and `nginx/nginx.prod.conf`. The nginx comments still describe that window as covering long SSE compares (historically called extended mode, about 10 minutes). The product no longer has a separate extended-mode toggle. Usage is limited by credits and `OPENROUTER_MAX_OUTPUT_TOKENS` (default 8192).
+- **Nginx proxy** timeouts: 660s read and send on the `/api` location in `nginx/nginx.ssl.conf` and `nginx/nginx.prod.conf`. The nginx comments still describe that window as covering long SSE compares (historically called extended mode, about 10 minutes). The product no longer has a separate extended-mode toggle. Usage is limited by credits and `OPENROUTER_MAX_OUTPUT_TOKENS` (default 16384).
 
 ---
 

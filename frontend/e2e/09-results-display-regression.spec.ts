@@ -991,7 +991,7 @@ test.describe('Results Display Regression Tests', () => {
       const cardWait = firstResultCardVisibleTimeoutMs(projectName)
       await test.step('Perform comparison with multiple models', async () => {
         // Live OpenRouter 402s when Cross-Browser jobs share one key (even flash
-        // models: 8192→4096 retry still yields "Error: …max_tokens", which hides
+        // models: 16384→8192 retry still yields "Error: …max_tokens", which hides
         // breakout). Backend mock mode still persists conversations and exercises
         // the breakout API without spending credits.
         await ensureBackendMockMode(authenticatedPage)

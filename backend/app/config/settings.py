@@ -210,7 +210,7 @@ class Settings(BaseSettings):
     openrouter_paid_daily_spend_cap_usd: float = 0.0
     openrouter_paid_monthly_spend_cap_usd: float = 0.0
     # Hard cap on completion tokens sent to OpenRouter (also advertised on /api/models).
-    openrouter_max_output_tokens: int = 8192
+    openrouter_max_output_tokens: int = 16384
     # If Redis is down in production, block free compares rather than tracking per-worker.
     openrouter_spend_fail_closed: bool = True
     # Allow in-memory counters (dev/tests, or emergency production fallback).

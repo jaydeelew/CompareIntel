@@ -181,9 +181,9 @@ def get_min_max_input_tokens(model_ids: list[str]) -> int:
 
 def get_min_max_output_tokens(model_ids: list[str]) -> int:
     if not model_ids:
-        return 8192
+        return 16384
     max_outputs = [get_model_max_tokens(model_id) for model_id in model_ids]
-    return min(max_outputs) if max_outputs else 8192
+    return min(max_outputs) if max_outputs else 16384
 
 
 _tokenizer_cache: dict[str, Any] = {}
@@ -273,7 +273,7 @@ def _get_huggingface_tokenizer(model_id: str) -> Any | None:
 
 def cap_max_output_tokens(max_output: int) -> int:
     """Apply the global OPENROUTER_MAX_OUTPUT_TOKENS spend-protection cap."""
-    cap = int(getattr(settings, "openrouter_max_output_tokens", 8192) or 0)
+    cap = int(getattr(settings, "openrouter_max_output_tokens", 16384) or 0)
     if cap > 0:
         return min(max_output, cap)
     return max_output

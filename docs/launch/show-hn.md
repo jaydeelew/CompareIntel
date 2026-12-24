@@ -30,7 +30,7 @@ How it works: the site is a React/Vite SPA with a FastAPI backend. Models are ca
 
 You can try it without signing up. Unregistered use is 50 credits per day and up to 3 models per comparison. A free account is 100 credits per day, still 3 models per run. A few image models run without an account; the rest need a free account. Credits follow underlying API cost (OpenRouter USD, 100 credits per $1), so a cheap model burns less than a frontier one for similar work. Paid plans add a monthly credit pool and raise the models-per-run cap (6 / 6 / 9 / 12). TODO(Jack): confirm live Stripe amounts match the in-repo list prices before posting — Starter $9, Starter+ $19, Pro $39, Pro+ $79 per month; optional overage is $0.013 per credit when enabled. If live billing differs, replace those numbers or drop the dollar amounts.
 
-Limits worth knowing: each request has a completion-token ceiling (default 8192). When the free and anonymous OpenRouter spend cap is turned on, a busy day can return "The service is busy right now. Please try again later."
+Limits worth knowing: each request has a completion-token ceiling (default 16384). When the free and anonymous OpenRouter spend cap is turned on, a busy day can return "The service is busy right now. Please try again later."
 
 Starting points:
 
@@ -106,7 +106,7 @@ A real permalink is only created when someone clicks **Share** on a finished com
 | Credits = OpenRouter USD × 100 | `CREDITS_PER_DOLLAR`, `docs/features/CREDIT_SYSTEM.md` |
 | Some image models work without an account | `image_unregistered_tier_models` in `backend/data/models_registry.json`. Other image models return HTTP 402 from compare-stream (`backend/app/routers/api/core.py`) |
 | Spend cap message | `TRY_AGAIN_LATER_MESSAGE` in `backend/app/spend_cap.py`. The cap is off when the USD env vars are `0` |
-| Max output tokens default 8192 | `OPENROUTER_MAX_OUTPUT_TOKENS` in `backend/app/config/settings.py` |
+| Max output tokens default 16384 | `OPENROUTER_MAX_OUTPUT_TOKENS` in `backend/app/config/settings.py` |
 
 ## Jack TODOs before posting
 
