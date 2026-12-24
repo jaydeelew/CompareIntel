@@ -75,6 +75,12 @@ class TestTemperatureSupport:
         """Image models listed in KNOWN_NO_TEMPERATURE_MODEL_IDS report no temperature support."""
         assert get_model_supports_temperature("openai/gpt-image-2.6-sunburst") is False
 
+    def test_claude_opus_5_has_no_temperature(self):
+        assert get_model_supports_temperature("anthropic/claude-opus-5") is False
+
+    def test_kimi_k3_1_pro_supports_temperature(self):
+        assert get_model_supports_temperature("moonshotai/kimi-k3.1-pro") is True
+
     def test_unknown_model_defaults_to_true(self):
         """Test that an unknown model ID defaults to True (safe assumption)."""
         result = get_model_supports_temperature("nonexistent/model-xyz")

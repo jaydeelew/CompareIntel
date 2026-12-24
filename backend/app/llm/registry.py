@@ -23,6 +23,9 @@ _OPENROUTER_MODELS_PATH = Path(__file__).resolve().parent.parent.parent / "openr
 # Cache for model temperature support (model_id -> bool)
 _temperature_support_cache: dict[str, bool] | None = None
 
+# Cache for OpenRouter reasoning capability metadata (model_id -> capability dict)
+_reasoning_capability_cache: dict[str, dict[str, Any]] | None = None
+
 # OpenRouter /models: ids that appear in openrouter_models.json snapshot
 _openrouter_known_ids_cache: frozenset[str] | None = None
 # Subset: models that advertise reasoning / include_reasoning parameters (separable thinking traces)
@@ -291,10 +294,10 @@ def is_thinking_model_registry_file_value(model_id: str) -> bool:
 
 
 def should_request_openrouter_reasoning_traces(model_id: str) -> bool:
-    """Whether to add a ``reasoning`` object to OpenRouter chat ``extra_body``.
+    """Whether the UI should expect separable reasoning traces for ``model_id``.
 
-    Without it, many providers (notably Anthropic) omit separable reasoning deltas from the stream,
-    so the UI never receives ``delta.reasoning`` / ``reasoning_content`` chunks.
+    This is the thinking-model display flag. Request mapping uses OpenRouter
+    reasoning capability metadata instead of this flag.
     """
     reg_entry: dict[str, Any] | None = None
     for m in OPENROUTER_MODELS:
@@ -304,19 +307,317 @@ def should_request_openrouter_reasoning_traces(model_id: str) -> bool:
     return resolve_is_thinking_model_for_ui(model_id, reg_entry)
 
 
-def openrouter_reasoning_request_body(model_id: str) -> dict[str, Any]:
-    """Value for ``extra_body[\"reasoning\"]`` (see OpenRouter reasoning-tokens docs)."""
-    mid = model_id.lower()
-    # Anthropic: thinking budget via max_tokens (OpenRouter normalizes to provider).
-    # Provider rejects values above 31999 (e.g. 400: reasoning.maxtokens must be 1024–31999).
-    if mid.startswith("anthropic/"):
-        return {"max_tokens": 31999}
-    # OpenAI o-series / GPT-5: effort-based
-    if mid.startswith("openai/") and ("/o" in mid or "gpt-5" in mid or "gpt-6" in mid):
-        return {"effort": "medium"}
-    if mid.startswith("x-ai/"):
-        return {"effort": "medium"}
+# OpenRouter effort vocabulary, lowest to highest. User-facing Off/Low/Medium/High
+# map onto this scale; ties when snapping to a supported level break lower.
+REASONING_EFFORT_RANK: dict[str, int] = {
+    "none": 0,
+    "minimal": 1,
+    "low": 2,
+    "medium": 3,
+    "high": 4,
+    "xhigh": 5,
+    "max": 6,
+}
+USER_REASONING_EFFORTS: frozenset[str] = frozenset({"off", "low", "medium", "high"})
+
+# Known metadata fixes when the bundled OpenRouter snapshot is wrong for a model.
+# Empty unless a live catalog value needs a local override.
+REASONING_CAPABILITY_OVERRIDES: dict[str, dict[str, Any]] = {}
+
+_EMPTY_REASONING_CAPABILITY: dict[str, Any] = {
+    "supports_reasoning": False,
+    "supports_reasoning_effort": False,
+    "supported_efforts": None,
+    "mandatory": False,
+    "default_effort": None,
+    "default_enabled": None,
+    "toggle_only": False,
+}
+
+
+def normalize_user_reasoning_effort(value: Any) -> str | None:
+    """Return ``off`` / ``low`` / ``medium`` / ``high``, or ``None`` for Default.
+
+    Unknown, empty, and non-string values fall back to Default instead of failing.
+    ``auto`` and ``default`` are treated as Default.
+    """
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        return None
+    normalized = value.strip().lower()
+    if normalized in {"", "default", "auto"}:
+        return None
+    if normalized in USER_REASONING_EFFORTS:
+        return normalized
+    return None
+
+
+def _supported_parameters_list(entry: dict[str, Any] | None) -> list[str]:
+    if not entry or not isinstance(entry, dict):
+        return []
+    params = entry.get("supported_parameters")
+    if not isinstance(params, list):
+        return []
+    return [str(p) for p in params]
+
+
+def _capability_from_openrouter_entry(entry: dict[str, Any] | None) -> dict[str, Any]:
+    """Build reasoning capability flags from one OpenRouter model object."""
+    cap = dict(_EMPTY_REASONING_CAPABILITY)
+    if not entry or not isinstance(entry, dict):
+        return cap
+
+    params = _supported_parameters_list(entry)
+    reasoning = entry.get("reasoning") if isinstance(entry.get("reasoning"), dict) else {}
+    raw_efforts = reasoning.get("supported_efforts") if isinstance(reasoning, dict) else None
+    efforts: list[str] | None = None
+    if isinstance(raw_efforts, list):
+        cleaned = [str(item).strip().lower() for item in raw_efforts if str(item).strip()]
+        efforts = cleaned or None
+
+    supports_effort = "reasoning_effort" in params or bool(efforts)
+    supports_reasoning = (
+        "reasoning" in params or "include_reasoning" in params or supports_effort or bool(reasoning)
+    )
+    default_effort = reasoning.get("default_effort") if isinstance(reasoning, dict) else None
+    if isinstance(default_effort, str):
+        default_effort = default_effort.strip().lower() or None
+    else:
+        default_effort = None
+    default_enabled = reasoning.get("default_enabled") if isinstance(reasoning, dict) else None
+    if not isinstance(default_enabled, bool):
+        default_enabled = None
+    mandatory = bool(reasoning.get("mandatory")) if isinstance(reasoning, dict) else False
+
+    cap.update(
+        {
+            "supports_reasoning": supports_reasoning,
+            "supports_reasoning_effort": supports_effort,
+            "supported_efforts": efforts if supports_effort else None,
+            "mandatory": mandatory if supports_reasoning else False,
+            "default_effort": default_effort,
+            "default_enabled": default_enabled,
+            "toggle_only": bool(supports_reasoning and not supports_effort),
+        }
+    )
+    return cap
+
+
+def _load_reasoning_capability_map() -> dict[str, dict[str, Any]]:
+    """Load model_id -> reasoning capability from openrouter_models.json plus overrides."""
+    global _reasoning_capability_cache
+    if _reasoning_capability_cache is not None:
+        return _reasoning_capability_cache
+
+    result: dict[str, dict[str, Any]] = {}
+    try:
+        if _OPENROUTER_MODELS_PATH.exists():
+            with _OPENROUTER_MODELS_PATH.open() as f:
+                data = json.load(f)
+            for model in data.get("data", []):
+                if not isinstance(model, dict):
+                    continue
+                model_id = model.get("id")
+                if model_id:
+                    result[str(model_id)] = _capability_from_openrouter_entry(model)
+    except Exception:
+        pass
+
+    for model_id, override in REASONING_CAPABILITY_OVERRIDES.items():
+        base = dict(result.get(model_id) or _EMPTY_REASONING_CAPABILITY)
+        base.update(override)
+        if base.get("supports_reasoning_effort"):
+            base["toggle_only"] = False
+        elif base.get("supports_reasoning"):
+            base["toggle_only"] = True
+            base["supported_efforts"] = None
+        result[model_id] = base
+
+    _reasoning_capability_cache = result
+    return result
+
+
+def get_model_reasoning_capability(model_id: str) -> dict[str, Any]:
+    """Return reasoning capability metadata for ``model_id``.
+
+    Keys: ``supports_reasoning``, ``supports_reasoning_effort``, ``supported_efforts``,
+    ``mandatory``, ``default_effort``, ``default_enabled``, ``toggle_only``.
+    Unknown ids return the empty (non-reasoning) capability.
+    """
+    cached = _load_reasoning_capability_map().get(model_id)
+    if cached is None:
+        return dict(_EMPTY_REASONING_CAPABILITY)
+    return dict(cached)
+
+
+def reasoning_capability_api_fields(model_id: str) -> dict[str, Any]:
+    """Fields exposed on ``GET /api/models`` for the Advanced reasoning control."""
+    cap = get_model_reasoning_capability(model_id)
+    efforts = cap.get("supported_efforts")
+    return {
+        "reasoning_efforts": list(efforts) if isinstance(efforts, list) and efforts else None,
+        "reasoning_mandatory": bool(cap.get("mandatory")),
+        "supports_reasoning_effort": bool(cap.get("supports_reasoning_effort")),
+        "supports_reasoning_toggle": bool(cap.get("toggle_only")),
+        "reasoning_default_effort": cap.get("default_effort"),
+    }
+
+
+def _effective_reasoning_max_tokens(max_tokens: int | None) -> int:
+    if isinstance(max_tokens, int) and max_tokens > 0:
+        return max_tokens
+    cap = int(getattr(settings, "openrouter_max_output_tokens", 8192) or 8192)
+    return cap if cap > 0 else 8192
+
+
+def _anthropic_haiku_budget_body(max_tokens: int | None) -> dict[str, Any]:
+    """Legacy Claude Haiku 4.5 token-budget payload that stays under the output cap."""
+    effective = _effective_reasoning_max_tokens(max_tokens)
+    if effective > 2048:
+        return {"max_tokens": min(4096, effective - 1024)}
     return {"enabled": True}
+
+
+def _ranked_supported_efforts(supported: list[str] | None) -> list[str]:
+    if not supported:
+        return []
+    ranked = [effort for effort in supported if effort in REASONING_EFFORT_RANK]
+    ranked.sort(key=lambda effort: REASONING_EFFORT_RANK[effort])
+    return ranked
+
+
+def _nearest_supported_effort(
+    requested: str,
+    supported: list[str] | None,
+    *,
+    allow_none: bool,
+) -> str | None:
+    candidates = [
+        effort for effort in _ranked_supported_efforts(supported) if allow_none or effort != "none"
+    ]
+    if not candidates:
+        return None
+    requested_rank = REASONING_EFFORT_RANK.get(requested, REASONING_EFFORT_RANK["medium"])
+    return min(
+        candidates,
+        key=lambda effort: (
+            abs(REASONING_EFFORT_RANK[effort] - requested_rank),
+            REASONING_EFFORT_RANK[effort],
+        ),
+    )
+
+
+def _lowest_supported_effort(supported: list[str] | None, *, allow_none: bool) -> str | None:
+    candidates = [
+        effort for effort in _ranked_supported_efforts(supported) if allow_none or effort != "none"
+    ]
+    return candidates[0] if candidates else None
+
+
+def _default_anthropic_effort(cap: dict[str, Any]) -> str:
+    supported = (
+        cap.get("supported_efforts") if isinstance(cap.get("supported_efforts"), list) else []
+    )
+    default_effort = cap.get("default_effort")
+    if isinstance(default_effort, str) and default_effort in supported and default_effort != "none":
+        return default_effort
+    nearest = _nearest_supported_effort("high", supported, allow_none=False)
+    if nearest:
+        return nearest
+    return "high"
+
+
+def _legacy_default_effort_for_prefix(model_id: str) -> bool:
+    """Today's Default path sent ``effort: medium`` for these OpenAI / xAI ids."""
+    mid = model_id.lower()
+    if mid.startswith("x-ai/"):
+        return True
+    return mid.startswith("openai/") and ("/o" in mid or "gpt-5" in mid or "gpt-6" in mid)
+
+
+def _default_reasoning_request_body(
+    model_id: str,
+    cap: dict[str, Any],
+    max_tokens: int | None,
+) -> dict[str, Any] | None:
+    """Default (Auto) reasoning payload. Preserves prior behavior except Anthropic."""
+    if not cap.get("supports_reasoning"):
+        # Snapshot miss: keep the old prefix heuristic so probes of unlisted ids still work.
+        mid = model_id.lower()
+        if mid.startswith("anthropic/"):
+            if mid == "anthropic/claude-haiku-4.5":
+                return _anthropic_haiku_budget_body(max_tokens)
+            return {"effort": "high"}
+        if _legacy_default_effort_for_prefix(model_id):
+            return {"effort": "medium"}
+        return None
+
+    if model_id.lower().startswith("anthropic/"):
+        if cap.get("supports_reasoning_effort"):
+            return {"effort": _default_anthropic_effort(cap)}
+        return _anthropic_haiku_budget_body(max_tokens)
+
+    if cap.get("supports_reasoning_effort") and _legacy_default_effort_for_prefix(model_id):
+        supported = cap.get("supported_efforts")
+        if isinstance(supported, list) and "medium" in supported:
+            return {"effort": "medium"}
+        nearest = _nearest_supported_effort(
+            "medium",
+            supported if isinstance(supported, list) else None,
+            allow_none=False,
+        )
+        if nearest:
+            return {"effort": nearest}
+        return {"effort": "medium"}
+
+    return {"enabled": True}
+
+
+def _explicit_effort_request_body(
+    requested: str,
+    cap: dict[str, Any],
+) -> dict[str, Any] | None:
+    """Map Off / Low / Medium / High onto one model's OpenRouter reasoning object."""
+    if not cap.get("supports_reasoning"):
+        return None
+
+    mandatory = bool(cap.get("mandatory"))
+    if cap.get("supports_reasoning_effort"):
+        supported = cap.get("supported_efforts")
+        supported_list = supported if isinstance(supported, list) else []
+        if requested == "off":
+            if not mandatory and "none" in supported_list:
+                return {"effort": "none"}
+            lowest = _lowest_supported_effort(supported_list, allow_none=False)
+            return {"effort": lowest or "low"}
+        if requested in supported_list:
+            return {"effort": requested}
+        nearest = _nearest_supported_effort(requested, supported_list, allow_none=False)
+        return {"effort": nearest or requested}
+
+    # Toggle-only: Off disables reasoning unless the model requires it.
+    if requested == "off":
+        return {"enabled": True} if mandatory else {"enabled": False}
+    return {"enabled": True}
+
+
+def openrouter_reasoning_request_body(
+    model_id: str,
+    effort: Any = None,
+    max_tokens: int | None = None,
+) -> dict[str, Any] | None:
+    """Value for ``extra_body["reasoning"]``, or ``None`` when the model has no reasoning API.
+
+    ``effort`` is the user Advanced setting: ``None`` (Default), ``off``, ``low``,
+    ``medium``, or ``high``. Unknown values are treated as Default.
+    ``max_tokens`` is the completion cap used to size legacy Anthropic budgets.
+    """
+    cap = get_model_reasoning_capability(model_id)
+    normalized = normalize_user_reasoning_effort(effort)
+    if normalized is None:
+        return _default_reasoning_request_body(model_id, cap, max_tokens)
+    return _explicit_effort_request_body(normalized, cap)
 
 
 def _load_image_gen_support_map() -> dict[str, bool]:
@@ -759,6 +1060,7 @@ def invalidate_openrouter_models_json_caches() -> None:
     """Clear in-memory caches derived from backend/openrouter_models.json after it changes on disk."""
     global \
         _temperature_support_cache, \
+        _reasoning_capability_cache, \
         _openrouter_known_ids_cache, \
         _openrouter_thinking_model_ids_cache, \
         _vision_support_cache, \
@@ -768,6 +1070,7 @@ def invalidate_openrouter_models_json_caches() -> None:
         _image_price_cache, \
         _text_token_price_cache
     _temperature_support_cache = None
+    _reasoning_capability_cache = None
     _openrouter_known_ids_cache = None
     _openrouter_thinking_model_ids_cache = None
     _vision_support_cache = None

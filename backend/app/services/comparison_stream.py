@@ -324,6 +324,7 @@ async def generate_stream(ctx: StreamContext) -> Any:
                             location_source=ctx.location_source,
                             temperature=req.temperature,
                             top_p=req.top_p,
+                            reasoning_effort=req.reasoning_effort,
                             attached_images=attached_images_dicts,
                             is_image_generation=is_image_gen,
                             image_config=image_config if is_image_gen else None,

@@ -228,6 +228,17 @@ class TextComposerAdvancedPayload(BaseModel):
     temperature: float = Field(..., ge=0, le=2)
     top_p: float = Field(..., ge=0, le=1)
     max_tokens: int | None = Field(None, ge=1, description="Output cap; null means model default")
+    reasoning_effort: str | None = Field(
+        None,
+        description="off, low, medium, or high; null means Default",
+    )
+
+    @field_validator("reasoning_effort", mode="before")
+    @classmethod
+    def coerce_reasoning_effort(cls, v: object) -> str | None:
+        from .llm.registry import normalize_user_reasoning_effort
+
+        return normalize_user_reasoning_effort(v)
 
 
 class ImageComposerAdvancedPayload(BaseModel):

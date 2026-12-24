@@ -87,6 +87,7 @@ class CompareRequest(BaseModel):
     temperature: float | None = None  # 0.0-2.0, controls response randomness
     top_p: float | None = None  # 0.0-1.0, nucleus sampling
     max_tokens: int | None = None  # cap on output length, None = use model default
+    reasoning_effort: str | None = None  # off | low | medium | high; None / unknown = Default
     image_config: dict | None = (
         None  # {"aspect_ratio": "16:9", "image_size": "2K"} for image models
     )
@@ -102,6 +103,13 @@ class CompareRequest(BaseModel):
             }
         }
     )
+
+    @field_validator("reasoning_effort", mode="before")
+    @classmethod
+    def validate_reasoning_effort(cls, v: object) -> str | None:
+        from ...llm.registry import normalize_user_reasoning_effort
+
+        return normalize_user_reasoning_effort(v)
 
     @field_validator("web_search_mode")
     @classmethod
@@ -158,6 +166,7 @@ async def get_available_models(
         get_model_supports_temperature,
         get_model_supports_vision,
         get_model_token_limits_from_openrouter,
+        reasoning_capability_api_fields,
         resolve_is_thinking_model_for_ui,
     )
 
@@ -207,6 +216,7 @@ async def get_available_models(
                 model["max_input_tokens"] = 8192
             model["max_output_tokens"] = get_model_max_tokens(model["id"])
             model["is_thinking_model"] = resolve_is_thinking_model_for_ui(model["id"], model)
+            model.update(reasoning_capability_api_fields(model["id"]))
 
         from ...model_runner import sort_models_by_tier_and_version
 
@@ -251,6 +261,7 @@ async def get_available_models(
                     model["is_thinking_model"] = resolve_is_thinking_model_for_ui(
                         model["id"], model
                     )
+                    model.update(reasoning_capability_api_fields(model["id"]))
                     deduped_models.append(model)
                 if deduped_models:
                     models_by_provider_out[provider] = deduped_models

@@ -33,7 +33,6 @@ from .registry import (
     get_model_supports_vision,
     openrouter_reasoning_request_body,
     require_configured_openrouter_api_key,
-    should_request_openrouter_reasoning_traces,
 )
 from .text_processing import clean_model_response, detect_repetition, truncation_notice
 from .tokens import TokenUsage, get_model_max_tokens, token_usage_from_openrouter_usage
@@ -449,6 +448,7 @@ def call_openrouter_streaming(
     | None = None,  # Optional: Source of location - "user_provided" (accurate) or "ip_based" (approximate)
     temperature: float | None = None,  # Optional: 0.0-2.0, controls response randomness
     top_p: float | None = None,  # Optional: 0.0-1.0, nucleus sampling
+    reasoning_effort: str | None = None,  # Optional: off | low | medium | high; None = Default
     attached_images: list[dict[str, Any]]
     | None = None,  # Images for vision models [{mime_type, base64_data, filename?, placeholder?}]
     is_image_generation: bool = False,  # When True, add modalities for image output
@@ -755,9 +755,14 @@ def call_openrouter_streaming(
                     ic["number_of_images"] = 1
                 if ic:
                     extra_body["image_config"] = ic
-            # OpenRouter: request reasoning tokens so stream deltas include reasoning/thinking (Anthropic etc.)
-            elif should_request_openrouter_reasoning_traces(model_id):
-                extra_body["reasoning"] = openrouter_reasoning_request_body(model_id)
+            # OpenRouter: send per-model reasoning effort / toggle from capability metadata.
+            # The thinking display flag only controls whether traces are shown in the UI.
+            else:
+                reasoning_body = openrouter_reasoning_request_body(
+                    model_id, effort=reasoning_effort, max_tokens=max_tokens
+                )
+                if reasoning_body is not None:
+                    extra_body["reasoning"] = reasoning_body
             if use_openrouter_plugin:
                 extra_body["plugins"] = [openrouter_web_plugin(native=use_native_plugin)]
                 _record_search_start()
@@ -2390,8 +2395,11 @@ def call_openrouter_streaming(
                         # api_params_continue["tool_choice"] = "auto"
 
                     continue_extra: dict[str, Any] = {}
-                    if should_request_openrouter_reasoning_traces(model_id):
-                        continue_extra["reasoning"] = openrouter_reasoning_request_body(model_id)
+                    reasoning_body = openrouter_reasoning_request_body(
+                        model_id, effort=reasoning_effort, max_tokens=max_tokens
+                    )
+                    if reasoning_body is not None:
+                        continue_extra["reasoning"] = reasoning_body
                     if use_openrouter_plugin:
                         continue_extra["plugins"] = [
                             openrouter_web_plugin(native=use_native_plugin)
@@ -2713,10 +2721,11 @@ def call_openrouter_streaming(
                         final_params["temperature"] = max(0.0, min(2.0, temperature))
                     if top_p is not None:
                         final_params["top_p"] = max(0.0, min(1.0, top_p))
-                    if should_request_openrouter_reasoning_traces(model_id):
-                        final_params["extra_body"] = {
-                            "reasoning": openrouter_reasoning_request_body(model_id)
-                        }
+                    reasoning_body = openrouter_reasoning_request_body(
+                        model_id, effort=reasoning_effort, max_tokens=max_tokens
+                    )
+                    if reasoning_body is not None:
+                        final_params["extra_body"] = {"reasoning": reasoning_body}
                     final_response = _cl.chat.completions.create(**final_params)
 
                     # Stream the final response
@@ -2851,10 +2860,11 @@ def call_openrouter_streaming(
                                     )
                                 if top_p is not None:
                                     completion_params["top_p"] = max(0.0, min(1.0, top_p))
-                                if should_request_openrouter_reasoning_traces(model_id):
-                                    completion_params["extra_body"] = {
-                                        "reasoning": openrouter_reasoning_request_body(model_id)
-                                    }
+                                reasoning_body = openrouter_reasoning_request_body(
+                                    model_id, effort=reasoning_effort, max_tokens=max_tokens
+                                )
+                                if reasoning_body is not None:
+                                    completion_params["extra_body"] = {"reasoning": reasoning_body}
                                 completion_response = _cl.chat.completions.create(
                                     **completion_params
                                 )
