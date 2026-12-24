@@ -30,7 +30,7 @@ Caps of `0` disable that budget. Local development uses in-memory counters when 
 | `OPENROUTER_MONTHLY_SPEND_CAP_USD` | `0` | Free/anonymous monthly USD cap |
 | `OPENROUTER_PAID_DAILY_SPEND_CAP_USD` | `0` | Optional paid-user daily cap (`0` = unlimited) |
 | `OPENROUTER_PAID_MONTHLY_SPEND_CAP_USD` | `0` | Optional paid-user monthly cap |
-| `OPENROUTER_MAX_OUTPUT_TOKENS` | `8192` | Per-request completion-token ceiling |
+| `OPENROUTER_MAX_OUTPUT_TOKENS` | `16384` | Per-request completion-token ceiling |
 | `OPENROUTER_SPEND_FAIL_CLOSED` | `true` | Block free compares when spend cannot be read |
 | `OPENROUTER_SPEND_MEMORY_FALLBACK` | `false` | Allow per-worker memory counters in production |
 | `SPEND_ALERT_EMAIL` | unset | Alert recipient; falls back to `NEW_USER_NOTIFICATION_EMAIL` |
@@ -43,7 +43,7 @@ REDIS_ENABLED=true
 REDIS_URL=redis://redis:6379/0
 OPENROUTER_DAILY_SPEND_CAP_USD=25
 OPENROUTER_MONTHLY_SPEND_CAP_USD=200
-OPENROUTER_MAX_OUTPUT_TOKENS=8192
+OPENROUTER_MAX_OUTPUT_TOKENS=16384
 SPEND_ALERT_EMAIL=your-email@example.com
 ```
 

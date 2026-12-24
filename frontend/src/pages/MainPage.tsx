@@ -123,7 +123,10 @@ import {
   getProvidersForModelIds,
   resolveStarterSelectionModelIds,
 } from '../utils/starterSelectionModels'
-import { applyTextComposerAdvancedSettings } from '../utils/textComposerAdvancedRestore'
+import {
+  applyTextComposerAdvancedSettings,
+  getMaxOutputTokensCapForModels,
+} from '../utils/textComposerAdvancedRestore'
 import { isReverseProviderExpandHandoff } from '../utils/tutorialProviderExpandHandoff'
 import {
   filterModelsByProviderToImage,
@@ -1393,13 +1396,10 @@ export function MainPage() {
   }, [selectedModels, modelsByProvider, imageConfigUserTier])
 
   // Effective max tokens cap: minimum of selected models' limits (matches backend logic)
-  const effectiveMaxTokens = useMemo(() => {
-    if (selectedModels.length === 0) return 8192
-    const caps = selectedModels
-      .map(id => allModels.find(m => m.id === id)?.max_output_tokens ?? 8192)
-      .filter((n): n is number => typeof n === 'number')
-    return caps.length > 0 ? Math.max(256, Math.min(...caps)) : 8192
-  }, [selectedModels, allModels])
+  const effectiveMaxTokens = useMemo(
+    () => getMaxOutputTokensCapForModels(selectedModels, allModels),
+    [selectedModels, allModels]
+  )
 
   // Clamp maxTokens when selection changes and effective cap drops below current value
   useEffect(() => {

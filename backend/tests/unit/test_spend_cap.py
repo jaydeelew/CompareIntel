@@ -206,8 +206,15 @@ class TestMaxOutputTokenCap:
         from app.llm.tokens import cap_max_output_tokens
 
         monkeypatch.setattr("app.llm.tokens.settings.openrouter_max_output_tokens", 1024)
-        assert cap_max_output_tokens(8192) == 1024
+        assert cap_max_output_tokens(16384) == 1024
         assert cap_max_output_tokens(256) == 256
+
+    def test_default_openrouter_max_output_tokens_is_16384(self, monkeypatch):
+        from app.config.settings import Settings
+
+        monkeypatch.delenv("OPENROUTER_MAX_OUTPUT_TOKENS", raising=False)
+        loaded = Settings(_env_file=None)
+        assert loaded.openrouter_max_output_tokens == 16384
 
     def test_compare_rejects_max_tokens_above_cap(self, client, monkeypatch):
         monkeypatch.setattr("app.config.settings.openrouter_max_output_tokens", 1024)

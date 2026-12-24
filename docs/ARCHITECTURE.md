@@ -126,7 +126,7 @@ Cookies are `HttpOnly`, `Path=/`, `SameSite=lax`, and `Secure` when `ENVIRONMENT
 4. Events are `start`, `chunk`, `reasoning`, `image`, `keepalive`, `done`, `complete`, and `error`. See [API.md](architecture/API.md).
 5. `ResultsArea` renders one `ResultCard` per model. On `complete`, credits refresh and the conversation is saved (localStorage or `POST` history via the conversations API).
 
-Request fields that matter: `input_data` (max 300,000 characters), `models`, `conversation_history`, `attached_images`, `browser_fingerprint`, `conversation_id`, `timezone`, `location`, `enable_web_search`, `temperature` (0–2), `top_p` (0–1), `max_tokens` (256 through `OPENROUTER_MAX_OUTPUT_TOKENS`, default 8192), `image_config`, `client_source`.
+Request fields that matter: `input_data` (max 300,000 characters), `models`, `conversation_history`, `attached_images`, `browser_fingerprint`, `conversation_id`, `timezone`, `location`, `enable_web_search`, `temperature` (0–2), `top_p` (0–1), `max_tokens` (256 through `OPENROUTER_MAX_OUTPUT_TOKENS`, default 16384), `image_config`, `client_source`.
 
 ## Conversation persistence
 
@@ -181,7 +181,7 @@ Settings are the Pydantic model in `backend/app/config/settings.py` (`env_file="
 | `stripe_*` | unset | Checkout, portal, webhook, overage prices |
 | `openrouter_*_spend_cap_usd` | `0` | `0` disables that cap |
 | `individual_model_timeout` | `120` | Seconds per model call |
-| `openrouter_max_output_tokens` | `8192` | Upper bound for requested `max_tokens` |
+| `openrouter_max_output_tokens` | `16384` | Upper bound for requested `max_tokens` |
 
 CORS allowlist is the fixed list in `backend/app/cors.py` plus `extension_cors_origins`. Credentials are allowed. Methods and headers are `*`.
 

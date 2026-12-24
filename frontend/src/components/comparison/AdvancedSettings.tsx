@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 
 import { useResponsive } from '../../hooks'
+import { maxOutputTokensSliderStep } from '../../utils/textComposerAdvancedRestore'
 
 import './DisabledButtonInfoModal.css'
 
@@ -48,14 +49,6 @@ export interface AdvancedSettingsProps {
 const DEFAULTS = { temperature: 0.7, topP: 1.0, maxTokens: null as number | null }
 const MAX_TOKENS_MIN = 256
 
-function stepForRange(min: number, max: number): number {
-  const range = max - min
-  if (range <= 4096) return 256
-  if (range <= 16384) return 512
-  if (range <= 65536) return 1024
-  return 2048
-}
-
 /** Ordered by width/height ascending (portrait to landscape) */
 const IMAGE_ASPECT_RATIOS = [
   '9:16',
@@ -85,7 +78,7 @@ const PARAM_INFO: Record<string, { title: string; description: string }> = {
   maxTokens: {
     title: 'Max Output Tokens',
     description:
-      'Sets the maximum length of the generated response in tokens (roughly ¾ of a word each). "Auto" lets the system choose the limit. Lower values produce shorter responses and use fewer credits. The slider maximum is CompareIntel\'s per-response cap (8,192 tokens by default). If a selected model supports fewer output tokens than that cap, the slider uses the lowest of those model limits so every selected model can honor the setting.',
+      'Sets the maximum length of the generated response in tokens (roughly ¾ of a word each). "Auto" lets the system choose the limit. Lower values produce shorter responses and use fewer credits. The slider maximum is CompareIntel\'s per-response cap (16,384 tokens by default). If a selected model supports fewer output tokens than that cap, the slider uses the lowest of those model limits so every selected model can honor the setting.',
   },
   aspectRatio: {
     title: 'Aspect Ratio',
@@ -545,7 +538,7 @@ export function AdvancedSettings({
                       type="range"
                       min={MAX_TOKENS_MIN}
                       max={effectiveMax}
-                      step={stepForRange(MAX_TOKENS_MIN, effectiveMax)}
+                      step={maxOutputTokensSliderStep(MAX_TOKENS_MIN, effectiveMax)}
                       value={Math.min(maxTokensSliderValue, effectiveMax)}
                       onChange={handleMaxTokensSlider}
                       disabled={disabled}
@@ -560,7 +553,7 @@ export function AdvancedSettings({
                       type="number"
                       min={MAX_TOKENS_MIN}
                       max={effectiveMax}
-                      step={stepForRange(MAX_TOKENS_MIN, effectiveMax)}
+                      step={maxOutputTokensSliderStep(MAX_TOKENS_MIN, effectiveMax)}
                       value={maxTokens ?? ''}
                       onChange={handleMaxTokensInput}
                       disabled={disabled}

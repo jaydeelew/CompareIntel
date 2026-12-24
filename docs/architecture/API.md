@@ -134,7 +134,7 @@ Text credits are OpenRouter USD × 100 (`CREDITS_PER_DOLLAR`), then list price, 
 }
 ```
 
-Model ids come from `GET /api/models`. `input_data` max length is 300,000 characters. `temperature` is 0–2, `top_p` is 0–1, `max_tokens` is 256 through `OPENROUTER_MAX_OUTPUT_TOKENS` (default 8192). `image_config` is `{"aspect_ratio": "16:9", "image_size": "2K"}` for image models. Each model receives user turns and only its own assistant turns (`model_id`).
+Model ids come from `GET /api/models`. `input_data` max length is 300,000 characters. `temperature` is 0–2, `top_p` is 0–1, `max_tokens` is 256 through `OPENROUTER_MAX_OUTPUT_TOKENS` (default 16384). `image_config` is `{"aspect_ratio": "16:9", "image_size": "2K"}` for image models. Each model receives user turns and only its own assistant turns (`model_id`).
 
 Event `type` values:
 

@@ -33,7 +33,7 @@ The pinned dependency is `tiktoken==0.14.0` in `backend/requirements.txt`.
 | --- | --- | --- |
 | Request body `input_data` | 300,000 characters | `INPUT_DATA_MAX_LENGTH` in `backend/app/schemas.py` |
 | Client composer cap | 280,000 characters | `MAX_INPUT_DATA_CHARS` in `frontend/src/config/constants.ts` |
-| Completion tokens sent to OpenRouter | default 8192 | `openrouter_max_output_tokens` in `backend/app/config/settings.py` |
+| Completion tokens sent to OpenRouter | default 16384 | `openrouter_max_output_tokens` in `backend/app/config/settings.py` |
 | Caller `max_tokens` | 256 through that cap | `POST /api/compare-stream` in `backend/app/routers/api/core.py` |
 | Follow-up input window | smallest selected model's `max_input_tokens` | `TokenUsageDisplay.tsx` |
 
