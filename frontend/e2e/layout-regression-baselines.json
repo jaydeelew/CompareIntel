@@ -1,6 +1,6 @@
 {
   "hero": {
-    "description": "Production hero heights (px, rounded). The pricing line is absolutely positioned and adds no height, with or without selected-model icons. Tolerance is +/-1px, which only absorbs sub-pixel rounding between browsers. 375x667 is 603 (667 minus the 64px navbar): a short phone shrinks the stack gaps so the pricing line stays inside the visible viewport instead of scrolling the hero. Taller phones and desktop are unchanged. Viewports listed in chromiumOnly are content-height driven and differ per browser engine, so they are only asserted on the desktop Chromium project.",
+    "description": "Production hero heights (px, rounded). The pricing line is absolutely positioned and adds no height, with or without selected-model icons. Tolerance is +/-1px, which only absorbs sub-pixel rounding between browsers. 375x667 is 603 (667 minus the 64px navbar): a short phone shrinks the stack gaps so the pricing line stays inside the visible viewport instead of scrolling the hero. 768x1024 is 960 (1024 minus the 64px navbar) so the models heading stays below the fold. 1024x768 is 704 (768 minus the 64px navbar) so the pricing line stays on the first screen. Taller phones and the other desktop sizes are unchanged. Viewports listed in chromiumOnly are content-height driven and differ per browser engine, so they are only asserted on the desktop Chromium project.",
     "viewports": {
       "375x667": {
         "light": 603,
@@ -11,12 +11,12 @@
         "dark": 780
       },
       "768x1024": {
-        "light": 889,
-        "dark": 889
+        "light": 960,
+        "dark": 960
       },
       "1024x768": {
-        "light": 870,
-        "dark": 870
+        "light": 704,
+        "dark": 704
       },
       "1280x800": {
         "light": 736,

@@ -444,8 +444,6 @@ test.describe('Layout Regression Tests', () => {
               expect(gapToHeroBottom).toBeLessThanOrEqual(28)
 
               // The line rides the hero. When that edge is on the first screen, the line is too.
-              // A content-driven hero taller than the viewport (1024x768) keeps the line with
-              // the hero bottom, below the fold, instead of pinning it to the viewport.
               if (m!.heroBottom <= viewport.height + 2) {
                 expect(
                   m!.pricingBottom,
@@ -525,8 +523,6 @@ test.describe('Layout Regression Tests', () => {
           const pricingLine = page.locator('.hero-pricing-line').first()
           await expect(pricingLine).toBeVisible()
           await waitForHeroEntranceAnimations(page)
-          // 1024x768 hero is 870px (taller than the viewport). Scroll the line into view
-          // before sampling so we never need a full-page clip.
           await pricingLine.scrollIntoViewIfNeeded()
           await waitForStableLayout(page)
 
