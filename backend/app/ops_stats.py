@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import func, text
 
+from .anonymous_log_exclusions import collect_anonymous_comparison_metrics
 from .models import Conversation, ConversationMessage, User
 from .redis_client import get_redis_client
 
@@ -199,6 +200,7 @@ def _git_commit(app_version: str) -> str | None:
 def collect_ops_stats(db: Session) -> dict[str, Any]:
     """Aggregate the ops snapshot. Callers have already authenticated."""
     app_version = _app_version()
+    metrics = collect_anonymous_comparison_metrics(db)
     return {
         "redis": collect_redis_stats(),
         "database": {"size_bytes": database_size_bytes(db)},
@@ -207,6 +209,20 @@ def collect_ops_stats(db: Session) -> dict[str, Any]:
             "conversation_messages": _count(db, ConversationMessage),
         },
         "users": collect_user_counts(db),
+        "anonymous_comparisons": {
+            key: metrics[key]
+            for key in (
+                "runs_24h",
+                "unique_ips_24h",
+                "runs_7d",
+                "unique_ips_7d",
+                "runs_30d",
+                "unique_ips_30d",
+                "runs_all",
+                "unique_ips_all",
+                "unique_devices_all",
+            )
+        },
         "version": {
             "app": app_version,
             "git_commit": _git_commit(app_version),

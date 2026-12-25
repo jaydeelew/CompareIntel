@@ -172,7 +172,25 @@ class TestOpsStatsEndpoint:
         response = client.get(PATH, headers=_auth())
         assert response.status_code == 200
         data = response.json()
-        assert set(data) == {"redis", "database", "tables", "users", "version"}
+        assert set(data) == {
+            "redis",
+            "database",
+            "tables",
+            "users",
+            "anonymous_comparisons",
+            "version",
+        }
+        assert set(data["anonymous_comparisons"]) == {
+            "runs_24h",
+            "unique_ips_24h",
+            "runs_7d",
+            "unique_ips_7d",
+            "runs_30d",
+            "unique_ips_30d",
+            "runs_all",
+            "unique_ips_all",
+            "unique_devices_all",
+        }
         assert set(data["redis"]) == set(REDIS_FIELDS) | {"error"}
         assert set(data["database"]) == {"size_bytes"}
         assert set(data["tables"]) == {"conversations", "conversation_messages"}

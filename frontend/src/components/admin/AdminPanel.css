@@ -1180,6 +1180,7 @@ button:hover {
 
   .admin-tab {
     width: 100%;
+    min-width: 0;
     flex: none !important;
     padding: 0.875rem 1rem;
     font-size: 0.9rem;
@@ -1627,7 +1628,7 @@ button:hover {
 
   .admin-tab {
     flex: none !important;
-    min-width: unset;
+    min-width: 0;
     width: 100%;
     padding: 0.75rem 0.875rem;
     font-size: 0.85rem;
@@ -3087,37 +3088,43 @@ button:hover {
   }
 
   .analytics-table-container {
-    overflow-x: visible;
+    overflow-x: auto;
     width: 100%;
     border-radius: var(--radius-lg);
     border: 1px solid var(--border-color);
   }
 
   .analytics-table {
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     width: 100%;
+    max-width: 100%;
     table-layout: fixed;
     display: table;
   }
 
   .analytics-table th,
   .analytics-table td {
-    padding: 0.5rem 0.25rem;
+    padding: 0.5rem 0.2rem;
     white-space: normal;
     word-wrap: break-word;
     overflow-wrap: break-word;
-    hyphens: auto;
+    hyphens: none;
+  }
+
+  .analytics-table th {
+    line-height: 1.2;
   }
 
   .analytics-table th:first-child,
   .analytics-table td:first-child {
-    width: 40%;
+    width: 28%;
   }
 
   .analytics-table th.number-header,
   .analytics-table td.number-cell {
-    width: 30%;
+    width: 18%;
     text-align: right;
+    white-space: nowrap;
   }
 
   /* Mobile header text - show mobile, hide desktop */
@@ -3131,17 +3138,17 @@ button:hover {
 
   .analytics-table th,
   .analytics-table td {
-    padding: 0.75rem 0.5rem;
+    padding: 0.6rem 0.25rem;
   }
 
   .analytics-table th.number-header,
   .analytics-table td.number-cell {
-    min-width: 100px;
+    min-width: 0;
   }
 
   .analytics-table th:first-child,
   .analytics-table td:first-child {
-    min-width: 120px;
+    min-width: 0;
   }
 }
 

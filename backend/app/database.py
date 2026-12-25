@@ -8,7 +8,7 @@ database session management for the FastAPI application.
 import os
 from collections.abc import Generator
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.orm import Session, declarative_base, sessionmaker
 
 # Import configuration
@@ -230,6 +230,28 @@ def get_db() -> Generator[Session, None, None]:
                 logger.error(f"[DB] Error closing database session: {type(e).__name__}: {str(e)}")
 
 
+def ensure_sqlite_app_settings_columns() -> None:
+    """Add newly introduced AppSettings columns on existing SQLite databases.
+
+    ``create_all`` does not ALTER existing tables, so local SQLite files created
+    before a column landed would otherwise fail when the ORM selects it.
+    Production schema changes still go through Alembic.
+    """
+    if "sqlite" not in DATABASE_URL:
+        return
+
+    inspector = inspect(engine)
+    if "app_settings" not in inspector.get_table_names():
+        return
+
+    columns = {column["name"] for column in inspector.get_columns("app_settings")}
+    if "excluded_anonymous_ips" in columns:
+        return
+
+    with engine.begin() as connection:
+        connection.execute(text("ALTER TABLE app_settings ADD COLUMN excluded_anonymous_ips TEXT"))
+
+
 def init_db() -> None:
     """
     Initialize database tables.
@@ -237,6 +259,7 @@ def init_db() -> None:
     """
 
     Base.metadata.create_all(bind=engine)
+    ensure_sqlite_app_settings_columns()
 
 
 def drop_db() -> None:

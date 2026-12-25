@@ -42,10 +42,21 @@ export interface VisitorAnalytics {
     date: string
     unique_visitors: number
     total_comparisons: number
+    anonymous_comparisons: number
+    anonymous_unique_visitors: number
   }>
   comparisons_today: number
   comparisons_this_week: number
   comparisons_this_month: number
+  anonymous_comparisons_today: number
+  anonymous_unique_ips_today: number
+  anonymous_comparisons_this_week: number
+  anonymous_unique_ips_this_week: number
+  anonymous_comparisons_this_month: number
+  anonymous_unique_ips_this_month: number
+  anonymous_comparisons_all: number
+  anonymous_unique_ips_all: number
+  anonymous_unique_devices_all: number
 }
 
 /**

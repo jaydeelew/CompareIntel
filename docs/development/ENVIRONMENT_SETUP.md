@@ -127,6 +127,7 @@ See [STRIPE_WEBHOOK_RUNBOOK.md](../ops/STRIPE_WEBHOOK_RUNBOOK.md).
 | `VERDICT_V2_ENABLED` | `false` | Best Response votes. Leave unset in production |
 | `VERDICT_CLASSIFIER_MODEL` | `mistralai/mistral-small-3.2-24b-instruct` | Used only when verdict v2 is on |
 | `VERDICT_CLASSIFIER_MONTHLY_USD_CAP` | `5.0` | Then the local heuristic runs alone |
+| `ANONYMOUS_LOG_EXCLUDED_IPS` | empty | Comma-separated IPs/CIDRs omitted from anonymous `usage_logs`. Combined with the admin excluded-IP list |
 | `METRICS_TOKEN` | unset | Bearer for `GET /internal/metrics/host`. Empty disables it (404) |
 | `OPS_STATS_TOKEN` | unset | Bearer for `GET /internal/ops-stats`. Empty disables it (404) |
 | `SENTRY_DSN` | unset | Backend error reporting |

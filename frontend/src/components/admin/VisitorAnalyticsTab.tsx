@@ -16,10 +16,29 @@ interface VisitorAnalytics {
     date: string
     unique_visitors: number
     total_comparisons: number
+    anonymous_comparisons: number
+    anonymous_unique_visitors: number
   }>
   comparisons_today: number
   comparisons_this_week: number
   comparisons_this_month: number
+  anonymous_comparisons_today: number
+  anonymous_unique_ips_today: number
+  anonymous_comparisons_this_week: number
+  anonymous_unique_ips_this_week: number
+  anonymous_comparisons_this_month: number
+  anonymous_unique_ips_this_month: number
+  anonymous_comparisons_all: number
+  anonymous_unique_ips_all: number
+  anonymous_unique_devices_all: number
+}
+
+function uniqueIpLabel(count: number): string {
+  return `${count.toLocaleString()} unique IP${count === 1 ? '' : 's'}`
+}
+
+function uniqueDeviceLabel(count: number): string {
+  return `${count.toLocaleString()} unique device${count === 1 ? '' : 's'}`
 }
 
 const VisitorAnalyticsTab: React.FC = () => {
@@ -189,6 +208,57 @@ const VisitorAnalyticsTab: React.FC = () => {
             </div>
           </div>
 
+          <div className="analytics-breakdown" data-testid="anonymous-comparisons-breakdown">
+            <h3>Anonymous Comparisons</h3>
+            <p className="analytics-stat-label" style={{ marginBottom: '1.25rem' }}>
+              Unregistered runs only. Configured excluded IPs are omitted from these counts.
+            </p>
+            <div className="analytics-stats-grid">
+              <div className="analytics-stat-card warning">
+                <h4>Today</h4>
+                <p className="analytics-stat-number">
+                  {(visitorAnalytics.anonymous_comparisons_today ?? 0).toLocaleString()}
+                </p>
+                <p className="analytics-stat-label">Anonymous runs</p>
+                <p className="analytics-stat-sub">
+                  {uniqueIpLabel(visitorAnalytics.anonymous_unique_ips_today ?? 0)}
+                </p>
+              </div>
+              <div className="analytics-stat-card warning">
+                <h4>7 Days</h4>
+                <p className="analytics-stat-number">
+                  {(visitorAnalytics.anonymous_comparisons_this_week ?? 0).toLocaleString()}
+                </p>
+                <p className="analytics-stat-label">Anonymous runs</p>
+                <p className="analytics-stat-sub">
+                  {uniqueIpLabel(visitorAnalytics.anonymous_unique_ips_this_week ?? 0)}
+                </p>
+              </div>
+              <div className="analytics-stat-card warning">
+                <h4>30 Days</h4>
+                <p className="analytics-stat-number">
+                  {(visitorAnalytics.anonymous_comparisons_this_month ?? 0).toLocaleString()}
+                </p>
+                <p className="analytics-stat-label">Anonymous runs</p>
+                <p className="analytics-stat-sub">
+                  {uniqueIpLabel(visitorAnalytics.anonymous_unique_ips_this_month ?? 0)}
+                </p>
+              </div>
+              <div className="analytics-stat-card warning">
+                <h4>All Time</h4>
+                <p className="analytics-stat-number">
+                  {(visitorAnalytics.anonymous_comparisons_all ?? 0).toLocaleString()}
+                </p>
+                <p className="analytics-stat-label">Anonymous runs</p>
+                <p className="analytics-stat-sub">
+                  {uniqueIpLabel(visitorAnalytics.anonymous_unique_ips_all ?? 0)}
+                  {' · '}
+                  {uniqueDeviceLabel(visitorAnalytics.anonymous_unique_devices_all ?? 0)}
+                </p>
+              </div>
+            </div>
+          </div>
+
           <div className="analytics-daily-breakdown">
             <h3>Daily Breakdown (Last 30 Days)</h3>
             <div className="daily-chart-container">
@@ -207,7 +277,7 @@ const VisitorAnalyticsTab: React.FC = () => {
                         <div
                           className={`daily-chart-bar ${isToday ? 'today' : ''}`}
                           style={{ height: `${barHeight}%` }}
-                          title={`${day.date}: ${day.unique_visitors} visitors, ${day.total_comparisons} comparisons`}
+                          title={`${day.date}: ${day.unique_visitors} visitors, ${day.total_comparisons} comparisons, ${day.anonymous_comparisons ?? 0} anonymous`}
                         >
                           <span className="daily-chart-value">{day.unique_visitors}</span>
                         </div>
@@ -244,11 +314,19 @@ const VisitorAnalyticsTab: React.FC = () => {
                     </th>
                     <th className="number-header">
                       <span className="header-text-desktop">Unique Visitors</span>
-                      <span className="header-text-mobile">Visitors</span>
+                      <span className="header-text-mobile">Visits</span>
                     </th>
                     <th className="number-header">
                       <span className="header-text-desktop">Comparisons</span>
                       <span className="header-text-mobile">Comps</span>
+                    </th>
+                    <th className="number-header">
+                      <span className="header-text-desktop">Anonymous Runs</span>
+                      <span className="header-text-mobile">Anon</span>
+                    </th>
+                    <th className="number-header">
+                      <span className="header-text-desktop">Anonymous IPs</span>
+                      <span className="header-text-mobile">IPs</span>
                     </th>
                   </tr>
                 </thead>
@@ -272,6 +350,12 @@ const VisitorAnalyticsTab: React.FC = () => {
                           </td>
                           <td className="number-cell">{day.unique_visitors.toLocaleString()}</td>
                           <td className="number-cell">{day.total_comparisons.toLocaleString()}</td>
+                          <td className="number-cell">
+                            {(day.anonymous_comparisons ?? 0).toLocaleString()}
+                          </td>
+                          <td className="number-cell">
+                            {(day.anonymous_unique_visitors ?? 0).toLocaleString()}
+                          </td>
                         </tr>
                       )
                     })}
