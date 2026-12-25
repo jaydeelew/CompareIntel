@@ -540,6 +540,7 @@ export function MainPage() {
   } = useTutorialComplete({
     currentView,
     locationPathname: location.pathname,
+    locationSearch: location.search,
     conversations,
     isLoading,
     isFollowUpMode,

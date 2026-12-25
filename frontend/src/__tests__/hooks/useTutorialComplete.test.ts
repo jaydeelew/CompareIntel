@@ -418,6 +418,58 @@ describe('useTutorialComplete', () => {
       )
       expect(second.result.current.showWelcomeModal).toBe(true)
     })
+
+    it('should not show welcome modal when arriving with ?showAuthModal=signup', () => {
+      const { result } = renderHook(() =>
+        useTutorialComplete({
+          ...defaultConfig,
+          isAuthenticated: false,
+          authLoading: false,
+          currentView: 'main',
+          locationSearch: '?showAuthModal=signup',
+        })
+      )
+
+      expect(result.current.showWelcomeModal).toBe(false)
+    })
+
+    it('should not show welcome modal when arriving with ?showAuthModal=login', () => {
+      const { result } = renderHook(() =>
+        useTutorialComplete({
+          ...defaultConfig,
+          isAuthenticated: false,
+          authLoading: false,
+          currentView: 'main',
+          locationSearch: '?showAuthModal=login',
+        })
+      )
+
+      expect(result.current.showWelcomeModal).toBe(false)
+    })
+
+    it('should keep the welcome modal hidden after the auth modal query param is stripped', () => {
+      const { result, rerender } = renderHook(props => useTutorialComplete(props), {
+        initialProps: {
+          ...defaultConfig,
+          isAuthenticated: false,
+          authLoading: false,
+          currentView: 'main' as const,
+          locationSearch: '?showAuthModal=signup',
+        },
+      })
+
+      expect(result.current.showWelcomeModal).toBe(false)
+
+      rerender({
+        ...defaultConfig,
+        isAuthenticated: false,
+        authLoading: false,
+        currentView: 'main',
+        locationSearch: '',
+      })
+
+      expect(result.current.showWelcomeModal).toBe(false)
+    })
   })
 
   describe('tutorial tracking flags', () => {
