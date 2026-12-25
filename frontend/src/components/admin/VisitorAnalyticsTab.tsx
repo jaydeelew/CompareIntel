@@ -314,7 +314,7 @@ const VisitorAnalyticsTab: React.FC = () => {
                     </th>
                     <th className="number-header">
                       <span className="header-text-desktop">Unique Visitors</span>
-                      <span className="header-text-mobile">Visitors</span>
+                      <span className="header-text-mobile">Visits</span>
                     </th>
                     <th className="number-header">
                       <span className="header-text-desktop">Comparisons</span>
