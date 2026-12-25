@@ -13,6 +13,7 @@ import { useState, useCallback, useEffect, useRef } from 'react'
 import { dispatchOnboardingTutorialActive } from '../constants/onboardingTutorialEvents'
 import { buildTutorialRuntimeStepSequenceSameProvider } from '../data/tutorialStepPlan'
 import type { ModelConversation } from '../types'
+import { parseAuthModalParam } from '../utils/authIntent'
 
 // Tutorial step types
 export type TutorialStep =
@@ -68,6 +69,11 @@ export interface UseTutorialCompleteConfig {
   currentView: 'admin' | 'main'
   /** Current location pathname */
   locationPathname: string
+  /**
+   * Current location search. When it contains `showAuthModal`, the visitor arrived from a
+   * sign-up/login CTA (e.g. See Plans) and the welcome overlay must stay closed.
+   */
+  locationSearch?: string
   /** Active conversations */
   conversations: ModelConversation[]
   /** Whether comparison is loading */
@@ -109,6 +115,7 @@ export function useTutorialComplete(config: UseTutorialCompleteConfig): UseTutor
   const {
     currentView,
     locationPathname: _locationPathname,
+    locationSearch = '',
     conversations,
     isLoading,
     isFollowUpMode,
@@ -318,13 +325,23 @@ export function useTutorialComplete(config: UseTutorialCompleteConfig): UseTutor
       return
     }
 
+    // Pricing and other auth CTAs navigate to /?showAuthModal=signup|login. The welcome
+    // overlay sits above the auth modal (z-index 10001 vs 1000), so skip it for this
+    // page load and keep the skip after the query param is stripped.
+    const search = locationSearch || (typeof window !== 'undefined' ? window.location.search : '')
+    if (parseAuthModalParam(search) !== null) {
+      hasShownWelcomeModalRef.current = true
+      setShowWelcomeModal(false)
+      return
+    }
+
     // Check "don't show again" preference
     const dontShowAgain = localStorage.getItem(WELCOME_DONT_SHOW_KEY)
     if (dontShowAgain !== 'true') {
       setShowWelcomeModal(true)
       hasShownWelcomeModalRef.current = true
     }
-  }, [authLoading, isAuthenticated, tutorialState.isActive, currentView])
+  }, [authLoading, isAuthenticated, tutorialState.isActive, currentView, locationSearch])
 
   // Reset completion flag when entering steps that use the comparison-complete signal again.
   // Must run before the comparison-tracking effect so a follow-up that is already loaded
