@@ -148,3 +148,110 @@ describe('UsersTab - delete user confirmation', () => {
     })
   })
 })
+
+const APP_SETTINGS = {
+  anonymous_mock_mode_enabled: false,
+  is_development: true,
+  created_at: '2024-01-01T00:00:00Z',
+  updated_at: '2024-01-01T00:00:00Z',
+  excluded_anonymous_ips: ['198.51.100.20'],
+  anonymous_log_excluded_ips_from_env: ['203.0.113.0/24'],
+  current_client_ip: '203.0.113.10',
+}
+
+describe('UsersTab - anonymous logging settings', () => {
+  let fetchMock: ReturnType<typeof vi.fn>
+
+  beforeEach(() => {
+    fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input.toString()
+      const method = init?.method ?? 'GET'
+
+      if (url.includes('/api/admin/users') && method === 'GET') {
+        return new Response(JSON.stringify(USERS_RESPONSE), { status: 200 })
+      }
+      if (url.includes('/admin/settings') && method === 'PUT') {
+        const body = JSON.parse(String(init?.body ?? '{}')) as {
+          excluded_anonymous_ips: string[]
+        }
+        return new Response(
+          JSON.stringify({
+            ...APP_SETTINGS,
+            excluded_anonymous_ips: body.excluded_anonymous_ips,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      }
+
+      throw new Error(`Unhandled fetch in test: ${method} ${url}`)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.clearAllMocks()
+  })
+
+  it('does not render the reset unregistered credits button', async () => {
+    render(<UsersTab {...buildDefaultProps()} appSettings={APP_SETTINGS} />)
+
+    await waitFor(() => screen.getAllByText(TARGET_USER.email).length > 0)
+
+    expect(screen.queryByText(/Reset Anonymous Credits/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Anonymous Credit Reset/i)).not.toBeInTheDocument()
+    expect(screen.queryByTitle(/Reset all unregistered user credits/i)).not.toBeInTheDocument()
+  })
+
+  it('adds the current IP, edits the list, and saves excluded anonymous IPs', async () => {
+    const fetchAppSettings = vi.fn().mockResolvedValue(undefined)
+    render(
+      <UsersTab
+        {...buildDefaultProps()}
+        appSettings={APP_SETTINGS}
+        fetchAppSettings={fetchAppSettings}
+      />
+    )
+
+    await waitFor(() => screen.getByText('Excluded IPs for anonymous logging'))
+
+    expect(screen.getByTestId('current-client-ip')).toHaveTextContent('203.0.113.10')
+    expect(screen.getByText('198.51.100.20')).toBeInTheDocument()
+    expect(screen.getByText(/203.0.113.0\/24/)).toBeInTheDocument()
+
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Add my current IP' }))
+    expect(screen.getByRole('button', { name: 'Remove 203.0.113.10' })).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Add excluded IP or CIDR'), '2001:db8::1')
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+    expect(screen.getByText('2001:db8::1')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Remove 198.51.100.20' }))
+    expect(screen.queryByText('198.51.100.20')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Save excluded IPs' }))
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining('/admin/settings'),
+        expect.objectContaining({ method: 'PUT' })
+      )
+    })
+
+    const putCall = fetchMock.mock.calls.find(
+      ([url, init]) =>
+        String(url).includes('/admin/settings') &&
+        (init as RequestInit | undefined)?.method === 'PUT'
+    )
+    expect(putCall).toBeDefined()
+    const body = JSON.parse(String((putCall?.[1] as RequestInit).body)) as {
+      excluded_anonymous_ips: string[]
+    }
+    expect(body.excluded_anonymous_ips).toEqual(['203.0.113.10', '2001:db8::1'])
+    expect(fetchAppSettings).toHaveBeenCalled()
+    await waitFor(() => {
+      expect(screen.getByText('Excluded IPs saved.')).toBeInTheDocument()
+    })
+  })
+})

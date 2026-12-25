@@ -2,29 +2,34 @@
 Admin app settings and maintenance endpoints.
 """
 
-from datetime import UTC, datetime
+import os
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from ...anonymous_log_exclusions import (
+    InvalidExcludedIpError,
+    db_excluded_anonymous_ips,
+    env_excluded_anonymous_ips,
+    serialize_excluded_ip_entries,
+)
 from ...database import get_db
 from ...dependencies import get_current_admin_user, require_admin_role
-from ...models import AppSettings, UsageLog
-from ...rate_limiting import anonymous_rate_limit_storage
+from ...models import AppSettings
+from ...utils.request import get_client_ip
 from .helpers import log_admin_action
 
 router = APIRouter()
 
 
-@router.get("/settings")
-async def get_app_settings(
-    current_user=Depends(get_current_admin_user), db: Session = Depends(get_db)
-):
-    """Get global application settings."""
-    import os
+class AppSettingsUpdate(BaseModel):
+    """Admin payload for updating persisted application settings."""
 
-    is_development = os.environ.get("ENVIRONMENT") == "development"
+    excluded_anonymous_ips: list[str] = Field(default_factory=list)
 
+
+def _get_or_create_app_settings(db: Session) -> AppSettings:
     from ...cache import get_cached_app_settings, invalidate_app_settings_cache
 
     def get_settings():
@@ -39,20 +44,13 @@ async def get_app_settings(
         db.refresh(settings)
         invalidate_app_settings_cache()
 
+    return settings
+
+
+def _settings_payload(settings: AppSettings, request: Request) -> dict:
+    is_development = os.environ.get("ENVIRONMENT") == "development"
     created_at_str = settings.created_at.isoformat() if settings.created_at else None
     updated_at_str = settings.updated_at.isoformat() if settings.updated_at else None
-
-    anonymous_users_with_usage = 0
-    anonymous_db_usage_count = 0
-
-    if is_development:
-        for key in list(anonymous_rate_limit_storage.keys()):
-            if (key.startswith("ip:") or key.startswith("fp:")) and not key.endswith("_extended"):
-                count = anonymous_rate_limit_storage[key].get("count", 0)
-                if count > 0:
-                    anonymous_users_with_usage += 1
-
-        anonymous_db_usage_count = db.query(UsageLog).filter(UsageLog.user_id.is_(None)).count()
 
     return {
         "anonymous_mock_mode_enabled": (
@@ -61,9 +59,69 @@ async def get_app_settings(
         "is_development": is_development,
         "created_at": created_at_str,
         "updated_at": updated_at_str,
-        "anonymous_users_with_usage": anonymous_users_with_usage,
-        "anonymous_db_usage_count": anonymous_db_usage_count,
+        "excluded_anonymous_ips": db_excluded_anonymous_ips(settings),
+        "anonymous_log_excluded_ips_from_env": env_excluded_anonymous_ips(),
+        "current_client_ip": get_client_ip(request),
     }
+
+
+@router.get("/settings")
+async def get_app_settings(
+    request: Request,
+    current_user=Depends(get_current_admin_user),
+    db: Session = Depends(get_db),
+):
+    """Get global application settings."""
+    settings = _get_or_create_app_settings(db)
+    return _settings_payload(settings, request)
+
+
+@router.put("/settings")
+async def update_app_settings(
+    payload: AppSettingsUpdate,
+    request: Request,
+    current_user=Depends(require_admin_role("admin")),
+    db: Session = Depends(get_db),
+):
+    """Update persisted application settings."""
+    from ...cache import invalidate_app_settings_cache
+
+    try:
+        serialized = serialize_excluded_ip_entries(payload.excluded_anonymous_ips)
+    except InvalidExcludedIpError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    settings = db.query(AppSettings).first()
+    if not settings:
+        settings = AppSettings(anonymous_mock_mode_enabled=False)
+        db.add(settings)
+        db.commit()
+        db.refresh(settings)
+
+    previous = db_excluded_anonymous_ips(settings)
+    settings.excluded_anonymous_ips = serialized
+    db.commit()
+    db.refresh(settings)
+    invalidate_app_settings_cache()
+
+    updated = db_excluded_anonymous_ips(settings)
+    try:
+        log_admin_action(
+            db=db,
+            admin_user=current_user,
+            action_type="update_excluded_anonymous_ips",
+            action_description="Updated excluded IPs for anonymous comparison logging",
+            target_user_id=None,
+            details={
+                "previous_excluded_anonymous_ips": previous,
+                "excluded_anonymous_ips": updated,
+            },
+            request=request,
+        )
+    except Exception:
+        pass
+
+    return _settings_payload(settings, request)
 
 
 @router.post("/settings/toggle-anonymous-mock-mode")
@@ -73,8 +131,6 @@ async def toggle_anonymous_mock_mode(
     db: Session = Depends(get_db),
 ):
     """Toggle mock mode for unregistered users."""
-    import os
-
     is_development = os.environ.get("ENVIRONMENT") == "development"
 
     if not is_development:
@@ -114,65 +170,12 @@ async def toggle_anonymous_mock_mode(
             },
             request=request,
         )
-    except Exception as e:
+    except Exception:
         pass
 
     return {
         "anonymous_mock_mode_enabled": settings.anonymous_mock_mode_enabled,
         "message": f"Unregistered mock mode is now {'enabled' if settings.anonymous_mock_mode_enabled else 'disabled'}",
-    }
-
-
-@router.post("/settings/zero-anonymous-usage")
-async def zero_anonymous_usage(
-    request: Request,
-    current_user=Depends(require_admin_role("admin")),
-    db: Session = Depends(get_db),
-):
-    """Reset all unregistered user credits to maximum allocation."""
-    import os
-
-    is_development = os.environ.get("ENVIRONMENT") == "development"
-
-    if not is_development:
-        raise HTTPException(
-            status_code=403,
-            detail="Unregistered credit reset is only available in development environment",
-        )
-
-    keys_reset = []
-    reset_timestamp = datetime.now(UTC)
-    for key in list(anonymous_rate_limit_storage.keys()):
-        if key.startswith("ip:") or key.startswith("fp:"):
-            if not key.endswith("_extended"):
-                anonymous_rate_limit_storage[key]["count"] = 0
-                anonymous_rate_limit_storage[key]["date"] = datetime.now(UTC).date().isoformat()
-                anonymous_rate_limit_storage[key]["last_reset_at"] = reset_timestamp
-                anonymous_rate_limit_storage[key]["_admin_reset"] = True
-                keys_reset.append(key)
-
-    usage_logs_deleted = db.query(UsageLog).filter(UsageLog.user_id.is_(None)).delete()
-    db.commit()
-
-    log_admin_action(
-        db=db,
-        admin_user=current_user,
-        action_type="zero_anonymous_usage",
-        action_description=f"Reset unregistered user credits to maximum (reset {len(keys_reset)} memory entries to 0 used, deleted {usage_logs_deleted} usage log entries)",
-        target_user_id=None,
-        details={
-            "memory_entries_reset": len(keys_reset),
-            "database_entries_deleted": usage_logs_deleted,
-            "keys_reset": keys_reset,
-            "environment": "development" if is_development else "production",
-        },
-        request=request,
-    )
-
-    return {
-        "message": f"Anonymous credits reset to maximum ({len(keys_reset)} memory entries reset, {usage_logs_deleted} usage log entries deleted). Full credits restored.",
-        "entries_reset": len(keys_reset),
-        "database_entries_deleted": usage_logs_deleted,
     }
 
 

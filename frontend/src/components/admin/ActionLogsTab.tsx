@@ -138,6 +138,7 @@ const ActionLogsTab: React.FC<ActionLogsTabProps> = ({ setError }) => {
               <option value="toggle_mock_mode">Toggle Mock Mode</option>
               <option value="change_tier">Change Tier</option>
               <option value="toggle_anonymous_mock_mode">Toggle Anonymous Mock Mode</option>
+              <option value="update_excluded_anonymous_ips">Update Excluded Anonymous IPs</option>
             </select>
             <button
               type="button"

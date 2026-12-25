@@ -3,6 +3,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth, useAuthHeaders } from '../../contexts/AuthContext'
 import {
   toggleAnonymousMockMode as toggleAnonymousMockModeService,
+  updateExcludedAnonymousIps,
   type AppSettings,
 } from '../../services/adminService'
 import logger from '../../utils/logger'
@@ -54,8 +55,11 @@ const UsersTab: React.FC<UsersTabProps> = ({
 
   const [users, setUsers] = useState<AdminUserListResponse | null>(null)
   const [loading, setLoading] = useState(true)
-  const [creditsReset, setCreditsReset] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
+  const [excludedIps, setExcludedIps] = useState<string[]>([])
+  const [excludedIpInput, setExcludedIpInput] = useState('')
+  const [savingExcludedIps, setSavingExcludedIps] = useState(false)
+  const [excludedIpsSaved, setExcludedIpsSaved] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedRole, setSelectedRole] = useState('')
   const [selectedTier, setSelectedTier] = useState('')
@@ -158,12 +162,7 @@ const UsersTab: React.FC<UsersTabProps> = ({
   }, [currentPage, user?.is_admin, fetchUsersInitial, setError])
 
   useEffect(() => {
-    if (appSettings?.is_development) {
-      const hasAnonymousUsage =
-        (appSettings.anonymous_users_with_usage ?? 0) > 0 ||
-        (appSettings.anonymous_db_usage_count ?? 0) > 0
-      setCreditsReset(!hasAnonymousUsage)
-    }
+    setExcludedIps(appSettings?.excluded_anonymous_ips ?? [])
   }, [appSettings])
 
   useEffect(() => {
@@ -276,27 +275,36 @@ const UsersTab: React.FC<UsersTabProps> = ({
     }
   }
 
-  const zeroAnonymousUsage = async () => {
+  const persistExcludedIps = async (nextIps: string[]) => {
+    setSavingExcludedIps(true)
+    setExcludedIpsSaved(false)
     try {
-      const headers = getAuthHeaders()
-      const response = await fetch('/api/admin/settings/zero-anonymous-usage', {
-        method: 'POST',
-        headers,
-        credentials: 'include',
-      })
-      if (!response.ok) {
-        if (response.status === 401)
-          throw new Error('Authentication required. Please log in again.')
-        if (response.status === 403) throw new Error('Access denied. Admin privileges required.')
-        throw new Error(`Failed to reset anonymous credits (${response.status})`)
-      }
-      await response.json()
-      setCreditsReset(true)
-      window.dispatchEvent(new CustomEvent('anonymousCreditsReset'))
+      await updateExcludedAnonymousIps(nextIps)
+      await fetchAppSettings()
+      setExcludedIpsSaved(true)
     } catch (err) {
-      logger.error('Error resetting anonymous credits:', err)
-      setError(err instanceof Error ? err.message : 'Failed to reset anonymous credits')
+      logger.error('Error saving excluded anonymous IPs:', err)
+      setError(err instanceof Error ? err.message : 'Failed to save excluded anonymous IPs')
+    } finally {
+      setSavingExcludedIps(false)
     }
+  }
+
+  const addExcludedIp = (value: string) => {
+    const trimmed = value.trim()
+    if (!trimmed) return
+    if (excludedIps.includes(trimmed)) {
+      setExcludedIpInput('')
+      return
+    }
+    setExcludedIps(prev => [...prev, trimmed])
+    setExcludedIpInput('')
+    setExcludedIpsSaved(false)
+  }
+
+  const removeExcludedIp = (value: string) => {
+    setExcludedIps(prev => prev.filter(ip => ip !== value))
+    setExcludedIpsSaved(false)
   }
 
   const toggleMockMode = async (userId: number) => {
@@ -485,6 +493,102 @@ const UsersTab: React.FC<UsersTabProps> = ({
 
   return (
     <>
+      {appSettings && (
+        <div className="admin-stats" style={{ marginBottom: '2rem' }}>
+          <h2>Anonymous comparison logging</h2>
+          <div className="stats-grid">
+            <div className="stat-card excluded-anonymous-ips-card">
+              <h3>Excluded IPs for anonymous logging</h3>
+              <p className="excluded-anonymous-ips-help">
+                Anonymous comparisons from these IPs or CIDR ranges are omitted from usage logs and
+                Visitor Analytics. Signed-in comparisons are still logged.
+              </p>
+              <p className="excluded-anonymous-ips-current">
+                Your current IP:{' '}
+                <strong data-testid="current-client-ip">
+                  {appSettings.current_client_ip || 'unknown'}
+                </strong>
+              </p>
+              <div className="excluded-anonymous-ips-actions">
+                <button
+                  type="button"
+                  className="mock-mode-btn"
+                  onClick={() => addExcludedIp(appSettings.current_client_ip)}
+                  disabled={
+                    !appSettings.current_client_ip ||
+                    appSettings.current_client_ip === 'unknown' ||
+                    excludedIps.includes(appSettings.current_client_ip)
+                  }
+                >
+                  Add my current IP
+                </button>
+              </div>
+              {excludedIps.length > 0 ? (
+                <ul
+                  className="excluded-anonymous-ips-list"
+                  data-testid="excluded-anonymous-ips-list"
+                >
+                  {excludedIps.map(ip => (
+                    <li key={ip}>
+                      <span>{ip}</span>
+                      <button
+                        type="button"
+                        className="excluded-anonymous-ips-remove"
+                        onClick={() => removeExcludedIp(ip)}
+                        aria-label={`Remove ${ip}`}
+                      >
+                        Remove
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="excluded-anonymous-ips-empty">No excluded IPs saved yet.</p>
+              )}
+              <div className="excluded-anonymous-ips-add-row">
+                <input
+                  type="text"
+                  value={excludedIpInput}
+                  onChange={event => setExcludedIpInput(event.target.value)}
+                  onKeyDown={event => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault()
+                      addExcludedIp(excludedIpInput)
+                    }
+                  }}
+                  placeholder="Add IP or CIDR, e.g. 203.0.113.10 or 203.0.113.0/24"
+                  aria-label="Add excluded IP or CIDR"
+                />
+                <button
+                  type="button"
+                  className="mock-mode-btn"
+                  onClick={() => addExcludedIp(excludedIpInput)}
+                >
+                  Add
+                </button>
+              </div>
+              {appSettings.anonymous_log_excluded_ips_from_env.length > 0 && (
+                <p className="excluded-anonymous-ips-env">
+                  Also excluded from ANONYMOUS_LOG_EXCLUDED_IPS:{' '}
+                  {appSettings.anonymous_log_excluded_ips_from_env.join(', ')}
+                </p>
+              )}
+              <button
+                type="button"
+                className="create-user-btn"
+                onClick={() => persistExcludedIps(excludedIps)}
+                disabled={savingExcludedIps}
+              >
+                {savingExcludedIps ? 'Saving…' : 'Save excluded IPs'}
+              </button>
+              {excludedIpsSaved && (
+                <p className="excluded-anonymous-ips-saved">Excluded IPs saved.</p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {appSettings?.is_development && (
         <div className="admin-stats" style={{ marginBottom: '2rem' }}>
           <h2>Unregistered Users (Development Mode Only)</h2>
@@ -523,54 +627,6 @@ const UsersTab: React.FC<UsersTabProps> = ({
                     {appSettings.anonymous_mock_mode_enabled
                       ? 'Unregistered users will receive mock responses'
                       : 'Unregistered users will use real API calls'}
-                  </p>
-                </div>
-                <div className="anonymous-settings-section">
-                  <h3
-                    style={{
-                      marginBottom: '0.25rem',
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.5px',
-                      fontSize: '1rem',
-                      fontWeight: 'bold',
-                      textAlign: 'center',
-                    }}
-                  >
-                    Anonymous Credit Reset
-                  </h3>
-                  <button
-                    onClick={zeroAnonymousUsage}
-                    className={`mock-mode-btn zero-usage-btn ${creditsReset ? 'credits-reset-green' : ''}`}
-                    title="Reset all unregistered user credits to maximum (50 credits)"
-                  >
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
-                      <path d="M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
-                      <path d="M8 16H3v5" />
-                    </svg>
-                    {creditsReset ? 'Credits Reset' : 'Reset Anonymous Credits'}
-                  </button>
-                  <p
-                    style={{
-                      marginTop: '0.25rem',
-                      fontSize: '0.9rem',
-                      color: '#666',
-                      textAlign: 'center',
-                      minHeight: '2.5rem',
-                    }}
-                  >
-                    {creditsReset
-                      ? 'All unregistered user credits have been reset to maximum'
-                      : 'Resets all unregistered user credits to 50'}
                   </p>
                 </div>
               </div>

@@ -124,6 +124,19 @@ class Settings(BaseSettings):
     # Environment
     environment: str = "development"
 
+    # Optional comma-separated IPv4/IPv6 addresses or CIDRs. Anonymous
+    # comparisons from these clients are omitted from usage_logs. Combined
+    # with AppSettings.excluded_anonymous_ips at check time.
+    anonymous_log_excluded_ips: str = ""
+
+    @field_validator("anonymous_log_excluded_ips", mode="before")
+    @classmethod
+    def parse_anonymous_log_excluded_ips(cls, v):
+        """Treat missing/blank env as empty (no env-based exclusions)."""
+        if v is None:
+            return ""
+        return str(v).strip()
+
     # Best Response votes (Verdict v2 persistence). Off in every environment unless
     # VERDICT_V2_ENABLED is explicitly true. Endpoints 404 while this is false.
     # Leave unset in production; the votes table is inert until a later launch.
