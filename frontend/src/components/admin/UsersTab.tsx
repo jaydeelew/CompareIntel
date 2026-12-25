@@ -163,7 +163,6 @@ const UsersTab: React.FC<UsersTabProps> = ({
 
   useEffect(() => {
     setExcludedIps(appSettings?.excluded_anonymous_ips ?? [])
-    setExcludedIpsSaved(false)
   }, [appSettings])
 
   useEffect(() => {

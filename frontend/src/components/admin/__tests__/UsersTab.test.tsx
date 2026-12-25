@@ -250,5 +250,8 @@ describe('UsersTab - anonymous logging settings', () => {
     }
     expect(body.excluded_anonymous_ips).toEqual(['203.0.113.10', '2001:db8::1'])
     expect(fetchAppSettings).toHaveBeenCalled()
+    await waitFor(() => {
+      expect(screen.getByText('Excluded IPs saved.')).toBeInTheDocument()
+    })
   })
 })
