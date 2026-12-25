@@ -24,7 +24,7 @@ const PRICING_GAP_PX = 16
 const CONTENT_BASELINES = {
   '390x844': { toggle: 324.4, label: 394.3, prompt: 427.7, credits: 535.7, icons: 571.1 },
   '1280x800': { toggle: 405.2, label: 457, prompt: 500.4, credits: 605.4, icons: 646.5 },
-  '1024x768': { toggle: 353.9, label: 405.8, prompt: 449.2, credits: 554.2, icons: 595.3 },
+  '1024x768': { toggle: 379.9, label: 431.8, prompt: 475.2, credits: 580.2, icons: 621.3 },
 } as const
 
 /**

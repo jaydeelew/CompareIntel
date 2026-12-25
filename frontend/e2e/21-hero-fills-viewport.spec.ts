@@ -477,6 +477,66 @@ test.describe('Phone hero fills the visible viewport', () => {
     }
   })
 
+  test('compact landscape dots sit midway between the cards and the prompt heading', async ({
+    page,
+  }) => {
+    test.setTimeout(90_000)
+    const GAP_DELTA_PX = 2
+    const viewports = [
+      { name: '1024x768', width: 1024, height: 768, fold: false },
+      { name: '1280x720 nav open', width: 1280, height: 720, fold: false },
+      { name: '1280x720 nav closed', width: 1280, height: 720, fold: true },
+      { name: '1366x768 nav open', width: 1366, height: 768, fold: false },
+    ]
+
+    await prepare(page)
+
+    for (const vp of viewports) {
+      await page.setViewportSize({ width: vp.width, height: vp.height })
+      await page.goto('/', { waitUntil: 'domcontentloaded' })
+      await page.locator('.hero-section .hero-pricing-line').waitFor({ state: 'visible' })
+      await page.evaluate(() => document.fonts.ready)
+      await scrollPageTop(page)
+      await page.waitForFunction(
+        () => document.querySelectorAll('input.model-checkbox:checked').length >= 1
+      )
+      if (vp.fold) {
+        await page.locator('.app-header-shell--folded').waitFor({ state: 'attached', timeout: 8000 })
+        await page.waitForTimeout(400)
+        await scrollPageTop(page)
+      }
+      await settleHeroMotion(page)
+
+      const gaps = await page.evaluate(() => {
+        const hero = document.querySelector('.hero-section')
+        const heading = hero?.querySelector('.follow-up-header h2')
+        const tiles = hero
+          ? [...hero.querySelectorAll('.capability-tile')].filter(
+              el => el.getClientRects().length > 0 && !el.classList.contains('flipped')
+            )
+          : []
+        const circles = hero ? [...hero.querySelectorAll('.hero-view-toggle circle')] : []
+        if (!hero || !heading || tiles.length === 0 || circles.length === 0) return null
+        const cardsBottom = Math.max(...tiles.map(el => el.getBoundingClientRect().bottom))
+        const boxes = circles.map(el => el.getBoundingClientRect())
+        const dotsTop = Math.min(...boxes.map(box => box.top))
+        const dotsBottom = Math.max(...boxes.map(box => box.bottom))
+        const headingTop = heading.getBoundingClientRect().top
+        const topGap = dotsTop - cardsBottom
+        const bottomGap = headingTop - dotsBottom
+        return { topGap, bottomGap, delta: Math.abs(topGap - bottomGap) }
+      })
+
+      expect(gaps, `${vp.name} dots should be measurable`).not.toBeNull()
+      expect(gaps!.topGap, `${vp.name} gap above the dots`).toBeGreaterThan(0)
+      expect(gaps!.bottomGap, `${vp.name} gap below the dots`).toBeGreaterThan(0)
+      expect(
+        gaps!.delta,
+        `${vp.name}: top ${gaps!.topGap.toFixed(2)}px vs bottom ${gaps!.bottomGap.toFixed(2)}px`
+      ).toBeLessThanOrEqual(GAP_DELTA_PX)
+    }
+  })
+
   test('a rotation back from a hidden address bar can shrink the hero pin', async ({ page }) => {
     await page.setViewportSize({ width: 412, height: 730 })
     await prepare(page)
