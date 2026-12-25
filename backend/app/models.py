@@ -527,6 +527,9 @@ class AppSettings(Base):
         Boolean, default=False
     )  # Enable mock mode for all unregistered users
 
+    # Comma-separated IPs/CIDRs whose anonymous comparisons are omitted from usage_logs
+    excluded_anonymous_ips = Column(Text, nullable=True)
+
     # Web search provider settings
     active_search_provider = Column(String(50), default=None)  # e.g., "brave", "tavily"
     search_provider_config = Column(Text, default=None)  # JSON string for provider-specific config

@@ -19,6 +19,9 @@ const baseAppSettings: adminService.AppSettings = {
   updated_at: new Date().toISOString(),
   anonymous_users_with_usage: 0,
   anonymous_db_usage_count: 0,
+  excluded_anonymous_ips: [],
+  excluded_anonymous_ips_env: [],
+  current_client_ip: '127.0.0.1',
 }
 
 describe('adminService', () => {
@@ -388,18 +391,23 @@ describe('adminService', () => {
     })
   })
 
-  describe('zeroAnonymousUsage', () => {
-    it('should zero out anonymous usage statistics', async () => {
-      const mockResponse = { message: 'Anonymous usage zeroed' }
+  describe('updateExcludedAnonymousIps', () => {
+    it('should put excluded anonymous IPs', async () => {
+      const mockSettings = {
+        ...baseAppSettings,
+        excluded_anonymous_ips: ['203.0.113.10'],
+      }
 
       server.use(
-        http.post(apiPathGlob('/api/admin/settings/zero-anonymous-usage'), () =>
-          HttpResponse.json(mockResponse)
-        )
+        http.put(apiPathGlob('/api/admin/settings'), async ({ request }) => {
+          const body = (await request.json()) as { excluded_anonymous_ips: string[] }
+          expect(body.excluded_anonymous_ips).toEqual(['203.0.113.10'])
+          return HttpResponse.json(mockSettings)
+        })
       )
 
-      const result = await adminService.zeroAnonymousUsage()
-      expect(result).toEqual(mockResponse)
+      const result = await adminService.updateExcludedAnonymousIps(['203.0.113.10'])
+      expect(result).toEqual(mockSettings)
     })
   })
 })

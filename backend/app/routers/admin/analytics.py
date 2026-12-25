@@ -8,6 +8,12 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from ...anonymous_log_exclusion import (
+    anonymous_usage_logs_query,
+    collect_anonymous_comparison_metrics,
+    current_excluded_anonymous_ip_entries,
+    stored_ips_matching_exclusion,
+)
 from ...database import get_db
 from ...dependencies import get_current_admin_user
 from ...models import AdminActionLog, UsageLog, User
@@ -73,6 +79,8 @@ async def get_visitor_analytics(
     week_ago = now - timedelta(days=7)
     month_ago = now - timedelta(days=30)
 
+    excluded_ips = stored_ips_matching_exclusion(db, current_excluded_anonymous_ip_entries(db))
+
     total_unique_visitors = db.query(func.count(func.distinct(UsageLog.ip_address))).scalar() or 0
     total_unique_devices = (
         db.query(func.count(func.distinct(UsageLog.browser_fingerprint)))
@@ -110,12 +118,14 @@ async def get_visitor_analytics(
         or 0
     )
 
-    anonymous_visitors = (
-        db.query(func.count(func.distinct(UsageLog.ip_address)))
-        .filter(UsageLog.user_id.is_(None))
-        .scalar()
-        or 0
+    anonymous_metrics = collect_anonymous_comparison_metrics(
+        db,
+        now=now.replace(tzinfo=None),
+        today_start=today_start,
+        week_ago=week_ago.replace(tzinfo=None),
+        month_ago=month_ago.replace(tzinfo=None),
     )
+    anonymous_visitors = anonymous_metrics["unique_ips_all"]
 
     comparisons_today = (
         db.query(func.count(UsageLog.id)).filter(UsageLog.created_at >= today_start).scalar() or 0
@@ -148,11 +158,22 @@ async def get_visitor_analytics(
             or 0
         )
 
+        day_anonymous = anonymous_usage_logs_query(db, excluded_ips).filter(
+            UsageLog.created_at >= day_start, UsageLog.created_at < day_end
+        )
+        day_anonymous_comparisons = day_anonymous.count() or 0
+        day_anonymous_unique_visitors = (
+            day_anonymous.with_entities(func.count(func.distinct(UsageLog.ip_address))).scalar()
+            or 0
+        )
+
         daily_breakdown.append(
             {
                 "date": day_start.date().isoformat(),
                 "unique_visitors": day_unique_visitors,
                 "total_comparisons": day_comparisons,
+                "anonymous_comparisons": day_anonymous_comparisons,
+                "anonymous_unique_visitors": day_anonymous_unique_visitors,
             }
         )
 
@@ -171,4 +192,13 @@ async def get_visitor_analytics(
         comparisons_today=comparisons_today,
         comparisons_this_week=comparisons_this_week,
         comparisons_this_month=comparisons_this_month,
+        anonymous_comparisons_today=anonymous_metrics["runs_today"],
+        anonymous_unique_ips_today=anonymous_metrics["unique_ips_today"],
+        anonymous_comparisons_this_week=anonymous_metrics["runs_7d"],
+        anonymous_unique_ips_this_week=anonymous_metrics["unique_ips_7d"],
+        anonymous_comparisons_this_month=anonymous_metrics["runs_30d"],
+        anonymous_unique_ips_this_month=anonymous_metrics["unique_ips_30d"],
+        anonymous_comparisons_all=anonymous_metrics["runs_all"],
+        anonymous_unique_ips_all=anonymous_metrics["unique_ips_all"],
+        anonymous_unique_devices_all=anonymous_metrics["unique_devices_all"],
     )

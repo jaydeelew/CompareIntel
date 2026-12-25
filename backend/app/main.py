@@ -35,7 +35,7 @@ from .config import (
     settings,
     validate_config,
 )
-from .database import Base, engine, get_db
+from .database import Base, engine, ensure_sqlite_app_settings_columns, get_db
 from .models import UsageLog
 from .routers import admin, api, auth, internal
 from .routers.share_pages import router as share_pages_router
@@ -161,6 +161,7 @@ async def lifespan(app: FastAPI):
             environment = os.getenv("ENVIRONMENT", "development")
             if environment != "production":
                 Base.metadata.create_all(bind=engine, checkfirst=True)
+                ensure_sqlite_app_settings_columns()
 
             # Initialize Redis client for distributed rate limiting and caching
             from .redis_client import init_redis_client

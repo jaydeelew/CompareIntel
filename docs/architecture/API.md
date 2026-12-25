@@ -250,8 +250,8 @@ Prefix `/api/admin`. Callers need `is_admin` and role `admin` or `super_admin`. 
 | POST | `/api/admin/users/{user_id}/change-tier` | super_admin. Body field `subscription_tier`: `free`, `starter`, `starter_plus`, `pro`, `pro_plus` |
 | GET | `/api/admin/action-logs` | admin |
 | GET | `/api/admin/settings` | admin |
+| PUT | `/api/admin/settings` | admin. Body field `excluded_anonymous_ips`: list of IPv4/IPv6 addresses or CIDR ranges |
 | POST | `/api/admin/settings/toggle-anonymous-mock-mode` | admin |
-| POST | `/api/admin/settings/zero-anonymous-usage` | admin |
 | POST | `/api/admin/maintenance/cleanup-usage-logs` | admin |
 | GET | `/api/admin/models` | admin |
 | POST | `/api/admin/models/validate` | admin |

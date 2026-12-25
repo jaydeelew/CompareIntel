@@ -148,3 +148,93 @@ describe('UsersTab - delete user confirmation', () => {
     })
   })
 })
+
+const APP_SETTINGS = {
+  anonymous_mock_mode_enabled: false,
+  is_development: true,
+  created_at: '2024-01-01T00:00:00Z',
+  updated_at: '2024-01-01T00:00:00Z',
+  anonymous_users_with_usage: 0,
+  anonymous_db_usage_count: 0,
+  excluded_anonymous_ips: ['203.0.113.10'],
+  excluded_anonymous_ips_env: ['198.51.100.0/24'],
+  current_client_ip: '192.0.2.44',
+}
+
+describe('UsersTab - anonymous logging settings', () => {
+  let fetchMock: ReturnType<typeof vi.fn>
+
+  beforeEach(() => {
+    fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input.toString()
+      const method = init?.method ?? 'GET'
+
+      if (url.includes('/api/admin/users') && method === 'GET') {
+        return new Response(JSON.stringify(USERS_RESPONSE), { status: 200 })
+      }
+      if (url.includes('/api/admin/settings') && method === 'PUT') {
+        const body = JSON.parse(String(init?.body ?? '{}')) as {
+          excluded_anonymous_ips: string[]
+        }
+        return new Response(
+          JSON.stringify({
+            ...APP_SETTINGS,
+            excluded_anonymous_ips: body.excluded_anonymous_ips,
+          }),
+          { status: 200 }
+        )
+      }
+
+      throw new Error(`Unhandled fetch in test: ${method} ${url}`)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.clearAllMocks()
+  })
+
+  it('does not render the reset unregistered credits button', async () => {
+    render(<UsersTab {...buildDefaultProps()} appSettings={APP_SETTINGS} />)
+
+    await waitFor(() => screen.getAllByText(TARGET_USER.email).length > 0)
+
+    expect(screen.queryByText(/Reset Anonymous Credits/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Anonymous Credit Reset/i)).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /reset anonymous credits/i })
+    ).not.toBeInTheDocument()
+  })
+
+  it('shows the excluded IPs control and can add the current IP', async () => {
+    const fetchAppSettings = vi.fn().mockResolvedValue(undefined)
+    render(
+      <UsersTab
+        {...buildDefaultProps()}
+        appSettings={APP_SETTINGS}
+        fetchAppSettings={fetchAppSettings}
+      />
+    )
+
+    await waitFor(() => screen.getByTestId('excluded-anonymous-ips'))
+
+    expect(
+      screen.getByRole('heading', { name: /Excluded IPs for anonymous logging/i })
+    ).toBeInTheDocument()
+    expect(screen.getByTestId('current-client-ip')).toHaveTextContent('192.0.2.44')
+    expect(screen.getByText('203.0.113.10')).toBeInTheDocument()
+    expect(screen.getByTestId('excluded-anonymous-ips-env')).toHaveTextContent('198.51.100.0/24')
+
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: /Add my current IP/i }))
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining('/api/admin/settings'),
+        expect.objectContaining({ method: 'PUT' })
+      )
+    })
+    expect(fetchAppSettings).toHaveBeenCalled()
+  })
+})

@@ -42,10 +42,21 @@ export interface VisitorAnalytics {
     date: string
     unique_visitors: number
     total_comparisons: number
+    anonymous_comparisons: number
+    anonymous_unique_visitors: number
   }>
   comparisons_today: number
   comparisons_this_week: number
   comparisons_this_month: number
+  anonymous_comparisons_today: number
+  anonymous_unique_ips_today: number
+  anonymous_comparisons_this_week: number
+  anonymous_unique_ips_this_week: number
+  anonymous_comparisons_this_month: number
+  anonymous_unique_ips_this_month: number
+  anonymous_comparisons_all: number
+  anonymous_unique_ips_all: number
+  anonymous_unique_devices_all: number
 }
 
 /**
@@ -86,6 +97,12 @@ export interface AppSettings {
   anonymous_users_with_usage: number
   /** Number of unregistered usage log entries in database */
   anonymous_db_usage_count: number
+  /** Admin-configured IPs/CIDRs omitted from anonymous usage logs */
+  excluded_anonymous_ips: string[]
+  /** Read-only IPs/CIDRs from ANONYMOUS_LOG_EXCLUDED_IPS */
+  excluded_anonymous_ips_env: string[]
+  /** Client IP detected for the current admin request */
+  current_client_ip: string
 }
 
 /**
@@ -353,16 +370,18 @@ export async function toggleAnonymousMockMode(): Promise<AppSettings> {
 }
 
 /**
- * Reset unregistered user credits to maximum allocation
+ * Update excluded IPs/CIDRs for anonymous comparison logging.
  *
- * Resets all unregistered user credit usage to 0, restoring full credits (50/day).
- * Does NOT affect comparison history.
- *
- * @returns Promise resolving to success message
- * @throws {ApiError} If reset fails
+ * @param excludedAnonymousIps - Canonical or raw IP/CIDR entries
+ * @returns Promise resolving to updated app settings
+ * @throws {ApiError} If update fails
  */
-export async function zeroAnonymousUsage(): Promise<{ message: string }> {
-  const response = await apiClient.post<{ message: string }>('/admin/settings/zero-anonymous-usage')
+export async function updateExcludedAnonymousIps(
+  excludedAnonymousIps: string[]
+): Promise<AppSettings> {
+  const response = await apiClient.put<AppSettings>('/admin/settings', {
+    excluded_anonymous_ips: excludedAnonymousIps,
+  })
   return response.data
 }
 

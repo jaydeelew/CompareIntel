@@ -1641,45 +1641,6 @@ export function MainPage() {
       setConversationWebSearchMode,
     })
 
-  // Anonymous credits reset listener
-  useEffect(() => {
-    const handleAnonymousCreditsReset = async () => {
-      if (!isAuthenticated) {
-        if (browserFingerprint) {
-          try {
-            const creditBalance = await getCreditBalance(browserFingerprint)
-            setAnonymousCreditsRemaining(creditBalance.credits_remaining)
-            setCreditBalance(creditBalance)
-          } catch (err) {
-            if (isCancellationError(err)) return
-            logger.error('Failed to refresh credit balance after reset:', err)
-            setAnonymousCreditsRemaining(50)
-          }
-        } else {
-          setAnonymousCreditsRemaining(50)
-        }
-
-        setError(currentError => {
-          if (
-            currentError &&
-            (currentError.includes("You've run out of credits") ||
-              currentError.includes('run out of credits') ||
-              (currentError.includes('credits') && currentError.includes('reset')))
-          ) {
-            return null
-          }
-          return currentError
-        })
-      }
-    }
-
-    window.addEventListener('anonymousCreditsReset', handleAnonymousCreditsReset)
-    return () => {
-      window.removeEventListener('anonymousCreditsReset', handleAnonymousCreditsReset)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAuthenticated, browserFingerprint])
-
   // Token count reload effect
   useTokenReload(
     {

@@ -7,6 +7,7 @@ import {
 } from '../../services/adminService'
 import logger from '../../utils/logger'
 
+import ExcludedAnonymousIpsControl from './ExcludedAnonymousIpsControl'
 import { formatDateToCST } from './utils'
 
 interface AdminUser {
@@ -54,7 +55,6 @@ const UsersTab: React.FC<UsersTabProps> = ({
 
   const [users, setUsers] = useState<AdminUserListResponse | null>(null)
   const [loading, setLoading] = useState(true)
-  const [creditsReset, setCreditsReset] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedRole, setSelectedRole] = useState('')
@@ -156,15 +156,6 @@ const UsersTab: React.FC<UsersTabProps> = ({
     }
     load()
   }, [currentPage, user?.is_admin, fetchUsersInitial, setError])
-
-  useEffect(() => {
-    if (appSettings?.is_development) {
-      const hasAnonymousUsage =
-        (appSettings.anonymous_users_with_usage ?? 0) > 0 ||
-        (appSettings.anonymous_db_usage_count ?? 0) > 0
-      setCreditsReset(!hasAnonymousUsage)
-    }
-  }, [appSettings])
 
   useEffect(() => {
     if (!deletePermissionWarning) return
@@ -273,29 +264,6 @@ const UsersTab: React.FC<UsersTabProps> = ({
     } catch (err) {
       logger.error('Error toggling anonymous mock mode:', err)
       setError(err instanceof Error ? err.message : 'Failed to toggle anonymous mock mode')
-    }
-  }
-
-  const zeroAnonymousUsage = async () => {
-    try {
-      const headers = getAuthHeaders()
-      const response = await fetch('/api/admin/settings/zero-anonymous-usage', {
-        method: 'POST',
-        headers,
-        credentials: 'include',
-      })
-      if (!response.ok) {
-        if (response.status === 401)
-          throw new Error('Authentication required. Please log in again.')
-        if (response.status === 403) throw new Error('Access denied. Admin privileges required.')
-        throw new Error(`Failed to reset anonymous credits (${response.status})`)
-      }
-      await response.json()
-      setCreditsReset(true)
-      window.dispatchEvent(new CustomEvent('anonymousCreditsReset'))
-    } catch (err) {
-      logger.error('Error resetting anonymous credits:', err)
-      setError(err instanceof Error ? err.message : 'Failed to reset anonymous credits')
     }
   }
 
@@ -485,6 +453,12 @@ const UsersTab: React.FC<UsersTabProps> = ({
 
   return (
     <>
+      <ExcludedAnonymousIpsControl
+        appSettings={appSettings}
+        fetchAppSettings={fetchAppSettings}
+        setError={setError}
+      />
+
       {appSettings?.is_development && (
         <div className="admin-stats" style={{ marginBottom: '2rem' }}>
           <h2>Unregistered Users (Development Mode Only)</h2>
@@ -523,54 +497,6 @@ const UsersTab: React.FC<UsersTabProps> = ({
                     {appSettings.anonymous_mock_mode_enabled
                       ? 'Unregistered users will receive mock responses'
                       : 'Unregistered users will use real API calls'}
-                  </p>
-                </div>
-                <div className="anonymous-settings-section">
-                  <h3
-                    style={{
-                      marginBottom: '0.25rem',
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.5px',
-                      fontSize: '1rem',
-                      fontWeight: 'bold',
-                      textAlign: 'center',
-                    }}
-                  >
-                    Anonymous Credit Reset
-                  </h3>
-                  <button
-                    onClick={zeroAnonymousUsage}
-                    className={`mock-mode-btn zero-usage-btn ${creditsReset ? 'credits-reset-green' : ''}`}
-                    title="Reset all unregistered user credits to maximum (50 credits)"
-                  >
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
-                      <path d="M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
-                      <path d="M8 16H3v5" />
-                    </svg>
-                    {creditsReset ? 'Credits Reset' : 'Reset Anonymous Credits'}
-                  </button>
-                  <p
-                    style={{
-                      marginTop: '0.25rem',
-                      fontSize: '0.9rem',
-                      color: '#666',
-                      textAlign: 'center',
-                      minHeight: '2.5rem',
-                    }}
-                  >
-                    {creditsReset
-                      ? 'All unregistered user credits have been reset to maximum'
-                      : 'Resets all unregistered user credits to 50'}
                   </p>
                 </div>
               </div>

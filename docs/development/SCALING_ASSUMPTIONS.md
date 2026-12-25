@@ -176,7 +176,7 @@ Production nginx (`nginx/nginx.ssl.conf` and `nginx/nginx.prod.conf`) exact-matc
 Public URL: `https://compareintel.com/internal/ops-stats`
 
 ```bash
-# Valid token → JSON snapshot (redis, database, tables, users, version).
+# Valid token → JSON snapshot (redis, database, tables, users, anonymous_comparisons, version).
 curl -H "Authorization: Bearer $OPS_STATS_TOKEN" https://compareintel.com/internal/ops-stats
 
 # Missing or wrong token → 401, never stats.
@@ -191,6 +191,7 @@ The JSON has no emails, names, user ids, or prompts:
 | `database.size_bytes` | `pg_database_size(current_database())` on Postgres, or `page_count * page_size` on SQLite. |
 | `tables` | Row counts for `conversations` and `conversation_messages`. |
 | `users` | `total`, `signups_24h`, `signups_7d` (counts on `users.created_at`). |
+| `anonymous_comparisons` | Anonymous-only (`user_id IS NULL`) runs and unique IPs for 24h / 7d / 30d / all-time, plus unique devices all-time. Rows whose IP matches the admin or `ANONYMOUS_LOG_EXCLUDED_IPS` list are omitted. |
 | `version` | App version, `git_commit` when `GIT_SHA` or `SENTRY_RELEASE` is set, and `server_time` in ISO UTC. |
 
 Counts are `COUNT(*)` (and a range count on the indexed `users.created_at` column). Safe to call about once a day. The per-IP limit is in-process, so each Gunicorn worker has its own window.

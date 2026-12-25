@@ -675,12 +675,25 @@ class VisitorAnalyticsResponse(BaseModel):
     anonymous_visitors: int  # Visitors without user_id
 
     # Daily breakdown (last 30 days)
-    daily_breakdown: list[dict[str, Any]]  # [{date, unique_visitors, total_comparisons}]
+    daily_breakdown: list[
+        dict[str, Any]
+    ]  # [{date, unique_visitors, total_comparisons, anonymous_comparisons, anonymous_unique_visitors}]
 
     # Recent activity
     comparisons_today: int
     comparisons_this_week: int
     comparisons_this_month: int
+
+    # Anonymous-only breakdown (user_id IS NULL), excluding configured owner/test IPs
+    anonymous_comparisons_today: int
+    anonymous_unique_ips_today: int
+    anonymous_comparisons_this_week: int
+    anonymous_unique_ips_this_week: int
+    anonymous_comparisons_this_month: int
+    anonymous_unique_ips_this_month: int
+    anonymous_comparisons_all: int
+    anonymous_unique_ips_all: int
+    anonymous_unique_devices_all: int
 
 
 class ShareModelInfo(BaseModel):
