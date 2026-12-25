@@ -290,6 +290,7 @@ Signed-in history length is `HISTORY_ENTRY_LIMITS` in `config/constants.py` (fre
 |--------|------|-------------|
 | `id` | Integer | Primary key (always 1) |
 | `anonymous_mock_mode_enabled` | Boolean | Mock mode for anonymous users in development |
+| `excluded_anonymous_ips` | Text | Comma-separated IPs/CIDRs omitted from anonymous usage logging |
 | `active_search_provider` | String(50) | For example `brave` or `tavily` |
 | `search_provider_config` | Text | JSON provider config |
 | `web_search_enabled` | Boolean | Web search enabled |

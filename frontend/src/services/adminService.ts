@@ -82,10 +82,12 @@ export interface AppSettings {
   is_development: boolean
   created_at: string | null
   updated_at: string | null
-  /** Number of unregistered users with credits used (memory storage) */
-  anonymous_users_with_usage: number
-  /** Number of unregistered usage log entries in database */
-  anonymous_db_usage_count: number
+  /** Admin-configured IPs/CIDRs omitted from anonymous usage logging */
+  excluded_anonymous_ips: string[]
+  /** Read-only env fallback IPs/CIDRs (ANONYMOUS_LOG_EXCLUDED_IPS) */
+  anonymous_log_excluded_ips_from_env: string[]
+  /** Current admin client IP, used by "Add my current IP" */
+  current_client_ip: string
 }
 
 /**
@@ -353,16 +355,18 @@ export async function toggleAnonymousMockMode(): Promise<AppSettings> {
 }
 
 /**
- * Reset unregistered user credits to maximum allocation
+ * Persist the admin excluded-IP list for anonymous comparison logging.
  *
- * Resets all unregistered user credit usage to 0, restoring full credits (50/day).
- * Does NOT affect comparison history.
- *
- * @returns Promise resolving to success message
- * @throws {ApiError} If reset fails
+ * @param excludedAnonymousIps - IPv4/IPv6 addresses or CIDR ranges
+ * @returns Promise resolving to updated app settings
+ * @throws {ApiError} If update fails
  */
-export async function zeroAnonymousUsage(): Promise<{ message: string }> {
-  const response = await apiClient.post<{ message: string }>('/admin/settings/zero-anonymous-usage')
+export async function updateExcludedAnonymousIps(
+  excludedAnonymousIps: string[]
+): Promise<AppSettings> {
+  const response = await apiClient.put<AppSettings>('/admin/settings', {
+    excluded_anonymous_ips: excludedAnonymousIps,
+  })
   return response.data
 }
 

@@ -887,6 +887,7 @@ async def generate_stream(ctx: StreamContext) -> Any:
             **overage_meta,
         }
 
+        from ..anonymous_log_exclusions import should_skip_anonymous_usage_log
         from ..models import UsageLog
 
         usage_log = UsageLog(
@@ -926,15 +927,34 @@ async def generate_stream(ctx: StreamContext) -> Any:
                     record_openrouter_spend(spend_usd)
                 except Exception as spend_err:
                     logger.error("Failed to record OpenRouter spend: %s", spend_err)
-        log_db = SessionLocal()
-        try:
-            log_db.add(usage_log)
-            log_db.commit()
-        except Exception as e:
-            logger.error(f"Failed to commit UsageLog: {e}")
-            log_db.rollback()
-        finally:
-            log_db.close()
+
+        skip_usage_log = False
+        if ctx.user_id is None:
+            skip_db = SessionLocal()
+            try:
+                skip_usage_log = should_skip_anonymous_usage_log(
+                    ctx.user_id, ctx.client_ip, skip_db
+                )
+            except Exception as skip_err:
+                logger.error("Failed to evaluate anonymous usage log exclusion: %s", skip_err)
+            finally:
+                skip_db.close()
+
+        if skip_usage_log:
+            logger.info(
+                "Skipping anonymous UsageLog for excluded client IP %s",
+                ctx.client_ip,
+            )
+        else:
+            log_db = SessionLocal()
+            try:
+                log_db.add(usage_log)
+                log_db.commit()
+            except Exception as e:
+                logger.error(f"Failed to commit UsageLog: {e}")
+                log_db.rollback()
+            finally:
+                log_db.close()
 
         if ctx.user_id and successful_models > 0:
 
