@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import func, text
 
-from .anonymous_log_exclusion import collect_anonymous_comparison_metrics
+from .anonymous_log_exclusions import collect_anonymous_comparison_metrics
 from .models import Conversation, ConversationMessage, User
 from .redis_client import get_redis_client
 

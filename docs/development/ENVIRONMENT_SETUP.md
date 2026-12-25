@@ -67,6 +67,10 @@ Links in email and the default Stripe Checkout success URL. Default `http://loca
 
 Default `development`. `validate_config()` treats `development`, `production`, `staging`, and `test` as standard values. Mock model responses are allowed in `development` and `test` only.
 
+### `ANONYMOUS_LOG_EXCLUDED_IPS`
+
+Optional comma-separated IPv4/IPv6 addresses or CIDR ranges. Anonymous comparisons from matching clients are omitted from `usage_logs` and Visitor Analytics. Signed-in comparisons are still logged. The admin Users tab list is merged with this value at check time. Default empty.
+
 `development` includes `error_message` on a database 503, awaits the signup verification email, and uses process log level INFO. Everything else uses WARNING (`default_log_level` in `backend/app/main.py`).
 
 `production` sets the auth cookie `Secure` flag, builds share links on `https://compareintel.com`, and sets the SQLAlchemy logger to ERROR (WARNING otherwise). Signup notifications run only in production.

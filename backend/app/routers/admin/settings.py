@@ -2,70 +2,55 @@
 Admin app settings and maintenance endpoints.
 """
 
+import os
+
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from ...anonymous_log_exclusion import (
+from ...anonymous_log_exclusions import (
+    InvalidExcludedIpError,
+    db_excluded_anonymous_ips,
     env_excluded_anonymous_ips,
-    serialize_ip_entries,
-    settings_excluded_anonymous_ips,
-    validate_and_dedupe_ip_entries,
+    serialize_excluded_ip_entries,
 )
 from ...database import get_db
 from ...dependencies import get_current_admin_user, require_admin_role
-from ...models import AppSettings, UsageLog
-from ...rate_limiting import anonymous_rate_limit_storage
+from ...models import AppSettings
 from ...utils.request import get_client_ip
 from .helpers import log_admin_action
 
 router = APIRouter()
 
 
-class AppSettingsUpdateRequest(BaseModel):
-    """Admin update payload for global application settings."""
+class AppSettingsUpdate(BaseModel):
+    """Admin payload for updating persisted application settings."""
 
-    excluded_anonymous_ips: list[str] | str | None = Field(
-        default=None,
-        description="IPv4/IPv6 addresses or CIDR ranges to omit from anonymous usage logs",
-    )
+    excluded_anonymous_ips: list[str] = Field(default_factory=list)
 
 
 def _get_or_create_app_settings(db: Session) -> AppSettings:
-    settings = db.query(AppSettings).first()
-    if settings:
-        return settings
-    settings = AppSettings(anonymous_mock_mode_enabled=False)
-    db.add(settings)
-    db.commit()
-    db.refresh(settings)
-    from ...cache import invalidate_app_settings_cache
+    from ...cache import get_cached_app_settings, invalidate_app_settings_cache
 
-    invalidate_app_settings_cache()
+    def get_settings():
+        return db.query(AppSettings).first()
+
+    settings = get_cached_app_settings(get_settings)
+
+    if not settings:
+        settings = AppSettings(anonymous_mock_mode_enabled=False)
+        db.add(settings)
+        db.commit()
+        db.refresh(settings)
+        invalidate_app_settings_cache()
+
     return settings
 
 
-def _serialize_app_settings(
-    settings: AppSettings,
-    request: Request,
-    db: Session,
-    *,
-    is_development: bool,
-) -> dict:
+def _settings_payload(settings: AppSettings, request: Request) -> dict:
+    is_development = os.environ.get("ENVIRONMENT") == "development"
     created_at_str = settings.created_at.isoformat() if settings.created_at else None
     updated_at_str = settings.updated_at.isoformat() if settings.updated_at else None
-
-    anonymous_users_with_usage = 0
-    anonymous_db_usage_count = 0
-
-    if is_development:
-        for key in list(anonymous_rate_limit_storage.keys()):
-            if (key.startswith("ip:") or key.startswith("fp:")) and not key.endswith("_extended"):
-                count = anonymous_rate_limit_storage[key].get("count", 0)
-                if count > 0:
-                    anonymous_users_with_usage += 1
-
-        anonymous_db_usage_count = db.query(UsageLog).filter(UsageLog.user_id.is_(None)).count()
 
     return {
         "anonymous_mock_mode_enabled": (
@@ -74,10 +59,8 @@ def _serialize_app_settings(
         "is_development": is_development,
         "created_at": created_at_str,
         "updated_at": updated_at_str,
-        "anonymous_users_with_usage": anonymous_users_with_usage,
-        "anonymous_db_usage_count": anonymous_db_usage_count,
-        "excluded_anonymous_ips": settings_excluded_anonymous_ips(settings),
-        "excluded_anonymous_ips_env": env_excluded_anonymous_ips(),
+        "excluded_anonymous_ips": db_excluded_anonymous_ips(settings),
+        "anonymous_log_excluded_ips_from_env": env_excluded_anonymous_ips(),
         "current_client_ip": get_client_ip(request),
     }
 
@@ -89,69 +72,56 @@ async def get_app_settings(
     db: Session = Depends(get_db),
 ):
     """Get global application settings."""
-    import os
-
-    is_development = os.environ.get("ENVIRONMENT") == "development"
-
-    from ...cache import get_cached_app_settings
-
-    def get_settings():
-        return db.query(AppSettings).first()
-
-    settings = get_cached_app_settings(get_settings)
-
-    if not settings:
-        settings = _get_or_create_app_settings(db)
-
-    return _serialize_app_settings(settings, request, db, is_development=is_development)
+    settings = _get_or_create_app_settings(db)
+    return _settings_payload(settings, request)
 
 
 @router.put("/settings")
 async def update_app_settings(
-    payload: AppSettingsUpdateRequest,
+    payload: AppSettingsUpdate,
     request: Request,
     current_user=Depends(require_admin_role("admin")),
     db: Session = Depends(get_db),
 ):
-    """Update global application settings."""
-    import os
-
-    is_development = os.environ.get("ENVIRONMENT") == "development"
-
-    if payload.excluded_anonymous_ips is None:
-        raise HTTPException(
-            status_code=400,
-            detail="excluded_anonymous_ips is required",
-        )
-
-    try:
-        normalized = validate_and_dedupe_ip_entries(payload.excluded_anonymous_ips)
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-
+    """Update persisted application settings."""
     from ...cache import invalidate_app_settings_cache
 
-    settings = _get_or_create_app_settings(db)
-    previous = settings_excluded_anonymous_ips(settings)
-    settings.excluded_anonymous_ips = serialize_ip_entries(normalized)
+    try:
+        serialized = serialize_excluded_ip_entries(payload.excluded_anonymous_ips)
+    except InvalidExcludedIpError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    settings = db.query(AppSettings).first()
+    if not settings:
+        settings = AppSettings(anonymous_mock_mode_enabled=False)
+        db.add(settings)
+        db.commit()
+        db.refresh(settings)
+
+    previous = db_excluded_anonymous_ips(settings)
+    settings.excluded_anonymous_ips = serialized
     db.commit()
     db.refresh(settings)
     invalidate_app_settings_cache()
 
-    log_admin_action(
-        db=db,
-        admin_user=current_user,
-        action_type="update_excluded_anonymous_ips",
-        action_description="Updated excluded IPs for anonymous comparison logging",
-        target_user_id=None,
-        details={
-            "previous": previous,
-            "updated": normalized,
-        },
-        request=request,
-    )
+    updated = db_excluded_anonymous_ips(settings)
+    try:
+        log_admin_action(
+            db=db,
+            admin_user=current_user,
+            action_type="update_excluded_anonymous_ips",
+            action_description="Updated excluded IPs for anonymous comparison logging",
+            target_user_id=None,
+            details={
+                "previous_excluded_anonymous_ips": previous,
+                "excluded_anonymous_ips": updated,
+            },
+            request=request,
+        )
+    except Exception:
+        pass
 
-    return _serialize_app_settings(settings, request, db, is_development=is_development)
+    return _settings_payload(settings, request)
 
 
 @router.post("/settings/toggle-anonymous-mock-mode")
@@ -161,8 +131,6 @@ async def toggle_anonymous_mock_mode(
     db: Session = Depends(get_db),
 ):
     """Toggle mock mode for unregistered users."""
-    import os
-
     is_development = os.environ.get("ENVIRONMENT") == "development"
 
     if not is_development:
@@ -202,7 +170,7 @@ async def toggle_anonymous_mock_mode(
             },
             request=request,
         )
-    except Exception as e:
+    except Exception:
         pass
 
     return {

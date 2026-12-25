@@ -93,15 +93,11 @@ export interface AppSettings {
   is_development: boolean
   created_at: string | null
   updated_at: string | null
-  /** Number of unregistered users with credits used (memory storage) */
-  anonymous_users_with_usage: number
-  /** Number of unregistered usage log entries in database */
-  anonymous_db_usage_count: number
-  /** Admin-configured IPs/CIDRs omitted from anonymous usage logs */
+  /** Admin-configured IPs/CIDRs omitted from anonymous usage logging */
   excluded_anonymous_ips: string[]
-  /** Read-only IPs/CIDRs from ANONYMOUS_LOG_EXCLUDED_IPS */
-  excluded_anonymous_ips_env: string[]
-  /** Client IP detected for the current admin request */
+  /** Read-only env fallback IPs/CIDRs (ANONYMOUS_LOG_EXCLUDED_IPS) */
+  anonymous_log_excluded_ips_from_env: string[]
+  /** Current admin client IP, used by "Add my current IP" */
   current_client_ip: string
 }
 
@@ -370,9 +366,9 @@ export async function toggleAnonymousMockMode(): Promise<AppSettings> {
 }
 
 /**
- * Update excluded IPs/CIDRs for anonymous comparison logging.
+ * Persist the admin excluded-IP list for anonymous comparison logging.
  *
- * @param excludedAnonymousIps - Canonical or raw IP/CIDR entries
+ * @param excludedAnonymousIps - IPv4/IPv6 addresses or CIDR ranges
  * @returns Promise resolving to updated app settings
  * @throws {ApiError} If update fails
  */

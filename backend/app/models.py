@@ -527,7 +527,8 @@ class AppSettings(Base):
         Boolean, default=False
     )  # Enable mock mode for all unregistered users
 
-    # Comma-separated IPs/CIDRs whose anonymous comparisons are omitted from usage_logs
+    # Comma-separated IPv4/IPv6 addresses or CIDRs whose anonymous comparisons
+    # are omitted from usage_logs (Visitor Analytics).
     excluded_anonymous_ips = Column(Text, nullable=True)
 
     # Web search provider settings

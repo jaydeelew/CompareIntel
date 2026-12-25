@@ -887,9 +887,33 @@ async def generate_stream(ctx: StreamContext) -> Any:
             **overage_meta,
         }
 
-        from ..anonymous_log_exclusion import should_skip_anonymous_usage_log
+        from ..anonymous_log_exclusions import should_skip_anonymous_usage_log
         from ..models import UsageLog
 
+        usage_log = UsageLog(
+            user_id=ctx.user_id,
+            ip_address=ctx.client_ip,
+            browser_fingerprint=req.browser_fingerprint,
+            models_used=json.dumps(req.models),
+            input_length=len(req.input_data),
+            models_requested=len(req.models),
+            models_successful=successful_models,
+            models_failed=failed_models,
+            processing_time_ms=processing_time_ms,
+            estimated_cost=len(req.models) * 0.0166,
+            is_overage=ctx.is_overage,
+            overage_charge=ctx.overage_charge,
+            input_tokens=total_input_tokens if total_input_tokens > 0 else None,
+            output_tokens=total_output_tokens if total_output_tokens > 0 else None,
+            total_tokens=(
+                total_input_tokens + total_output_tokens
+                if (total_input_tokens > 0 or total_output_tokens > 0)
+                else None
+            ),
+            effective_tokens=total_effective_tokens if total_effective_tokens > 0 else None,
+            credits_used=total_credits_used,
+            actual_cost=total_usd_for_log if total_usd_for_log > 0 else None,
+        )
         if not use_mock:
             spend_usd = total_usd_for_log
             if spend_usd <= 0 and total_credits_used > 0:
@@ -904,39 +928,24 @@ async def generate_stream(ctx: StreamContext) -> Any:
                 except Exception as spend_err:
                     logger.error("Failed to record OpenRouter spend: %s", spend_err)
 
-        skip_anonymous_log = ctx.user_id is None and should_skip_anonymous_usage_log(
-            ctx.user_id, ctx.client_ip
-        )
-        if skip_anonymous_log:
+        skip_usage_log = False
+        if ctx.user_id is None:
+            skip_db = SessionLocal()
+            try:
+                skip_usage_log = should_skip_anonymous_usage_log(
+                    ctx.user_id, ctx.client_ip, skip_db
+                )
+            except Exception as skip_err:
+                logger.error("Failed to evaluate anonymous usage log exclusion: %s", skip_err)
+            finally:
+                skip_db.close()
+
+        if skip_usage_log:
             logger.info(
                 "Skipping anonymous UsageLog for excluded client IP %s",
                 ctx.client_ip,
             )
         else:
-            usage_log = UsageLog(
-                user_id=ctx.user_id,
-                ip_address=ctx.client_ip,
-                browser_fingerprint=req.browser_fingerprint,
-                models_used=json.dumps(req.models),
-                input_length=len(req.input_data),
-                models_requested=len(req.models),
-                models_successful=successful_models,
-                models_failed=failed_models,
-                processing_time_ms=processing_time_ms,
-                estimated_cost=len(req.models) * 0.0166,
-                is_overage=ctx.is_overage,
-                overage_charge=ctx.overage_charge,
-                input_tokens=total_input_tokens if total_input_tokens > 0 else None,
-                output_tokens=total_output_tokens if total_output_tokens > 0 else None,
-                total_tokens=(
-                    total_input_tokens + total_output_tokens
-                    if (total_input_tokens > 0 or total_output_tokens > 0)
-                    else None
-                ),
-                effective_tokens=total_effective_tokens if total_effective_tokens > 0 else None,
-                credits_used=total_credits_used,
-                actual_cost=total_usd_for_log if total_usd_for_log > 0 else None,
-            )
             log_db = SessionLocal()
             try:
                 log_db.add(usage_log)

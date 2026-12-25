@@ -17,11 +17,9 @@ const baseAppSettings: adminService.AppSettings = {
   is_development: true,
   created_at: new Date().toISOString(),
   updated_at: new Date().toISOString(),
-  anonymous_users_with_usage: 0,
-  anonymous_db_usage_count: 0,
   excluded_anonymous_ips: [],
-  excluded_anonymous_ips_env: [],
-  current_client_ip: '127.0.0.1',
+  anonymous_log_excluded_ips_from_env: [],
+  current_client_ip: '203.0.113.10',
 }
 
 describe('adminService', () => {
@@ -392,7 +390,7 @@ describe('adminService', () => {
   })
 
   describe('updateExcludedAnonymousIps', () => {
-    it('should put excluded anonymous IPs', async () => {
+    it('should persist excluded anonymous IPs', async () => {
       const mockSettings = {
         ...baseAppSettings,
         excluded_anonymous_ips: ['203.0.113.10'],

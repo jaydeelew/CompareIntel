@@ -124,14 +124,15 @@ class Settings(BaseSettings):
     # Environment
     environment: str = "development"
 
-    # Comma-separated IPs/CIDRs excluded from anonymous comparison usage_logs.
-    # Combined with AppSettings.excluded_anonymous_ips at check time.
+    # Optional comma-separated IPv4/IPv6 addresses or CIDRs. Anonymous
+    # comparisons from these clients are omitted from usage_logs. Combined
+    # with AppSettings.excluded_anonymous_ips at check time.
     anonymous_log_excluded_ips: str = ""
 
     @field_validator("anonymous_log_excluded_ips", mode="before")
     @classmethod
     def parse_anonymous_log_excluded_ips(cls, v):
-        """Treat missing/blank env as empty (no extra excluded IPs)."""
+        """Treat missing/blank env as empty (no env-based exclusions)."""
         if v is None:
             return ""
         return str(v).strip()

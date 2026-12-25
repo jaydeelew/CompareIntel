@@ -8,10 +8,10 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from ...anonymous_log_exclusion import (
+from ...anonymous_log_exclusions import (
     anonymous_usage_logs_query,
     collect_anonymous_comparison_metrics,
-    current_excluded_anonymous_ip_entries,
+    combined_excluded_anonymous_ips,
     stored_ips_matching_exclusion,
 )
 from ...database import get_db
@@ -79,7 +79,7 @@ async def get_visitor_analytics(
     week_ago = now - timedelta(days=7)
     month_ago = now - timedelta(days=30)
 
-    excluded_ips = stored_ips_matching_exclusion(db, current_excluded_anonymous_ip_entries(db))
+    excluded_ips = stored_ips_matching_exclusion(db, combined_excluded_anonymous_ips(db))
 
     total_unique_visitors = db.query(func.count(func.distinct(UsageLog.ip_address))).scalar() or 0
     total_unique_devices = (

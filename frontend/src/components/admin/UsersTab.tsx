@@ -3,11 +3,11 @@ import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth, useAuthHeaders } from '../../contexts/AuthContext'
 import {
   toggleAnonymousMockMode as toggleAnonymousMockModeService,
+  updateExcludedAnonymousIps,
   type AppSettings,
 } from '../../services/adminService'
 import logger from '../../utils/logger'
 
-import ExcludedAnonymousIpsControl from './ExcludedAnonymousIpsControl'
 import { formatDateToCST } from './utils'
 
 interface AdminUser {
@@ -56,6 +56,10 @@ const UsersTab: React.FC<UsersTabProps> = ({
   const [users, setUsers] = useState<AdminUserListResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [currentPage, setCurrentPage] = useState(1)
+  const [excludedIps, setExcludedIps] = useState<string[]>([])
+  const [excludedIpInput, setExcludedIpInput] = useState('')
+  const [savingExcludedIps, setSavingExcludedIps] = useState(false)
+  const [excludedIpsSaved, setExcludedIpsSaved] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedRole, setSelectedRole] = useState('')
   const [selectedTier, setSelectedTier] = useState('')
@@ -156,6 +160,10 @@ const UsersTab: React.FC<UsersTabProps> = ({
     }
     load()
   }, [currentPage, user?.is_admin, fetchUsersInitial, setError])
+
+  useEffect(() => {
+    setExcludedIps(appSettings?.excluded_anonymous_ips ?? [])
+  }, [appSettings])
 
   useEffect(() => {
     if (!deletePermissionWarning) return
@@ -265,6 +273,38 @@ const UsersTab: React.FC<UsersTabProps> = ({
       logger.error('Error toggling anonymous mock mode:', err)
       setError(err instanceof Error ? err.message : 'Failed to toggle anonymous mock mode')
     }
+  }
+
+  const persistExcludedIps = async (nextIps: string[]) => {
+    setSavingExcludedIps(true)
+    setExcludedIpsSaved(false)
+    try {
+      await updateExcludedAnonymousIps(nextIps)
+      await fetchAppSettings()
+      setExcludedIpsSaved(true)
+    } catch (err) {
+      logger.error('Error saving excluded anonymous IPs:', err)
+      setError(err instanceof Error ? err.message : 'Failed to save excluded anonymous IPs')
+    } finally {
+      setSavingExcludedIps(false)
+    }
+  }
+
+  const addExcludedIp = (value: string) => {
+    const trimmed = value.trim()
+    if (!trimmed) return
+    if (excludedIps.includes(trimmed)) {
+      setExcludedIpInput('')
+      return
+    }
+    setExcludedIps(prev => [...prev, trimmed])
+    setExcludedIpInput('')
+    setExcludedIpsSaved(false)
+  }
+
+  const removeExcludedIp = (value: string) => {
+    setExcludedIps(prev => prev.filter(ip => ip !== value))
+    setExcludedIpsSaved(false)
   }
 
   const toggleMockMode = async (userId: number) => {
@@ -453,11 +493,101 @@ const UsersTab: React.FC<UsersTabProps> = ({
 
   return (
     <>
-      <ExcludedAnonymousIpsControl
-        appSettings={appSettings}
-        fetchAppSettings={fetchAppSettings}
-        setError={setError}
-      />
+      {appSettings && (
+        <div className="admin-stats" style={{ marginBottom: '2rem' }}>
+          <h2>Anonymous comparison logging</h2>
+          <div className="stats-grid">
+            <div className="stat-card excluded-anonymous-ips-card">
+              <h3>Excluded IPs for anonymous logging</h3>
+              <p className="excluded-anonymous-ips-help">
+                Anonymous comparisons from these IPs or CIDR ranges are omitted from usage logs and
+                Visitor Analytics. Signed-in comparisons are still logged.
+              </p>
+              <p className="excluded-anonymous-ips-current">
+                Your current IP:{' '}
+                <strong data-testid="current-client-ip">
+                  {appSettings.current_client_ip || 'unknown'}
+                </strong>
+              </p>
+              <div className="excluded-anonymous-ips-actions">
+                <button
+                  type="button"
+                  className="mock-mode-btn"
+                  onClick={() => addExcludedIp(appSettings.current_client_ip)}
+                  disabled={
+                    !appSettings.current_client_ip ||
+                    appSettings.current_client_ip === 'unknown' ||
+                    excludedIps.includes(appSettings.current_client_ip)
+                  }
+                >
+                  Add my current IP
+                </button>
+              </div>
+              {excludedIps.length > 0 ? (
+                <ul
+                  className="excluded-anonymous-ips-list"
+                  data-testid="excluded-anonymous-ips-list"
+                >
+                  {excludedIps.map(ip => (
+                    <li key={ip}>
+                      <span>{ip}</span>
+                      <button
+                        type="button"
+                        className="excluded-anonymous-ips-remove"
+                        onClick={() => removeExcludedIp(ip)}
+                        aria-label={`Remove ${ip}`}
+                      >
+                        Remove
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="excluded-anonymous-ips-empty">No excluded IPs saved yet.</p>
+              )}
+              <div className="excluded-anonymous-ips-add-row">
+                <input
+                  type="text"
+                  value={excludedIpInput}
+                  onChange={event => setExcludedIpInput(event.target.value)}
+                  onKeyDown={event => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault()
+                      addExcludedIp(excludedIpInput)
+                    }
+                  }}
+                  placeholder="Add IP or CIDR, e.g. 203.0.113.10 or 203.0.113.0/24"
+                  aria-label="Add excluded IP or CIDR"
+                />
+                <button
+                  type="button"
+                  className="mock-mode-btn"
+                  onClick={() => addExcludedIp(excludedIpInput)}
+                >
+                  Add
+                </button>
+              </div>
+              {appSettings.anonymous_log_excluded_ips_from_env.length > 0 && (
+                <p className="excluded-anonymous-ips-env">
+                  Also excluded from ANONYMOUS_LOG_EXCLUDED_IPS:{' '}
+                  {appSettings.anonymous_log_excluded_ips_from_env.join(', ')}
+                </p>
+              )}
+              <button
+                type="button"
+                className="create-user-btn"
+                onClick={() => persistExcludedIps(excludedIps)}
+                disabled={savingExcludedIps}
+              >
+                {savingExcludedIps ? 'Saving…' : 'Save excluded IPs'}
+              </button>
+              {excludedIpsSaved && (
+                <p className="excluded-anonymous-ips-saved">Excluded IPs saved.</p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {appSettings?.is_development && (
         <div className="admin-stats" style={{ marginBottom: '2rem' }}>

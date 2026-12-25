@@ -236,7 +236,7 @@ Prefix `/api/admin`. Callers need `is_admin` and role `admin` or `super_admin`. 
 | Method | Path | Role |
 |--------|------|------|
 | GET | `/api/admin/stats` | admin |
-| GET | `/api/admin/analytics/visitors` | admin |
+| GET | `/api/admin/analytics/visitors` | admin. Includes anonymous-only (`user_id IS NULL`) run/IP/device counts. Historical rows whose IP matches the excluded anonymous IP/CIDR list are omitted from those anonymous metrics |
 | GET | `/api/admin/users` | admin |
 | GET | `/api/admin/users/{user_id}` | admin |
 | POST | `/api/admin/users` | admin |
@@ -250,7 +250,7 @@ Prefix `/api/admin`. Callers need `is_admin` and role `admin` or `super_admin`. 
 | POST | `/api/admin/users/{user_id}/change-tier` | super_admin. Body field `subscription_tier`: `free`, `starter`, `starter_plus`, `pro`, `pro_plus` |
 | GET | `/api/admin/action-logs` | admin |
 | GET | `/api/admin/settings` | admin |
-| PUT | `/api/admin/settings` | admin. Body field `excluded_anonymous_ips`: list of IPv4/IPv6 addresses or CIDR ranges |
+| PUT | `/api/admin/settings` | admin. Body field `excluded_anonymous_ips`: IPv4/IPv6 addresses or CIDRs |
 | POST | `/api/admin/settings/toggle-anonymous-mock-mode` | admin |
 | POST | `/api/admin/maintenance/cleanup-usage-logs` | admin |
 | GET | `/api/admin/models` | admin |
@@ -276,7 +276,7 @@ Response models (`AdminUserResponse`, `AdminStatsResponse`, and the rest) are in
 | POST | `/api/dev/reset-rate-limit` | 403 unless `ENVIRONMENT=development` |
 | POST | `/api/dev/create-test-user` | 403 unless `ENVIRONMENT=development` |
 | GET | `/internal/metrics/host` | `include_in_schema=false`. Bearer `METRICS_TOKEN`. 404 if the token is unset. Nginx proxies this exact path |
-| GET | `/internal/ops-stats` | Bearer `OPS_STATS_TOKEN`. 404 if unset. Nginx proxies this exact path |
+| GET | `/internal/ops-stats` | Bearer `OPS_STATS_TOKEN`. 404 if unset. Nginx proxies this exact path. Includes `anonymous_comparisons` with excluded IPs/CIDRs omitted |
 
 ## OpenAPI
 
