@@ -3,6 +3,7 @@ OpenRouter streaming API calls, web search tools, URL fetching.
 """
 
 import asyncio
+import hashlib
 import logging
 import queue
 import re
@@ -201,6 +202,12 @@ def _reasoning_stream_payload(delta: Any, choice: Any) -> dict[str, Any] | None:
     return {"type": REASONING_STREAM_TYPE, "content": text}
 
 
+LENGTH_CUTOFF_FINISH_REASONS = frozenset({"length", "max_tokens", "max_output_tokens"})
+REASONING_ONLY_RECOVERY_USER_MESSAGE = (
+    "Using the information already gathered, write your final answer to the user's question now."
+)
+
+
 def reasoning_only_answer_notice(
     content: str,
     *,
@@ -216,9 +223,78 @@ def reasoning_only_answer_notice(
     """
     if has_image or not saw_reasoning or content.strip():
         return None
-    if finish_reason in {"length", "max_tokens", "max_output_tokens"}:
+    if finish_reason in LENGTH_CUTOFF_FINISH_REASONS:
         return "Error: This model used its output limit on reasoning and did not return an answer."
     return "Error: This model finished reasoning without a visible answer."
+
+
+def fallback_tool_call_id(
+    *,
+    model_id: str,
+    iteration: int,
+    index: int | str,
+    name: str,
+    arguments: str,
+    taken_ids: set[str],
+) -> str:
+    """Deterministic unique ID when a provider omits a tool-call id."""
+    digest = hashlib.sha256(
+        f"{model_id}\0{iteration}\0{index}\0{name}\0{arguments}".encode()
+    ).hexdigest()[:12]
+    candidate = f"call_fb_{digest}"
+    suffix = 0
+    while candidate in taken_ids:
+        suffix += 1
+        candidate = f"call_fb_{digest}_{suffix}"
+    return candidate
+
+
+def assign_tool_call_id(
+    tool_call: dict[str, Any],
+    *,
+    model_id: str,
+    iteration: int,
+    index: int | str,
+    taken_ids: set[str],
+) -> str:
+    """Return the provider ID, or generate and store a fallback when it is missing."""
+    raw = tool_call.get("id")
+    existing = raw.strip() if isinstance(raw, str) else ""
+    if existing:
+        tool_call["id"] = existing
+        return existing
+    function = tool_call.get("function") or {}
+    generated = fallback_tool_call_id(
+        model_id=model_id,
+        iteration=iteration,
+        index=index,
+        name=str(function.get("name") or ""),
+        arguments=str(function.get("arguments") or ""),
+        taken_ids=taken_ids,
+    )
+    tool_call["id"] = generated
+    logger.warning(
+        "Model %s returned tool call with empty/missing ID at index %s; using fallback ID %s",
+        model_id,
+        index,
+        generated,
+    )
+    return generated
+
+
+def _reasoning_only_log_fields(
+    *,
+    model_id: str,
+    finish_reason: str | None,
+    tool_rounds: int,
+    tool_calls_collected: int,
+    answer_text: str,
+) -> str:
+    return (
+        f"model={model_id} finish_reason={finish_reason} "
+        f"tool_rounds={tool_rounds} tool_calls_collected={tool_calls_collected} "
+        f"answer_empty={not answer_text.strip()}"
+    )
 
 
 def _normalize_image_url_key(url: str) -> str:
@@ -1111,9 +1187,9 @@ def call_openrouter_streaming(
             rate_limiter = get_rate_limiter()
 
             while (
-                finish_reason == "tool_calls"
-                and tool_calls_accumulated
+                tool_calls_accumulated
                 and search_provider
+                and not repetition_detected
                 and tool_call_iteration < max_tool_call_iterations
             ):
                 tool_call_iteration += 1
@@ -1167,15 +1243,15 @@ def call_openrouter_streaming(
                 processed_ids_this_iteration = set()  # Track IDs we've processed in this iteration
 
                 for idx, tool_call in sorted(deduplicated_tool_calls.items()):
-                    # Validate tool call has required fields before processing
-                    if not tool_call.get("id") or not tool_call["id"].strip():
-                        logger.warning(
-                            f"Model {model_id} returned tool call with empty ID at index {idx}, skipping. "
-                            f"Tool call: {tool_call}"
-                        )
-                        continue
-
-                    tool_call_id = tool_call["id"].strip()
+                    # Providers sometimes omit tool-call IDs. Generate a fallback so the
+                    # call still executes instead of being skipped.
+                    tool_call_id = assign_tool_call_id(
+                        tool_call,
+                        model_id=model_id,
+                        iteration=tool_call_iteration,
+                        index=idx,
+                        taken_ids=processed_ids_this_iteration | all_tool_call_ids_ever_seen,
+                    )
 
                     # Skip if we've already processed this ID in this iteration
                     if tool_call_id in processed_ids_this_iteration:
@@ -2672,13 +2748,16 @@ def call_openrouter_streaming(
                         if action.added:
                             finish_reason = "tool_calls"
 
-                    # Break if no more tool calls needed
-                    if finish_reason != "tool_calls" or not tool_calls_accumulated:
+                    # Continue when this round collected tool calls, even if the
+                    # provider closed with stop instead of tool_calls.
+                    if repetition_detected or not tool_calls_accumulated:
                         break
 
             # If loop exited due to max iterations but model wanted more tool calls,
             # make a final call WITHOUT tools to force the model to provide an answer
-            if finish_reason == "tool_calls" and tool_call_iteration >= max_tool_call_iterations:
+            if tool_call_iteration >= max_tool_call_iterations and (
+                finish_reason == "tool_calls" or tool_calls_accumulated
+            ):
                 logger.info(
                     f"Model {model_id} hit max tool call iterations ({max_tool_call_iterations}) "
                     f"but still wanted to make tool calls. Making final completion call without tools."
@@ -2936,7 +3015,148 @@ def call_openrouter_streaming(
                 finish_reason=finish_reason,
                 has_image=image_count > 0,
             )
+            if (
+                reasoning_gap
+                and not repetition_detected
+                and finish_reason not in LENGTH_CUTOFF_FINISH_REASONS
+            ):
+                logger.info(
+                    "reasoning_only recovery triggered %s",
+                    _reasoning_only_log_fields(
+                        model_id=model_id,
+                        finish_reason=finish_reason,
+                        tool_rounds=tool_call_iteration,
+                        tool_calls_collected=total_tool_calls_made,
+                        answer_text=full_answer_content,
+                    ),
+                )
+                messages.append(
+                    {
+                        "role": "user",
+                        "content": REASONING_ONLY_RECOVERY_USER_MESSAGE,
+                    }
+                )
+                try:
+                    recovery_params: dict[str, Any] = {
+                        "model": model_id,
+                        "messages": messages,
+                        "timeout": settings.individual_model_timeout,
+                        "max_tokens": max_tokens,
+                        "stream": True,
+                    }
+                    if temperature is not None and get_model_supports_temperature(model_id):
+                        recovery_params["temperature"] = max(0.0, min(2.0, temperature))
+                    if top_p is not None:
+                        recovery_params["top_p"] = max(0.0, min(1.0, top_p))
+                    reasoning_body = openrouter_reasoning_request_body(
+                        model_id, effort=reasoning_effort, max_tokens=max_tokens
+                    )
+                    if reasoning_body is not None:
+                        recovery_params["extra_body"] = {"reasoning": reasoning_body}
+                    recovery_response = _cl.chat.completions.create(**recovery_params)
+
+                    text_tap = _ModelTextTap(enabled=tools is not None)
+                    for chunk in recovery_response:
+                        last_chunk = chunk
+                        if chunk.choices and len(chunk.choices) > 0:
+                            delta = chunk.choices[0].delta
+
+                            rp_recovery = _reasoning_stream_payload(delta, chunk.choices[0])
+                            if rp_recovery:
+                                saw_reasoning = True
+                                yield rp_recovery
+
+                            if hasattr(delta, "content") and delta.content:
+                                visible = text_tap.delta(delta.content)
+                                warning = take_visible(visible, "reasoning-only recovery response")
+                                if warning:
+                                    yield warning
+                                    break
+                                if visible:
+                                    yield visible
+
+                            if hasattr(chunk.choices[0], "message") and chunk.choices[0].message:
+                                message = chunk.choices[0].message
+                                if hasattr(message, "content") and message.content:
+                                    visible = text_tap.message(message.content)
+                                    warning = take_visible(
+                                        visible, "reasoning-only recovery response"
+                                    )
+                                    if warning:
+                                        yield warning
+                                        break
+                                    if visible:
+                                        yield visible
+
+                            if chunk.choices[0].finish_reason:
+                                finish_reason = chunk.choices[0].finish_reason
+
+                        if hasattr(chunk, "usage") and chunk.usage:
+                            merged = token_usage_from_openrouter_usage(chunk.usage)
+                            if merged:
+                                usage_data = merged
+                    tail = text_tap.finish()
+                    warning = take_visible(tail, "reasoning-only recovery response")
+                    if warning:
+                        yield warning
+                    elif tail:
+                        yield tail
+                    if full_answer_content.strip():
+                        logger.info(
+                            "reasoning_only recovery succeeded %s",
+                            _reasoning_only_log_fields(
+                                model_id=model_id,
+                                finish_reason=finish_reason,
+                                tool_rounds=tool_call_iteration,
+                                tool_calls_collected=total_tool_calls_made,
+                                answer_text=full_answer_content,
+                            ),
+                        )
+                    else:
+                        logger.warning(
+                            "reasoning_only recovery failed %s",
+                            _reasoning_only_log_fields(
+                                model_id=model_id,
+                                finish_reason=finish_reason,
+                                tool_rounds=tool_call_iteration,
+                                tool_calls_collected=total_tool_calls_made,
+                                answer_text=full_answer_content,
+                            ),
+                        )
+                except Exception as recovery_error:
+                    logger.error(
+                        "Error in reasoning-only recovery call for model %s: %s",
+                        model_id,
+                        recovery_error,
+                    )
+                    logger.warning(
+                        "reasoning_only recovery failed %s",
+                        _reasoning_only_log_fields(
+                            model_id=model_id,
+                            finish_reason=finish_reason,
+                            tool_rounds=tool_call_iteration,
+                            tool_calls_collected=total_tool_calls_made,
+                            answer_text=full_answer_content,
+                        ),
+                    )
+
+                reasoning_gap = reasoning_only_answer_notice(
+                    full_answer_content,
+                    saw_reasoning=saw_reasoning,
+                    finish_reason=finish_reason,
+                    has_image=image_count > 0,
+                )
             if reasoning_gap:
+                logger.warning(
+                    "reasoning_only_answer_notice fired %s",
+                    _reasoning_only_log_fields(
+                        model_id=model_id,
+                        finish_reason=finish_reason,
+                        tool_rounds=tool_call_iteration,
+                        tool_calls_collected=total_tool_calls_made,
+                        answer_text=full_answer_content,
+                    ),
+                )
                 yield reasoning_gap
             else:
                 notice = truncation_notice(
