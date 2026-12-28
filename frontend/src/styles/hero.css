@@ -4524,10 +4524,18 @@ video.capability-tile-image-lightbox-img {
 /* After the desktop navbar folds, the hero sits at y=0 while Sign Up still
    reports a box around y=12–52. Compact top padding on short laptops puts the
    title under that hit target. Restore enough top padding for the folded bar;
-   the open navbar keeps the tighter stack so 1280x720 still clears the fold. */
+   the open navbar keeps the tighter stack so 1280x720 still clears the fold.
+   Mock mode's fixed banner shifts the sticky shell down by 3.5rem
+   (.app:has(.mock-mode-banner) .app-header-shell { top: 3.5rem }), so that
+   same Sign Up box sits 3.5rem lower (center near y=88). The 3.5rem fold pad
+   then leaves the title on the shifted target. Add the banner offset. */
 @media (min-width: 1101px) and (max-height: 768px) {
   .app:has(.app-header-shell--folded) .hero-section {
     padding-top: 3.5rem;
+  }
+
+  .app:has(.mock-mode-banner):has(.app-header-shell--folded) .hero-section {
+    padding-top: calc(3.5rem + 3.5rem);
   }
 }
 /* Narrow windows (about 700–900px wide) give the capability row a 17rem slot
