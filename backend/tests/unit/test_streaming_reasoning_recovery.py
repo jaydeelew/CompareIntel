@@ -238,10 +238,27 @@ def test_reasoning_only_stop_after_tool_rounds_recovers_visible_answer() -> None
     assert any(msg.get("role") == "tool" for msg in recovery["messages"])
 
 
+def test_recovery_success_logs_diagnostic_fields(caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.WARNING, logger="app.llm.streaming")
+    client = _Client(
+        [
+            _tool_call_stream(),
+            _reasoning_only_stream("stop"),
+            _text_stream("Recovered visible answer."),
+        ]
+    )
+    _run(client)
+    joined = " ".join(record.getMessage() for record in caplog.records)
+    assert "reasoning_only recovery triggered" in joined
+    assert "reasoning_only recovery succeeded" in joined
+    assert f"model={ERGO}" in joined
+    assert "answer_empty=False" in joined
+
+
 def test_recovery_pass_empty_still_returns_reasoning_only_notice(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    caplog.set_level(logging.INFO)
+    caplog.set_level(logging.WARNING, logger="app.llm.streaming")
     client = _Client(
         [
             _tool_call_stream(),

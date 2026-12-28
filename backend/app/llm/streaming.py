@@ -3020,7 +3020,7 @@ def call_openrouter_streaming(
                 and not repetition_detected
                 and finish_reason not in LENGTH_CUTOFF_FINISH_REASONS
             ):
-                logger.info(
+                logger.warning(
                     "reasoning_only recovery triggered %s",
                     _reasoning_only_log_fields(
                         model_id=model_id,
@@ -3102,7 +3102,7 @@ def call_openrouter_streaming(
                     elif tail:
                         yield tail
                     if full_answer_content.strip():
-                        logger.info(
+                        logger.warning(
                             "reasoning_only recovery succeeded %s",
                             _reasoning_only_log_fields(
                                 model_id=model_id,
