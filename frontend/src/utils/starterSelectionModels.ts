@@ -17,6 +17,7 @@ export const DEFAULT_MODEL_PRIORITY = [
   'qwen/qwen3-coder-next',
   'deepseek/deepseek-v4.1-flash-1214',
   'meta/muse-ember-1.1',
+  'tencent/hy4.1-flash',
 ] as const
 
 /** Selectable unregistered text models from the current registry listing. */

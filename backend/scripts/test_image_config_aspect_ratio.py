@@ -156,6 +156,7 @@ def get_modalities(model_id: str) -> list[str]:
         model_id.startswith("black-forest-labs/")
         or model_id.startswith("sourceful/")
         or model_id.startswith("bytedance-seed/")
+        or model_id.startswith("recraft/")
         or get_model_outputs_image_only(model_id)
     ):
         return ["image"]

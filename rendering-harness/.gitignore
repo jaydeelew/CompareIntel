@@ -119,6 +119,11 @@ runs/2026-12-18-pr515/*.dark.png
 runs/2026-12-21-pr525/*.png
 runs/2026-12-21-pr525/*.phone.png
 runs/2026-12-21-pr525/*.dark.png
+!runs/2026-12-29-eight-models/
+!runs/2026-12-29-eight-models/**
+runs/2026-12-29-eight-models/*.png
+runs/2026-12-29-eight-models/*.phone.png
+runs/2026-12-29-eight-models/*.dark.png
 # 20c screenshots and tarball are generated run artifacts (not committed)
 runs/2026-11-08-20c/*.png
 runs/2026-11-08-20c-artifacts.tar.gz

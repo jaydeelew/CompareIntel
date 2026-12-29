@@ -765,6 +765,7 @@ textarea {
   width: 14px;
   height: 14px;
   display: block;
+  color: var(--text-primary, currentColor);
 }
 
 .context-bar-collapsed .context-header,

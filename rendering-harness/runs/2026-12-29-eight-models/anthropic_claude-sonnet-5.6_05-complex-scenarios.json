@@ -1,0 +1,33 @@
+{
+  "modelId": "anthropic/claude-sonnet-5.6",
+  "modelName": "Claude Sonnet 5.6",
+  "promptName": "05-complex-scenarios",
+  "promptText": "# Test Prompt: Complex Scenarios\n\nGenerate a response with challenging edge cases:\n\n## Scenario 1: Math in Lists with Formatting\n1. The **Pythagorean theorem** states that $a^2 + b^2 = c^2$\n2. For a *right triangle* with sides $a=3$ and $b=4$:\n   - Calculate: $c = \\sqrt{3^2 + 4^2} = \\sqrt{9 + 16} = \\sqrt{25} = 5$\n   - Therefore, $c = 5$ units\n\n## Scenario 2: Tables with Math\n| Formula | LaTeX | Result |\n|---------|-------|--------|\n| Quadratic | $ax^2 + bx + c = 0$ | $x = \\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}$ |\n| Sum | $\\sum_{i=1}^{n} i$ | $\\frac{n(n+1)}{2}$ |\n| Product | $\\prod_{i=1}^{n} i$ | $n!$ |\n\n## Scenario 3: Code and Math Mixed\n```python\n# Calculate area of circle with radius r\nimport math\n\ndef circle_area(r):\n    # Formula: A = πr²\n    return math.pi * r**2\n\nprint(f\"Area: {circle_area(5)}\")\n```\n\nThe mathematical formula is $A = \\pi r^2$ where $r$ is the radius.\n\n## Scenario 4: Horizontal Rules\nFirst section\n\n---\n\nSecond section with math: $\\int_{0}^{1} x dx = \\frac{1}{2}$\n\n---\n\nThird section\n\n## Scenario 5: Multiple Dollar Signs\nPrices: Computer costs $1,200, monitor $300, keyboard $50, mouse $25. Total: $1,575.\n\nMath: The formula $f(x) = x^2$ evaluates to $f(5) = 25$.\n",
+  "promptHash": "7184718463487f0ba62914f32c755191170d1c51d54c88e825f2020cf395cfe0",
+  "response": "# Rendering Stress Test\n\n## Scenario 1: Math in Lists with Formatting\n\n1. The **Pythagorean theorem** states that $a^2 + b^2 = c^2$\n2. For a *right triangle* with sides $a=3$ and $b=4$:\n   - Calculate: $c = \\sqrt{3^2 + 4^2} = \\sqrt{9 + 16} = \\sqrt{25} = 5$\n   - Therefore, $c = 5$ units\n3. A ***bold italic*** item with display math nested inside:\n\n   $$\\cos\\theta = \\frac{a}{c} = \\frac{3}{5}$$\n\n## Scenario 2: Tables with Math\n\n| Formula | Expression | Result |\n|:--------|:----------:|-------:|\n| Quadratic | $ax^2 + bx + c = 0$ | $x = \\dfrac{-b \\pm \\sqrt{b^2-4ac}}{2a}$ |\n| Sum | $\\sum_{i=1}^{n} i$ | $\\dfrac{n(n+1)}{2}$ |\n| Product | $\\prod_{i=1}^{n} i$ | $n!$ |\n| Absolute value | $\\lvert -x \\rvert$ | $\\lvert x \\rvert$ |\n| Conditional probability | $P(A \\mid B)$ | $\\dfrac{P(A \\cap B)}{P(B)}$, where $P(B) > 0$ |\n\n## Scenario 3: Code and Math Mixed\n\n```python\nimport math\n\ndef circle_area(r):\n    # Formula: A = πr² (the $ signs below should stay literal)\n    return math.pi * r**2\n\nprint(f\"Area: {circle_area(5):.2f}\")  # Area: 78.54\nprint(\"Cost: $5 and $10\")\n```\n\n```bash\necho \"$HOME costs $$ to run\"\n```\n\nThe formula is $A = \\pi r^2$, where $r$ is the radius. Inline code such as `$x^2$` should remain unrendered.\n\n## Scenario 4: Horizontal Rules\n\nFirst section\n\n---\n\nSecond section with math: $\\int_{0}^{1} x \\, dx = \\frac{1}{2}$\n\n---\n\nThird section\n\n## Scenario 5: Multiple Dollar Signs\n\n**Prices:** Computer \\$1,200, monitor \\$300, keyboard \\$50, mouse \\$25. **Total:** \\$1,575.\n\n**Math:** The function $f(x) = x^2$ evaluates to $f(5) = 25$.\n\n**Both together:** If $n = 3$ monitors cost \\$300 each, the total is $3 \\times 300 = 900$ dollars, or \\$900.\n\n## Scenario 6: Deeper Nesting\n\n> **Blockquote** containing a list and a matrix:\n>\n> - The identity matrix:\n>\n>   $$I = \\begin{pmatrix} 1 & 0 \\\\ 0 & 1 \\end{pmatrix}$$\n>\n> - A piecewise function:\n>\n>   $$\\lvert x \\rvert = \\begin{cases} x & \\text{if } x \\ge 0 \\\\ -x & \\text{if } x < 0 \\end{cases}$$\n\n## What to Check\n\n- Currency shows as plain text, without italicized math between prices.\n- Table columns stay intact and aligned.\n- Dollar signs in code remain literal.\n- Horizontal rules don't turn the preceding text into headings.\n- Matrix and piecewise line breaks survive inside the blockquote.",
+  "usage": {
+    "prompt_tokens": 633,
+    "completion_tokens": 1355,
+    "total_tokens": 1988,
+    "cost": 0.014816,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.014816,
+      "upstream_inference_prompt_cost": 0.001266,
+      "upstream_inference_completions_cost": 0.01355
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 200,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "cost": 0.014816,
+  "timestamp": "2026-12-29T14:43:02.759Z"
+}

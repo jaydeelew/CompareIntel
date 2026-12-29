@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "revision": 1,
-  "knownActualUsd": 4.8008560956,
+  "revision": 63,
+  "knownActualUsd": 5.0233670922,
   "knownCostBasis": "Actual provider usage.cost through 20c; 2 historical unknowns owner-accepted as $0 without falsifying actualCost",
   "unknownCharges": [
     {
@@ -42,7 +42,61 @@
     }
   ],
   "pendingRequests": [],
-  "batches": {},
-  "observedRates": {},
+  "batches": {
+    "2026-12-29": {
+      "knownActualUsd": 0.2225109966,
+      "settledCallIds": [
+        "2026-12-29:0b6dd521-e315-40e7-b18b-dfd9b590b35a:anthropic/claude-opus-5.6:01-math-basics",
+        "2026-12-29:e8ef3d19-904c-4fa7-9a46-ceaeb7d49b76:anthropic/claude-opus-5.6:02-markdown-formatting",
+        "2026-12-29:a9b01d99-f34f-4e06-91ec-07541727d037:anthropic/claude-opus-5.6:03-code-blocks",
+        "2026-12-29:2bc681c6-aaab-4f1f-9022-83a3d37787c5:anthropic/claude-opus-5.6:04-mixed-markdown-latex",
+        "2026-12-29:407328b2-452b-45b6-bf85-159557a9d249:anthropic/claude-opus-5.6:05-complex-scenarios",
+        "2026-12-29:d3cbd553-a4ce-43bc-b0b5-058e758a5abd:anthropic/claude-opus-5.6:06-edge-cases-boundaries",
+        "2026-12-29:7ea2a939-6c68-47eb-82d5-210ea39c2dc1:anthropic/claude-sonnet-5.6:01-math-basics",
+        "2026-12-29:fc843ae8-c25b-4b61-9fa8-49bfd121fce6:anthropic/claude-sonnet-5.6:02-markdown-formatting",
+        "2026-12-29:bda407e8-8b67-4fb3-9268-7cf739f9255f:anthropic/claude-sonnet-5.6:03-code-blocks",
+        "2026-12-29:efcad2d6-4e08-4d70-97f2-047aa58679e4:anthropic/claude-sonnet-5.6:04-mixed-markdown-latex",
+        "2026-12-29:6c6a0c7d-3036-4e33-9314-255c80ce9350:anthropic/claude-sonnet-5.6:05-complex-scenarios",
+        "2026-12-29:b9149d58-fc6a-4a15-a832-2d6755d31952:anthropic/claude-sonnet-5.6:06-edge-cases-boundaries",
+        "2026-12-29:72ca021b-d63d-4eea-9d74-18b26f923881:moonshotai/kimi-k3.2-flash:01-math-basics",
+        "2026-12-29:ae4eba53-0e81-44da-9e44-b6e0a02ebb1a:moonshotai/kimi-k3.2-flash:02-markdown-formatting",
+        "2026-12-29:cc6e38c0-00c4-4caf-882f-e48ff01c18d7:moonshotai/kimi-k3.2-flash:03-code-blocks",
+        "2026-12-29:2d66636d-b631-4a15-8373-f773fcc7c9f2:moonshotai/kimi-k3.2-flash:04-mixed-markdown-latex",
+        "2026-12-29:2b0f8076-ce8d-4ea7-91df-13fd843d2ab9:moonshotai/kimi-k3.2-flash:05-complex-scenarios",
+        "2026-12-29:61511fd0-1fa5-4d5f-902b-baac351f5021:moonshotai/kimi-k3.2-flash:06-edge-cases-boundaries",
+        "2026-12-29:4c9d4c67-fdab-4162-831f-e03db65f1058:tencent/hy4.1-flash:01-math-basics",
+        "2026-12-29:3b56bbe9-3f4b-4889-9dec-19fa4a218c2a:tencent/hy4.1-flash:02-markdown-formatting",
+        "2026-12-29:921bfbb5-ecf9-4fc3-8563-d9d889486952:tencent/hy4.1-flash:03-code-blocks",
+        "2026-12-29:ea3d233a-9d5f-44a3-9840-27e790d70809:tencent/hy4.1-flash:04-mixed-markdown-latex",
+        "2026-12-29:82375d76-f05a-4d0e-a922-197ed77956c7:tencent/hy4.1-flash:05-complex-scenarios",
+        "2026-12-29:398a3530-e038-457e-9177-6514b7259ab2:tencent/hy4.1-flash:06-edge-cases-boundaries",
+        "2026-12-29:7f5b01c7-713e-4a75-8f2b-ce75db9af4fe:tencent/hy4.1-flash:02-markdown-formatting",
+        "2026-12-29:aeefa821-8ca1-46da-bf3c-871e27cac04c:tencent/hy4.1-flash:03-code-blocks",
+        "2026-12-29:2e06da01-23e3-48f6-8ddd-997447576423:tencent/hy4.1-flash:04-mixed-markdown-latex",
+        "2026-12-29:9ba0bc1b-404f-4e85-a7ee-4da6db0c1963:tencent/hy4.1-flash:05-complex-scenarios",
+        "2026-12-29:593cc297-f99a-486a-83e0-3b0aeb1bede9:tencent/hy4.1-flash:06-edge-cases-boundaries",
+        "2026-12-29:99c4a930-a2a0-4c7b-9a90-56b9137a0470:tencent/hy4.1-flash:05-complex-scenarios",
+        "2026-12-29:b6a4a758-24fb-4658-a9b9-1ef047ed6a9b:tencent/hy4.1-flash:06-edge-cases-boundaries"
+      ]
+    }
+  },
+  "observedRates": {
+    "anthropic/claude-opus-5.6": {
+      "input": 0.000004000000000000001,
+      "output": 0.00002
+    },
+    "anthropic/claude-sonnet-5.6": {
+      "input": 0.0000020000000000000003,
+      "output": 0.00001
+    },
+    "moonshotai/kimi-k3.2-flash": {
+      "input": 3e-7,
+      "output": 0.0000012000000000000002
+    },
+    "tencent/hy4.1-flash": {
+      "input": 8.500000000000001e-8,
+      "output": 2.81e-7
+    }
+  },
   "policy": "Unresolved unknown/pending globally block all batch IDs. No automatic resolution API. No estimated actual or implicit zero. Owner may record explicit accepted-as-zero resolution on each unknown without falsifying actualCost."
 }

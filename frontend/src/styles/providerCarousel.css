@@ -129,6 +129,21 @@
   pointer-events: none;
 }
 
+/* Recraft's official mark is black/white and uses currentColor. Dark-theme
+   carousel discs are translucent on the blue hero, so the mark stays light.
+   Light-theme discs are pale, so the mark switches to near-black. */
+.provider-carousel-item .provider-carousel-svg {
+  color: inherit;
+}
+
+.provider-carousel-wrapper .provider-carousel-svg {
+  color: #f5f5f5;
+}
+
+[data-theme='light'] .provider-carousel-wrapper .provider-carousel-svg {
+  color: #111111;
+}
+
 /* Tooltip — follows cursor */
 .provider-carousel-tooltip {
   position: fixed;
