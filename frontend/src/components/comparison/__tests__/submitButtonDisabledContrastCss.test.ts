@@ -59,4 +59,9 @@ describe('disabled submit caret contrast', () => {
     expect(ready).toMatch(/background:\s*linear-gradient\(135deg, #10b981 0%, #059669 100%\)/)
     expect(ready).toMatch(/color:\s*#fff/)
   })
+
+  it('does not paint a progress ring on a disabled submit', () => {
+    expect(css).not.toMatch(/submit-progress-outline/)
+    expect(css).not.toMatch(/pulseGlowSubmitProgressOutline/)
+  })
 })

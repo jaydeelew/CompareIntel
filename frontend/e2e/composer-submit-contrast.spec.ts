@@ -1,7 +1,11 @@
 import type { Page } from '@playwright/test'
 
 import { test, expect } from './fixtures'
-import { dismissMobileBlockers, isMobileE2eProject } from './helpers/modelCheckbox'
+import {
+  dismissMobileBlockers,
+  isMobileE2eProject,
+  selectSelectableTextModels,
+} from './helpers/modelCheckbox'
 import { dismissWelcomeModal } from './helpers/visualSnapshot'
 
 type ToolbarPaint = {
@@ -138,5 +142,65 @@ test.describe('Composer submit caret contrast', () => {
     await clearComposerSelection(page)
     await setTheme(page, 'dark')
     await expectDisabledSubmitMatchesIdleIcons(page)
+  })
+
+  test('signed-in empty prompt with two models keeps idle submit chrome', async ({
+    authenticatedPage,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'chromium' && testInfo.project.name !== 'Mobile Chrome - Pixel 5',
+      'Signed-in two-model contrast covers desktop Chromium and Pixel 5'
+    )
+
+    test.setTimeout(60_000)
+    const page = authenticatedPage
+    if (testInfo.project.name === 'Mobile Chrome - Pixel 5') {
+      await page.setViewportSize({ width: 360, height: 800 })
+    } else {
+      await page.setViewportSize({ width: 1440, height: 900 })
+    }
+
+    await dismissMobileBlockers(page)
+    await clearComposerSelection(page)
+    await selectSelectableTextModels(page, 2, testInfo.project.name)
+    await expect(page.locator('.credits-remaining-wrapper')).toContainText('2 models selected', {
+      timeout: 15000,
+    })
+    const input = page.getByTestId('comparison-input-textarea').filter({ visible: true }).first()
+    await input.fill('')
+    await setTheme(page, 'dark')
+    await expectDisabledSubmitMatchesIdleIcons(page)
+    await expect(
+      page.getByTestId('comparison-submit-button').filter({ visible: true }).first()
+    ).not.toHaveClass(/submit-progress-outline/)
+  })
+
+  test('anonymous starter selection keeps the same idle submit chrome', async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'chromium' && testInfo.project.name !== 'Mobile Chrome - Pixel 5',
+      'Anonymous starter-selection contrast covers desktop Chromium and Pixel 5'
+    )
+
+    if (testInfo.project.name === 'Mobile Chrome - Pixel 5') {
+      await page.setViewportSize({ width: 360, height: 800 })
+    } else {
+      await page.setViewportSize({ width: 1440, height: 900 })
+    }
+
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    await dismissWelcomeModal(page)
+    await dismissMobileBlockers(page)
+    await expect(page.locator('.credits-remaining-wrapper')).toContainText('2 models selected', {
+      timeout: 15000,
+    })
+    const input = page.getByTestId('comparison-input-textarea').filter({ visible: true }).first()
+    await input.fill('')
+    await setTheme(page, 'dark')
+    await expectDisabledSubmitMatchesIdleIcons(page)
+    await expect(
+      page.getByTestId('comparison-submit-button').filter({ visible: true }).first()
+    ).not.toHaveClass(/submit-progress-outline/)
   })
 })

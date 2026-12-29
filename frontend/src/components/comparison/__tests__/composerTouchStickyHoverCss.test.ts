@@ -39,7 +39,7 @@ describe('composer touch sticky hover', () => {
     expect(touch).toContain('.file-upload-button:hover:not(:disabled)')
     expect(touch).toContain('.voice-button:hover:not(:disabled):not(.active)')
     expect(touch).toContain(
-      '.submit-button:not(.submit-ready):not(.submit-progress-outline):hover:not(:disabled)'
+      '.submit-button:not(.submit-ready):hover:not(:disabled)'
     )
     expect(touch).toMatch(
       /\.web-search-button:hover:not\(:disabled\):not\(\.active\)\s*\{[^}]*border-color:\s*var\(--border-strong\)\s*!important/

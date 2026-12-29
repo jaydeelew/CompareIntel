@@ -2725,12 +2725,6 @@ video.capability-tile-image-lightbox-img {
   touch-action: manipulation;
 }
 
-/* Prompt text and/or model selection started — emerald outline; full emerald fill stays on .submit-ready */
-.submit-button.submit-progress-outline:not(.submit-ready) {
-  border-color: #10b981;
-  animation: pulseGlowSubmitProgressOutline 1.6s ease-in-out infinite;
-}
-
 /* Ready to send — emerald like follow-up "Start over" (explicit greens so light theme isn’t theme-accent blue) */
 .submit-button.submit-ready {
   background: linear-gradient(135deg, #10b981 0%, #059669 100%);
@@ -2775,19 +2769,8 @@ video.capability-tile-image-lightbox-img {
   animation: pulseGlowSubmitEmerald 1.5s ease-in-out infinite;
 }
 
-.submit-button:not(.submit-ready):not(.submit-progress-outline).animate-pulse-glow {
+.submit-button:not(.submit-ready).animate-pulse-glow {
   animation: pulseGlowSubmitMuted 1.5s ease-in-out infinite;
-}
-
-.submit-button.submit-progress-outline:not(.submit-ready).animate-pulse-glow {
-  animation: pulseGlowSubmitProgressOutline 1.6s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .submit-button.submit-progress-outline:not(.submit-ready),
-  .submit-button.submit-progress-outline:not(.submit-ready).animate-pulse-glow {
-    animation: none;
-  }
 }
 
 /* Kill inherited cyan ring from .textarea-icon-button:focus on submit */
@@ -2809,7 +2792,7 @@ video.capability-tile-image-lightbox-img {
   pointer-events: none;
 }
 
-.submit-button:not(.submit-ready):not(.submit-progress-outline):hover:not(:disabled) {
+.submit-button:not(.submit-ready):hover:not(:disabled) {
   background: var(--bg-card-hover);
   border-color: var(--primary-color);
   color: var(--primary-light);
@@ -2817,36 +2800,16 @@ video.capability-tile-image-lightbox-img {
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.14) !important;
 }
 
-.submit-button:not(.submit-ready):not(.submit-progress-outline):hover:not(:disabled) svg {
+.submit-button:not(.submit-ready):hover:not(:disabled) svg {
   transform: translate(-50%, -50%);
   color: var(--primary-light);
 }
 
-.submit-button:not(.submit-ready):not(.submit-progress-outline):hover:not(:disabled) svg path {
+.submit-button:not(.submit-ready):hover:not(:disabled) svg path {
   stroke: var(--primary-light);
 }
 
-.submit-button:not(.submit-ready):not(.submit-progress-outline):hover:not(:disabled)::before {
-  opacity: 0;
-}
-
-.submit-button.submit-progress-outline:not(.submit-ready):hover:not(:disabled) {
-  border-color: #059669;
-  background: var(--bg-card-hover);
-  color: var(--primary-light);
-  transform: translateY(-2px) scale(1.05);
-}
-
-.submit-button.submit-progress-outline:not(.submit-ready):hover:not(:disabled) svg {
-  transform: translate(-50%, -50%);
-  color: var(--primary-light);
-}
-
-.submit-button.submit-progress-outline:not(.submit-ready):hover:not(:disabled) svg path {
-  stroke: var(--primary-light);
-}
-
-.submit-button.submit-progress-outline:not(.submit-ready):hover:not(:disabled)::before {
+.submit-button:not(.submit-ready):hover:not(:disabled)::before {
   opacity: 0;
 }
 
@@ -2855,11 +2818,6 @@ video.capability-tile-image-lightbox-img {
   outline: none !important;
   border-color: var(--border-strong);
   box-shadow: none;
-}
-
-.submit-button.submit-progress-outline:not(.submit-ready):focus,
-.submit-button.submit-progress-outline:not(.submit-ready):focus-visible {
-  border-color: #10b981;
 }
 
 /* Disabled submit stays as bright as the idle +, mic, and web-search icons.
@@ -2888,15 +2846,6 @@ video.capability-tile-image-lightbox-img {
   stroke: var(--text-muted);
 }
 
-.submit-button.submit-progress-outline:not(.submit-ready):disabled,
-.submit-button.submit-progress-outline:not(.submit-ready).touch-disabled {
-  border-color: #10b981;
-}
-
-.submit-button.submit-progress-outline:not(.submit-ready).touch-disabled:hover {
-  border-color: #10b981;
-}
-
 /* Clickable but muted: image model / Advanced settings mismatch (opens explain modal) */
 .submit-button.submit-blocked-image-config {
   background: var(--bg-card);
@@ -2915,11 +2864,6 @@ video.capability-tile-image-lightbox-img {
 
 .submit-button.submit-blocked-image-config:hover svg path {
   stroke: var(--text-subtle);
-}
-
-.submit-button.submit-progress-outline:not(.submit-ready).submit-blocked-image-config,
-.submit-button.submit-progress-outline:not(.submit-ready).submit-blocked-image-config:hover {
-  border-color: #10b981;
 }
 
 .submit-button.not-ready {
@@ -3139,7 +3083,7 @@ video.capability-tile-image-lightbox-img {
     color: var(--text-muted) !important;
   }
 
-  .submit-button:not(.submit-ready):not(.submit-progress-outline):hover:not(:disabled) {
+  .submit-button:not(.submit-ready):hover:not(:disabled) {
     background: var(--bg-card) !important;
     border-color: var(--border-strong) !important;
     color: var(--text-muted) !important;
@@ -3147,22 +3091,8 @@ video.capability-tile-image-lightbox-img {
     box-shadow: none !important;
   }
 
-  .submit-button:not(.submit-ready):not(.submit-progress-outline):hover:not(:disabled) svg,
-  .submit-button:not(.submit-ready):not(.submit-progress-outline):hover:not(:disabled) svg path {
-    color: var(--text-muted) !important;
-    stroke: var(--text-muted) !important;
-  }
-
-  .submit-button.submit-progress-outline:not(.submit-ready):hover:not(:disabled) {
-    background: var(--bg-card) !important;
-    border-color: #10b981 !important;
-    color: var(--text-muted) !important;
-    transform: none !important;
-    box-shadow: none !important;
-  }
-
-  .submit-button.submit-progress-outline:not(.submit-ready):hover:not(:disabled) svg,
-  .submit-button.submit-progress-outline:not(.submit-ready):hover:not(:disabled) svg path {
+  .submit-button:not(.submit-ready):hover:not(:disabled) svg,
+  .submit-button:not(.submit-ready):hover:not(:disabled) svg path {
     color: var(--text-muted) !important;
     stroke: var(--text-muted) !important;
   }
