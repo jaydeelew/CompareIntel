@@ -2976,10 +2976,19 @@ html[data-theme='light'] .code-block-direct::-webkit-scrollbar-thumb:hover {
     max-width: none !important;
   }
 
+  /* The 768px rule gives every latex <pre> overflow-x:auto. A fence <pre> is
+     width:max-content, so that inner box never scrolls, and a sideways touch
+     that starts on the code does not chain out to .code-block-direct. These
+     selectors beat that rule so the fence itself stays the horizontal scroller. */
+  .result-card .message-content .latex-content .code-block-direct pre,
+  .result-card .message-content .latex-content .code-block-direct code,
   .result-card .code-block-direct pre,
+  .result-card .code-block-direct code,
   .result-card .preformatted-text pre,
   .result-card .preformatted-text code {
     overflow: visible !important;
+    overflow-x: visible !important;
+    overflow-y: visible !important;
   }
 
   /* Styled scrollbars are classic (not overlay), so the bar is visible when a
