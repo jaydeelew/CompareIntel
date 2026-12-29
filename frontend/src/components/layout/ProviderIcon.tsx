@@ -28,6 +28,7 @@ const PROVIDER_COLORS: Record<string, string> = {
   Kwaipilot: '#f59e0b',
   Tencent: '#0052D9',
   Nvidia: '#76B900',
+  Recraft: '#111111',
 }
 
 /* ──────────────────────────────── icon SVGs ──────────────────────────────── */
@@ -56,6 +57,7 @@ const PROVIDER_ABBR: Record<string, string> = {
   Kwaipilot: 'Kw',
   Tencent: 'Tc',
   Nvidia: 'Nv',
+  Recraft: 'Rc',
 }
 
 export function ProviderIcon({ provider }: { provider: string }) {
@@ -312,6 +314,18 @@ export function ProviderIcon({ provider }: { provider: string }) {
           <path
             d="M8.948 8.798v-1.43a6.7 6.7 0 0 1 .424-.018c3.922-.124 6.493 3.374 6.493 3.374s-2.774 3.851-5.75 3.851c-.398 0-.787-.062-1.158-.185v-4.346c1.528.185 1.837.857 2.747 2.385l2.04-1.714s-1.492-1.952-4-1.952a6.016 6.016 0 0 0-.796.035m0-4.735v2.138l.424-.027c5.45-.185 9.01 4.47 9.01 4.47s-4.08 4.964-8.33 4.964c-.37 0-.733-.035-1.095-.097v1.325c.3.035.61.062.91.062 3.957 0 6.82-2.023 9.593-4.408.459.371 2.34 1.263 2.73 1.652-2.633 2.208-8.772 3.984-12.253 3.984-.335 0-.653-.018-.971-.053v1.864H24V4.063zm0 10.326v1.131c-3.657-.654-4.673-4.46-4.673-4.46s1.758-1.944 4.673-2.262v1.237H8.94c-1.528-.186-2.73 1.245-2.73 1.245s.68 2.412 2.739 3.11M2.456 10.9s2.164-3.197 6.5-3.533V6.201C4.153 6.59 0 10.653 0 10.653s2.35 6.802 8.948 7.42v-1.237c-4.84-.6-6.492-5.936-6.492-5.936z"
             fill={color}
+          />
+        </svg>
+      )
+    case 'Recraft':
+      // Official Recraft mark from recraft.ai (logo.svg / favicon), same path as
+      // OpenRouter's Recraft provider icon. currentColor follows light/dark text.
+      return (
+        <svg viewBox="0 0 40 40" className="provider-carousel-svg" aria-hidden>
+          <path
+            fillRule="evenodd"
+            d="M29.642 24.721H21.662C26.475 23.2 29.682 19.951 29.682 15.014 29.682 8.928 24.829 4.733 19.072 4.733 14.67 4.733 11.256 8.682 11.256 15.015c0 2.015.412 4.196.947 5.923H9.077L6.033 34.018h11.54V25.047L22.85 34.017h11.933L29.643 24.721ZM18.207 20.427c-1.172 0-2.3-2.258-2.3-5.514 0-3.082 1.128-5.252 2.3-5.252s2.3 2.17 2.3 5.252c0 3.256-1.128 5.514-2.3 5.514Z"
+            fill="currentColor"
           />
         </svg>
       )

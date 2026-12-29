@@ -68,6 +68,7 @@ class TestProviderNameResolution:
         [
             ("tencent/hy4", "Tencent"),
             ("stepfun/step-5", "Stepfun"),
+            ("recraft/recraft-v4.1-flash-v2", "Recraft"),
         ],
     )
     def test_resolve_provider_new_provider_names_match_icon_keys(self, model_id, expected):

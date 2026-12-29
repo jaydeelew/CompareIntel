@@ -60,11 +60,15 @@ class TestCatalogLineup:
         "bytedance-seed/seedream-5-0-flash",
         "openai/gpt-image-2.6-sunburst",
         "openai/gpt-image-2.6-flare",
+        "openai/gpt-image-2.5-sunburst",
+        "openai/gpt-image-2.5-flare",
         "microsoft/mai-image-2.7",
         "sourceful/riverflow-v2-pro",
         "sourceful/riverflow-v2.6-pro",
+        "sourceful/riverflow-v2.7-pro",
         "qwen/qwen-image-2.1-pro",
         "meta/muse-image-2",
+        "recraft/recraft-v4.1-flash-v2",
     )
 
     def test_image_output_models_remain_in_registry(self):
@@ -96,7 +100,7 @@ class TestCatalogLineup:
 
     def test_lineup_refresh_swaps_superseded_models(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 104
+        assert len(ids) == 112
         for model_id in (
             "deepseek/deepseek-v4.1-flash-1017",
             "tencent/hy4",
@@ -121,7 +125,7 @@ class TestCatalogLineup:
 
     def test_november_16_lineup_lands_at_100(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 104
+        assert len(ids) == 112
         assert "mistralai/mistral-medium-3.1" not in ids
         assert "google/gemini-4-argon" in ids
         for model_id in (
@@ -167,7 +171,7 @@ class TestCatalogLineup:
 
     def test_november_23_lineup_lands_at_100(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 104
+        assert len(ids) == 112
         for model_id in (
             "openai/gpt-6.2-astra",
             "openai/gpt-6.2-sol",
@@ -216,7 +220,7 @@ class TestCatalogLineup:
 
     def test_xiaomi_v26_replaces_delisted_v25(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 104
+        assert len(ids) == 112
         assert "xiaomi/mimo-v2.6-flash" in ids
         assert "xiaomi/mimo-v2.6-pro" in ids
         assert "xiaomi/mimo-v2.5" not in ids
@@ -242,7 +246,7 @@ class TestCatalogLineup:
 
     def test_december_1_removes_delisted_models_and_adds_ranked_image_models(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 104
+        assert len(ids) == 112
         for model_id in (
             "google/gemini-2.5-flash",
             "google/gemini-2.5-pro",
@@ -251,12 +255,7 @@ class TestCatalogLineup:
             assert model_id not in ids
         assert "google/gemini-2.5-flash-image" in ids
         assert "google/gemini-3.1-flash-lite-image" in ids
-        for model_id in (
-            "openai/gpt-image-2",
-            "openai/gpt-image-2.5-flare",
-            "openai/gpt-image-2.5-sunburst",
-        ):
-            assert model_id not in ids
+        assert "openai/gpt-image-2" not in ids
         data = registry.load_registry()
         for model_id in (
             "google/gemini-2.5-flash",
@@ -272,15 +271,10 @@ class TestCatalogLineup:
         assert "google/gemini-3.1-flash-lite-image" in data["image_unregistered_tier_models"]
         assert "google/gemini-2.5-flash-image" in data["image_unregistered_tier_models"]
         assert "google/gemini-3.1-flash-lite-image" not in data["unregistered_tier_models"]
-        for model_id in (
-            "openai/gpt-image-2",
-            "openai/gpt-image-2.5-flare",
-            "openai/gpt-image-2.5-sunburst",
-        ):
-            assert model_id not in data["image_free_tier_additional_models"]
-            assert model_id not in data["free_tier_additional_models"]
-            assert model_id not in data["unregistered_tier_models"]
-            assert model_id not in data["image_unregistered_tier_models"]
+        assert "openai/gpt-image-2" not in data["image_free_tier_additional_models"]
+        assert "openai/gpt-image-2" not in data["free_tier_additional_models"]
+        assert "openai/gpt-image-2" not in data["unregistered_tier_models"]
+        assert "openai/gpt-image-2" not in data["image_unregistered_tier_models"]
         lite = next(
             model
             for model in data["models_by_provider"]["Google"]
@@ -370,7 +364,7 @@ class TestCatalogLineup:
 
     def test_december_7_lineup_swaps_and_adds_amazon(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 104
+        assert len(ids) == 112
         added = {
             "deepseek/deepseek-v4.1-flash",
             "z-ai/glm-5.4",
@@ -440,7 +434,7 @@ class TestCatalogLineup:
 
     def test_december_10_adds_nano_banana_3(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 104
+        assert len(ids) == 112
         added = "google/gemini-nano-banana-3"
         kept = "google/gemini-2.5-flash-image"
         assert added in ids
@@ -479,7 +473,7 @@ class TestCatalogLineup:
 
     def test_december_13_removes_unavailable_openrouter_models(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 104
+        assert len(ids) == 112
         removed = ("openai/o3", "openai/gpt-5-image")
         for model_id in removed:
             assert model_id not in ids
@@ -497,7 +491,7 @@ class TestCatalogLineup:
 
     def test_december_14_adds_three_openrouter_models(self):
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 104
+        assert len(ids) == 112
         added = (
             "openai/gpt-6.3-astra",
             "deepseek/deepseek-v4.1-flash-1214",
@@ -559,7 +553,7 @@ class TestCatalogLineup:
         removed = "meta/muse-ember-1.1:free"
         added = "meta/muse-ember-1.1"
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 104
+        assert len(ids) == 112
         assert removed not in ids
         assert added in ids
         data = registry.load_registry()
@@ -597,7 +591,7 @@ class TestCatalogLineup:
         from app.routers.admin.models_management import calculate_average_cost_per_million_tokens
 
         ids = registry.get_registry_model_ids()
-        assert len(ids) == 104
+        assert len(ids) == 112
         for model_id in (
             "z-ai/glm-5-turbo",
             "microsoft/phi-4",
@@ -664,6 +658,86 @@ class TestCatalogLineup:
             {"pricing": {"prompt": "0.00000015", "completion": "0.00000047"}}
         ) == pytest.approx(0.31)
 
+    def test_december_29_lineup_adds_eight_models_and_recraft(self):
+        """Add eight OpenRouter models, including Recraft. Count 104 -> 112. Keep predecessors."""
+        from app.llm.registry import KNOWN_NO_TEMPERATURE_MODEL_IDS, get_model_supports_temperature
+        from app.routers.admin.lineup_parity import model_id_to_slug
+        from app.routers.admin.models_management import calculate_average_cost_per_million_tokens
+
+        ids = registry.get_registry_model_ids()
+        assert len(ids) == 112
+        for model_id in (
+            "tencent/hy4.1-flash",
+            "anthropic/claude-opus-5.6",
+            "moonshotai/kimi-k3.2-flash",
+            "anthropic/claude-sonnet-5.6",
+            "openai/gpt-image-2.5-flare",
+            "openai/gpt-image-2.5-sunburst",
+            "sourceful/riverflow-v2.7-pro",
+            "recraft/recraft-v4.1-flash-v2",
+        ):
+            assert model_id in ids
+        for model_id in (
+            "tencent/hy4-flash",
+            "anthropic/claude-opus-5.5",
+            "anthropic/claude-sonnet-5.5",
+            "openai/gpt-image-2.6-flare",
+            "openai/gpt-image-2.6-sunburst",
+            "sourceful/riverflow-v2.6-pro",
+        ):
+            assert model_id in ids
+        data = registry.load_registry()
+        assert "Recraft" in data["models_by_provider"]
+        assert data["models_by_provider"]["Recraft"][0]["provider"] == "Recraft"
+        assert "tencent/hy4.1-flash" in data["unregistered_tier_models"]
+        assert "tencent/hy4.1-flash" not in data["free_tier_additional_models"]
+        assert "moonshotai/kimi-k3.2-flash" in data["free_tier_additional_models"]
+        assert "moonshotai/kimi-k3.2-flash" not in data["unregistered_tier_models"]
+        for model_id in ("anthropic/claude-opus-5.6", "anthropic/claude-sonnet-5.6"):
+            assert model_id not in data["unregistered_tier_models"]
+            assert model_id not in data["free_tier_additional_models"]
+        for model_id in (
+            "openai/gpt-image-2.5-flare",
+            "openai/gpt-image-2.5-sunburst",
+            "sourceful/riverflow-v2.7-pro",
+            "recraft/recraft-v4.1-flash-v2",
+        ):
+            assert model_id in data["image_free_tier_additional_models"]
+            assert model_id not in data["image_unregistered_tier_models"]
+            assert model_id not in data["unregistered_tier_models"]
+        assert "recraft/recraft-v4.1-flash-v2" in data["free_tier_additional_models"]
+        for model_id in (
+            "openai/gpt-image-2.5-flare",
+            "openai/gpt-image-2.5-sunburst",
+            "sourceful/riverflow-v2.7-pro",
+        ):
+            assert model_id not in data["free_tier_additional_models"]
+        tencent = {model["id"]: model for model in data["models_by_provider"]["Tencent"]}
+        assert tencent["tencent/hy4.1-flash"]["name"] == "Hy4.1 Flash"
+        recraft = data["models_by_provider"]["Recraft"][0]
+        assert recraft["name"] == "Recraft V4.1 Flash V2"
+        assert recraft["category"] == "Image"
+        assert recraft["supports_image_generation"] is True
+        assert model_id_to_slug("tencent/hy4.1-flash") == "hy4-1-flash"
+        assert model_id_to_slug("anthropic/claude-opus-5.6") == "claude-opus-5-6"
+        assert model_id_to_slug("moonshotai/kimi-k3.2-flash") == "kimi-k3-2-flash"
+        assert model_id_to_slug("openai/gpt-image-2.5-flare") == "gpt-image-2-5-flare"
+        assert model_id_to_slug("sourceful/riverflow-v2.7-pro") == "riverflow-v2-7-pro"
+        assert model_id_to_slug("recraft/recraft-v4.1-flash-v2") == "recraft-v4-1-flash-v2"
+        assert calculate_average_cost_per_million_tokens(
+            {"pricing": {"prompt": "0.000000035", "completion": "0.0000001405"}}
+        ) == pytest.approx(0.08775)
+        assert calculate_average_cost_per_million_tokens(
+            {"pricing": {"prompt": "0.0000003", "completion": "0.0000012"}}
+        ) == pytest.approx(0.75)
+        assert calculate_average_cost_per_million_tokens(
+            {"pricing": {"prompt": "0.000004", "completion": "0.00002"}}
+        ) == pytest.approx(12.0)
+        assert "anthropic/claude-opus-5.6" in KNOWN_NO_TEMPERATURE_MODEL_IDS
+        assert "anthropic/claude-sonnet-5.6" in KNOWN_NO_TEMPERATURE_MODEL_IDS
+        assert get_model_supports_temperature("anthropic/claude-opus-5.6") is False
+        assert get_model_supports_temperature("anthropic/claude-sonnet-5.6") is False
+
     def test_verified_knowledge_cutoffs_fill_only_published_dates(self):
         """Published Month YYYY cutoffs replace null. Unpublished dates stay null."""
         expected = {
@@ -724,6 +798,10 @@ class TestCatalogLineup:
             "mistralai/mistral-5-flash",
             "mistralai/mistral-5-nano",
             "nvidia/nemotron-3.5-super-vl",
+            "tencent/hy4.1-flash",
+            "anthropic/claude-opus-5.6",
+            "anthropic/claude-sonnet-5.6",
+            "moonshotai/kimi-k3.2-flash",
             "z-ai/glm-5.2",
             "z-ai/glm-5.3",
             "z-ai/glm-5.3-flash",

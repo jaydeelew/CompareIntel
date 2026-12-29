@@ -157,8 +157,8 @@ class TestModelsApiReasoningFields:
 
 
 class TestReasoningRequestMapping:
-    def test_active_text_lineup_has_83_models(self):
-        assert len(_active_text_model_ids()) == 83
+    def test_active_text_lineup_has_87_models(self):
+        assert len(_active_text_model_ids()) == 87
 
     @pytest.mark.parametrize("model_id", _active_text_model_ids())
     @pytest.mark.parametrize("effort", _USER_LEVELS)

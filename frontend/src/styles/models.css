@@ -156,6 +156,7 @@
 .provider-dropdown-icon .provider-carousel-svg {
   width: 18px;
   height: 18px;
+  color: var(--text-primary);
 }
 
 .provider-name {

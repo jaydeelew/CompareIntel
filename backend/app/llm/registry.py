@@ -57,8 +57,14 @@ KNOWN_NO_TEMPERATURE_MODEL_IDS: frozenset[str] = frozenset(
     {
         "openai/gpt-image-2.6-sunburst",
         "openai/gpt-image-2.6-flare",
+        "openai/gpt-image-2.5-sunburst",
+        "openai/gpt-image-2.5-flare",
         "black-forest-labs/flux-3-1-image",
         "openai/gpt-6.3-astra",
+        "anthropic/claude-opus-5.6",
+        "anthropic/claude-sonnet-5.6",
+        "sourceful/riverflow-v2.7-pro",
+        "recraft/recraft-v4.1-flash-v2",
     }
 )
 

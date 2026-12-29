@@ -75,6 +75,13 @@ class TestTemperatureSupport:
         """Live OpenRouter no longer lists temperature for Claude Opus 5."""
         assert get_model_supports_temperature("anthropic/claude-opus-5") is False
 
+    def test_claude_5_6_models_have_no_temperature_support(self):
+        """OpenRouter supported_parameters omit temperature for Claude Opus 5.6 and Sonnet 5.6."""
+        assert get_model_supports_temperature("anthropic/claude-opus-5.6") is False
+        assert get_model_supports_temperature("anthropic/claude-sonnet-5.6") is False
+        assert get_model_supports_temperature("anthropic/claude-opus-5.5") is False
+        assert get_model_supports_temperature("anthropic/claude-sonnet-5.5") is False
+
     def test_kimi_k31_pro_supports_temperature(self):
         """Live OpenRouter lists temperature for Kimi K3.1 Pro."""
         assert get_model_supports_temperature("moonshotai/kimi-k3.1-pro") is True

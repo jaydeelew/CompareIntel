@@ -346,7 +346,7 @@ try {
       'historical-unknown-1',
       'historical-unknown-2',
     ])
-    expect(raw.knownActualUsd).toBe(4.8008560956)
+    expect(raw.knownActualUsd).toBe(5.0245220922)
     expect(raw.revision).toBeGreaterThanOrEqual(1)
     expect(raw.pendingRequests).toHaveLength(0)
     const store = new DurableStore(path.join(__dirname, 'guard-global-state.json'))

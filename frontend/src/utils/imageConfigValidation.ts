@@ -50,9 +50,16 @@ const KNOWN_MODEL_IMAGE_CAPABILITIES: Record<
   'openai/gpt-image-2.6-sunburst': { image_sizes: ['1K', '2K'] },
   // Copied from GPT Image 2.6 Sunburst (1K and 2K). Not probe-validated.
   'openai/gpt-image-2.6-flare': { image_sizes: ['1K', '2K'] },
+  // Copied from GPT Image 2.6 Flare / Sunburst (1K and 2K). Not probe-validated.
+  'openai/gpt-image-2.5-flare': { image_sizes: ['1K', '2K'] },
+  'openai/gpt-image-2.5-sunburst': { image_sizes: ['1K', '2K'] },
 
   // Sourceful - Riverflow V2
   'sourceful/riverflow-v2.6-pro': { image_sizes: ['1K', '2K'] },
+  // Copied from Riverflow V2.6 Pro (1K and 2K). Not probe-validated.
+  'sourceful/riverflow-v2.7-pro': { image_sizes: ['1K', '2K'] },
+  // Recraft V4.1 Flash V2: add-model fallback 1K and 2K. Not probe-validated.
+  'recraft/recraft-v4.1-flash-v2': { image_sizes: ['1K', '2K'] },
   // Qwen Image 2.1 Pro: 1K and 2K (4K not validated)
   'qwen/qwen-image-2.1-pro': { image_sizes: ['1K', '2K'] },
   // MAI-Image-2.7: add-model fallback 1K and 2K. Aspect ratios and sizes were not probe-validated.
