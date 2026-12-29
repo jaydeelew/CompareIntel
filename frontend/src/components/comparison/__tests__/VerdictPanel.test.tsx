@@ -89,7 +89,11 @@ describe('VerdictPanel', () => {
     expect(screen.getByTestId('verdict-current-pick')).toHaveTextContent('GPT-4o mini')
     expect(screen.queryByTestId('verdict-pick-favorite')).not.toBeInTheDocument()
 
-    expect(await screen.findByTestId('verdict-popular-model')).toBeInTheDocument()
+    // VerdictRankings is lazy-loaded with the ranking tables. The first wait
+    // covers that chunk; later tests reuse the already imported module.
+    expect(
+      await screen.findByTestId('verdict-popular-model', {}, { timeout: 15_000 })
+    ).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Popular rating sites' })).toBeInTheDocument()
     expect(screen.getAllByTestId('verdict-popular-model')).toHaveLength(1)
     expect(screen.getByTestId('verdict-popular-model')).toHaveTextContent('GPT-5')
@@ -104,7 +108,7 @@ describe('VerdictPanel', () => {
     expect(sources).toHaveTextContent('How people prefer coding answers')
     expect(sources).not.toHaveTextContent(/votes/i)
     expect(sources).not.toHaveTextContent(/percentile/i)
-    expect(screen.getByTestId('verdict-popular-asof')).toHaveTextContent('As of December 18, 2026')
+    expect(screen.getByTestId('verdict-popular-asof')).toHaveTextContent('As of December 23, 2026')
     const sourceLink = screen.getByRole('link', { name: /LM Arena Code Arena on arena.ai/i })
     expect(sourceLink).toHaveAttribute('href', 'https://arena.ai')
     expect(sourceLink).toHaveAttribute('target', '_blank')
