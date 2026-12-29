@@ -2862,12 +2862,14 @@ video.capability-tile-image-lightbox-img {
   border-color: #10b981;
 }
 
+/* Disabled submit stays as bright as the idle +, mic, and web-search icons.
+   Native :disabled / .touch-disabled still block submit; ready state keeps the emerald fill. */
 .submit-button:disabled,
 .submit-button.touch-disabled {
   background: var(--bg-card);
-  border-color: var(--border-color);
-  color: var(--text-subtle);
-  opacity: 0.5;
+  border-color: var(--border-strong);
+  color: var(--text-muted);
+  opacity: 1;
   cursor: default;
   transform: none;
   box-shadow: none;
@@ -2875,15 +2877,15 @@ video.capability-tile-image-lightbox-img {
 
 .submit-button.touch-disabled:hover {
   background: var(--bg-card);
-  border-color: var(--border-color);
-  color: var(--text-subtle);
-  opacity: 0.5;
+  border-color: var(--border-strong);
+  color: var(--text-muted);
+  opacity: 1;
   transform: none;
   box-shadow: none;
 }
 
 .submit-button.touch-disabled:hover svg path {
-  stroke: var(--text-subtle);
+  stroke: var(--text-muted);
 }
 
 .submit-button.submit-progress-outline:not(.submit-ready):disabled,
