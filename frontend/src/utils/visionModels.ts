@@ -10,7 +10,11 @@ export const KNOWN_VISION_MODEL_IDS = new Set([
   'openai/gpt-4o-mini',
   'anthropic/claude-sonnet-4.6',
   'anthropic/claude-opus-5',
+  'anthropic/claude-opus-5.6',
+  'anthropic/claude-sonnet-5.6',
   'google/gemini-3.8-flash',
+  'moonshotai/kimi-k3.2-flash',
+  'tencent/hy4.1-flash',
 ])
 
 /**

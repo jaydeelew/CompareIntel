@@ -36,7 +36,8 @@ test('unique coverage uses the complete rerun, not the empty original', async ()
   // for the paid id meta/muse-ember-1.1.
   // runs/2026-12-18-pr515 adds the six PR 515 replies for meta/muse-ember-1.1.
   // runs/2026-12-21-pr525 adds the 24 PR 525 replies for the four new text models.
-  expect(cells).toHaveLength(689)
+  // runs/2026-12-29-eight-models adds the 24 replies for the four Dec 29 text models.
+  expect(cells).toHaveLength(713)
   // Two 2026-11-18 replies are reasoning-only (finish_reason=length, no visible text). A third
   // (hy4-flash 06) is empty too, but the complete 2026-11-17 reply for that cell stays in the unique set.
   expect(

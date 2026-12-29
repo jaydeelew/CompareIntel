@@ -144,6 +144,11 @@
 .selected-model-icon-button .provider-carousel-svg {
   width: 16px;
   height: 16px;
+  color: #f5f5f5;
+}
+
+[data-theme='light'] .hero-section .selected-model-icon-button .provider-carousel-svg {
+  color: #111111;
 }
 
 .selected-model-icon-button:hover .selected-model-icon-inner,

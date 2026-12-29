@@ -222,6 +222,7 @@ def _get_huggingface_model_name(model_id: str) -> str | None:
         "z-ai/glm-5.3": "zai-org/GLM-5.3",
         "z-ai/glm-5.3-flash": "zai-org/GLM-5.3-Flash",
         "tencent/hy4": "tencent/Hy4",
+        "tencent/hy4.1-flash": "tencent/Hy4.1-flash",
         "amazon/ergo-1.0": "Amazon-FMR/Ergo",
         "stepfun/step-5": "stepfun-ai/Step-5",
     }

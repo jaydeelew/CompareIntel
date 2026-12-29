@@ -802,6 +802,7 @@ def call_openrouter_streaming(
                     model_id.startswith("black-forest-labs/")
                     or model_id.startswith("sourceful/")
                     or model_id.startswith("bytedance-seed/")
+                    or model_id.startswith("recraft/")
                     or get_model_outputs_image_only(model_id)
                 ):
                     api_params["modalities"] = ["image"]

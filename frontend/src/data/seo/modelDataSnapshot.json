@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-21",
+  "generated": "2026-12-29",
   "sources": {
     "registry": "backend/data/models_registry.json (master)",
     "renderer": "frontend/src/config/model_renderer_configs.json",
@@ -7,7 +7,7 @@
     "rankings": "https://openrouter.ai/rankings (fetched 2026-10-25)",
     "compareintel_api": "UNREACHABLE (no response)"
   },
-  "model_count": 101,
+  "model_count": 109,
   "models": [
 {
       "id": "anthropic/claude-haiku-4.5",
@@ -3292,6 +3292,264 @@
       "price_per_image_usd": 2.39520958083832e-06,
       "openrouter_created": "2026-12-16",
       "openrouter_url": "https://openrouter.ai/meta/muse-image-2",
+      "has_renderer_config": false,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
+    },
+    {
+      "id": "tencent/hy4.1-flash",
+      "slug": "hy4-1-flash",
+      "name": "Hy4.1 Flash",
+      "provider": "Tencent",
+      "category": "Language",
+      "description_registry": "Hy4.1 flash is an open-weight multimodal reasoning model from Tencent, with 12B active parameters, roughly a quarter of the flagship Hy4.",
+      "description_openrouter": "Hy4.1 flash is an open-weight multimodal reasoning model from Tencent, with 12B active parameters, roughly a quarter of the flagship [Hy4](https://openrouter.ai/tencent/hy4). It accepts text and image input, has a 1M-token...",
+      "knowledge_cutoff": null,
+      "supports_web_search": true,
+      "supports_vision": true,
+      "supports_image_generation": false,
+      "is_thinking_model": true,
+      "available": null,
+      "context_length": 1048576,
+      "max_completion_tokens": 65536,
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "price_input_usd_per_mtok": 0.035,
+      "price_output_usd_per_mtok": 0.14049999999999999,
+      "price_per_image_usd": null,
+      "openrouter_created": "2026-12-24",
+      "openrouter_url": "https://openrouter.ai/tencent/hy4.1-flash",
+      "has_renderer_config": true,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
+    },
+    {
+      "id": "anthropic/claude-opus-5.6",
+      "slug": "claude-opus-5-6",
+      "name": "Claude Opus 5.6",
+      "provider": "Anthropic",
+      "category": "Language",
+      "description_registry": "Claude Opus 5.6 is Anthropic's flagship model for demanding reasoning, coding, and long-horizon agentic work, succeeding Claude Opus 5.5 at the same price.",
+      "description_openrouter": "Claude Opus 5.6 is Anthropic's flagship model for demanding reasoning, coding, and long-horizon agentic work, succeeding Claude Opus 5.5 at the same price. Anthropic reports a large jump in coding,...",
+      "knowledge_cutoff": null,
+      "supports_web_search": true,
+      "supports_vision": true,
+      "supports_image_generation": false,
+      "is_thinking_model": true,
+      "available": null,
+      "context_length": 1000000,
+      "max_completion_tokens": 128000,
+      "input_modalities": [
+        "text",
+        "image",
+        "file"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "price_input_usd_per_mtok": 4.0,
+      "price_output_usd_per_mtok": 20.0,
+      "price_per_image_usd": null,
+      "openrouter_created": "2026-12-21",
+      "openrouter_url": "https://openrouter.ai/anthropic/claude-opus-5.6",
+      "has_renderer_config": true,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
+    },
+    {
+      "id": "moonshotai/kimi-k3.2-flash",
+      "slug": "kimi-k3-2-flash",
+      "name": "Kimi K3.2 Flash",
+      "provider": "Moonshot AI",
+      "category": "Language",
+      "description_registry": "Kimi K3.2 Flash is a fast, cost-efficient multimodal reasoning model from Moonshot AI, and the first Flash tier in the Kimi family.",
+      "description_openrouter": "Kimi K3.2 Flash is a fast, cost-efficient multimodal reasoning model from Moonshot AI, and the first Flash tier in the Kimi family. It is suited for high-volume and latency-sensitive work...",
+      "knowledge_cutoff": null,
+      "supports_web_search": true,
+      "supports_vision": true,
+      "supports_image_generation": false,
+      "is_thinking_model": true,
+      "available": null,
+      "context_length": 1048576,
+      "max_completion_tokens": 943718,
+      "input_modalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "price_input_usd_per_mtok": 0.3,
+      "price_output_usd_per_mtok": 1.2,
+      "price_per_image_usd": null,
+      "openrouter_created": "2026-12-25",
+      "openrouter_url": "https://openrouter.ai/moonshotai/kimi-k3.2-flash",
+      "has_renderer_config": true,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
+    },
+    {
+      "id": "anthropic/claude-sonnet-5.6",
+      "slug": "claude-sonnet-5-6",
+      "name": "Claude Sonnet 5.6",
+      "provider": "Anthropic",
+      "category": "Language",
+      "description_registry": "Claude Sonnet 5.6 is Anthropic's Sonnet-class model for high-volume coding, agentic, and everyday knowledge work, succeeding Claude Sonnet 5.5 at the same per-token price.",
+      "description_openrouter": "Claude Sonnet 5.6 is Anthropic's Sonnet-class model for high-volume coding, agentic, and everyday knowledge work, succeeding Claude Sonnet 5.5 at the same per-token price. Anthropic reports it is more intelligent...",
+      "knowledge_cutoff": null,
+      "supports_web_search": true,
+      "supports_vision": true,
+      "supports_image_generation": false,
+      "is_thinking_model": true,
+      "available": null,
+      "context_length": 1000000,
+      "max_completion_tokens": 128000,
+      "input_modalities": [
+        "text",
+        "image",
+        "file"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "price_input_usd_per_mtok": 2.0,
+      "price_output_usd_per_mtok": 10.0,
+      "price_per_image_usd": null,
+      "openrouter_created": "2026-12-21",
+      "openrouter_url": "https://openrouter.ai/anthropic/claude-sonnet-5.6",
+      "has_renderer_config": true,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
+    },
+    {
+      "id": "openai/gpt-image-2.5-flare",
+      "slug": "gpt-image-2-5-flare",
+      "name": "Gpt Image 2.5 Flare",
+      "provider": "OpenAI",
+      "category": "Image",
+      "description_registry": "GPT Image 2.5 Flare is an image generation and editing model from OpenAI, positioned as the speed-oriented tier of the GPT Image 2.5 series.",
+      "description_openrouter": "GPT Image 2.5 Flare is an image generation and editing model from OpenAI, positioned as the speed-oriented tier of the GPT Image 2.5 series. It is suited to high-volume everyday...",
+      "knowledge_cutoff": "N/A",
+      "supports_web_search": false,
+      "supports_vision": true,
+      "supports_image_generation": true,
+      "is_thinking_model": false,
+      "available": null,
+      "context_length": 400000,
+      "max_completion_tokens": 360000,
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "image"
+      ],
+      "price_input_usd_per_mtok": 8.0,
+      "price_output_usd_per_mtok": 8.0,
+      "price_per_image_usd": null,
+      "openrouter_created": "2026-09-09",
+      "openrouter_url": "https://openrouter.ai/openai/gpt-image-2.5-flare",
+      "has_renderer_config": false,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
+    },
+    {
+      "id": "openai/gpt-image-2.5-sunburst",
+      "slug": "gpt-image-2-5-sunburst",
+      "name": "Gpt Image 2.5 Sunburst",
+      "provider": "OpenAI",
+      "category": "Image",
+      "description_registry": "GPT Image 2.5 Sunburst is an image generation and editing model from OpenAI, positioned as the precision-oriented tier of the GPT Image 2.5 series.",
+      "description_openrouter": "GPT Image 2.5 Sunburst is an image generation and editing model from OpenAI, positioned as the precision-oriented tier of the GPT Image 2.5 series. It is suited to detailed creative...",
+      "knowledge_cutoff": "N/A",
+      "supports_web_search": false,
+      "supports_vision": true,
+      "supports_image_generation": true,
+      "is_thinking_model": false,
+      "available": null,
+      "context_length": 400000,
+      "max_completion_tokens": 360000,
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "image"
+      ],
+      "price_input_usd_per_mtok": 8.0,
+      "price_output_usd_per_mtok": 8.0,
+      "price_per_image_usd": null,
+      "openrouter_created": "2026-09-09",
+      "openrouter_url": "https://openrouter.ai/openai/gpt-image-2.5-sunburst",
+      "has_renderer_config": false,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
+    },
+    {
+      "id": "sourceful/riverflow-v2.7-pro",
+      "slug": "riverflow-v2-7-pro",
+      "name": "Riverflow V2.7 Pro",
+      "provider": "Sourceful",
+      "category": "Image",
+      "description_registry": "Riverflow 2.7 Pro is the flagship model of Sourceful's Riverflow 2.7 lineup, a unified text-to-image and image-to-image family that treats generation as a production workflow.",
+      "description_openrouter": "Riverflow 2.7 Pro is the flagship model of Sourceful's Riverflow 2.7 lineup, a unified text-to-image and image-to-image family that treats generation as a production workflow: an integrated reasoning model plans...",
+      "knowledge_cutoff": "N/A",
+      "supports_web_search": false,
+      "supports_vision": true,
+      "supports_image_generation": true,
+      "is_thinking_model": false,
+      "available": null,
+      "context_length": 32768,
+      "max_completion_tokens": 29491,
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "image"
+      ],
+      "price_input_usd_per_mtok": 0.0,
+      "price_output_usd_per_mtok": 0.0,
+      "price_per_image_usd": null,
+      "openrouter_created": "2026-12-21",
+      "openrouter_url": "https://openrouter.ai/sourceful/riverflow-v2.7-pro",
+      "has_renderer_config": false,
+      "openrouter_rankings_position": null,
+      "in_openrouter": true
+    },
+    {
+      "id": "recraft/recraft-v4.1-flash-v2",
+      "slug": "recraft-v4-1-flash-v2",
+      "name": "Recraft V4.1 Flash V2",
+      "provider": "Recraft",
+      "category": "Image",
+      "description_registry": "Recraft V4.1 Flash V2 is a text-to-image model from Recraft, an updated version of Recraft V4.1 Flash in the speed tier of the V4.1 family.",
+      "description_openrouter": "Recraft V4.1 Flash V2 is a text-to-image model from Recraft, an updated version of [Recraft V4.1 Flash](/recraft/recraft-v4.1-flash) in the speed tier of the V4.1 family. It is suited for rapid...",
+      "knowledge_cutoff": "N/A",
+      "supports_web_search": false,
+      "supports_vision": false,
+      "supports_image_generation": true,
+      "is_thinking_model": false,
+      "available": null,
+      "context_length": 65536,
+      "max_completion_tokens": 58982,
+      "input_modalities": [
+        "text"
+      ],
+      "output_modalities": [
+        "image"
+      ],
+      "price_input_usd_per_mtok": 0.0,
+      "price_output_usd_per_mtok": 0.0,
+      "price_per_image_usd": null,
+      "openrouter_created": "2026-11-13",
+      "openrouter_url": "https://openrouter.ai/recraft/recraft-v4.1-flash-v2",
       "has_renderer_config": false,
       "openrouter_rankings_position": null,
       "in_openrouter": true

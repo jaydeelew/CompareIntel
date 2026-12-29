@@ -29,5 +29,12 @@ describe('wide tables and code blocks scroll inside the card', () => {
     expect(block).toMatch(/overflow-y:\s*clip !important/)
     expect(block).toContain('width: max-content !important')
     expect(block).toContain('.code-block-direct pre')
+    // Must outrank the 768px `pre:not(.code-block)` overflow-x:auto rule.
+    // Otherwise the fence pre becomes a non-scrolling scrollport and a touch
+    // on the code never pans the wide block.
+    expect(block).toContain('.latex-content .code-block-direct pre')
+    expect(block).toMatch(
+      /\.latex-content \.code-block-direct pre[\s\S]*overflow-x:\s*visible !important/
+    )
   })
 })

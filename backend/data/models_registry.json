@@ -123,6 +123,28 @@
         "supports_image_generation": false,
         "is_thinking_model": true,
         "knowledge_cutoff": "June 2026"
+      },
+      {
+        "id": "anthropic/claude-opus-5.6",
+        "name": "Claude Opus 5.6",
+        "description": "Claude Opus 5.6 is Anthropic's flagship model for demanding reasoning, coding, and long-horizon agentic work, succeeding Claude Opus 5.5 at the same price.",
+        "category": "Language",
+        "provider": "Anthropic",
+        "supports_web_search": true,
+        "supports_image_generation": false,
+        "is_thinking_model": true,
+        "knowledge_cutoff": null
+      },
+      {
+        "id": "anthropic/claude-sonnet-5.6",
+        "name": "Claude Sonnet 5.6",
+        "description": "Claude Sonnet 5.6 is Anthropic's Sonnet-class model for high-volume coding, agentic, and everyday knowledge work, succeeding Claude Sonnet 5.5 at the same per-token price.",
+        "category": "Language",
+        "provider": "Anthropic",
+        "supports_web_search": true,
+        "supports_image_generation": false,
+        "is_thinking_model": true,
+        "knowledge_cutoff": null
       }
     ],
     "Black Forest Labs": [
@@ -881,6 +903,17 @@
         "supports_image_generation": false,
         "is_thinking_model": true,
         "knowledge_cutoff": null
+      },
+      {
+        "id": "moonshotai/kimi-k3.2-flash",
+        "name": "Kimi K3.2 Flash",
+        "description": "Kimi K3.2 Flash is a fast, cost-efficient multimodal reasoning model from Moonshot AI, and the first Flash tier in the Kimi family.",
+        "category": "Language",
+        "provider": "Moonshot AI",
+        "supports_web_search": true,
+        "supports_image_generation": false,
+        "is_thinking_model": true,
+        "knowledge_cutoff": null
       }
     ],
     "Nvidia": [
@@ -1173,6 +1206,58 @@
         "supports_image_generation": false,
         "is_thinking_model": true,
         "knowledge_cutoff": null
+      },
+      {
+        "id": "openai/gpt-image-2.5-flare",
+        "name": "Gpt Image 2.5 Flare",
+        "description": "GPT Image 2.5 Flare is an image generation and editing model from OpenAI, positioned as the speed-oriented tier of the GPT Image 2.5 series.",
+        "category": "Image",
+        "provider": "OpenAI",
+        "supports_image_generation": true,
+        "supports_web_search": false,
+        "knowledge_cutoff": "N/A",
+        "image_aspect_ratios": [
+          "16:9",
+          "1:1",
+          "21:9",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16"
+        ],
+        "image_sizes": [
+          "1K",
+          "2K"
+        ]
+      },
+      {
+        "id": "openai/gpt-image-2.5-sunburst",
+        "name": "Gpt Image 2.5 Sunburst",
+        "description": "GPT Image 2.5 Sunburst is an image generation and editing model from OpenAI, positioned as the precision-oriented tier of the GPT Image 2.5 series.",
+        "category": "Image",
+        "provider": "OpenAI",
+        "supports_image_generation": true,
+        "supports_web_search": false,
+        "knowledge_cutoff": "N/A",
+        "image_aspect_ratios": [
+          "16:9",
+          "1:1",
+          "21:9",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16"
+        ],
+        "image_sizes": [
+          "1K",
+          "2K"
+        ]
       }
     ],
     "Qwen": [
@@ -1287,6 +1372,34 @@
         "returns_multiple_images": false
       }
     ],
+    "Recraft": [
+      {
+        "id": "recraft/recraft-v4.1-flash-v2",
+        "name": "Recraft V4.1 Flash V2",
+        "description": "Recraft V4.1 Flash V2 is a text-to-image model from Recraft, an updated version of Recraft V4.1 Flash in the speed tier of the V4.1 family.",
+        "category": "Image",
+        "provider": "Recraft",
+        "supports_image_generation": true,
+        "supports_web_search": false,
+        "knowledge_cutoff": "N/A",
+        "image_aspect_ratios": [
+          "9:16",
+          "2:3",
+          "3:4",
+          "4:5",
+          "1:1",
+          "5:4",
+          "4:3",
+          "3:2",
+          "16:9",
+          "21:9"
+        ],
+        "image_sizes": [
+          "1K",
+          "2K"
+        ]
+      }
+    ],
     "Sourceful": [
       {
         "id": "sourceful/riverflow-v2.6-pro",
@@ -1342,6 +1455,33 @@
           "4K"
         ],
         "returns_multiple_images": false
+      },
+      {
+        "id": "sourceful/riverflow-v2.7-pro",
+        "name": "Riverflow V2.7 Pro",
+        "description": "Riverflow 2.7 Pro is the flagship model of Sourceful's Riverflow 2.7 lineup, a unified text-to-image and image-to-image family that treats generation as a production workflow.",
+        "category": "Image",
+        "provider": "Sourceful",
+        "supports_image_generation": true,
+        "supports_web_search": false,
+        "knowledge_cutoff": "N/A",
+        "image_aspect_ratios": [
+          "9:16",
+          "2:3",
+          "3:4",
+          "4:5",
+          "1:1",
+          "5:4",
+          "4:3",
+          "3:2",
+          "16:9",
+          "21:9"
+        ],
+        "image_sizes": [
+          "1K",
+          "2K"
+        ],
+        "returns_multiple_images": false
       }
     ],
     "Tencent": [
@@ -1360,6 +1500,17 @@
         "id": "tencent/hy4-flash",
         "name": "Hy4 Flash",
         "description": "Hy4 flash is a cost-efficient variant of Hy4 from Tencent, served with roughly a quarter of the flagship's parameter count for lower latency and cost.",
+        "category": "Language",
+        "provider": "Tencent",
+        "supports_web_search": true,
+        "supports_image_generation": false,
+        "is_thinking_model": true,
+        "knowledge_cutoff": null
+      },
+      {
+        "id": "tencent/hy4.1-flash",
+        "name": "Hy4.1 Flash",
+        "description": "Hy4.1 flash is an open-weight multimodal reasoning model from Tencent, with 12B active parameters, roughly a quarter of the flagship Hy4.",
         "category": "Language",
         "provider": "Tencent",
         "supports_web_search": true,
@@ -1525,6 +1676,7 @@
     "qwen/qwen3-coder-next",
     "qwen/qwen4-35b-a3b",
     "tencent/hy4-flash",
+    "tencent/hy4.1-flash",
     "xiaomi/mimo-v2.6-flash"
   ],
   "image_unregistered_tier_models": [
@@ -1552,7 +1704,11 @@
     "qwen/qwen-image-2.1-pro",
     "microsoft/mai-image-2.7",
     "minimax/minimax-h3-image",
-    "meta/muse-image-2"
+    "meta/muse-image-2",
+    "openai/gpt-image-2.5-flare",
+    "openai/gpt-image-2.5-sunburst",
+    "sourceful/riverflow-v2.7-pro",
+    "recraft/recraft-v4.1-flash-v2"
   ],
   "free_tier_additional_models": [
     "amazon/ergo-1.0",
@@ -1575,6 +1731,7 @@
     "minimax/minimax-m4",
     "mistralai/mistral-small-3.2-24b-instruct",
     "moonshotai/kimi-k2.6",
+    "moonshotai/kimi-k3.2-flash",
     "openai/gpt-5-mini",
     "openai/gpt-5-nano",
     "openai/gpt-5.1-codex-mini",
@@ -1582,6 +1739,7 @@
     "qwen/qwen3-coder-flash",
     "qwen/qwen3-next-80b-a3b-instruct",
     "qwen/qwen3.5-397b-a17b",
+    "recraft/recraft-v4.1-flash-v2",
     "stepfun/step-5",
     "tencent/hy4",
     "x-ai/grok-4.3",

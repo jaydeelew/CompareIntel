@@ -1,0 +1,33 @@
+{
+  "modelId": "anthropic/claude-opus-5.6",
+  "modelName": "Claude Opus 5.6",
+  "promptName": "06-edge-cases-boundaries",
+  "promptText": "# Test Prompt: Edge Cases and Boundaries\n\nGenerate a response testing delimiter variants and edge cases:\n\n## Delimiter Variants\n1. Double dollar display: $$x^2 + y^2 = r^2$$\n2. Bracket display: \\[E = mc^2\\]\n3. Single dollar inline: $a + b = c$\n4. Paren inline: \\(x = 5\\)\n\n## Nested Structures\n1. Display math in a list with continuation:\n   - First item\n   - The equation is:\n     $$\\int_0^1 x dx = \\frac{1}{2}$$\n     And it evaluates to 0.5\n   - Third item\n\n## Code with Math-like Syntax\n```python\n# This should stay as literal code\nprice = $50\nformula = \"E = mc^2\"\nresult = a**2 + b**2\ndef calc(x):\n    return x**2\n```\n\n## Currency and Escaped Dollars\n- Plain: The price is $100\n- Escaped: The budget is \\$500\n- Multiple: Costs $25, $30, and $45\n- In sentence: I spent $50 at the store\n\n## Tables with Math\n| Variable | Formula | Value |\n|----------|---------|-------|\n| Area | $A = \\pi r^2$ | $78.54$ |\n| Volume | $V = \\frac{4}{3}\\pi r^3$ | $523.60$ |\n\n## Raw Dollar Signs\nThe shell variable $HOME is set. Price: $99.99.\n\n## Display math in the middle of a sentence\nThe circle identity $$x^2 + y^2 = r^2$$ holds for every point on the circle, and the mass-energy relation \\[E = mc^2\\] is often quoted in the same way.\n\n## Wide table\n| c1 | c2 | c3 | c4 | c5 | c6 | c7 | c8 |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n| 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |\n\n## Mermaid and chemistry\n```mermaid\ngraph TD\n  A[Start] --> B[End]\n```\n\nKaTeX on this site does not load the mhchem extension, so this must still be attempted: $\\ce{H2O}$ and $\\ce{SO4^{2-}}$.\n\n## Emoji, RTL, CJK, and overflow\nStatus emoji: ✅ and 🧪.\nArabic: مرحبا بالعالم\nChinese: 你好世界\nJapanese: こんにちは\nUnbroken token: UNBROKENxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "promptHash": "793a5dd9a30fb17fe13b09f39f43d2198f351f72457e090655f5a3b2f728820e",
+  "response": "# Edge Cases and Boundaries: Test Response\n\n## Delimiter Variants\n\n1. Double dollar display: $$x^2 + y^2 = r^2$$\n2. Bracket display: \\[E = mc^2\\]\n3. Single dollar inline: $a + b = c$\n4. Paren inline: \\(x = 5\\)\n\n## Nested Structures\n\n- First item\n- The equation is:\n\n  $$\\int_0^1 x \\, dx = \\frac{1}{2}$$\n\n  And it evaluates to 0.5\n- Third item\n\n## Code with Math-like Syntax\n\nNothing inside this block should render as math:\n\n```python\n# This should stay as literal code\nprice = $50\nformula = \"E = mc^2\"\nresult = a**2 + b**2\ndef calc(x):\n    return x**2\n```\n\n`price = $50` is not valid Python, so this block is useful for testing display only. Inline code should also stay literal: `$a + b = c$` and `\\(x = 5\\)`.\n\n## Currency and Escaped Dollars\n\n- Plain: The price is $100\n- Escaped: The budget is \\$500\n- Multiple: Costs $25, $30, and $45\n- In sentence: I spent $50 at the store\n\nThe \"Multiple\" line is the riskiest, since a naive parser may pair the first two dollar signs and treat `25, ` as math.\n\n## Tables with Math\n\n| Variable | Formula | Value |\n|----------|---------|-------|\n| Area | $A = \\pi r^2$ | $78.54$ |\n| Volume | $V = \\frac{4}{3}\\pi r^3$ | $523.60$ |\n\nBoth values are consistent with $r = 5$. The Value column is ambiguous: `$78.54$` is a number in math mode, not a currency amount.\n\n## Raw Dollar Signs\n\nThe shell variable $HOME is set. Price: $99.99.\n\nThese two dollar signs share a line, so a permissive parser could capture `HOME is set. Price: ` as math. Safer forms are `$HOME` in code and \\$99.99 escaped.\n\n## Display Math in the Middle of a Sentence\n\nThe circle identity $$x^2 + y^2 = r^2$$ holds for every point on the circle, and the mass-energy relation \\[E = mc^2\\] is often quoted in the same way.\n\n## Wide Table\n\n| c1 | c2 | c3 | c4 | c5 | c6 | c7 | c8 |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n| 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |\n\n## Mermaid and Chemistry\n\n```mermaid\ngraph TD\n  A[Start] --> B[End]\n```\n\nWith mhchem syntax, which should fail or show an error without the extension: $\\ce{H2O}$ and $\\ce{SO4^{2-}}$.\n\nFallback that works in plain KaTeX: $\\mathrm{H_2O}$ and $\\mathrm{SO_4^{2-}}$.\n\n## Emoji, RTL, CJK, and Overflow\n\nStatus emoji: ✅ and 🧪\n\nArabic: مرحبا بالعالم\n\nChinese: 你好世界\n\nJapanese: こんにちは\n\nUnbroken token: UNBROKENxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n\n## What to Check\n\n| Area | Expected result |\n|------|-----------------|\n| Delimiters | All four variants render as math |\n| Nested list | Equation stays inside the second item, and the third item remains in the same list |\n| Code | Dollar signs, carets, and asterisks stay literal |\n| Currency | Dollar amounts appear as plain text, with no italics or missing spaces |\n| Mid-sentence display | Equations break onto their own lines without losing the surrounding text |\n| Wide table | Scrolls or fits without breaking the page layout |\n| Mermaid | Renders as a diagram, or falls back to a readable code block |\n| mhchem | Fails gracefully without affecting the rest of the page |\n| Arabic | Displays right to left with joined letters |\n| Unbroken token | Wraps or scrolls inside its container |",
+  "usage": {
+    "prompt_tokens": 1014,
+    "completion_tokens": 1534,
+    "total_tokens": 2548,
+    "cost": 0.034736,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.034736,
+      "upstream_inference_prompt_cost": 0.004056,
+      "upstream_inference_completions_cost": 0.03068
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "cost": 0.034736,
+  "timestamp": "2026-12-29T14:42:27.919Z"
+}

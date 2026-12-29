@@ -90,7 +90,7 @@ describe('popularRatingForPrompt', () => {
         name: 'LM Arena Code Arena',
         measures: 'How people prefer coding answers',
         href: 'https://arena.ai',
-        asOf: '2026-12-18',
+        asOf: '2026-12-23',
       },
     ])
   })
@@ -134,16 +134,16 @@ describe('popularRatingForPrompt', () => {
       [
         ...models,
         { id: 'openai/gpt-5-mini', name: 'GPT-5 mini' },
-        { id: 'mistralai/mistral-5-nano', name: 'Mistral 5 Nano' },
+        { id: 'openai/gpt-5.2-pro', name: 'GPT-5.2 Pro' },
       ],
-      ['openai/gpt-5-mini', 'mistralai/mistral-5-nano']
+      ['openai/gpt-5-mini', 'openai/gpt-5.2-pro']
     )
 
     expect(resolution.category?.id).toBe('coding')
     expect(resolution.rating).toBeNull()
     expect(resolution.selectedCount).toBe(2)
     expect(resolution.coveredCount).toBe(0)
-    expect(resolution.missingNames).toEqual(['GPT-5 mini', 'Mistral 5 Nano'])
+    expect(resolution.missingNames).toEqual(['GPT-5 mini', 'GPT-5.2 Pro'])
     expect(verdictNoRankingData(resolution.category?.label ?? '')).toBe(
       'No ranking data for these models in Best for coding yet.'
     )

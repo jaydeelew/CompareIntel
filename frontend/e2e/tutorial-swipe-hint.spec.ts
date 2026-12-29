@@ -73,6 +73,115 @@ function projectAllowed(project: string): boolean {
   )
 }
 
+type WideCodeScrollerState = {
+  range: number
+  scrollLeft: number
+  overflowX: string
+}
+
+/** Find the wide fence scroller. Re-query every time: the finished renderer replaces nodes. */
+async function readWideCodeScroller(page: Page): Promise<WideCodeScrollerState> {
+  return page.evaluate(() => {
+    const roots = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        '.results-tab-content .code-block, .results-tab-content .code-block-direct'
+      )
+    )
+    for (const root of roots) {
+      if (!root.isConnected) continue
+      const candidates = [root, ...Array.from(root.querySelectorAll<HTMLElement>('*'))]
+      for (const node of candidates) {
+        const overflowX = getComputedStyle(node).overflowX
+        const range = node.scrollWidth - node.clientWidth
+        if (
+          range > 24 &&
+          (overflowX === 'auto' || overflowX === 'scroll' || overflowX === 'overlay')
+        ) {
+          return { range, scrollLeft: node.scrollLeft, overflowX }
+        }
+      }
+    }
+    const sample = roots[0]
+    return {
+      range: sample ? sample.scrollWidth - sample.clientWidth : 0,
+      scrollLeft: sample?.scrollLeft ?? 0,
+      overflowX: sample ? getComputedStyle(sample).overflowX : '',
+    }
+  })
+}
+
+async function scrollWideCodeIntoCard(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const roots = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        '.results-tab-content .code-block, .results-tab-content .code-block-direct'
+      )
+    )
+    for (const root of roots) {
+      const candidates = [root, ...Array.from(root.querySelectorAll<HTMLElement>('*'))]
+      for (const node of candidates) {
+        const overflowX = getComputedStyle(node).overflowX
+        if (
+          node.scrollWidth - node.clientWidth > 24 &&
+          (overflowX === 'auto' || overflowX === 'scroll' || overflowX === 'overlay')
+        ) {
+          node.scrollIntoView({ block: 'center', inline: 'nearest' })
+          return
+        }
+      }
+    }
+  })
+}
+
+async function visibleWideCodeSwipe(
+  page: Page
+): Promise<{ fromX: number; toX: number; y: number } | { error: string }> {
+  return page.evaluate(() => {
+    const roots = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        '.results-tab-content .code-block, .results-tab-content .code-block-direct'
+      )
+    )
+    let scroller: HTMLElement | null = null
+    for (const root of roots) {
+      const candidates = [root, ...Array.from(root.querySelectorAll<HTMLElement>('*'))]
+      for (const node of candidates) {
+        const overflowX = getComputedStyle(node).overflowX
+        if (
+          node.scrollWidth - node.clientWidth > 24 &&
+          (overflowX === 'auto' || overflowX === 'scroll' || overflowX === 'overlay')
+        ) {
+          scroller = node
+          break
+        }
+      }
+      if (scroller) break
+    }
+    if (!scroller) return { error: 'no wide code scroller' }
+    const card = scroller.closest('.conversation-content')
+    const box = scroller.getBoundingClientRect()
+    const clip = card instanceof HTMLElement ? card.getBoundingClientRect() : box
+    const left = Math.max(box.left, clip.left, 0)
+    const right = Math.min(box.right, clip.right, window.innerWidth)
+    const top = Math.max(box.top, clip.top, 0)
+    const bottom = Math.min(box.bottom, clip.bottom, window.innerHeight)
+    const width = right - left
+    const height = bottom - top
+    if (width < 48 || height < 16) {
+      return { error: `code not visible enough (${width}x${height})` }
+    }
+    const y = top + height / 2
+    const fromX = right - 16
+    const toX = left + 12
+    const hit = document.elementFromPoint(fromX, y)
+    if (!hit || (hit !== scroller && !scroller.contains(hit))) {
+      const label = hit ? `${hit.tagName}.${(hit as HTMLElement).className}` : 'none'
+      return { error: `swipe start missed the code (${label})` }
+    }
+    return { fromX, toX, y }
+  })
+}
+
 async function installCodeComparisonStream(page: Page): Promise<void> {
   await page.route('**/api/compare-stream', async route => {
     let models: string[] = []
@@ -384,46 +493,47 @@ fixtureTest.describe('code block swipe versus prose swipe', () => {
       await expect(tabs).toHaveCount(2)
       await expect(tabs.nth(0)).toHaveAttribute('aria-selected', 'true')
 
-      const code = page.locator('.code-block, .code-block-direct').first()
-      await expect(code).toBeVisible({ timeout: 20_000 })
-      await code.scrollIntoViewIfNeeded()
-      const scrollerInfo = await code.evaluate(el => {
-        const candidates = [el, ...Array.from(el.querySelectorAll<HTMLElement>('*'))]
-        for (const node of candidates) {
-          const overflowX = getComputedStyle(node).overflowX
-          const range = node.scrollWidth - node.clientWidth
-          if (
-            range > 24 &&
-            (overflowX === 'auto' || overflowX === 'scroll' || overflowX === 'overlay')
-          ) {
-            node.setAttribute('data-testid', 'wide-code-scroller')
-            return { range, overflowX }
-          }
-        }
-        const inner = el.querySelector('code')
-        return {
-          range: el.scrollWidth - el.clientWidth,
-          overflowX: getComputedStyle(el).overflowX,
-          inner: inner
-            ? {
-                range: inner.scrollWidth - inner.clientWidth,
-                overflowX: getComputedStyle(inner).overflowX,
-                whiteSpace: getComputedStyle(inner).whiteSpace,
-                wordBreak: getComputedStyle(inner).wordBreak,
-              }
-            : null,
-        }
+      // StreamingLatex swaps in the finished renderer when the reply completes.
+      // Acting on the pre-swap node detaches mid-scroll. The card body is also a
+      // max-height scroller, so the code's layout box can extend below the
+      // visible card; a swipe aimed at that box can miss the code and switch
+      // models. Wait until the finished block is on screen and no longer moving.
+      await expect(page.locator('.result-card .status').first()).toHaveText('Success', {
+        timeout: 20_000,
       })
-      expect(scrollerInfo.range, JSON.stringify(scrollerInfo)).toBeGreaterThan(24)
-      const scroller = page.getByTestId('wide-code-scroller')
-      const before = await scroller.evaluate(el => el.scrollLeft)
-      const box = await scroller.boundingBox()
-      expect(box).toBeTruthy()
-      const y = box!.y + Math.min(box!.height * 0.72, box!.height - 16)
-      await touchSwipe(page, box!.x + box!.width - 16, y, box!.x + 12, y)
+      await expect(page.locator('[data-streaming-render]')).toHaveCount(0, { timeout: 20_000 })
 
       await expect
-        .poll(async () => scroller.evaluate(el => el.scrollLeft), { timeout: 3_000 })
+        .poll(async () => (await readWideCodeScroller(page)).range, { timeout: 20_000 })
+        .toBeGreaterThan(24)
+      await scrollWideCodeIntoCard(page)
+      await expect
+        .poll(async () => (await readWideCodeScroller(page)).range, { timeout: 5_000 })
+        .toBeGreaterThan(24)
+      await expect
+        .poll(async () => {
+          return page.evaluate(async () => {
+            const code = document.querySelector('.results-tab-content .code-block-direct')
+            if (!(code instanceof HTMLElement)) return false
+            const first = code.getBoundingClientRect()
+            await new Promise(resolve =>
+              requestAnimationFrame(() => requestAnimationFrame(resolve))
+            )
+            const second = code.getBoundingClientRect()
+            return (
+              Math.abs(first.top - second.top) < 0.5 && Math.abs(first.left - second.left) < 0.5
+            )
+          })
+        })
+        .toBeTruthy()
+      const before = (await readWideCodeScroller(page)).scrollLeft
+      const swipe = await visibleWideCodeSwipe(page)
+      expect('fromX' in swipe, 'error' in swipe ? swipe.error : 'visible code swipe').toBeTruthy()
+      if (!('fromX' in swipe)) throw new Error('visible code swipe missing')
+      await touchSwipe(page, swipe.fromX, swipe.y, swipe.toX, swipe.y)
+
+      await expect
+        .poll(async () => (await readWideCodeScroller(page)).scrollLeft, { timeout: 3_000 })
         .toBeGreaterThan(before + 8)
       await expect(tabs.nth(0)).toHaveAttribute('aria-selected', 'true')
 
