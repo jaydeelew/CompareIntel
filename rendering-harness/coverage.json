@@ -1601,7 +1601,7 @@
         "replyPath": "runs/2026-12-29-eight-models/moonshotai_kimi-k3.2-flash_04-mixed-markdown-latex.json"
       },
       "05-complex-scenarios": {
-        "status": "not-covered",
+        "status": "pass",
         "replyPath": "runs/2026-12-29-eight-models/moonshotai_kimi-k3.2-flash_05-complex-scenarios.json"
       },
       "06-edge-cases-boundaries": {
@@ -3120,8 +3120,8 @@
     "imageModels": 25,
     "allowlisted": 26,
     "cells": 696,
-    "pass": 340,
-    "notCovered": 309,
+    "pass": 341,
+    "notCovered": 308,
     "fail": 21,
     "incomplete": 26,
     "sourceIssue": 0,

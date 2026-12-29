@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "revision": 63,
-  "knownActualUsd": 5.0233670922,
+  "revision": 65,
+  "knownActualUsd": 5.0245220922,
   "knownCostBasis": "Actual provider usage.cost through 20c; 2 historical unknowns owner-accepted as $0 without falsifying actualCost",
   "unknownCharges": [
     {
@@ -44,7 +44,7 @@
   "pendingRequests": [],
   "batches": {
     "2026-12-29": {
-      "knownActualUsd": 0.2225109966,
+      "knownActualUsd": 0.2236659966,
       "settledCallIds": [
         "2026-12-29:0b6dd521-e315-40e7-b18b-dfd9b590b35a:anthropic/claude-opus-5.6:01-math-basics",
         "2026-12-29:e8ef3d19-904c-4fa7-9a46-ceaeb7d49b76:anthropic/claude-opus-5.6:02-markdown-formatting",
@@ -76,7 +76,8 @@
         "2026-12-29:9ba0bc1b-404f-4e85-a7ee-4da6db0c1963:tencent/hy4.1-flash:05-complex-scenarios",
         "2026-12-29:593cc297-f99a-486a-83e0-3b0aeb1bede9:tencent/hy4.1-flash:06-edge-cases-boundaries",
         "2026-12-29:99c4a930-a2a0-4c7b-9a90-56b9137a0470:tencent/hy4.1-flash:05-complex-scenarios",
-        "2026-12-29:b6a4a758-24fb-4658-a9b9-1ef047ed6a9b:tencent/hy4.1-flash:06-edge-cases-boundaries"
+        "2026-12-29:b6a4a758-24fb-4658-a9b9-1ef047ed6a9b:tencent/hy4.1-flash:06-edge-cases-boundaries",
+        "2026-12-29:5b0f45ae-ef05-49e2-b256-11b116ef3cf0:moonshotai/kimi-k3.2-flash:05-complex-scenarios"
       ]
     }
   },
